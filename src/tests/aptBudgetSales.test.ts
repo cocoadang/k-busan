@@ -34,3 +34,13 @@ test('omits the reviewed Munjeong Siyoung transaction while keeping the other un
   assert.deepEqual(excludeUnusuallyLowSales('A13820007', sales), [sales[0], ...sales.slice(2)]);
   assert.deepEqual(excludeUnusuallyLowSales('another-complex', sales), sales);
 });
+
+test('uses verified historical comparables when the current feed has been reduced to one sale per size', () => {
+  const sales: Sale[] = [
+    ['2026-10-31', 134.98, 93000, 10],
+    ['2026-10-30', 135, 120000, 15],
+    ['2026-11-19', 102, 109000, 6],
+  ];
+  assert.deepEqual(excludeUnusuallyLowSales('A46512002', sales), sales.slice(1));
+  assert.deepEqual(excludeUnusuallyLowSales('another-complex', sales), sales);
+});

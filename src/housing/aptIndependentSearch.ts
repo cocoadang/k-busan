@@ -58,20 +58,48 @@ const contractorAliases = new Map([
   ['에이치디씨현대산업개발', '아이파크현대산업개발'], ['sk건설', '에스케이에코플랜트'],
   ['sk에코플랜트', '에스케이에코플랜트'], ['대림산업', '디엘이앤씨'], ['dl이앤씨', '디엘이앤씨'],
   ['포스코건설', '포스코이앤씨'], ['한진중공업', '에이치제이중공업'], ['kcc건설', '케이씨씨건설'],
+  ['gs', '지에스건설'],
+  ['럭키개발', '지에스건설'],
+  ['선경건설', '에스케이에코플랜트'],
+  ['삼성건설', '삼성물산'],
+  ['삼성종합건설', '삼성물산'],
+  ['래미안', '삼성물산'],
+  ['대림건설', '디엘건설'],
+  ['삼호', '디엘건설'],
+  ['삼호주택', '디엘건설'],
+  ['고려개발', '디엘건설'],
+  ['한화건설', '한화'],
+  ['화성산업', '에이치에스화성'],
+  ['hs화성', '에이치에스화성'],
+  ['한라', '에이치엘디앤아이한라'],
+  ['한라건설', '에이치엘디앤아이한라'],
+  ['두산', '두산건설'],
+  ['두산중공업', '두산에너빌리티'],
+  ['동아건설', '동아건설산업'],
+  ['태영', '태영건설'],
+  ['금호', '금호건설'],
+  ['신동아', '신동아건설'],
+  ['posco', '포스코이앤씨'],
+  ['롯데캐슬', '롯데건설'],
+  ['계룡건설', '계룡건설산업'],
 ]);
 const kstYear = (now = Date.now()) => new Date(now + 9 * 3_600_000).getUTCFullYear();
 const details: Record<string, (string | null)[]> = kaptDetails;
 
 function builderGrade(builder: string | null): Grade | null {
   if (!builder?.trim()) return null;
-  const names = builder.replace(/㈜|\(주\)|주식회사/g, '').split(/[,，·&+/;]|\.(?=\S)|\s+외\s*/);
+  const names = builder.normalize('NFKC')
+    .replace('https://www.k-apt.go.kr/kaptinfo/mng/mng_getKaptBasic.do?menu=1#m2', '')
+    .replace(/\s+(?=\(주\)|주식회사)/g, ',')
+    .replace(/\(주\)|주식회사/g, '')
+    .split(/[,，·&+/;()]|\.|\s+외\s*/);
   const matches = names.flatMap(name => {
-    const key = normalized(name);
+    const key = normalized(name.replace(/\s*(?:건설부문|주택부문|외(?:\s*\d+개?\s*업체)?|등)\s*$/, ''));
     const ranked = contractors.get(contractorAliases.get(key) ?? key);
     return ranked ? [ranked] : [];
   }).sort((a, b) => a.rank - b.rank);
   const best = matches[0];
-  if (!best) return { label: builder, grade: null, pending: '시공능력평가 순위 또는 시공사 확인 필요', source: directory.source };
+  if (!best) return { label: builder, grade: null, pending: 'K-apt 등록 시공사의 2026년 시공능력평가 순위 확인 필요', source: directory.source };
   return { label: best.label + ' · ' + best.rank + '위', grade: 5 - [3, 10, 20, 50].filter(limit => best.rank > limit).length,
     source: rankings.source };
 }
@@ -269,7 +297,12 @@ export function createAptSearchHandler(): RequestHandler {
             return !report || report.unresolved.includes(complex.id) || !complex.parcel ? [...saved, ...fresh] : fresh;
           });
           if (sales.length) prices[complex.id] = sales;
-          return { ...complex, grades: gradesAsOf(applyAptLocationEvidence(complex.id, complex.grades), complex.approvalDate) };
+          const grades = gradesAsOf(applyAptLocationEvidence(complex.id, complex.grades), complex.approvalDate);
+          if (grades[0].grade === null) {
+            const brand = builderGrade(details[complex.id]?.[1] ?? null);
+            if (brand) grades[0] = brand;
+          }
+          return { ...complex, grades };
         });
         const confirmed = live.size;
         return { source: 'APT_FIRESTORE', ...manifest, months, confirmedDistrictMonths: confirmed,

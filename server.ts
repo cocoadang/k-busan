@@ -1,8 +1,5 @@
-import { createAptSearchHandler, refreshAptSalesIfDue } from './src/housing/aptIndependentSearch.ts';
+import { createAptSearchHandler, createAptTradeHistoryHandler, refreshAptSalesIfDue } from './src/housing/aptIndependentSearch.ts';
 import { refreshApartmentFloorPlans, readApartmentFloorPlans } from './src/housing/apartmentFloorPlanStore.ts';
-import { createCollectedApartmentSearch } from './src/housing/collectedApartmentSearch.ts';
-import { createRuntimeApartmentBudgetService } from './src/housing/apartmentBudgetRuntime.ts';
-import { createApartmentTradeHistoryHandler } from './src/housing/apartmentTradeHistoryApi.ts';
 import { createBusanPriceHandler } from './src/housing/busanPriceApi.ts';
 import {costHttpTelemetry} from './src/utils/costTelemetry';
 import {NewsBodyReader,firestoreNewsBodyCache} from './src/news/newsBodyReader';
@@ -106,11 +103,12 @@ app.get('/api/official/diagnostics', async (req, res) => {
 });
 
 app.get('/api/housing/busan-prices', createBusanPriceHandler());
-const apartmentBudget = createRuntimeApartmentBudgetService(process.env);
 app.get('/api/apt/search', createAptSearchHandler());
-app.get('/api/housing/apartment-budget', apartmentBudget.handle);
-app.get('/api/housing/collected-apartments', createCollectedApartmentSearch());
-app.get('/api/housing/apartment-trade-history', createApartmentTradeHistoryHandler());
+app.get(['/api/housing/apartment-budget', '/api/housing/collected-apartments'], (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.status(410).json({ error: 'APT_LEGACY_SEARCH_RETIRED', search: '/api/apt/search' });
+});
+app.get('/api/housing/apartment-trade-history', createAptTradeHistoryHandler());
 
 app.get('/api/housing/floor-plans/raemian-sur', readApartmentFloorPlans);
 

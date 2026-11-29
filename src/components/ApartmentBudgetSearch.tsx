@@ -1,14 +1,13 @@
 import { useState, type FormEvent } from 'react';
 import { locationGradeAxes, getApartmentLocationGrades } from './ApartmentRadar';
-import { excludeUnusuallyLowSales, type Sale } from '../housing/aptBudgetSales';
+import type { Sale } from '../housing/aptBudgetSales';
 import { WorkplaceField, type WorkplaceInput } from './AptWorkplaceField';
-import { aptPriority, isKoreanPoint, straightLineKm, type AptWorkplace } from '../housing/aptWorkplaceRanking';
+import { findAptMatches, type SearchQuery } from '../housing/aptSearchMatches';
 import apartmentDetails from '../housing/aptCardDetails.json';
 
 type Grades = ReturnType<typeof getApartmentLocationGrades>;
 export type Complex = { id: string; name: string; dong: string; district: string; region: string; homes: number; address: string; approvalDate?: string | null; coordinates?: [number, number]; unitTypes?: { area: number; rooms: number }[]; details?: CardDetails; grades: Grades };
 export type SearchFeed = { directory: Complex[]; prices: Record<string, Sale[]> };
-type SearchQuery = { minimum: number; maximum: number; workplaces: { number: number; place: AptWorkplace }[] };
 const pageSize = 24;
 const formatDistance = (km: number | null) => km === null ? '위치 미확인' : km < 1 ? Math.round(km * 1000) + 'm' : km.toFixed(1) + 'km';
 
@@ -17,33 +16,6 @@ export const formatPrice = (price: number) => {
   const remainder = price % 10000;
   return [eok ? `${eok}억` : '', remainder ? `${remainder.toLocaleString('ko-KR')}만` : ''].filter(Boolean).join(' ') + ' 원';
 };
-
-function findMatches(query: SearchQuery, feed: SearchFeed | null) {
-  if (!feed) return [];
-  const candidates = feed.directory.flatMap(complex => {
-    const byArea = new Map<string, Sale>();
-    for (const sale of excludeUnusuallyLowSales(complex.id, feed.prices[complex.id] ?? [])) {
-      const area = sale[1];
-      const types = complex.unitTypes?.filter(type => type.area === area);
-      if (area >= 60 || !types?.length || types.some(type => type.rooms < 2)) continue;
-      const category = String(area);
-      const prior = byArea.get(category);
-      if (!prior || sale[0] > prior[0] || (sale[0] === prior[0] && sale[2] > prior[2])) byArea.set(category, sale);
-    }
-    const listings = [...byArea.entries()].filter(([, sale]) =>
-      sale[2] >= query.minimum && sale[2] <= query.maximum,
-    ).sort((a, b) => a[1][2] - b[1][2]);
-    if (!listings.length) return [];
-    const point = complex.coordinates;
-    const distances = query.workplaces.map(({ place }) => isKoreanPoint(point) ? straightLineKm(point, place.coordinates) : null);
-    return [{ complex, listings, distances, price: listings[0][1][2] }];
-  });
-  const prices = candidates.map(candidate => candidate.price);
-  const range: [number, number] = [Math.min(...prices), Math.max(...prices)];
-  return candidates.map(candidate => ({
-    ...candidate, priority: aptPriority(candidate.distances, candidate.price, range, candidate.complex.grades.map(metric => metric.grade)),
-  })).sort((a, b) => b.priority - a.priority || a.price - b.price || a.complex.name.localeCompare(b.complex.name, 'ko'));
-}
 
 type CardDetails = { floorAreaRatio?: number; coverageRatio?: number; parkingPerHome?: number };
 const detailsById: Record<string, CardDetails> = apartmentDetails;
@@ -140,7 +112,7 @@ export default function ApartmentBudgetSearch() {
   const [checkedAt, setCheckedAt] = useState(0);
   const [loading, setLoading] = useState(false);
   const [rangeError, setRangeError] = useState(false);
-  const matches = query ? findMatches(query, feed) : [];
+  const matches = query ? findAptMatches(query, feed) : [];
   const pageCount = Math.ceil(matches.length / pageSize);
   const shown = matches.slice((page - 1) * pageSize, page * pageSize);
 
@@ -219,15 +191,19 @@ export default function ApartmentBudgetSearch() {
                   </dl>}
                   <ApartmentFacts complex={complex} />
                   {listings.length ? <ul className="mt-3 divide-y divide-slate-100 text-sm">
-                    {listings.map(([category, [date, area, price]]) => <li key={category} className="flex flex-wrap items-baseline justify-between gap-x-2 py-1.5 tabular-nums">
-                      <span>{area}㎡ <span className="text-xs text-slate-600">· 방 {Math.min(...(complex.unitTypes ?? []).filter(type => type.area === area).map(type => type.rooms))}개</span></span>
-                      <span><strong>{formatPrice(price)}</strong> <time dateTime={date} className="ml-1 text-xs text-slate-600">{date}</time></span>
-                    </li>)}
+                    {listings.map(([date, area, price]) => {
+                      const knownRooms = complex.unitTypes?.filter(type => type.area === area).map(type => type.rooms);
+                      const rooms = knownRooms?.length ? Math.min(...knownRooms) : null;
+                      return <li key={area} className="flex flex-wrap items-baseline justify-between gap-x-2 py-1.5 tabular-nums">
+                        <span>{area}㎡ {rooms !== null && <span className="text-xs text-slate-600">· 방 {rooms}개</span>}</span>
+                        <span><strong>{formatPrice(price)}</strong> <time dateTime={date} className="ml-1 text-xs text-slate-600">{date}</time></span>
+                      </li>;
+                    })}
                   </ul> : <p className="mt-3 text-sm text-slate-600">표시할 최근 저장 거래가 없습니다.</p>}
                   <LocationRadar grades={complex.grades} />
                 </li>
               ))}
-            </ul> : feed && <p className="mt-4 text-sm text-slate-700">조건에 맞는 저장 거래가 없습니다. 방 개수가 확인된 평형만 검색됩니다.</p>}
+            </ul> : feed && <p className="mt-4 text-sm text-slate-700">가격 범위에 맞는 저장 거래가 없습니다.</p>}
             {pageCount > 1 && <nav className="mt-5 flex items-center justify-center gap-4 text-sm" aria-label="검색 결과 페이지">
               <button type="button" disabled={page === 1} onClick={() => setPage(page - 1)}
                 className="rounded border border-slate-300 px-3 py-1.5 disabled:opacity-40">이전</button>

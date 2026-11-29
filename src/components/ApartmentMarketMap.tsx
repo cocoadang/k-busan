@@ -3,6 +3,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { ApartmentFacts, LocationRadar, formatPrice, type Complex, type SearchFeed } from './ApartmentBudgetSearch';
 import { excludeUnusuallyLowSales } from '../housing/aptBudgetSales';
+import { aptProjectStatusUrl, aptRedevelopmentPlaces } from '../housing/aptRedevelopmentPlaces';
 
 function usablePoint(complex: Complex): complex is Complex & { coordinates: [number, number] } {
   const point = complex.coordinates;
@@ -12,6 +13,13 @@ function usablePoint(complex: Complex): complex is Complex & { coordinates: [num
 
 const normal = { color: '#fff', weight: 1.5, fillColor: '#1d4ed8', fillOpacity: 0.9, radius: 6 };
 const selectedStyle = { ...normal, color: '#1e3a8a', fillColor: '#38bdf8', weight: 3, radius: 10 };
+const projectStyle = L.divIcon({
+  className: '',
+  html: '<span class="block size-4 rotate-45 rounded-sm border-2 border-white bg-violet-700 shadow-sm" aria-hidden="true"></span>',
+  iconSize: [16, 16],
+  iconAnchor: [8, 8],
+});
+const padding: L.FitBoundsOptions = { padding: [30, 30], maxZoom: 14 };
 
 function ComplexMap({ complexes, selected, onSelect }: {
   complexes: Complex[]; selected: Complex | undefined; onSelect: (id: string) => void;
@@ -19,7 +27,7 @@ function ComplexMap({ complexes, selected, onSelect }: {
   const host = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const markers = useRef(new Map<string, L.CircleMarker>());
-  const bounds = useRef<L.LatLngBounds | null>(null);
+  const bounds = useRef<Record<"metro" | "busan" | "all", L.LatLngBounds> | null>(null);
   const previous = useRef<string | undefined>(undefined);
 
   useEffect(() => {
@@ -40,10 +48,21 @@ function ComplexMap({ complexes, selected, onSelect }: {
       points.extend(complex.coordinates);
       items.set(complex.id, marker);
     }
+    const busan = L.latLngBounds([]);
+    const metro = L.latLngBounds([]).extend(points);
+    for (const project of aptRedevelopmentPlaces) {
+      const point: L.LatLngTuple = [project.latitude, project.longitude];
+      (project.id.startsWith('gwacheon-') ? metro : busan).extend(point);
+      const name = document.createElement('span');
+      name.textContent = project.name;
+      const marker = L.marker(point, { icon: projectStyle, title: project.name, keyboard: true, riseOnHover: true })
+        .bindTooltip(name).on('click', () => window.location.assign(aptProjectStatusUrl(project.id))).addTo(instance);
+      marker.getElement()?.setAttribute('aria-label', project.name + ' 사업현황 보기');
+    }
     map.current = instance;
     markers.current = items;
-    bounds.current = points;
-    if (points.isValid()) instance.fitBounds(points, { padding: [24, 24], maxZoom: 14 });
+    bounds.current = { metro, busan, all: L.latLngBounds([]).extend(metro).extend(busan) };
+    instance.fitBounds(metro, padding);
     const resize = new ResizeObserver(() => instance.invalidateSize());
     resize.observe(host.current);
     return () => {
@@ -51,6 +70,7 @@ function ComplexMap({ complexes, selected, onSelect }: {
       instance.remove();
       map.current = null;
       markers.current = new Map();
+      bounds.current = null;
       previous.current = undefined;
     };
   }, [complexes, onSelect]);
@@ -64,9 +84,13 @@ function ComplexMap({ complexes, selected, onSelect }: {
   }, [complexes, selected]);
 
   return <div className="relative min-w-0">
-    <div ref={host} aria-label="수집 단지 지도" className="relative z-0 h-[48vh] min-h-[330px] rounded-xl border border-slate-200 bg-slate-100 lg:sticky lg:top-4 lg:h-[72vh]" />
-    <button type="button" className="absolute right-3 top-3 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold shadow-sm"
-      onClick={() => { if (bounds.current?.isValid()) map.current?.fitBounds(bounds.current, { padding: [24, 24], maxZoom: 14 }); }}>전체 보기</button>
+    <div ref={host} aria-label="아파트와 정비사업 지도" className="relative z-0 h-[48vh] min-h-[330px] rounded-xl border border-slate-200 bg-slate-100 lg:h-[72vh]" />
+    <div className="absolute right-3 top-3 flex gap-1.5">
+      {([['metro', '수도권'], ['busan', '부산'], ['all', '전체 보기']] as const).map(([region, label]) =>
+        <button key={region} type="button" className="rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold shadow-sm sm:text-sm"
+          onClick={() => { const target = bounds.current?.[region]; if (target?.isValid()) map.current?.fitBounds(target, padding); }}>{label}</button>,
+      )}
+    </div>
   </div>;
 }
 
@@ -108,7 +132,6 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [selectedId, setSelectedId] = useState(initialComplex);
-  const [filter, setFilter] = useState('');
   const select = useRef((id: string) => {
     setSelectedId(id);
     const url = new URL(window.location.href);
@@ -126,37 +149,18 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
   }, [attempt]);
 
   const selected = feed?.directory.find(complex => complex.id === selectedId);
-  const normalized = filter.toLocaleLowerCase('ko-KR').replace(/\s+/g, '');
-  const results = feed?.directory.filter(complex =>
-    [complex.name, complex.region, complex.district, complex.dong, complex.address].join(' ').toLocaleLowerCase('ko-KR').replace(/\s+/g, '').includes(normalized),
-  ).sort((a, b) => a.name.localeCompare(b.name, 'ko')) ?? [];
-
   return <section aria-labelledby="market-title">
-    <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-      <h1 id="market-title" className="text-2xl font-bold">지도·시세</h1>
-      <a href="/?view=redevelopment#/housing/chokjin-3" className="text-sm font-semibold text-blue-800 hover:underline">부산 정비사업 지도</a>
+    <h1 id="market-title" className="text-2xl font-bold">지도·시세</h1>
+    <div className="mb-3 mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-700">
+      <span><span aria-hidden="true" className="mr-1.5 inline-block size-2 rounded-full bg-blue-700" />아파트</span>
+      <span><span aria-hidden="true" className="mr-1.5 inline-block size-2 rotate-45 rounded-sm bg-violet-700" />정비사업</span>
     </div>
     {failed && <div role="alert" className="text-sm">지도·시세 데이터를 불러오지 못했습니다. <button type="button" className="font-semibold text-blue-800 underline" onClick={() => { setFailed(false); setAttempt(attempt + 1); }}>다시 시도</button></div>}
     {!feed && !failed && <p role="status">저장된 단지를 불러오는 중입니다.</p>}
-    {feed && <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,24rem)]">
+    {feed && selectedId && !selected && <p className="mb-2 text-sm text-slate-600">요청한 단지를 찾을 수 없습니다. 지도에서 단지를 선택해 주세요.</p>}
+    {feed && <div className={selected ? 'grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,24rem)]' : ''}>
       <ComplexMap complexes={feed.directory} selected={selected} onSelect={select} />
-      <div className="min-w-0 space-y-3">
-        {selected && <MarketDetails complex={selected} feed={feed} />}
-        {selectedId && !selected && <p className="text-sm text-slate-600">요청한 단지를 찾을 수 없습니다. 아래에서 단지를 선택해 주세요.</p>}
-        <section className="rounded-xl border border-slate-200 bg-white p-4" aria-labelledby="market-list-title">
-          <h2 id="market-list-title" className="text-sm font-bold">단지 목록 <span className="font-normal text-slate-600">{results.length.toLocaleString('ko-KR')}곳</span></h2>
-          <input type="search" value={filter} onChange={event => setFilter(event.target.value)}
-            aria-label="지도 단지 찾기" placeholder="단지명 또는 주소" className="my-2 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-          {results.length ? <ul className="max-h-80 divide-y divide-slate-100 overflow-y-auto">
-            {results.map(complex => <li key={complex.id}>
-              <button type="button" aria-pressed={selectedId === complex.id} onClick={() => select(complex.id)}
-                className="block w-full rounded px-2 py-2 text-left text-sm hover:bg-slate-50 aria-pressed:bg-blue-50 aria-pressed:text-blue-800">
-                <span className="font-semibold">{complex.name}</span><span className="ml-2 text-xs text-slate-600">{complex.district} {complex.dong}</span>
-              </button>
-            </li>)}
-          </ul> : <p className="text-sm text-slate-600">일치하는 단지가 없습니다.</p>}
-        </section>
-      </div>
+      {selected && <MarketDetails complex={selected} feed={feed} />}
     </div>}
   </section>;
 }

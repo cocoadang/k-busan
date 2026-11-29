@@ -19,26 +19,25 @@ export function findAptMatches<T extends SearchableComplex>(
   if (!feed) return [];
   const offices = query.workplaces.map(({ place }) => place.coordinates);
   const plan = offices.length && network ? aptCommutePlanner(network, offices) : null;
-  const budgetSet = query.minimum > 0 || Number.isFinite(query.maximum);
   const candidates = feed.directory.flatMap(complex => {
     const byArea = new Map<number, Sale>();
     for (const sale of excludeUnusuallyLowSales(complex.id, feed.prices[complex.id] ?? [])) {
       const area = sale[1];
+      if (area <= 0 || area >= 60) continue;
       const prior = byArea.get(area);
       if (!prior || sale[0] > prior[0] || (sale[0] === prior[0] && sale[2] > prior[2])) byArea.set(area, sale);
     }
     const listings = [...byArea.values()].filter(sale => sale[2] >= query.minimum && sale[2] <= query.maximum)
-      .sort((a, b) => b[2] - a[2] || a[1] - b[1]);
-    if (budgetSet && !listings.length) return [];
+      .sort((a, b) => b[2] - a[2] || a[1] - b[1]).slice(0, 1);
+    if (!listings.length) return [];
     const point = complex.coordinates;
     const commutes = plan && isKoreanPoint(point) ? plan(point) : offices.map(() => null);
-    return [{ complex, listings, commutes, price: listings[0]?.[2] ?? null }];
+    return [{ complex, listings, commutes, price: listings[0][2] }];
   });
-  const prices = candidates.flatMap(candidate => candidate.price === null ? [] : [candidate.price]);
+  const prices = candidates.map(candidate => candidate.price);
   const range: [number, number] = prices.length ? [Math.min(...prices), Math.max(...prices)] : [0, 0];
   return candidates.map(candidate => ({
     ...candidate,
-    priority: aptPriority(network ? candidate.commutes.map(trip => trip?.km ?? null) : [], candidate.price ?? range[0], range, candidate.complex.grades.map(metric => metric.grade)),
-  })).sort((a, b) => Number(a.price === null) - Number(b.price === null) || b.priority - a.priority
-    || (b.price ?? 0) - (a.price ?? 0) || a.complex.name.localeCompare(b.complex.name, 'ko'));
+    priority: aptPriority(network ? candidate.commutes.map(trip => trip?.km ?? null) : [], candidate.price, range, candidate.complex.grades.map(metric => metric.grade)),
+  })).sort((a, b) => b.priority - a.priority || b.price - a.price || a.complex.name.localeCompare(b.complex.name, 'ko'));
 }

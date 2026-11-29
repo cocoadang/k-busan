@@ -25,6 +25,8 @@ const catalogRows = directory.complexes.filter(row => targets.has(String(row[1])
 const collection = 'apt_complexes_v1';
 const batches = 'apt_sales_district_month_v1';
 const meta = 'apt_search_v1';
+const marketMonths = 'apt_market_snapshot_month_v1';
+const marketHistory = 'apt_market_history_v1';
 const seedPrices: Record<string, Sale[]> = Object.fromEntries(Object.entries(seedSales.prices).map(([id, sales]) =>
   [id, sales.map((row): Sale => {
     const [date, area, price, floor] = row;
@@ -271,6 +273,39 @@ export async function refreshAptSales(db = firestore(), now = Date.now()) {
   return { written, failures };
 }
 
+export async function publishAptMarketSearchSnapshot(db = firestore()) {
+  const snapshots = await db.collection(marketHistory).select('officialTo', 'salesJson', 'cancelledKeys').get();
+  const groups = new Map<string, { sales: Record<string, Sale[]>; cancelled: Record<string, string[]> }>();
+  const group = (date: string) => {
+    const month = date.slice(0, 7).replace('-', '');
+    let bucket = groups.get(month);
+    if (!bucket) { bucket = { sales: {}, cancelled: {} }; groups.set(month, bucket); }
+    return bucket;
+  };
+  let count = 0;
+  for (const doc of snapshots.docs) {
+    if (!/^A\d{8}$/.test(doc.id) || !doc.get('officialTo')) continue;
+    for (const row of JSON.parse(doc.get('salesJson') ?? '[]') as Sale[]) {
+      (group(row[0]).sales[doc.id] ??= []).push(row);
+      count++;
+    }
+    for (const key of (doc.get('cancelledKeys') ?? []) as string[]) {
+      (group(key).cancelled[doc.id] ??= []).push(key);
+    }
+  }
+  if (groups.size === 0) throw Error('APT_MARKET_SNAPSHOT_EMPTY');
+  const batch = db.batch();
+  for (const [month, bucket] of groups) {
+    batch.set(db.collection(marketMonths).doc(month), {
+      month,
+      salesJson: JSON.stringify(bucket.sales),
+      cancelledJson: JSON.stringify(bucket.cancelled),
+    });
+  }
+  await batch.commit();
+  return { months: groups.size, count };
+}
+
 export function createAptSearchHandler(): RequestHandler {
   let db: Firestore | undefined;
   let cache: { key: string; until: number; value: Promise<unknown> } | undefined;
@@ -280,9 +315,14 @@ export function createAptSearchHandler(): RequestHandler {
     const store = db ??= firestore();
     if (!cache || cache.key !== key || cache.until <= Date.now()) {
       const value = (async () => {
-        const [{ manifest, complexes }, snapshots] = await Promise.all([
+        const [{ manifest, complexes }, snapshots, csv] = await Promise.all([
           readDirectory(store), store.collection(batches).where('month', 'in', months).get(),
+          store.getAll(...months.map(month => store.collection(marketMonths).doc(month))),
         ]);
+        const official = new Map(csv.map(doc => [doc.id, {
+          sales: JSON.parse(doc.get('salesJson') ?? '{}') as Record<string, Sale[]>,
+          cancelled: JSON.parse(doc.get('cancelledJson') ?? '{}') as Record<string, string[]>,
+        }]));
         const live = new Map(snapshots.docs.map(doc => {
           const report = doc.data() as Month;
           return [doc.id, { ...report, sales: JSON.parse(report.salesJson) as Record<string, Sale[]> }] as const;
@@ -292,9 +332,13 @@ export function createAptSearchHandler(): RequestHandler {
           const seedSales = JSON.parse(seedSalesJson) as Sale[];
           const sales = months.flatMap(month => {
             const report = live.get(complex.lawd + '_' + month);
-            const saved = seedSales.filter(sale => sale[0].slice(0, 7).replace('-', '') === month);
             const fresh = report?.sales[complex.id] ?? [];
-            return !report || report.unresolved.includes(complex.id) || !complex.parcel ? [...saved, ...fresh] : fresh;
+            if (report && !report.unresolved.includes(complex.id) && complex.parcel) return fresh;
+            const archive = official.get(month);
+            const cancelled = new Set(archive?.cancelled[complex.id]);
+            const saved = seedSales.filter(sale => sale[0].slice(0, 7).replace('-', '') === month && !cancelled.has(sale.join('|')));
+            const rows = [...saved, ...(archive?.sales[complex.id] ?? []), ...fresh];
+            return [...new Map(rows.map(row => [row.join('|'), row])).values()];
           });
           if (sales.length) prices[complex.id] = sales;
           const grades = gradesAsOf(applyAptLocationEvidence(complex.id, complex.grades), complex.approvalDate);
@@ -305,7 +349,7 @@ export function createAptSearchHandler(): RequestHandler {
           return { ...complex, grades };
         });
         const confirmed = live.size;
-        return { source: 'APT_FIRESTORE', ...manifest, months, confirmedDistrictMonths: confirmed,
+        return { source: 'APT_FIRESTORE', ...manifest, months, snapshotMonths: csv.filter(doc => doc.exists).map(doc => doc.id), confirmedDistrictMonths: confirmed,
           expectedDistrictMonths: new Set(complexes.map(row => row.lawd)).size * months.length, directory, prices };
       })();
       cache = { key, until: Date.now() + 60_000, value };
@@ -354,7 +398,7 @@ export function createAptMarketHistoryHandler(makeDb = firestore): RequestHandle
       const manifest = (await store.collection(meta).doc('active').get()).data() as Manifest | undefined;
       if (!manifest || !/^kapt-\d{8}-[a-f0-9]{12}$/.test(manifest.revision)) throw Error('APT_DIRECTORY_NOT_READY');
       const complexRef = store.collection('apt_search_seeds_v1').doc(manifest.revision).collection(collection).doc(id);
-      const [complexDoc, supplement] = await store.getAll(complexRef, store.collection('apt_market_history_v1').doc(id));
+      const [complexDoc, supplement] = await store.getAll(complexRef, store.collection(marketHistory).doc(id));
       const complex = complexDoc.data() as Complex | undefined;
       if (!complex) { res.status(404).json({ error: 'APT_COMPLEX_NOT_FOUND' }); return; }
       const monthAt = (offset: number) => {

@@ -181,6 +181,7 @@ export default function ApartmentBudgetSearch() {
           <PriceRange minimum={minimum} budget={budget} onMinimum={value => { setMinimum(value); setRangeError(false); }}
             onBudget={value => { setBudget(value); setRangeError(false); }} />
           {rangeError && <p role="alert" className="text-sm text-red-700 sm:col-span-full">최소 매매가를 최대 매매가 이하로 입력하세요.</p>}
+          <p className="text-sm text-slate-600 md:col-span-full">전용 59㎡형 이하 · 입력한 예산 내 최고 실거래가</p>
           <button type="submit" disabled={loading} className="rounded-lg bg-blue-700 px-5 py-3 font-semibold text-white hover:bg-blue-800">아파트 찾기</button>
           <a href="https://www.openstreetmap.org/copyright" className="justify-self-end text-xs text-slate-600 hover:underline">주소·철도 데이터 © OpenStreetMap</a>
         </form>
@@ -197,7 +198,7 @@ export default function ApartmentBudgetSearch() {
             {matches.length ? <ul className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {shown.map(({ complex, listings, commutes }) => (
                 <li key={complex.id} className="min-w-0 rounded-lg border border-slate-200 p-4">
-                  <h3 className="font-semibold"><a className="text-blue-800 hover:underline" href={`/?view=map&complex=${encodeURIComponent(complex.id)}`}>{complex.name}</a></h3>
+                  <h3 className="font-semibold"><a className="text-blue-800 hover:underline" href={`/?view=map&complex=${encodeURIComponent(complex.id)}&area=${listings[0][1]}`}>{complex.name}</a></h3>
                   <p className="mt-1 text-sm text-slate-600">{complex.district} {complex.dong} · {complex.homes.toLocaleString('ko-KR')}세대</p>
                   {query.workplaces.length > 0 && <dl className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-700">
                     {query.workplaces.map(({ number, place }, index) => <div key={number} className="flex gap-1">

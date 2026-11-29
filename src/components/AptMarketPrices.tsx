@@ -47,7 +47,7 @@ function PriceChart({ rows, asks }: { rows: Sale[]; asks: Ask[] }) {
   </figure>;
 }
 
-export default function AptMarketPrices({ id, recent }: { id: string; recent: Sale[] }) {
+export default function AptMarketPrices({ id, recent, preferredArea }: { id: string; recent: Sale[]; preferredArea?: number | null }) {
   const [history, setHistory] = useState<History | null>(null);
   const [error, setError] = useState(false);
   const [period, setPeriod] = useState(12);
@@ -67,7 +67,7 @@ export default function AptMarketPrices({ id, recent }: { id: string; recent: Sa
   const rows = excludeUnusuallyLowSales(id, history?.rows ?? recent).sort((a, b) => b[0].localeCompare(a[0]));
   const asks = [...(history?.asks ?? [])].sort((a, b) => a.price - b.price);
   const areas = [...new Set([...rows.map(row => row[1]), ...asks.map(row => row.area)])].sort((a,b) => a-b);
-  const area = selected ?? asks[0]?.area ?? rows[0]?.[1];
+  const area = selected ?? (preferredArea != null && areas.includes(preferredArea) ? preferredArea : asks[0]?.area ?? rows[0]?.[1]);
   const filtered = rows.filter(row => row[1] === area && row[0] >= start);
   const listings = asks.filter(row => row.area === area);
   const actual = filtered.length ? median(filtered.slice(0, 3).map(row => row[2])) : null;
@@ -84,7 +84,7 @@ export default function AptMarketPrices({ id, recent }: { id: string; recent: Sa
     </div>
     <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
       <div className="rounded-lg bg-blue-50 p-2"><dt>최근 실거래 {Math.min(3, filtered.length)}건 중앙값</dt><dd className="mt-1 font-bold text-blue-900">{actual === null ? '자료 없음' : formatPrice(Math.round(actual))}</dd></div>
-      <div className="rounded-lg bg-orange-50 p-2"><dt>확인 호가 {listings.length ? listings.length + '건' : ''}</dt><dd className="mt-1 font-bold text-orange-900">{listings.length ? [...new Set([listings[0].price, listings[listings.length - 1].price])].map(formatPrice).join(' ~ ') : '확인 자료 없음'}</dd>
+      <div className="rounded-lg bg-orange-50 p-2"><dt>확인 호가 {listings.length ? listings.length + '건' : ''}</dt><dd className="mt-1 font-bold text-orange-900">{listings.length ? [...new Set([listings[0].price, listings[listings.length - 1].price])].map(formatPrice).join(' ~ ') : !history ? (error ? '호가 조회 실패' : '호가 확인 중') : asks.length ? '이 면적의 확인 매물 없음' : '확인된 매물 자료 없음'}</dd>
         {gap !== null && <dd className="mt-1">실거래 중앙값 대비 {gap > 0 ? '+' : ''}{gap.toFixed(1)}%</dd>}
       </div>
     </dl>

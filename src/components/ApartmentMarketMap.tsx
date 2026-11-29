@@ -27,8 +27,9 @@ function ComplexMap({ complexes, selected, onSelect }: {
   const host = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const markers = useRef(new Map<string, L.CircleMarker>());
-  const bounds = useRef<Record<"metro" | "busan" | "all", L.LatLngBounds> | null>(null);
   const previous = useRef<string | undefined>(undefined);
+  const selection = useRef(selected);
+  selection.current = selected;
 
   useEffect(() => {
     if (!host.current) return;
@@ -37,7 +38,7 @@ function ComplexMap({ complexes, selected, onSelect }: {
       maxZoom: 19,
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
     }).addTo(instance);
-    const points = L.latLngBounds([]);
+    const metro = L.latLngBounds([]);
     const items = new Map<string, L.CircleMarker>();
     for (const complex of complexes) {
       if (!usablePoint(complex)) continue;
@@ -45,14 +46,12 @@ function ComplexMap({ complexes, selected, onSelect }: {
       name.textContent = complex.name;
       const marker = L.circleMarker(complex.coordinates, normal).bindTooltip(name)
         .on('click', () => onSelect(complex.id)).addTo(instance);
-      points.extend(complex.coordinates);
+      metro.extend(complex.coordinates);
       items.set(complex.id, marker);
     }
-    const busan = L.latLngBounds([]);
-    const metro = L.latLngBounds([]).extend(points);
     for (const project of aptRedevelopmentPlaces) {
       const point: L.LatLngTuple = [project.latitude, project.longitude];
-      (project.id.startsWith('gwacheon-') ? metro : busan).extend(point);
+      if (project.id.startsWith('gwacheon-')) metro.extend(point);
       const name = document.createElement('span');
       name.textContent = project.name;
       const marker = L.marker(point, { icon: projectStyle, title: project.name, keyboard: true, riseOnHover: true })
@@ -61,16 +60,16 @@ function ComplexMap({ complexes, selected, onSelect }: {
     }
     map.current = instance;
     markers.current = items;
-    bounds.current = { metro, busan, all: L.latLngBounds([]).extend(metro).extend(busan) };
-    instance.fitBounds(metro, padding);
-    const resize = new ResizeObserver(() => instance.invalidateSize());
+    const target = selection.current;
+    if (target && usablePoint(target)) instance.setView(target.coordinates, 17, { animate: false });
+    else if (metro.isValid()) instance.fitBounds(metro, padding);
+    const resize = new ResizeObserver(() => instance.invalidateSize({ animate: false }));
     resize.observe(host.current);
     return () => {
       resize.disconnect();
       instance.remove();
       map.current = null;
       markers.current = new Map();
-      bounds.current = null;
       previous.current = undefined;
     };
   }, [complexes, onSelect]);
@@ -80,28 +79,22 @@ function ComplexMap({ complexes, selected, onSelect }: {
     previous.current = selected?.id;
     if (!selected || !usablePoint(selected)) return;
     markers.current.get(selected.id)?.setStyle(selectedStyle).bringToFront();
-    map.current?.setView(selected.coordinates, 16);
+    map.current?.setView(selected.coordinates, 17, { animate: false });
   }, [complexes, selected]);
 
   return <div className="relative min-w-0">
     <div ref={host} aria-label="아파트와 정비사업 지도" className="relative z-0 h-[48vh] min-h-[330px] rounded-xl border border-slate-200 bg-slate-100 lg:h-[72vh]" />
-    <div className="absolute right-3 top-3 flex gap-1.5">
-      {([['metro', '수도권'], ['busan', '부산'], ['all', '전체 보기']] as const).map(([region, label]) =>
-        <button key={region} type="button" className="rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold shadow-sm sm:text-sm"
-          onClick={() => { const target = bounds.current?.[region]; if (target?.isValid()) map.current?.fitBounds(target, padding); }}>{label}</button>,
-      )}
-    </div>
   </div>;
 }
 
-function MarketDetails({ complex, feed }: { complex: Complex; feed: SearchFeed }) {
+function MarketDetails({ complex, feed, preferredArea }: { complex: Complex; feed: SearchFeed; preferredArea: number | null }) {
   return <article className="rounded-xl border border-slate-200 bg-white p-4" aria-labelledby="market-complex">
     <h2 id="market-complex" className="text-lg font-bold">{complex.name}</h2>
     <p className="mt-1 text-sm text-slate-600">{complex.address || complex.district + ' ' + complex.dong} · {complex.homes.toLocaleString('ko-KR')}세대</p>
     {!usablePoint(complex) && <p className="mt-1 text-xs text-slate-600">지도 위치 확인 중</p>}
     <ApartmentFacts complex={complex} />
     <LocationRadar grades={complex.grades} />
-    <AptMarketPrices id={complex.id} recent={feed.prices[complex.id] ?? []} />
+    <AptMarketPrices id={complex.id} recent={feed.prices[complex.id] ?? []} preferredArea={preferredArea} />
   </article>;
 }
 
@@ -110,10 +103,16 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [selectedId, setSelectedId] = useState(initialComplex);
+  const [preferredArea, setPreferredArea] = useState(() => {
+    const value = Number(new URLSearchParams(window.location.search).get('area'));
+    return value > 0 && Number.isFinite(value) ? value : null;
+  });
   const select = useRef((id: string) => {
     setSelectedId(id);
+    setPreferredArea(null);
     const url = new URL(window.location.href);
     url.searchParams.set('complex', id);
+    url.searchParams.delete('area');
     window.history.replaceState(null, '', url);
   }).current;
 
@@ -138,7 +137,7 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
     {feed && selectedId && !selected && <p className="mb-2 text-sm text-slate-600">요청한 단지를 찾을 수 없습니다. 지도에서 단지를 선택해 주세요.</p>}
     {feed && <div className={selected ? 'grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,24rem)]' : ''}>
       <ComplexMap complexes={feed.directory} selected={selected} onSelect={select} />
-      {selected && <div key={selected.id}><MarketDetails complex={selected} feed={feed} /></div>}
+      {selected && <div key={selected.id}><MarketDetails complex={selected} feed={feed} preferredArea={preferredArea} /></div>}
     </div>}
   </section>;
 }

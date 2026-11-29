@@ -145,6 +145,9 @@ def verify(origin, expected_entry=None):
     require(all(label in bundle for label in ("아파트 찾기", "최소 매매가", "최대 매매가", "전용면적")), "Apt search UI is missing")
     require("단지명 또는 지역" not in bundle and "1,000세대 이상 지역" not in bundle, "Removed Apt filters are still present")
     require("\uc785\uc9c0 \ub4f1\uae09\ud45c" not in bundle, "Removed location grade table still appears in the Apt bundle")
+    require(all(text not in bundle for text in ("일부 최근 거래의 API 갱신 대기 중", "처리 현황 보기",
+                                                "미처리 자료는 다음 수집 때 이어서 분석합니다.")),
+            "Removed Apt notices are still present")
     search = json.loads(read(origin, "/api/apt/search"))
     expected = {"서울": 422, "과천": 5, "분당": 37, "구성남": 22, "하남": 22}
     directory = search.get("directory", [])
@@ -158,9 +161,8 @@ def verify(origin, expected_entry=None):
                     and row["grades"][3].get("grade") in (1, 2, 3, 4, 5) for row in directory),
             "Apt complex IDs, household counts, or location grades are invalid")
     by_id = {row["id"]: row for row in directory}
-    require("680m" in by_id["A10023043"]["grades"][1].get("label", "")
-            and by_id["A10023043"]["grades"][1].get("grade") is None
-            and "네이버지도" in by_id["A10023043"]["grades"][1].get("pending", "")
+    station = by_id["A10023043"]["grades"][1]
+    require(station.get("grade") in (1, 2, 3, 4, 5) and bool(station.get("source"))
             and by_id["A10023043"]["grades"][4].get("grade") in (1, 2, 3, 4, 5)
             and "횡단" in by_id["A10023043"]["grades"][5].get("pending", "")
             and by_id["A10025010"]["grades"][5].get("grade") is None

@@ -1,11 +1,10 @@
 import { useState, type FormEvent } from 'react';
 import { locationGradeAxes, getApartmentLocationGrades } from './ApartmentRadar';
+import { excludeUnusuallyLowSales, type Sale } from '../housing/aptBudgetSales';
 
 type Grades = ReturnType<typeof getApartmentLocationGrades>;
 type Complex = { id: string; name: string; dong: string; district: string; region: string; homes: number; address: string; grades: Grades };
-type Sale = [date: string, area: number, price: number, floor: number];
-type SearchFeed = { asOf: string; through: string; directory: Complex[]; prices: Record<string, Sale[]>;
-  confirmedDistrictMonths: number; expectedDistrictMonths: number };
+type SearchFeed = { directory: Complex[]; prices: Record<string, Sale[]> };
 type SearchQuery = { minimum: number; maximum: number; size: string };
 const pageSize = 24;
 
@@ -20,7 +19,7 @@ function findMatches(query: SearchQuery, feed: SearchFeed | null) {
   const budgetFilter = query.minimum > 0 || Number.isFinite(query.maximum);
   return feed.directory.flatMap(complex => {
     const byArea = new Map<string, Sale>();
-    for (const sale of feed.prices[complex.id] ?? []) {
+    for (const sale of excludeUnusuallyLowSales(complex.id, feed.prices[complex.id] ?? [])) {
       const category = String(Math.floor(sale[1]));
       const prior = byArea.get(category);
       if (!prior || sale[0] > prior[0] || (sale[0] === prior[0] && sale[2] > prior[2])) byArea.set(category, sale);
@@ -161,10 +160,7 @@ export default function ApartmentBudgetSearch() {
         {loading ? <p role="status">저장된 단지와 실거래를 불러오고 있습니다.</p> : (
           <section aria-labelledby="apartment-search-results" className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6">
             <h2 id="apartment-search-results" className="text-lg font-bold">검색 결과 <span className="text-sm font-normal text-slate-600">{matches.length}개 단지</span></h2>
-            {feed ? <p className="mt-1 text-xs text-slate-600">
-              K-apt {feed.asOf} 기준 {feed.directory.length}곳 · 국토부 공개 자료 {feed.through} 기준
-              {feed.confirmedDistrictMonths < feed.expectedDistrictMonths && ' · 일부 최근 거래의 API 갱신 대기 중'}
-            </p> : <p role="alert" className="mt-2 text-sm text-red-700">Apt 검색 데이터를 불러오지 못했습니다. 잠시 후 다시 검색해 주세요.</p>}
+            {!feed && <p role="alert" className="mt-2 text-sm text-red-700">Apt 검색 데이터를 불러오지 못했습니다. 잠시 후 다시 검색해 주세요.</p>}
             {matches.length ? <ul className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {shown.map(({ complex, listings }) => (
                 <li key={complex.id} className="min-w-0 rounded-lg border border-slate-200 p-4">

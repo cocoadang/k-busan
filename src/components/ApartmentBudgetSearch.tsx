@@ -21,7 +21,7 @@ function findMatches(query: SearchQuery, feed: SearchFeed | null) {
     const byArea = new Map<string, Sale>();
     for (const sale of excludeUnusuallyLowSales(complex.id, feed.prices[complex.id] ?? [])) {
       const area = sale[1];
-      const types = complex.unitTypes?.filter(type => Math.abs(type.area - area) < 0.01);
+      const types = complex.unitTypes?.filter(type => type.area === area);
       if (area >= 60 || !types?.length || types.some(type => type.rooms < 2)) continue;
       const category = String(area);
       const prior = byArea.get(category);
@@ -191,7 +191,7 @@ export default function ApartmentBudgetSearch() {
                   <ApartmentFacts complex={complex} />
                   {listings.length ? <ul className="mt-3 divide-y divide-slate-100 text-sm">
                     {listings.map(([category, [date, area, price]]) => <li key={category} className="flex flex-wrap items-baseline justify-between gap-x-2 py-1.5 tabular-nums">
-                      <span>{area}㎡</span>
+                      <span>{area}㎡ <span className="text-xs text-slate-600">· 방 {Math.min(...(complex.unitTypes ?? []).filter(type => type.area === area).map(type => type.rooms))}개</span></span>
                       <span><strong>{formatPrice(price)}</strong> <time dateTime={date} className="ml-1 text-xs text-slate-600">{date}</time></span>
                     </li>)}
                   </ul> : <p className="mt-3 text-sm text-slate-600">표시할 최근 저장 거래가 없습니다.</p>}

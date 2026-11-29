@@ -1,0 +1,203 @@
+"""Join Apt complexes to official school zones and calculate reference OSM walks."""
+import argparse
+from collections import Counter, defaultdict
+from heapq import heappop, heappush
+import io
+import json
+import math
+from pathlib import Path
+import zipfile
+
+import numpy as np
+import osmium
+from pyproj import CRS, Transformer
+from scipy.spatial import cKDTree
+import shapefile
+from shapely import make_valid
+from shapely.geometry import Point, box, shape
+from shapely.ops import transform
+from shapely.strtree import STRtree
+
+from build_apt_terrain import AREA_BOX, LOCAL, MapEvidence, REGIONS, key, matched_polygon
+
+WALKABLE = {"footway", "living_street", "path", "pedestrian", "residential", "service", "steps", "track",
+            "tertiary", "tertiary_link", "secondary", "secondary_link", "unclassified"}
+DENIED = {"no", "private", "use_sidepath"}
+OSM_SOURCE = "https://www.openstreetmap.org/copyright"
+SCHOOL_SOURCE = "https://www.data.go.kr/data/15159265/fileData.do"
+
+
+class WalkNetwork(osmium.SimpleHandler):
+    def __init__(self):
+        super().__init__()
+        self.coords = {}
+        self.edges = defaultdict(list)
+        self.exits = {}
+        self.stations = {}
+        self.addresses = defaultdict(list)
+
+    def node(self, node):
+        if not node.location.valid():
+            return
+        lon, lat = node.location.lon, node.location.lat
+        if not (126.70 <= lon <= 127.35 and 37.29 <= lat <= 37.75):
+            return
+        tags = node.tags
+        street, number = tags.get("addr:street"), tags.get("addr:housenumber")
+        if street and number:
+            self.addresses[(key(street), number)].append(LOCAL.transform(lon, lat))
+        if tags.get("railway") == "subway_entrance" and tags.get("access") not in DENIED:
+            self.exits[node.id] = LOCAL.transform(lon, lat)
+        if (tags.get("railway") in {"station", "halt"} or tags.get("public_transport") == "station") and (
+                tags.get("station") in {"subway", "light_rail"} or tags.get("subway") == "yes"):
+            name = tags.get("name:ko") or tags.get("name")
+            if name:
+                self.stations[node.id] = (LOCAL.transform(lon, lat), name)
+
+    def way(self, way):
+        tags = way.tags
+        if tags.get("highway") not in WALKABLE or tags.get("foot") in DENIED:
+            return
+        if tags.get("access") in DENIED and tags.get("foot") not in {"yes", "designated", "permissive"}:
+            return
+        previous = None
+        for node in way.nodes:
+            if not node.location.valid():
+                previous = None
+                continue
+            lon, lat = node.location.lon, node.location.lat
+            if not (126.70 <= lon <= 127.35 and 37.29 <= lat <= 37.75):
+                previous = None
+                continue
+            ident = node.ref
+            coords = self.coords.get(ident)
+            if coords is None:
+                coords = self.coords[ident] = LOCAL.transform(lon, lat)
+            if previous is not None and previous != ident:
+                distance = math.dist(coords, self.coords[previous])
+                if distance:
+                    self.edges[previous].append((ident, distance))
+                    self.edges[ident].append((previous, distance))
+            previous = ident
+
+    def prepare(self):
+        self.road_ids = list(self.edges)
+        self.road_tree = cKDTree([self.coords[ref] for ref in self.road_ids])
+        stations = list(self.stations.values())
+        station_tree = cKDTree([coord for coord, _ in stations])
+        queue = []
+        self.routes = {}
+        for coords in self.exits.values():
+            distances, nearby = station_tree.query(coords, k=min(len(stations), 5))
+            candidates = [(d, stations[i][1]) for d, i in zip(np.atleast_1d(distances), np.atleast_1d(nearby))]
+            nearest, name = candidates[0]
+            different = next((d for d, n in candidates if n != name), math.inf)
+            if nearest > 380 or different - nearest < 100:
+                continue
+            snap, index = self.road_tree.query(coords)
+            if snap <= 25:
+                heappush(queue, (snap, self.road_ids[index], name))
+        while queue:
+            distance, node, station = heappop(queue)
+            if node in self.routes or distance > 2600:
+                continue
+            self.routes[node] = distance, station
+            for neighbor, length in self.edges[node]:
+                if neighbor not in self.routes and distance + length <= 2600:
+                    heappush(queue, (distance + length, neighbor, station))
+
+    def route(self, point):
+        snap, index = self.road_tree.query((point.x, point.y))
+        if snap > 45:
+            return None
+        route = self.routes.get(self.road_ids[index])
+        if route is None:
+            return None
+        meters, name = route
+        return {"name": name, "meters": round(meters + snap), "from": "공개 지도 단지 기준점",
+                "source": OSM_SOURCE, "method": "osm_network"}
+
+
+def school_zones(path):
+    with zipfile.ZipFile(path) as bundle:
+        filename, = [name for name in bundle.namelist() if name.endswith(".shp")]
+        basename = filename[:-4]
+        member = lambda extension: bundle.read(basename + extension)
+        coord = Transformer.from_crs(CRS.from_wkt(member(".prj").decode()), "EPSG:5179", always_xy=True)
+        reader = shapefile.Reader(shp=io.BytesIO(member(".shp")), shx=io.BytesIO(member(".shx")),
+                                  dbf=io.BytesIO(member(".dbf")), encoding=member(".cpg").decode().strip())
+        labels = []
+        polys = []
+        extent = transform(LOCAL.transform, box(*AREA_BOX))
+        for row in reader.iterShapeRecords():
+            data = row.record.as_dict()
+            if data["SD_CD"] not in {"11", "41"} or data["HAKGUDO_GB"] != "0":
+                continue
+            polygon = make_valid(transform(coord.transform, shape(row.shape.__geo_interface__)))
+            if polygon.intersects(extent):
+                labels.append(data["HAKGUDO_NM"].removesuffix("통학구역").strip())
+                polys.append(polygon)
+    return STRtree(polys), labels
+
+
+def school_for(point, footprint, zones, labels):
+    area = footprint if footprint is not None else point.buffer(20)
+    ids = zones.query(area, predicate="intersects")
+    coverage = defaultdict(float)
+    for i in ids:
+        coverage[labels[i]] += zones.geometries[i].intersection(area).area / area.area
+    if len(coverage) != 1 or max(coverage.values(), default=0) < 0.98:
+        return None
+    return {"name": next(iter(coverage)), "source": SCHOOL_SOURCE}
+
+
+def address_point(row, geo, network):
+    last = row[8].split()
+    if len(last) < 2 or not last[-1].replace("-", "").isdigit():
+        return None
+    candidates = network.addresses[(key(last[-2]), last[-1])]
+    boundaries = geo.districts[key(row[3].split()[-1])]
+    points = [Point(xy) for xy in candidates if any(b.covers(Point(xy)) for b in boundaries)]
+    if points and all(points[0].distance(point) <= 20 for point in points):
+        return points[0]
+    return None
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("catalog", type=Path)
+    parser.add_argument("osm", type=Path)
+    parser.add_argument("schools", type=Path)
+    parser.add_argument("output", type=Path)
+    args = parser.parse_args()
+    rows = [row for row in json.loads(args.catalog.read_text(encoding="utf-8"))["complexes"] if row[1] in REGIONS]
+    geo = MapEvidence({key(r[5]) for r in rows}, {key(r[3].split()[-1]) for r in rows})
+    geo.apply_file(str(args.osm), locations=True)
+    roads = WalkNetwork()
+    roads.apply_file(str(args.osm), locations=True)
+    roads.prepare()
+    zones, labels = school_zones(args.schools)
+    result = {}
+    counts = Counter()
+    for row in rows:
+        polygon = matched_polygon(row, geo)
+        point = polygon.representative_point() if polygon is not None else address_point(row, geo, roads)
+        if point is None:
+            continue
+        counts["matched:" + row[1]] += 1
+        station = roads.route(point)
+        school = school_for(point, polygon, zones, labels)
+        item = {}
+        if station:
+            item["station"] = station
+        if school:
+            item["school"] = school
+        counts.update(item.keys())
+        if item:
+            result[row[0]] = item
+    args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps(dict(counts), ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()

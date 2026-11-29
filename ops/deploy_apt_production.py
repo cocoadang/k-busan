@@ -151,7 +151,7 @@ def verify(origin, expected_entry=None):
             entry = frontend_entry(origin)
         require(entry == expected_entry, "Production did not serve the verified Apt bundle")
     bundle = read(origin, entry).decode()
-    require(all(label in bundle for label in ("아파트 찾기", "최소 매매가", "최대 매매가", "회사 위치")), "Apt search UI is missing")
+    require(all(label in bundle for label in ("아파트 찾기", "최소 매매가", "최대 매매가", "회사 위치", "전용 59㎡형 이하")), "Apt search UI is missing")
     require("단지명 또는 지역" not in bundle and "1,000세대 이상 지역" not in bundle, "Removed Apt filters are still present")
     require("\uc785\uc9c0 \ub4f1\uae09\ud45c" not in bundle, "Removed location grade table still appears in the Apt bundle")
     require(all(text not in bundle for text in ("일부 최근 거래의 API 갱신 대기 중", "처리 현황 보기",
@@ -180,9 +180,13 @@ def verify(origin, expected_entry=None):
             and has_school_evidence(by_id["A10023043"]["grades"][5])
             and has_school_evidence(by_id["A10025010"]["grades"][5]),
             "Apt walking, terrain, and school evidence is missing")
-    if search.get("months") == ["202609", "202610", "202611"] and not search.get("confirmedDistrictMonths"):
-        require(len(search.get("prices", {})) == 399 and sum(map(len, search["prices"].values())) == 1046,
-                "The verified Apt transaction seed is incomplete")
+    if search.get("months") == ["202609", "202610", "202611"]:
+        require(set(search.get("snapshotMonths", [])) == {"202609", "202610", "202611"}
+                and sum(map(len, search["prices"].values())) >= 3500,
+                "The verified Apt transaction snapshot is incomplete")
+    market = json.loads(read(origin, "/api/apt/market-history?complex=A13405201"))
+    require(len(market.get("rows", [])) >= 100 and market.get("asks"),
+            "Apt map history or verified asking prices are missing")
     history = json.loads(read(origin, "/api/housing/apartment-trade-history"
                               "?complex=gwacheon_raemian_sur&family=raemian_sur_59&start=202609&end=202611&page=1"))
     require(history.get("source") == "APT_FIRESTORE" and history.get("coverage") == "saved_snapshot_only"

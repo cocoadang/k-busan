@@ -474,13 +474,18 @@ export function createAptTradeHistoryHandler(makeDb = firestore): RequestHandler
       const manifest = (await store.collection(meta).doc('active').get()).data() as Manifest | undefined;
       if (!manifest || !/^kapt-\d{8}-[a-f0-9]{12}$/.test(manifest.revision)) throw Error('APT_DIRECTORY_NOT_READY');
       const months = historyMonths(query.start, query.end);
-      const [complexSnapshot, ...snapshots] = await store.getAll(
+      const [complexSnapshot, supplement, ...snapshots] = await store.getAll(
         store.collection('apt_search_seeds_v1').doc(manifest.revision).collection(collection).doc(id),
+        store.collection(marketHistory).doc(id),
         ...months.map(month => store.collection(batches).doc(query.district + '_' + month)),
       );
       const complex = complexSnapshot.data() as Complex | undefined;
       if (!complex || complex.lawd !== query.district) throw Error('APT_HISTORY_COMPLEX_NOT_READY');
-      const seed = JSON.parse(complex.seedSalesJson) as Sale[];
+      const saved = JSON.parse(complex.seedSalesJson) as Sale[];
+      const additional = JSON.parse(supplement.get('salesJson') ?? '[]') as Sale[];
+      const cancelled = new Set<string>(supplement.get('cancelledKeys') ?? []);
+      const seed = [...new Map([...saved.filter(row => !cancelled.has(row.join('|'))), ...additional]
+        .map(row => [row.join('|'), row])).values()];
       const completeMonths: string[] = [];
       const rows: TradeHistoryRow[] = [];
       for (const [index, month] of months.entries()) {

@@ -14,7 +14,11 @@ const formatDistance = (distance: number) => distance.toLocaleString('ko-KR') + 
 export function applyAptLocationEvidence(id: string, input: Grade[]): Grade[] {
   const { station, terrain, school } = evidence[id] ?? {};
   const grades = [...input];
-  if (station && grades[1].grade === null) {
+  // The previous seed assigned grades to these exact non-Naver routes.
+  // Reclassify only that provenance and label, not independently verified grades.
+  const legacyStation = station && grades[1].source === station.source &&
+    grades[1].label === station.from + ' → ' + station.name + ' · 도보 ' + formatDistance(station.meters);
+  if (station && (grades[1].grade === null || legacyStation)) {
     grades[1] = { grade: null,
       label: station.from + ' → ' + station.name + ' · 참고 도보 ' + formatDistance(station.meters),
       source: station.source, pending: '네이버지도 보행 경로 확인 필요' };
@@ -26,7 +30,10 @@ export function applyAptLocationEvidence(id: string, input: Grade[]): Grade[] {
   } else if (grades[4].grade === null) {
     grades[4] = { ...grades[4], pending: '단지와 주변 보행로의 높이차 자료 확인 필요' };
   }
-  if (school && grades[5].grade === null) {
+  const unsupportedArteonCrossing = id === 'A10025010' && grades[5].grade === 5 &&
+    grades[5].source === 'https://www.geummaecatch.com/complex/119341/review' &&
+    grades[5].label?.includes('공개 입주민 후기에서 확인한 단지 내 통학로');
+  if (school && (grades[5].grade === null || unsupportedArteonCrossing)) {
     const { crossings } = school;
     const widest = Math.max(0, ...(crossings?.lanes ?? []));
     const count = crossings?.lanes.length ?? 0;

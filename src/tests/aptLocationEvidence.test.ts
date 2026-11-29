@@ -19,3 +19,21 @@ test('location evidence joins by K-apt ID and keeps unverified grade inputs pend
   assert.equal(applyAptLocationEvidence('other', missing)[1].grade, null);
   assert.equal(missing[1].grade, null);
 });
+
+
+test('reclassifies only unsupported scores previously stored in the Apt seed', () => {
+  const input: Parameters<typeof applyAptLocationEvidence>[1] = Array.from({ length: 6 }, () => ({grade: null}));
+  input[1] = { grade: 4, label: '자료의 단지 기준점 → 상일동역 · 도보 326m', source: 'https://imjangmap.co.kr/apt/A10025010' };
+  input[5] = { grade: 5, label: '서울고현초등학교 · 도보 305m · 공개 입주민 후기에서 확인한 단지 내 통학로',
+    source: 'https://www.geummaecatch.com/complex/119341/review' };
+  const repaired = applyAptLocationEvidence('A10025010', input);
+  assert.equal(repaired[1].grade, null);
+  assert.match(repaired[1].pending ?? '', /네이버지도/);
+  assert.equal(repaired[5].grade, null);
+  assert.match(repaired[5].pending ?? '', /횡단/);
+  assert.deepEqual(applyAptLocationEvidence('A10025010', repaired), repaired);
+  assert.deepEqual(input.map(x => x.grade), [null, 4, null, null, null, 5]);
+  const independent = input.map(x => ({...x, source: 'https://example.test/independent-evidence'}));
+  assert.equal(applyAptLocationEvidence('A10025010', independent)[1].grade, 4);
+  assert.equal(applyAptLocationEvidence('A10025010', independent)[5].grade, 5);
+});

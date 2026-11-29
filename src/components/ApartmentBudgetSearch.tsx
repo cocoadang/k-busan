@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from 'react';
 import { locationGradeAxes, getApartmentLocationGrades } from './ApartmentRadar';
 import { excludeUnusuallyLowSales, type Sale } from '../housing/aptBudgetSales';
+import apartmentDetails from '../housing/aptCardDetails.json';
 
 type Grades = ReturnType<typeof getApartmentLocationGrades>;
-type Complex = { id: string; name: string; dong: string; district: string; region: string; homes: number; address: string; grades: Grades };
+type Complex = { id: string; name: string; dong: string; district: string; region: string; homes: number; address: string; approvalDate?: string | null; grades: Grades };
 type SearchFeed = { directory: Complex[]; prices: Record<string, Sale[]> };
 type SearchQuery = { minimum: number; maximum: number; size: string };
 const pageSize = 24;
@@ -33,6 +34,27 @@ function findMatches(query: SearchQuery, feed: SearchFeed | null) {
     || a.complex.name.localeCompare(b.complex.name, 'ko'));
 }
 
+type CardDetails = { floorAreaRatio?: number; coverageRatio?: number; parkingPerHome?: number };
+const detailsById: Record<string, CardDetails> = apartmentDetails;
+
+function ApartmentFacts({ complex }: { complex: Complex }) {
+  const details = detailsById[complex.id];
+  const approvalYear = complex.approvalDate?.slice(0, 4);
+  const percent = (value?: number) => value == null ? '—' : value.toLocaleString('ko-KR', { maximumFractionDigits: 2 }) + '%';
+  const facts = [
+    ['연식', approvalYear ? approvalYear + '년 준공' : '—'],
+    ['용적률', percent(details?.floorAreaRatio)],
+    ['건폐율', percent(details?.coverageRatio)],
+    ['세대당 주차', details?.parkingPerHome == null ? '—' : details.parkingPerHome.toLocaleString('ko-KR', { maximumFractionDigits: 2 }) + '대'],
+  ];
+  return <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs sm:grid-cols-4">
+    {facts.map(([name, value]) => <div key={name} className="min-w-0">
+      <dt className="text-slate-600">{name}</dt>
+      <dd className="font-medium tabular-nums text-slate-900" aria-label={value === '—' ? '미확인' : undefined}>{value}</dd>
+    </div>)}
+  </dl>;
+}
+
 function LocationRadar({ grades }: { grades: Grades }) {
   const point = (index: number, value: number) => {
     const radians = index * Math.PI / 3 - Math.PI / 2;
@@ -40,10 +62,8 @@ function LocationRadar({ grades }: { grades: Grades }) {
   };
   const polygon = (value: number) => grades.map((_, index) => point(index, value).join(',')).join(' ');
   const measured = grades.map((metric, index) => metric.grade === null ? null : point(index, metric.grade));
-  return <details className="mt-3 border-t border-slate-200 pt-2">
-    <summary className="cursor-pointer text-sm font-semibold text-blue-800">브역대신평초 6각형</summary>
-    <div className="mt-2 flex flex-wrap items-start gap-2">
-      <svg viewBox="0 0 140 140" className="w-36 shrink-0 text-blue-700" aria-hidden="true">
+  return <div className="mt-3 flex items-center gap-2 border-t border-slate-200 pt-2" role="group" aria-label="브역대신평초 6각형">
+      <svg viewBox="0 0 140 140" className="w-28 shrink-0 text-blue-700" aria-hidden="true">
         {[1, 2, 3, 4, 5].map(value => <polygon key={value} points={polygon(value)} fill="none" stroke="#cbd5e1" />)}
         {measured.every(Boolean) && <polygon points={measured.map(p => p?.join(',')).join(' ')} fill="#bfdbfe" fillOpacity="0.7" />}
         {measured.map((p, index) => {
@@ -56,17 +76,21 @@ function LocationRadar({ grades }: { grades: Grades }) {
           </g>;
         })}
       </svg>
-      <dl className="min-w-36 flex-1 space-y-1 text-xs">
-        {grades.map(({ grade, label, pending, source }, index) => <div key={locationGradeAxes[index][0]}>
-          <dt className="inline font-semibold">{locationGradeAxes[index][1]} </dt>
-          <dd className="inline">{grade === null ? '미확인' : grade + '/5'}
-            {(label || pending) && <span className="block text-slate-600">{label}{label && grade === null && pending ? ' · ' : ''}{grade === null ? pending : ''}{' '}
-              {source && <a href={source} target="_blank" rel="noreferrer" className="underline">출처</a>}</span>}
-          </dd>
-        </div>)}
+      <dl className="min-w-0 flex-1 space-y-1 text-xs">
+        {grades.map(({ grade, label }, index) => {
+          const schoolEstimate = index === 5 && label?.includes('거리 기준 추정');
+          const distance = (index === 1 || index === 5) ? label?.match(/(?:도보(?:망)?|보행망) ([0-9,]+m)/)?.[1] : null;
+          return <div key={locationGradeAxes[index][0]} className="flex flex-wrap items-baseline justify-between gap-x-2">
+            <dt className="font-semibold">{locationGradeAxes[index][1]}</dt>
+            <dd className="flex flex-wrap gap-x-1 text-slate-700">
+              {grade === null ? '미확인' : grade + '/5'}
+              {distance && <span className="text-slate-600">{distance}</span>}
+              {schoolEstimate && <span className="text-slate-600" title="거리 기준 추정 · 횡단 미확인">추정</span>}
+            </dd>
+          </div>;
+        })}
       </dl>
-    </div>
-  </details>;
+  </div>;
 }
 
 function PriceRange({ minimum, budget, onMinimum, onBudget }: {
@@ -166,6 +190,7 @@ export default function ApartmentBudgetSearch() {
                 <li key={complex.id} className="min-w-0 rounded-lg border border-slate-200 p-4">
                   <h3 className="font-semibold text-slate-900">{complex.name}</h3>
                   <p className="mt-1 text-sm text-slate-600">{complex.district} {complex.dong} · {complex.homes.toLocaleString('ko-KR')}세대</p>
+                  <ApartmentFacts complex={complex} />
                   {listings.length ? <ul className="mt-3 divide-y divide-slate-100 text-sm">
                     {listings.map(([category, [date, area, price]]) => <li key={category} className="flex flex-wrap items-baseline justify-between gap-x-2 py-1.5 tabular-nums">
                       <span>{area}㎡</span>

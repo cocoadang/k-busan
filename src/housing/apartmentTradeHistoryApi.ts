@@ -1,5 +1,7 @@
 import type { RequestHandler } from 'express';
-import { kstContractMonth, tradeHistoryComplexes, tradeHistoryFirstMonth, tradeHistoryMaxMonths, tradeHistoryOrigin, type TradeHistoryResponse, type TradeHistoryRow } from './apartmentTradeHistory.ts';
+import { parseTradeHistoryQuery } from './aptTradeHistoryQuery';
+export { parseTradeHistoryQuery } from './aptTradeHistoryQuery';
+import { tradeHistoryOrigin, type TradeHistoryResponse, type TradeHistoryRow } from './apartmentTradeHistory.ts';
 
 const pageSize = 20;
 const maxRows = 2000;
@@ -7,7 +9,6 @@ const maxBytes = 2_000_000;
 const maxInFlight = 4;
 const cacheTtl = 5 * 60_000;
 const maxCacheKeys = 64;
-const maxPage = Math.ceil(maxRows / pageSize);
 const sourceCurrency = { source: 'K_HOUSING_SAVED_MOLIT', coverage: 'saved_snapshot_only' } as const;
 type Query = { complex: string; district: string; family: string; start: string; end: string; page: number };
 type Snapshot = { revision?: string; checkedAt: string; storedRows: number; cancelledRows: number; rows: TradeHistoryRow[] };
@@ -30,19 +31,6 @@ function readPreview(env: NodeJS.ProcessEnv): Preview | undefined {
 type RecordObject = Record<string, unknown>;
 
 const obj = (x: unknown): x is RecordObject => !!x && typeof x === 'object' && !Array.isArray(x);
-const monthPattern = /^\d{4}(0[1-9]|1[0-2])$/;
-const monthNumber = (x: string) => Number(x.slice(0, 4)) * 12 + Number(x.slice(4));
-export function parseTradeHistoryQuery(query: unknown, currentMonth = kstContractMonth()): Query | null {
-  if (!obj(query) || Object.keys(query).some(k => !['complex', 'family', 'start', 'end', 'page'].includes(k))) return null;
-  const { complex, family, start, end, page = '1' } = query;
-  if (![complex, family, start, end, page].every(x => typeof x === 'string')) return null;
-  const scope = tradeHistoryComplexes.find(c => c.id === complex);
-  if (!scope || typeof family !== 'string' || !scope.families.some(f => f.id === family) ||
-      typeof start !== 'string' || typeof end !== 'string' || !monthPattern.test(start) || !monthPattern.test(end) ||
-      start < tradeHistoryFirstMonth || end > currentMonth || monthNumber(end) - monthNumber(start) >= tradeHistoryMaxMonths ||
-      start > end || typeof page !== 'string' || !/^[1-9]\d{0,2}$/.test(page) || Number(page) > maxPage) return null;
-  return { complex: scope.id, district: scope.district, family, start, end, page: Number(page) };
-}
 
 function dateInWindow(value: unknown, start: string, end: string): value is string {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;

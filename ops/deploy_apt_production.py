@@ -169,6 +169,20 @@ def verify(origin, expected_entry=None):
     if search.get("months") == ["202609", "202610", "202611"] and not search.get("confirmedDistrictMonths"):
         require(len(search.get("prices", {})) == 399 and sum(map(len, search["prices"].values())) == 1046,
                 "The verified Apt transaction seed is incomplete")
+    history = json.loads(read(origin, "/api/housing/apartment-trade-history"
+                              "?complex=gwacheon_raemian_sur&family=raemian_sur_59&start=202609&end=202611&page=1"))
+    require(history.get("source") == "APT_FIRESTORE" and history.get("coverage") == "saved_snapshot_only"
+            and history.get("complex") == "gwacheon_raemian_sur"
+            and isinstance(history.get("completeMonths"), list) and isinstance(history.get("rows"), list),
+            "Apt trade history must use the Apt database")
+    for path in ("/api/housing/apartment-budget", "/api/housing/collected-apartments"):
+        try:
+            read(origin, path)
+        except RuntimeError as error:
+            require(isinstance(error.__cause__, HTTPError) and error.__cause__.code == 410,
+                    "Retired search did not respond with HTTP 410")
+        else:
+            raise RuntimeError("A legacy search route is still active")
     require(json.loads(read(origin, "/api/housing/floor-plans/raemian-sur")), "Saved floor plans are empty")
     print(f"{origin}: {len(directory)} Apt complexes, {len(search.get('prices', {}))} with trades, bundle {entry}", flush=True)
     return entry

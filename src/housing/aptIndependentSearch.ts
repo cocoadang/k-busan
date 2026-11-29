@@ -1,6 +1,8 @@
 import { createHash } from 'node:crypto';
 import { Firestore } from '@google-cloud/firestore';
 import type { RequestHandler } from 'express';
+import { parseTradeHistoryQuery } from './aptTradeHistoryQuery';
+import { tradeHistoryComplexes, type TradeHistoryRow } from './apartmentTradeHistory';
 import { XMLParser } from 'fast-xml-parser';
 import { classifyMolitTransport, confirmMolitReachability, molitErrorCode, retryTransientMolit } from './molitTransport.ts';
 import directory from './kaptLargeApartmentCatalog.json';
@@ -278,6 +280,82 @@ export function createAptSearchHandler(): RequestHandler {
     }
     res.setHeader('Cache-Control', 'no-store');
     try { res.json(await cache.value); } catch { res.status(503).json({ error: 'APT_SEARCH_DB_UNAVAILABLE' }); }
+  };
+}
+
+
+const historyCatalogIds = new Map([
+  ['gwacheon_raemian_sur', 'A42703002'],
+  ['gangdong_gracium', 'A10025263'],
+  ['mapo_raemian_prugio', 'A12175203'],
+  ['yongsan_ichon_hangaram', 'A14072701'],
+]);
+
+function historyMonths(start: string, end: string) {
+  const cursor = new Date(Date.UTC(Number(start.slice(0, 4)), Number(start.slice(4)) - 1));
+  const months: string[] = [];
+  while (months.length < 12) {
+    const month = cursor.toISOString().slice(0, 7).replace('-', '');
+    if (month > end) break;
+    months.push(month);
+    cursor.setUTCMonth(cursor.getUTCMonth() + 1);
+  }
+  return months;
+}
+
+export function projectAptHistoryMonth(id: string, parcel: string, month: string, seed: Sale[], report?: Month) {
+  const saved = seed.filter(row => row[0].slice(0, 7).replace('-', '') === month);
+  const fresh = report ? (JSON.parse(report.salesJson) as Record<string, Sale[]>)[id] ?? [] : [];
+  if (report && parcel && !report.unresolved.includes(id)) return { rows: fresh, complete: true };
+  const known = new Set(fresh.map(row => JSON.stringify(row)));
+  return { rows: [...fresh, ...saved.filter(row => !known.has(JSON.stringify(row)))], complete: false };
+}
+
+export function createAptTradeHistoryHandler(makeDb = firestore): RequestHandler {
+  let db: Firestore | undefined;
+  return async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const query = parseTradeHistoryQuery(req.query);
+    if (!query) { res.status(400).json({ error: 'TRADE_HISTORY_INVALID_SELECTION' }); return; }
+    const id = historyCatalogIds.get(query.complex);
+    const family = tradeHistoryComplexes.find(complex => complex.id === query.complex)
+      ?.families.find(item => item.id === query.family);
+    if (!id || !family) { res.status(400).json({ error: 'TRADE_HISTORY_INVALID_SELECTION' }); return; }
+    const store = db ??= makeDb();
+    try {
+      const manifest = (await store.collection(meta).doc('active').get()).data() as Manifest | undefined;
+      if (!manifest || !/^kapt-\d{8}-[a-f0-9]{12}$/.test(manifest.revision)) throw Error('APT_DIRECTORY_NOT_READY');
+      const months = historyMonths(query.start, query.end);
+      const [complexSnapshot, ...snapshots] = await store.getAll(
+        store.collection('apt_search_seeds_v1').doc(manifest.revision).collection(collection).doc(id),
+        ...months.map(month => store.collection(batches).doc(query.district + '_' + month)),
+      );
+      const complex = complexSnapshot.data() as Complex | undefined;
+      if (!complex || complex.lawd !== query.district) throw Error('APT_HISTORY_COMPLEX_NOT_READY');
+      const seed = JSON.parse(complex.seedSalesJson) as Sale[];
+      const completeMonths: string[] = [];
+      const rows: TradeHistoryRow[] = [];
+      for (const [index, month] of months.entries()) {
+        const report = snapshots[index].data() as Month | undefined;
+        const result = projectAptHistoryMonth(id, complex.parcel, month, seed, report);
+        if (result.complete) completeMonths.push(month);
+        for (const [dealDate, exactArea, amountManwon, floor] of result.rows) {
+          if (Math.floor(exactArea) === family.area)
+            rows.push({ dealDate, exactArea, amountManwon, floor, cancelled: false });
+        }
+      }
+      rows.sort((a, b) => b.dealDate.localeCompare(a.dealDate) || b.amountManwon - a.amountManwon || b.floor - a.floor);
+      const pageSize = 20;
+      const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
+      if (query.page > totalPages) { res.status(400).json({ error: 'TRADE_HISTORY_INVALID_SELECTION' }); return; }
+      const offset = (query.page - 1) * pageSize;
+      res.json({ source: 'APT_FIRESTORE', coverage: 'saved_snapshot_only', revision: manifest.revision,
+        checkedAt: new Date().toISOString(), completeMonths, ...query, totalPages,
+        storedRows: rows.length, activeRows: rows.length, cancelledRows: 0,
+        rows: rows.slice(offset, offset + pageSize) });
+    } catch {
+      res.status(503).json({ error: 'TRADE_HISTORY_UNAVAILABLE' });
+    }
   };
 }
 

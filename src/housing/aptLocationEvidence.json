@@ -180,5 +180,154 @@
       "name": "서울개원초등학교",
       "source": "https://chungyakalji.com/complex/A10022859"
     }
+  },
+  "A13824006": {
+    "terrain": {
+      "label": "평탄",
+      "source": "https://imjangmap.co.kr/apt/A13824006"
+    },
+    "station": {
+      "name": "잠실나루역",
+      "meters": 493,
+      "from": "자료의 단지 기준점",
+      "source": "https://imjangmap.co.kr/apt/A13824006"
+    },
+    "school": {
+      "name": "서울잠현초등학교",
+      "meters": 576,
+      "source": "https://imjangmap.co.kr/apt/A13824006"
+    }
+  },
+  "A13822701": {
+    "terrain": {
+      "label": "평탄",
+      "source": "https://imjangmap.co.kr/apt/A13822701"
+    },
+    "station": {
+      "name": "종합운동장역",
+      "meters": 651,
+      "from": "자료의 단지 기준점",
+      "source": "https://imjangmap.co.kr/apt/A13822701"
+    },
+    "school": {
+      "name": "서울아주초등학교",
+      "meters": 211,
+      "source": "https://imjangmap.co.kr/apt/A13822701"
+    }
+  },
+  "A13822702": {
+    "terrain": {
+      "label": "평탄",
+      "source": "https://imjangmap.co.kr/apt/A13822702"
+    },
+    "station": {
+      "name": "종합운동장역",
+      "meters": 592,
+      "from": "자료의 단지 기준점",
+      "source": "https://imjangmap.co.kr/apt/A13822702"
+    },
+    "school": {
+      "name": "서울아주초등학교",
+      "meters": 408,
+      "source": "https://imjangmap.co.kr/apt/A13822702"
+    }
+  },
+  "A13824005": {
+    "terrain": {
+      "label": "평탄",
+      "source": "https://imjangmap.co.kr/apt/A13824005"
+    },
+    "station": {
+      "name": "잠실나루역",
+      "meters": 575,
+      "from": "자료의 단지 기준점",
+      "source": "https://imjangmap.co.kr/apt/A13824005"
+    },
+    "school": {
+      "name": "서울잠동초등학교",
+      "meters": 255,
+      "source": "https://imjangmap.co.kr/apt/A13824005"
+    }
+  },
+  "A13822001": {
+    "terrain": {
+      "label": "평탄",
+      "source": "https://imjangmap.co.kr/apt/A13822001"
+    },
+    "school": {
+      "name": "서울송전초등학교",
+      "meters": 217,
+      "source": "https://imjangmap.co.kr/apt/A13822001"
+    }
+  },
+  "A10025850": {
+    "terrain": {
+      "label": "완만",
+      "source": "https://imjangmap.co.kr/apt/A10025850"
+    },
+    "station": {
+      "name": "석촌고분역",
+      "meters": 1054,
+      "from": "자료의 단지 기준점",
+      "source": "https://imjangmap.co.kr/apt/A10025850"
+    }
+  },
+  "A13879102": {
+    "terrain": {
+      "label": "평탄",
+      "source": "https://imjangmap.co.kr/apt/A13879102"
+    },
+    "school": {
+      "name": "서울신천초등학교",
+      "meters": 537,
+      "source": "https://imjangmap.co.kr/apt/A13879102"
+    }
+  },
+  "A13805002": {
+    "terrain": {
+      "label": "언덕",
+      "source": "https://imjangmap.co.kr/apt/A13805002"
+    },
+    "school": {
+      "name": "서울세륜초등학교",
+      "meters": 1031,
+      "source": "https://imjangmap.co.kr/apt/A13805002"
+    }
+  },
+  "A10027116": {
+    "school": {
+      "name": "한홀초등학교",
+      "source": "https://house.ttpk.co.kr/apt/detail/431872"
+    }
+  },
+  "A10024631": {
+    "school": {
+      "name": "성남신흥초등학교",
+      "source": "https://aptsonpoom.com/danji/A10024631"
+    }
+  },
+  "A46386328": {
+    "school": {
+      "name": "성남정자초등학교",
+      "source": "https://www.aptfit.co.kr/complex/A46386328"
+    }
+  },
+  "A10024433": {
+    "school": {
+      "name": "문원초등학교",
+      "source": "https://imjangon.co.kr/apt/31191"
+    }
+  },
+  "A10024479": {
+    "school": {
+      "name": "관문초등학교",
+      "source": "https://maengmo.kr/gwacheon/과천센트럴파크푸르지오써밋"
+    }
+  },
+  "A10024935": {
+    "school": {
+      "name": "과천초등학교",
+      "source": "https://www.aptfit.co.kr/complex/A10024935"
+    }
   }
 }

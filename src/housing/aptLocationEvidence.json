@@ -293,5 +293,41 @@
       "meters": 1031,
       "source": "https://imjangmap.co.kr/apt/A13805002"
     }
+  },
+  "A10027116": {
+    "school": {
+      "name": "한홀초등학교",
+      "source": "https://house.ttpk.co.kr/apt/detail/431872"
+    }
+  },
+  "A10024631": {
+    "school": {
+      "name": "성남신흥초등학교",
+      "source": "https://aptsonpoom.com/danji/A10024631"
+    }
+  },
+  "A46386328": {
+    "school": {
+      "name": "성남정자초등학교",
+      "source": "https://www.aptfit.co.kr/complex/A46386328"
+    }
+  },
+  "A10024433": {
+    "school": {
+      "name": "문원초등학교",
+      "source": "https://imjangon.co.kr/apt/31191"
+    }
+  },
+  "A10024479": {
+    "school": {
+      "name": "관문초등학교",
+      "source": "https://maengmo.kr/gwacheon/과천센트럴파크푸르지오써밋"
+    }
+  },
+  "A10024935": {
+    "school": {
+      "name": "과천초등학교",
+      "source": "https://www.aptfit.co.kr/complex/A10024935"
+    }
   }
 }

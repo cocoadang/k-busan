@@ -38,7 +38,6 @@ const TabLoading: React.FC<{ label: string }> = ({ label }) => (
 export type MainTabType = 'housing' | 'plans' | 'status' | 'timeline' | 'developments' | 'news' | 'strategy';
 
 const MAIN_TABS: ReadonlyArray<{ id: MainTabType; label: string; Icon: React.ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' }> }> = [
-  { id: 'housing', label: '지도·시세', Icon: MapPin },
   { id: 'plans', label: '단지계획', Icon: Building },
   { id: 'status', label: '사업현황', Icon: LayoutDashboard },
   { id: 'timeline', label: '진행이력', Icon: History },

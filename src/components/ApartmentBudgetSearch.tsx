@@ -4,12 +4,12 @@ import { excludeUnusuallyLowSales, type Sale } from '../housing/aptBudgetSales';
 import apartmentDetails from '../housing/aptCardDetails.json';
 
 type Grades = ReturnType<typeof getApartmentLocationGrades>;
-type Complex = { id: string; name: string; dong: string; district: string; region: string; homes: number; address: string; approvalDate?: string | null; grades: Grades };
-type SearchFeed = { directory: Complex[]; prices: Record<string, Sale[]> };
-type SearchQuery = { minimum: number; maximum: number; size: string };
+export type Complex = { id: string; name: string; dong: string; district: string; region: string; homes: number; address: string; approvalDate?: string | null; coordinates?: [number, number]; unitTypes?: { area: number; rooms: number }[]; details?: CardDetails; grades: Grades };
+export type SearchFeed = { directory: Complex[]; prices: Record<string, Sale[]> };
+type SearchQuery = { minimum: number; maximum: number };
 const pageSize = 24;
 
-const formatPrice = (price: number) => {
+export const formatPrice = (price: number) => {
   const eok = Math.floor(price / 10000);
   const remainder = price % 10000;
   return [eok ? `${eok}억` : '', remainder ? `${remainder.toLocaleString('ko-KR')}만` : ''].filter(Boolean).join(' ') + ' 원';
@@ -17,28 +17,30 @@ const formatPrice = (price: number) => {
 
 function findMatches(query: SearchQuery, feed: SearchFeed | null) {
   if (!feed) return [];
-  const budgetFilter = query.minimum > 0 || Number.isFinite(query.maximum);
   return feed.directory.flatMap(complex => {
     const byArea = new Map<string, Sale>();
     for (const sale of excludeUnusuallyLowSales(complex.id, feed.prices[complex.id] ?? [])) {
-      const category = String(Math.floor(sale[1]));
+      const area = sale[1];
+      const types = complex.unitTypes?.filter(type => Math.abs(type.area - area) < 0.01);
+      if (area >= 60 || !types?.length || types.some(type => type.rooms < 2)) continue;
+      const category = String(area);
       const prior = byArea.get(category);
       if (!prior || sale[0] > prior[0] || (sale[0] === prior[0] && sale[2] > prior[2])) byArea.set(category, sale);
     }
-    const listings = [...byArea.entries()].filter(([category, sale]) =>
-      (!query.size || category === query.size) && sale[2] >= query.minimum && sale[2] <= query.maximum,
+    const listings = [...byArea.entries()].filter(([, sale]) =>
+      sale[2] >= query.minimum && sale[2] <= query.maximum,
     ).sort((a, b) => b[1][2] - a[1][2]);
-    if (budgetFilter && !listings.length) return [];
+    if (!listings.length) return [];
     return [{ complex, listings }];
-  }).sort((a, b) => (budgetFilter ? (b.listings[0]?.[1][2] ?? 0) - (a.listings[0]?.[1][2] ?? 0) : 0)
+  }).sort((a, b) => b.listings[0][1][2] - a.listings[0][1][2]
     || a.complex.name.localeCompare(b.complex.name, 'ko'));
 }
 
 type CardDetails = { floorAreaRatio?: number; coverageRatio?: number; parkingPerHome?: number };
 const detailsById: Record<string, CardDetails> = apartmentDetails;
 
-function ApartmentFacts({ complex }: { complex: Complex }) {
-  const details = detailsById[complex.id];
+export function ApartmentFacts({ complex }: { complex: Complex }) {
+  const details = { ...detailsById[complex.id], ...complex.details };
   const approvalYear = complex.approvalDate?.slice(0, 4);
   const percent = (value?: number) => value == null ? '—' : value.toLocaleString('ko-KR', { maximumFractionDigits: 2 }) + '%';
   const facts = [
@@ -55,7 +57,7 @@ function ApartmentFacts({ complex }: { complex: Complex }) {
   </dl>;
 }
 
-function LocationRadar({ grades }: { grades: Grades }) {
+export function LocationRadar({ grades }: { grades: Grades }) {
   const point = (index: number, value: number) => {
     const radians = index * Math.PI / 3 - Math.PI / 2;
     return [70 + Math.cos(radians) * value * 10, 70 + Math.sin(radians) * value * 10];
@@ -78,14 +80,15 @@ function LocationRadar({ grades }: { grades: Grades }) {
       </svg>
       <dl className="min-w-0 flex-1 space-y-1 text-xs">
         {grades.map(({ grade, label }, index) => {
-          const schoolEstimate = index === 5 && label?.includes('거리 기준 추정');
-          const distance = (index === 1 || index === 5) ? label?.match(/(?:도보(?:망)?|보행망) ([0-9,]+m)/)?.[1] : null;
+          const estimate = (index === 1 || index === 5) && label?.includes('거리 기준 추정');
+          const distance = (index === 1 || index === 5) ? label?.match(/(?:도보(?:망)?|보행망|직선거리) ([0-9,]+m)/)?.[1] : null;
           return <div key={locationGradeAxes[index][0]} className="flex flex-wrap items-baseline justify-between gap-x-2">
             <dt className="font-semibold">{locationGradeAxes[index][1]}</dt>
             <dd className="flex flex-wrap gap-x-1 text-slate-700">
               {grade === null ? '미확인' : grade + '/5'}
-              {distance && <span className="text-slate-600">{distance}</span>}
-              {schoolEstimate && <span className="text-slate-600" title="거리 기준 추정 · 횡단 미확인">추정</span>}
+              {distance && <span className="text-slate-600">{label?.includes('직선거리') ? '직선 ' : ''}{distance}</span>}
+              {index === 5 && label?.includes('배정 미확인') && <span className="text-slate-600">배정 미확인</span>}
+              {estimate && <span className="text-slate-600" title={label ?? undefined}>추정</span>}
             </dd>
           </div>;
         })}
@@ -120,7 +123,6 @@ function PriceRange({ minimum, budget, onMinimum, onBudget }: {
 export default function ApartmentBudgetSearch() {
   const [budget, setBudget] = useState('');
   const [minimum, setMinimum] = useState('');
-  const [size, setSize] = useState('');
   const [page, setPage] = useState(1);
   const [query, setQuery] = useState<SearchQuery | null>(null);
   const [feed, setFeed] = useState<SearchFeed | null>(null);
@@ -141,7 +143,7 @@ export default function ApartmentBudgetSearch() {
     setRangeError(invalid);
     if (invalid) return;
     setPage(1);
-    setQuery({ minimum: lower, maximum, size });
+    setQuery({ minimum: lower, maximum });
     if (feed && Date.now() - checkedAt < 60_000) return;
     setLoading(true);
     try {
@@ -169,11 +171,7 @@ export default function ApartmentBudgetSearch() {
             <input className="min-w-0 rounded-lg border border-slate-300 p-2.5 text-base" type="number" min="0.0001" step="0.0001"
               placeholder="선택" value={budget} onChange={event => { setBudget(event.target.value); setRangeError(false); }} />
           </label>
-          <label className="grid gap-1 text-sm font-semibold">전용면적
-            <select className="min-w-0 rounded-lg border border-slate-300 p-2.5 text-base" value={size} onChange={event => setSize(event.target.value)}>
-              <option value="">전체 면적</option><option value="59">59㎡대</option><option value="84">84㎡대</option>
-            </select>
-          </label>
+          <p className="text-sm text-slate-600">방 2개 이상 확인 · 전용면적 59㎡대 이하</p>
           <PriceRange minimum={minimum} budget={budget} onMinimum={value => { setMinimum(value); setRangeError(false); }}
             onBudget={value => { setBudget(value); setRangeError(false); }} />
           {rangeError && <p role="alert" className="text-sm text-red-700 sm:col-span-full">최소 매매가를 최대 매매가 이하로 입력하세요.</p>}
@@ -188,7 +186,7 @@ export default function ApartmentBudgetSearch() {
             {matches.length ? <ul className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {shown.map(({ complex, listings }) => (
                 <li key={complex.id} className="min-w-0 rounded-lg border border-slate-200 p-4">
-                  <h3 className="font-semibold text-slate-900">{complex.name}</h3>
+                  <h3 className="font-semibold"><a className="text-blue-800 hover:underline" href={`/?view=map&complex=${encodeURIComponent(complex.id)}`}>{complex.name}</a></h3>
                   <p className="mt-1 text-sm text-slate-600">{complex.district} {complex.dong} · {complex.homes.toLocaleString('ko-KR')}세대</p>
                   <ApartmentFacts complex={complex} />
                   {listings.length ? <ul className="mt-3 divide-y divide-slate-100 text-sm">
@@ -200,7 +198,7 @@ export default function ApartmentBudgetSearch() {
                   <LocationRadar grades={complex.grades} />
                 </li>
               ))}
-            </ul> : feed && <p className="mt-4 text-sm text-slate-700">조건에 맞는 단지 또는 신고 거래가 없습니다.</p>}
+            </ul> : feed && <p className="mt-4 text-sm text-slate-700">조건에 맞는 저장 거래가 없습니다. 방 개수가 확인된 평형만 검색됩니다.</p>}
             {pageCount > 1 && <nav className="mt-5 flex items-center justify-center gap-4 text-sm" aria-label="검색 결과 페이지">
               <button type="button" disabled={page === 1} onClick={() => setPage(page - 1)}
                 className="rounded border border-slate-300 px-3 py-1.5 disabled:opacity-40">이전</button>

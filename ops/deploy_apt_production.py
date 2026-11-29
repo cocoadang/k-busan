@@ -142,9 +142,9 @@ def verify(origin, expected_entry=None):
             entry = frontend_entry(origin)
         require(entry == expected_entry, "Production did not serve the verified Apt bundle")
     bundle = read(origin, entry).decode()
-    require(all(label in bundle for label in ("\uc544\ud30c\ud2b8 \ucc3e\uae30", "\ub2e8\uc9c0\uba85 \ub610\ub294 \uc9c0\uc5ed")), "Apt search UI is missing")
+    require(all(label in bundle for label in ("아파트 찾기", "최소 매매가", "최대 매매가", "전용면적")), "Apt search UI is missing")
+    require("단지명 또는 지역" not in bundle and "1,000세대 이상 지역" not in bundle, "Removed Apt filters are still present")
     require("\uc785\uc9c0 \ub4f1\uae09\ud45c" not in bundle, "Removed location grade table still appears in the Apt bundle")
-    require("1,000\uc138\ub300 \uc774\uc0c1 \uc9c0\uc5ed" in bundle, "K-apt large-apartment regional search is missing")
     search = json.loads(read(origin, "/api/apt/search"))
     expected = {"서울": 422, "과천": 5, "분당": 37, "구성남": 22, "하남": 22}
     directory = search.get("directory", [])

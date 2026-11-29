@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { Firestore } from '@google-cloud/firestore';
 import type { RequestHandler } from 'express';
 import { XMLParser } from 'fast-xml-parser';
-import { classifyMolitTransport } from './molitTransport.ts';
+import { classifyMolitTransport, confirmMolitReachability, molitErrorCode, retryTransientMolit } from './molitTransport.ts';
 import directory from './kaptLargeApartmentCatalog.json';
 import kaptDetails from './aptKaptDetails.json';
 import rankings from './aptContractorRanks2026.json';
@@ -137,13 +137,16 @@ async function loadMonth(key: string, lawd: string, month: string) {
   for (let page = 1; page <= 30; page++) {
     const url = new URL(endpoint);
     url.search = new URLSearchParams({ serviceKey: key, LAWD_CD: lawd, DEAL_YMD: month, pageNo: String(page), numOfRows: '500' }).toString();
-    let response: Response;
-    try {
-      response = await fetch(url, { signal: AbortSignal.timeout(12_000), redirect: 'error' });
-    } catch (error) {
-      throw Error(classifyMolitTransport(error));
-    }
-    if (!response.ok) throw Error('MOLIT_HTTP_' + response.status);
+    const response = await retryTransientMolit(async () => {
+      let response: Response;
+      try {
+        response = await fetch(url, { signal: AbortSignal.timeout(12_000), redirect: 'error' });
+      } catch (error) {
+        throw Error(classifyMolitTransport(error));
+      }
+      if (!response.ok) throw Error('MOLIT_HTTP_' + response.status);
+      return response;
+    });
     const body = parser.parse(await response.text());
     const code = String(body.response?.header?.resultCode ?? body.OpenAPI_ServiceResponse?.cmmMsgHeader?.returnReasonCode ?? '');
     if (!/^0{1,3}$/.test(code)) throw Error('MOLIT_RESPONSE_' + (/^\d{1,3}$/.test(code) ? code : 'INVALID'));
@@ -203,7 +206,12 @@ export async function refreshAptSales(db = firestore(), now = Date.now()) {
     byDistrict.set(complex.lawd, district);
   }
   const months = monthsInKorea(now);
-  const probe = await loadMonth(key, '11650', months[2]);
+  const currentMonth = months[2];
+  const firstDistrict = byDistrict.has('11650') ? '11650' : byDistrict.keys().next().value;
+  if (!firstDistrict) throw Error('APT_DIRECTORY_EMPTY');
+  const alternate = [...byDistrict.keys()].find(district => district !== firstDistrict);
+  const probes = new Map((await confirmMolitReachability(firstDistrict, alternate,
+    district => loadMonth(key, district, currentMonth))).map(probe => [probe.district, probe] as const));
   const collectionRef = db.collection(batches);
   const fetchedAt = new Date(now).toISOString();
   let written = 0;
@@ -211,18 +219,21 @@ export async function refreshAptSales(db = firestore(), now = Date.now()) {
   for (const [lawd, district] of byDistrict) {
     await Promise.all(months.map(async month => {
       try {
-        const rows = lawd === '11650' && month === months[2] ? probe : await loadMonth(key, lawd, month);
+        const probe = month === currentMonth ? probes.get(lawd) : undefined;
+        if (probe?.status === 'failed') { failures.push(lawd + '/' + month + '/' + probe.code); return; }
+        const rows = probe?.status === 'available' ? probe.rows : await loadMonth(key, lawd, month);
         const latest = projectSales(rows, district, month);
         const ref = collectionRef.doc(lawd + '_' + month);
-        await db.runTransaction(async transaction => {
+        const didWrite = await db.runTransaction(async transaction => {
           const existing = await transaction.get(ref);
-          if (!existing.exists || String(existing.get('fetchedAt') ?? '') < fetchedAt) {
-            transaction.set(ref, { lawd, month, fetchedAt, unresolved: latest.unresolved, salesJson: JSON.stringify(latest.sales) });
-          }
+          if (existing.exists && String(existing.get('fetchedAt') ?? '') >= fetchedAt) return false;
+          transaction.set(ref, { lawd, month, fetchedAt, unresolved: latest.unresolved, salesJson: JSON.stringify(latest.sales) });
+          return true;
         });
-        written++;
+        if (didWrite) written++;
       } catch (error) {
-        failures.push(lawd + '/' + month + '/' + (error instanceof Error && /^MOLIT_[A-Z0-9_]+$/.test(error.message) ? error.message : 'WRITE_FAILED'));
+        const code = molitErrorCode(error);
+        failures.push(lawd + '/' + month + '/' + (code === 'APT_REFRESH_FAILED' ? 'WRITE_FAILED' : code));
       }
     }));
   }

@@ -17,3 +17,38 @@ export function classifyMolitTransport(error: unknown) {
   if (typeof code === 'string' && connections.has(code)) return 'MOLIT_HTTP_CONNECTION';
   return 'MOLIT_HTTP_TRANSPORT';
 }
+
+const retryable = /^MOLIT_HTTP_(?:TIMEOUT|CONNECTION|DNS|408|502|503|504)$/;
+const alternateProbeEligible = /^MOLIT_(?:HTTP_(?:TRANSPORT|TIMEOUT|CONNECTION|DNS|408|502|503|504)|RESPONSE_0?4)$/;
+
+export const molitErrorCode = (error: unknown) =>
+  error instanceof Error && /^MOLIT_[A-Z0-9_]+$/.test(error.message) ? error.message : 'APT_REFRESH_FAILED';
+
+export async function retryTransientMolit<T>(
+  operation: () => Promise<T>,
+  pause: () => Promise<unknown> = () => new Promise(resolve => setTimeout(resolve, 750)),
+): Promise<T> {
+  try { return await operation(); }
+  catch (error) {
+    if (!retryable.test(molitErrorCode(error))) throw error;
+    await pause();
+    return operation();
+  }
+}
+
+type Probe<T> = { district: string; status: 'available'; rows: T } | { district: string; status: 'failed'; code: string };
+
+/** If both independent probes fail, keep the scheduled run bounded and do not start batch writes. */
+export async function confirmMolitReachability<T>(
+  first: string, alternate: string | undefined, load: (district: string) => Promise<T>,
+): Promise<Probe<T>[]> {
+  try { return [{ district: first, status: 'available', rows: await load(first) }]; }
+  catch (error) {
+    const code = molitErrorCode(error);
+    if (!alternate || alternate === first || !alternateProbeEligible.test(code)) throw error;
+    return [
+      { district: first, status: 'failed', code },
+      { district: alternate, status: 'available', rows: await load(alternate) },
+    ];
+  }
+}

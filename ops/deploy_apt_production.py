@@ -128,6 +128,15 @@ def frontend_entry(origin):
     return entry[1]
 
 
+def has_school_evidence(grade):
+    if grade.get("grade") is None:
+        return "횡단" in (grade.get("pending") or "")
+    label = grade.get("label") or ""
+    has_crossing_evidence = "횡단" in label or "차도 교차 없음" in label
+    return (grade.get("grade") in (1, 2, 3, 4, 5) and bool(grade.get("source"))
+            and has_crossing_evidence)
+
+
 def verify(origin, expected_entry=None):
     health = json.loads(read(origin, "/api/health"))
     require(health.get("status") == "ok" and health.get("firestoreReady") is True, "Apt health check failed")
@@ -164,9 +173,8 @@ def verify(origin, expected_entry=None):
     station = by_id["A10023043"]["grades"][1]
     require(station.get("grade") in (1, 2, 3, 4, 5) and bool(station.get("source"))
             and by_id["A10023043"]["grades"][4].get("grade") in (1, 2, 3, 4, 5)
-            and "횡단" in by_id["A10023043"]["grades"][5].get("pending", "")
-            and by_id["A10025010"]["grades"][5].get("grade") is None
-            and "횡단" in by_id["A10025010"]["grades"][5].get("pending", ""),
+            and has_school_evidence(by_id["A10023043"]["grades"][5])
+            and has_school_evidence(by_id["A10025010"]["grades"][5]),
             "Apt walking, terrain, and school evidence is missing")
     if search.get("months") == ["202609", "202610", "202611"] and not search.get("confirmedDistrictMonths"):
         require(len(search.get("prices", {})) == 399 and sum(map(len, search["prices"].values())) == 1046,

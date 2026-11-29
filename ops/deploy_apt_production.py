@@ -157,6 +157,10 @@ def verify(origin, expected_entry=None):
     require(all(text not in bundle for text in ("일부 최근 거래의 API 갱신 대기 중", "처리 현황 보기",
                                                 "미처리 자료는 다음 수집 때 이어서 분석합니다.")),
             "Removed Apt notices are still present")
+    network = json.loads(read(origin, "/api/apt/transit-network"))
+    require(len(network.get("stations", [])) >= 600 and len(network.get("edges", [])) >= 1400
+            and {"2", "5", "9", "신분당"}.issubset(network.get("lines", [])),
+            "Apt transit network is missing or incomplete")
     search = json.loads(read(origin, "/api/apt/search"))
     expected = {"서울": 422, "과천": 5, "분당": 37, "구성남": 22, "하남": 22}
     directory = search.get("directory", [])

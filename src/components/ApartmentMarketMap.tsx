@@ -3,6 +3,9 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { ApartmentFacts, LocationRadar, type Complex, type SearchFeed } from './ApartmentBudgetSearch';
 import AptMarketPrices from './AptMarketPrices';
+import { RaemianSurFloorPlans } from './RaemianSurFloorPlans';
+import floorPlanCatalog from '../housing/largeApartmentCatalog.json';
+import floorPlanSources from '../housing/largeApartmentFloorPlans.json';
 import { aptProjectStatusUrl, aptRedevelopmentPlaces } from '../housing/aptRedevelopmentPlaces';
 
 function usablePoint(complex: Complex): complex is Complex & { coordinates: [number, number] } {
@@ -10,6 +13,9 @@ function usablePoint(complex: Complex): complex is Complex & { coordinates: [num
   return Array.isArray(point) && point.length === 2 && point.every(Number.isFinite)
     && point[0] >= 33 && point[0] <= 39 && point[1] >= 124 && point[1] <= 132;
 }
+
+const floorPlanNames = new Set(floorPlanCatalog.apartments.map(apartment => apartment.name));
+const floorPlanSourceByName: Record<string, { url: string; source: string } | null | undefined> = floorPlanSources;
 
 const normal = { color: '#fff', weight: 1.5, fillColor: '#1d4ed8', fillOpacity: 0.9, radius: 6 };
 const selectedStyle = { ...normal, color: '#1e3a8a', fillColor: '#38bdf8', weight: 3, radius: 10 };
@@ -94,6 +100,9 @@ function MarketDetails({ complex, feed, preferredArea }: { complex: Complex; fee
     {!usablePoint(complex) && <p className="mt-1 text-xs text-slate-600">지도 위치 확인 중</p>}
     <ApartmentFacts complex={complex} />
     <LocationRadar grades={complex.grades} />
+    {floorPlanNames.has(complex.name) && <RaemianSurFloorPlans name={complex.name}
+      preferredArea={preferredArea === null ? undefined : String(Math.floor(preferredArea))}
+      source={floorPlanSourceByName[complex.name] ?? undefined} />}
     <AptMarketPrices id={complex.id} recent={feed.prices[complex.id] ?? []} preferredArea={preferredArea} />
   </article>;
 }

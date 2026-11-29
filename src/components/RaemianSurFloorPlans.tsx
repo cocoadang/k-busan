@@ -10,7 +10,9 @@ export function hasInlineFloorPlans(name: string, area?: string) {
     ((!area || area === '59') && ['이문아이파크자이', '트리우스 광명'].includes(name));
 }
 
-export function RaemianSurFloorPlans({ area, name = '래미안슈르' }: { area?: string; name?: string }) {
+export function RaemianSurFloorPlans({ area, name = '래미안슈르', preferredArea, source }: {
+  area?: string; name?: string; preferredArea?: string; source?: { url: string; source: string };
+}) {
   const catalogName = name === '래미안슈르' ? '과천래미안슈르' : name;
   const [plans, setPlans] = useState<Plan[]>([]);
   const [selected, setSelected] = useState(0);
@@ -26,7 +28,10 @@ export function RaemianSurFloorPlans({ area, name = '래미안슈르' }: { area?
     try {
       const response = await fetch('/api/housing/floor-plans/raemian-sur?' + new URLSearchParams({ name: catalogName }), { signal: AbortSignal.timeout(12000) });
       if (!response.ok) throw new Error('FLOOR_PLAN_UNAVAILABLE');
-      setPlans(await response.json() as Plan[]);
+      const stored = await response.json() as Plan[];
+      const available = stored.filter(plan => !area || plan.area === area);
+      setSelected(Math.max(0, available.findIndex(plan => plan.area === preferredArea)));
+      setPlans(stored);
       setStatus('ready');
     } catch {
       setStatus('error');
@@ -40,6 +45,7 @@ export function RaemianSurFloorPlans({ area, name = '래미안슈르' }: { area?
     {status === 'ready' && !plan && <div className="mt-2 space-y-1 text-sm" role="status">
       <p>{area && plans.length ? '해당 전용면적에 저장된 도면이 없습니다.' : '저장된 도면이 없습니다.'}</p>
       {!plans.length && gap && <p className="text-slate-600">{gap.reason}</p>}
+      {!plans.length && source && <a href={source.url} target="_blank" rel="noreferrer" className="underline">{source.source} 원문 보기</a>}
     </div>}
     {plan && <figure className="mt-3 space-y-2">
       <label className="block text-sm">타입 <select className="ml-2 max-w-full rounded border border-slate-300 bg-white p-1" value={options[selected] ? selected : 0} onChange={event => { setFailedImage(undefined); setSelected(Number(event.target.value)); }}>

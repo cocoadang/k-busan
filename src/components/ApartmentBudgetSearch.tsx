@@ -66,7 +66,7 @@ function LocationRadar({ grades }: { grades: Grades }) {
         {grades.map(({ grade, label, pending, source }, index) => <div key={locationGradeAxes[index][0]}>
           <dt className="inline font-semibold">{locationGradeAxes[index][1]} </dt>
           <dd className="inline">{grade === null ? '미확인' : grade + '/5'}
-            {(label || pending) && <span className="block text-slate-600">{label || pending}{' '}
+            {(label || pending) && <span className="block text-slate-600">{label}{label && grade === null && pending ? ' · ' : ''}{grade === null ? pending : ''}{' '}
               {source && <a href={source} target="_blank" rel="noreferrer" className="underline">출처</a>}</span>}
           </dd>
         </div>)}

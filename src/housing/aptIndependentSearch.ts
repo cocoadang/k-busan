@@ -8,6 +8,7 @@ import kaptDetails from './aptKaptDetails.json';
 import rankings from './aptContractorRanks2026.json';
 import seedSales from './aptOfficialSales.json';
 import recommendations from './songApartmentCatalog.json';
+import { applyAptLocationEvidence } from './aptLocationEvidence';
 import { getApartmentLocationGrades } from '../components/ApartmentRadar';
 
 type Sale = [date: string, area: number, price: number, floor: number];
@@ -95,7 +96,7 @@ export async function seedAptSearch(db = firestore()) {
     const [id, region, lawd, district, dong, name, homes, parcel, address] = row;
     const profile = profileName(String(name), String(dong), String(lawd));
     const [approvalDate = null, builder = null] = details[String(id)] ?? [];
-    const grades: Grades = getApartmentLocationGrades(profile ?? String(name));
+    const grades: Grades = applyAptLocationEvidence(String(id), getApartmentLocationGrades(profile ?? String(name)));
     const assessed = builderGrade(builder);
     if (assessed && (assessed.grade !== null || grades[0].grade === null)) grades[0] = assessed;
     grades[2] = { ...grades[2], label: Number(homes).toLocaleString('ko-KR') + '세대',
@@ -266,7 +267,7 @@ export function createAptSearchHandler(): RequestHandler {
             return !report || report.unresolved.includes(complex.id) || !complex.parcel ? [...saved, ...fresh] : fresh;
           });
           if (sales.length) prices[complex.id] = sales;
-          return { ...complex, grades: gradesAsOf(complex.grades, complex.approvalDate) };
+          return { ...complex, grades: gradesAsOf(applyAptLocationEvidence(complex.id, complex.grades), complex.approvalDate) };
         });
         const confirmed = live.size;
         return { source: 'APT_FIRESTORE', ...manifest, months, confirmedDistrictMonths: confirmed,

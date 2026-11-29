@@ -1,0 +1,184 @@
+{
+  "A10025263": {
+    "station": {
+      "name": "고덕역",
+      "meters": 966,
+      "from": "자료의 단지 기준점",
+      "source": "https://imjangmap.co.kr/apt/A10025263"
+    },
+    "terrain": {
+      "label": "언덕",
+      "source": "https://imjangmap.co.kr/apt/A10025263"
+    },
+    "school": {
+      "name": "서울강덕초등학교",
+      "meters": 626,
+      "source": "https://imjangmap.co.kr/apt/A10025263"
+    }
+  },
+  "A13820201": {
+    "station": {
+      "name": "가락시장역",
+      "meters": 753,
+      "from": "226동",
+      "source": "https://imjangmap.co.kr/apt/A13820201"
+    },
+    "terrain": {
+      "label": "평탄",
+      "source": "https://imjangmap.co.kr/apt/A13820201"
+    },
+    "school": {
+      "name": "서울가원초등학교",
+      "meters": 418,
+      "source": "https://imjangmap.co.kr/apt/A13820201"
+    }
+  },
+  "A10025010": {
+    "station": {
+      "name": "상일동역",
+      "meters": 326,
+      "from": "자료의 단지 기준점",
+      "source": "https://imjangmap.co.kr/apt/A10025010"
+    },
+    "terrain": {
+      "label": "완만",
+      "source": "https://imjangmap.co.kr/apt/A10025010"
+    },
+    "school": {
+      "name": "서울고현초등학교",
+      "meters": 305,
+      "source": "https://imjangmap.co.kr/apt/A10025010"
+    }
+  },
+  "A14272304": {
+    "station": {
+      "name": "솔샘역",
+      "meters": 403,
+      "from": "자료의 단지 기준점",
+      "source": "https://imjangmap.co.kr/apt/A14272304"
+    },
+    "terrain": {
+      "label": "가파른 언덕",
+      "source": "https://imjangmap.co.kr/apt/A14272304"
+    },
+    "school": {
+      "name": "서울삼각산초등학교",
+      "meters": 479,
+      "source": "https://imjangmap.co.kr/apt/A14272304"
+    }
+  },
+  "A13822002": {
+    "station": {
+      "name": "잠실새내역",
+      "meters": 482,
+      "from": "343동",
+      "source": "https://imjangmap.co.kr/apt/A13822002"
+    },
+    "terrain": {
+      "label": "평탄",
+      "source": "https://imjangmap.co.kr/apt/A13822002"
+    },
+    "school": {
+      "name": "서울버들초등학교",
+      "meters": 414,
+      "source": "https://imjangmap.co.kr/apt/A13822002"
+    }
+  },
+  "A10027207": {
+    "station": {
+      "name": "고덕역",
+      "meters": 901,
+      "from": "110동",
+      "source": "https://imjangmap.co.kr/apt/A10027207"
+    },
+    "terrain": {
+      "label": "완만",
+      "source": "https://imjangmap.co.kr/apt/A10027207"
+    },
+    "school": {
+      "name": "서울묘곡초등학교",
+      "meters": 216,
+      "source": "https://imjangmap.co.kr/apt/A10027207"
+    }
+  },
+  "A15180705": {
+    "station": {
+      "name": "숭실대입구역",
+      "meters": 1165,
+      "from": "136동",
+      "source": "https://imjangmap.co.kr/apt/A15180705"
+    },
+    "terrain": {
+      "label": "가파른 언덕",
+      "source": "https://imjangmap.co.kr/apt/A15180705"
+    },
+    "school": {
+      "name": "서울구암초등학교",
+      "meters": 774,
+      "source": "https://imjangmap.co.kr/apt/A15180705"
+    }
+  },
+  "A12013003": {
+    "station": {
+      "name": "가좌역",
+      "meters": 712,
+      "from": "자료의 단지 기준점",
+      "source": "https://imjangmap.co.kr/apt/A12013003"
+    },
+    "terrain": {
+      "label": "언덕",
+      "source": "https://imjangmap.co.kr/apt/A12013003"
+    },
+    "school": {
+      "name": "서울북가좌초등학교",
+      "meters": 849,
+      "source": "https://imjangmap.co.kr/apt/A12013003"
+    }
+  },
+  "A13485302": {
+    "station": {
+      "name": "암사역사공원역",
+      "meters": 516,
+      "from": "122동",
+      "source": "https://imjangmap.co.kr/apt/A13485302"
+    },
+    "terrain": {
+      "label": "완만",
+      "source": "https://imjangmap.co.kr/apt/A13485302"
+    },
+    "school": {
+      "name": "서울명덕초등학교",
+      "meters": 205,
+      "source": "https://imjangmap.co.kr/apt/A13485302"
+    }
+  },
+  "A10023043": {
+    "station": {
+      "name": "신반포역",
+      "meters": 680,
+      "from": "105동",
+      "source": "https://imjangmap.co.kr/apt/A10023043"
+    },
+    "terrain": {
+      "label": "완만",
+      "source": "https://imjangmap.co.kr/apt/A10023043"
+    },
+    "school": {
+      "name": "서울잠원초등학교",
+      "meters": 1241,
+      "source": "https://imjangmap.co.kr/apt/A10023043"
+    }
+  },
+  "A10024059": {
+    "school": {
+      "name": "청계초등학교",
+      "source": "https://imjangon.co.kr/apt/31206"
+    }
+  },
+  "A10022859": {
+    "school": {
+      "name": "서울개원초등학교",
+      "source": "https://chungyakalji.com/complex/A10022859"
+    }
+  }
+}

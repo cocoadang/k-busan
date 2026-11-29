@@ -112,7 +112,7 @@ export default function ApartmentBudgetSearch() {
   const [checkedAt, setCheckedAt] = useState(0);
   const [loading, setLoading] = useState(false);
   const [rangeError, setRangeError] = useState(false);
-  const matches = query ? findAptMatches(query, feed) : [];
+  const matches = query ? findAptMatches<Complex>(query, feed) : [];
   const pageCount = Math.ceil(matches.length / pageSize);
   const shown = matches.slice((page - 1) * pageSize, page * pageSize);
 

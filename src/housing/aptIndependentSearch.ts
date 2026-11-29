@@ -365,7 +365,8 @@ export function createAptMarketHistoryHandler(makeDb = firestore): RequestHandle
       const reports = await store.getAll(...months.map(month => store!.collection(batches).doc(complex.lawd + '_' + month)));
       const saved = JSON.parse(complex.seedSalesJson) as Sale[];
       const additional = JSON.parse(supplement.get('salesJson') ?? '[]') as Sale[];
-      const fallback = [...saved, ...additional];
+      const cancelled = new Set<string>(supplement.get('cancelledKeys') ?? []);
+      const fallback = [...saved.filter(row => !cancelled.has(row.join('|'))), ...additional];
       const rows = new Map<string, Sale>();
       const completeMonths: string[] = [];
       for (const [index, month] of months.entries()) {
@@ -375,7 +376,8 @@ export function createAptMarketHistoryHandler(makeDb = firestore): RequestHandle
       }
       const asks = JSON.parse(supplement.get('asksJson') ?? '[]');
       res.setHeader('Cache-Control', 'public, max-age=120, s-maxage=300');
-      res.json({ rows: [...rows.values()], completeMonths, asks, historySource: supplement.get('historySource') ?? null });
+      res.json({ rows: [...rows.values()], completeMonths, asks, historySource: supplement.get('historySource') ?? null,
+        officialThrough: supplement.get('officialTo') ?? null });
     } catch {
       res.status(503).json({ error: 'APT_MARKET_HISTORY_UNAVAILABLE' });
     } finally {

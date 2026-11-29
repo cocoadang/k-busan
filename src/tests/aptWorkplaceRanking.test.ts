@@ -47,5 +47,5 @@ test('each door-to-door commute scores one point from ninety minutes onward', ()
   assert.deepEqual([5, 25, 45, 65, 75, 90, 120].map(aptCommutePoints), [100, 70, 40, 10, 6.4, 1, 1]);
   assert.ok(aptCommutePoints(89.9) > 1);
   assert.equal(aptCommutePoints(null), 0);
-  assert.equal(aptPriority([5, 90], 60_000, range, [1, 1, 1, 1, 1, 1]), 10.1);
+  assert.ok(Math.abs(aptPriority([5, 90], 60_000, range, [1, 1, 1, 1, 1, 1]) - 10.1) < 1e-9);
 });

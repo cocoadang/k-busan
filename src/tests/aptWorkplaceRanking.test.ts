@@ -12,9 +12,9 @@ test('two workplaces are weighted equally and both influence priority', () => {
   assert.ok(nearBoth > aptPriority([2, null], 70_000, range, sixThrees));
 });
 
-test('lower prices and higher location scores increase priority with or without a workplace', () => {
+test('higher prices and higher location scores increase priority with or without a workplace', () => {
   for (const distances of [[], [3]]) {
-    assert.ok(aptPriority(distances, 60_000, range, sixThrees) > aptPriority(distances, 80_000, range, sixThrees));
+    assert.ok(aptPriority(distances, 80_000, range, sixThrees) > aptPriority(distances, 60_000, range, sixThrees));
     assert.ok(aptPriority(distances, 70_000, range, [5, 5, 5, 5, 5, 5]) > aptPriority(distances, 70_000, range, sixThrees));
   }
   assert.equal(aptPriority([0], 70_000, [70_000, 70_000], [5, 5, 5, 5, 5, 5]), 100);
@@ -26,4 +26,12 @@ test('Korean coordinates use latitude first and return straight-line kilometres'
   assert.equal(straightLineKm([37.5, 127], [37.5, 127]), 0);
   const km = straightLineKm([37.5, 127], [37.6, 127]);
   assert.ok(km > 11 && km < 11.2);
+});
+
+test('a full price-score increase is worth 60 points with offices and 75 without', () => {
+  for (const [routes, expected] of [[[10], 60], [[], 75]] as const) {
+    const distances = [...routes];
+    const gap = aptPriority(distances, 80_000, range, sixThrees) - aptPriority(distances, 60_000, range, sixThrees);
+    assert.ok(Math.abs(gap - expected) < 1e-9);
+  }
 });

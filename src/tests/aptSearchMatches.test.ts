@@ -15,13 +15,13 @@ const feed = { directory, prices };
 test('budget search includes every size without room metadata and uses the latest sale per size', () => {
   const results = findAptMatches({ minimum: 70_000, maximum: 100_000, workplaces: [] }, feed);
   assert.deepEqual(results.map(({ complex, listings }) => [complex.id, listings.map(row => row[1])]),
-    [['candidate', [49.9, 84.9]]]);
+    [['candidate', [84.9, 49.9]]]);
   assert.equal(findAptMatches({ minimum: 60_000, maximum: 70_000, workplaces: [] }, feed).length, 0);
 });
 
 test('unpriced complexes stay discoverable in an unbounded search after priced matches', () => {
   const results = findAptMatches({ minimum: 0, maximum: Infinity, workplaces: [] }, feed);
-  assert.deepEqual(results.map(row => [row.complex.id, row.price]), [['candidate', 75_000], ['no-sale', null]]);
+  assert.deepEqual(results.map(row => [row.complex.id, row.price]), [['candidate', 90_000], ['no-sale', null]]);
 });
 
 test('each Apt redevelopment marker has its own registered project and status route', () => {

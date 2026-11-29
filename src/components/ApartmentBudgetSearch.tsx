@@ -1,15 +1,18 @@
-import { useState, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import { locationGradeAxes, getApartmentLocationGrades } from './ApartmentRadar';
 import type { Sale } from '../housing/aptBudgetSales';
 import { WorkplaceField, type WorkplaceInput } from './AptWorkplaceField';
 import { findAptMatches, type SearchQuery } from '../housing/aptSearchMatches';
+import type { AptCommute, AptTransitNetwork } from '../housing/aptTransitRouting';
 import apartmentDetails from '../housing/aptCardDetails.json';
 
 type Grades = ReturnType<typeof getApartmentLocationGrades>;
 export type Complex = { id: string; name: string; dong: string; district: string; region: string; homes: number; address: string; approvalDate?: string | null; coordinates?: [number, number]; unitTypes?: { area: number; rooms: number }[]; details?: CardDetails; grades: Grades };
 export type SearchFeed = { directory: Complex[]; prices: Record<string, Sale[]> };
 const pageSize = 24;
-const formatDistance = (km: number | null) => km === null ? '위치 미확인' : km < 1 ? Math.round(km * 1000) + 'm' : km.toFixed(1) + 'km';
+const formatCommute = (trip: AptCommute | null) => trip
+  ? (trip.mode === 'rail' ? '지하철' : '도보') + ' 약 ' + Math.round(trip.minutes) + '분 · ' + trip.km.toFixed(1) + 'km'
+  : '경로 미확인';
 
 export const formatPrice = (price: number) => {
   const eok = Math.floor(price / 10000);
@@ -109,10 +112,12 @@ export default function ApartmentBudgetSearch() {
   const [page, setPage] = useState(1);
   const [query, setQuery] = useState<SearchQuery | null>(null);
   const [feed, setFeed] = useState<SearchFeed | null>(null);
+  const [network, setNetwork] = useState<AptTransitNetwork | null>(null);
+  const [networkError, setNetworkError] = useState(false);
   const [checkedAt, setCheckedAt] = useState(0);
   const [loading, setLoading] = useState(false);
   const [rangeError, setRangeError] = useState(false);
-  const matches = query ? findAptMatches<Complex>(query, feed) : [];
+  const matches = useMemo(() => query ? findAptMatches<Complex>(query, feed, network) : [], [query, feed, network]);
   const pageCount = Math.ceil(matches.length / pageSize);
   const shown = matches.slice((page - 1) * pageSize, page * pageSize);
 
@@ -127,22 +132,32 @@ export default function ApartmentBudgetSearch() {
     const unselected = workplaces.some(value => value.text.trim() && !value.selected);
     setWorkplaceError(unselected);
     if (invalid || unselected) return;
-    setPage(1);
-    setQuery({ minimum: lower, maximum, workplaces: workplaces.flatMap((value, index) =>
+    const selectedWorkplaces = workplaces.flatMap((value, index) =>
       value.selected ? [{ number: index + 1, place: value.selected }] : [],
-    ) });
-    if (feed && Date.now() - checkedAt < 60_000) return;
+    );
+    setPage(1);
+    setQuery({ minimum: lower, maximum, workplaces: selectedWorkplaces });
+    const needSales = !feed || Date.now() - checkedAt >= 60_000;
+    const needNetwork = selectedWorkplaces.length > 0 && !network;
+    if (!needSales && !needNetwork) return;
     setLoading(true);
-    try {
-      const response = await fetch('/api/apt/search', { signal: AbortSignal.timeout(20_000) });
-      if (!response.ok) throw Error('APT_SEARCH_UNAVAILABLE');
-      setFeed(await response.json());
-      setCheckedAt(Date.now());
-    } catch {
-      setFeed(null);
-    } finally {
-      setLoading(false);
+    const requests: Promise<void>[] = [];
+    if (needSales) requests.push(fetch('/api/apt/search', { signal: AbortSignal.timeout(20_000) })
+      .then(async response => {
+        if (!response.ok) throw Error('APT_SEARCH_UNAVAILABLE');
+        setFeed(await response.json());
+        setCheckedAt(Date.now());
+      }).catch(() => setFeed(null)));
+    if (needNetwork) {
+      setNetworkError(false);
+      requests.push(fetch('/api/apt/transit-network', { signal: AbortSignal.timeout(15_000) })
+        .then(async response => {
+          if (!response.ok) throw Error('APT_TRANSIT_NETWORK_UNAVAILABLE');
+          setNetwork(await response.json());
+        }).catch(() => setNetworkError(true)));
     }
+    await Promise.all(requests);
+    setLoading(false);
   }
 
   return (
@@ -167,7 +182,7 @@ export default function ApartmentBudgetSearch() {
             onBudget={value => { setBudget(value); setRangeError(false); }} />
           {rangeError && <p role="alert" className="text-sm text-red-700 sm:col-span-full">최소 매매가를 최대 매매가 이하로 입력하세요.</p>}
           <button type="submit" disabled={loading} className="rounded-lg bg-blue-700 px-5 py-3 font-semibold text-white hover:bg-blue-800">아파트 찾기</button>
-          <a href="https://www.openstreetmap.org/copyright" className="justify-self-end text-xs text-slate-600 hover:underline">주소 검색 © OpenStreetMap</a>
+          <a href="https://www.openstreetmap.org/copyright" className="justify-self-end text-xs text-slate-600 hover:underline">주소·철도 데이터 © OpenStreetMap</a>
         </form>
       </div>
       {query && <div className="mt-6" aria-live="polite">
@@ -175,18 +190,19 @@ export default function ApartmentBudgetSearch() {
           <section aria-labelledby="apartment-search-results" className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6">
             <h2 id="apartment-search-results" className="text-lg font-bold">검색 결과 <span className="text-sm font-normal text-slate-600">{matches.length}개 단지</span></h2>
             {matches.length > 0 && <p className="mt-1 text-sm text-slate-600">
-              {query.workplaces.length ? '회사까지 직선거리 50% · 매매가 25% · 6각형 25%' : '매매가 50% · 6각형 50%'}
+              {query.workplaces.length && network ? '매매가 60% · 6각형 20% · 지하철·도보 이동거리 20%' : '매매가 75% · 6각형 25%'}
             </p>}
+            {query.workplaces.length > 0 && networkError && <p role="status" className="mt-1 text-sm text-amber-800">지하철 노선망을 불러오지 못해 매매가와 6각형 점수로 정렬했습니다. 다시 검색하면 재시도합니다.</p>}
             {!feed && <p role="alert" className="mt-2 text-sm text-red-700">Apt 검색 데이터를 불러오지 못했습니다. 잠시 후 다시 검색해 주세요.</p>}
             {matches.length ? <ul className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {shown.map(({ complex, listings, distances }) => (
+              {shown.map(({ complex, listings, commutes }) => (
                 <li key={complex.id} className="min-w-0 rounded-lg border border-slate-200 p-4">
                   <h3 className="font-semibold"><a className="text-blue-800 hover:underline" href={`/?view=map&complex=${encodeURIComponent(complex.id)}`}>{complex.name}</a></h3>
                   <p className="mt-1 text-sm text-slate-600">{complex.district} {complex.dong} · {complex.homes.toLocaleString('ko-KR')}세대</p>
                   {query.workplaces.length > 0 && <dl className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-700">
                     {query.workplaces.map(({ number, place }, index) => <div key={number} className="flex gap-1">
                       <dt title={place.address || place.label}>회사 {number}</dt>
-                      <dd className="font-semibold tabular-nums text-blue-800">{formatDistance(distances[index])}</dd>
+                      <dd className="font-semibold tabular-nums text-blue-800">{formatCommute(commutes[index])}</dd>
                     </div>)}
                   </dl>}
                   <ApartmentFacts complex={complex} />

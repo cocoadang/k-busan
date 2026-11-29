@@ -344,6 +344,24 @@ export function projectAptHistoryMonth(id: string, parcel: string, month: string
   return { rows: [...fresh, ...saved.filter(row => !known.has(JSON.stringify(row)))], complete: false };
 }
 
+export function createAptTransitNetworkHandler(makeDb = firestore): RequestHandler {
+  return async (_req, res) => {
+    let store: Firestore | undefined;
+    try {
+      store = makeDb();
+      const snapshot = await store.doc('apt_transit_v1/network').get();
+      const payload = snapshot.get('payloadJson');
+      if (typeof payload !== 'string') throw Error('APT_TRANSIT_NETWORK_NOT_READY');
+      res.setHeader('Cache-Control', 'public, max-age=600, s-maxage=1800');
+      res.type('application/json').send(payload);
+    } catch {
+      res.status(503).json({ error: 'APT_TRANSIT_NETWORK_UNAVAILABLE' });
+    } finally {
+      await store?.terminate().catch(() => {});
+    }
+  };
+}
+
 export function createAptTradeHistoryHandler(makeDb = firestore): RequestHandler {
   let db: Firestore | undefined;
   return async (req, res) => {

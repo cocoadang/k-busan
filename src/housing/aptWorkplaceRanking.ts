@@ -24,15 +24,15 @@ export function straightLineKm(a: AptCoordinates, b: AptCoordinates) {
 }
 
 export function aptPriority(
-  distances: (number | null)[],
+  routeDistances: (number | null)[],
   price: number,
   priceRange: readonly [number, number],
   grades: (number | null)[],
 ) {
   const [lowest, highest] = priceRange;
-  const priceScore = highest > lowest ? (highest - price) / (highest - lowest) : 1;
+  const priceScore = highest > lowest ? (price - lowest) / (highest - lowest) : 1;
   const locationScore = grades.reduce<number>((sum, grade) => sum + ((grade ?? 3) - 1) / 4, 0) / 6;
-  if (!distances.length) return 100 * (priceScore + locationScore) / 2;
-  const commuteScore = distances.reduce<number>((sum, km) => sum + (km === null ? 0 : 10 / (10 + km)), 0) / distances.length;
-  return 100 * (0.5 * commuteScore + 0.25 * priceScore + 0.25 * locationScore);
+  if (!routeDistances.length) return 100 * (0.75 * priceScore + 0.25 * locationScore);
+  const commuteScore = routeDistances.reduce<number>((sum, km) => sum + (km === null ? 0 : 10 / (10 + km)), 0) / routeDistances.length;
+  return 100 * (0.2 * commuteScore + 0.6 * priceScore + 0.2 * locationScore);
 }

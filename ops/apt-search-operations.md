@@ -14,3 +14,19 @@
 `main`에 변경이 반영되면 [GitHub Actions](../.github/workflows/deploy.yml)가 빌드와 테스트를 실행하고 Cloud Run 후보 리비전을 생성한다. 후보의 상태, 화면 번들, 검색 API, 저장된 거래 이력과 평면도를 확인한 뒤 운영 트래픽을 전환한다. 일시적인 503은 재시도하며, 후보 검증에 실패하면 현재 운영 리비전이 계속 요청을 처리한다. 전환 후 운영 주소 검증에 실패하면 직전 리비전으로 복구한다. 수동 재실행은 Actions의 `Run workflow`에서 `main`을 선택한다.
 
 운영 화면에서는 6억~10억, 59㎡대 검색을 제출해 검색 결과와 6각형 또는 조건에 맞는 거래가 없다는 안내를 확인할 수 있다.
+
+## 공간자료로 6각형 보강
+
+`ops/build_apt_terrain.py`와 `ops/build_apt_walks.py`는 K-apt 단지 목록을 동일한 날짜의 [OpenStreetMap 국내 추출본](https://download.geofabrik.de/asia/south-korea.html)과 대조한다. Python 환경에 osmium, shapely, pyproj, rasterio, numpy, scipy, pyshp가 필요하다. 지형 분석에는 수도권을 덮는 [Copernicus GLO-30 공개 타일](https://registry.opendata.aws/copernicus-dem/), 학교 분석에는 [공식 초등학교 통학구역 ZIP](https://www.data.go.kr/data/15159265/fileData.do)을 사용한다.
+
+```sh
+python ops/build_apt_terrain.py catalog.json korea.pbf terrain.json dem-126.tif dem-127.tif
+python ops/build_apt_walks.py catalog.json korea.pbf schoolzones.zip walks.json
+node --import tsx scripts/apt_apply_spatial_evidence.ts terrain.json walks.json --dry-run
+node --import tsx scripts/apt_apply_spatial_evidence.ts terrain.json walks.json --apply
+```
+
+- 역세권의 공개 보행망 산정치는 연결 가능한 기준점과 운영 지하철 출입구 간 경로에 기존 거리 구간을 적용한다.
+- 평지는 건물 근처를 제외한 주변 표면고도의 10–90백분위 차이로 추정한다. 5m·10m·20m·35m를 점수 구간으로 사용한다. GLO-30은 표면고도라 시설과 수목이 영향을 줄 수 있다.
+- 통학구역이 단지 경계 또는 확인된 주소 지점 주변과 충분히 일치하면 학교를 표시한다. 차도 횡단 근거는 별도로 확보해야 한다.
+- © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL. Copernicus DEM 2021 공개 자료를 사용한다.

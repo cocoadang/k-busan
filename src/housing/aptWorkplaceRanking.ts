@@ -40,11 +40,9 @@ export function aptPriority(
   const [lowest, highest] = priceRange;
   const priceScore = highest > lowest ? (price - lowest) / (highest - lowest) : 1;
   const locationScore = grades.reduce<number>((sum, grade) => sum + ((grade ?? 3) - 1) / 4, 0) / 6;
-  if (!routeDistances.length) return 100 * (0.75 * priceScore + 0.25 * locationScore);
-  if (routeDistances.length === 1) {
-    const commuteScore = singleWorkplaceMinutes == null ? 0 : Math.max(0, Math.min(1, (65 - singleWorkplaceMinutes) / 60));
-    return 100 * (0.6 * commuteScore + 0.25 * priceScore + 0.15 * locationScore);
-  }
-  const commuteScore = routeDistances.reduce<number>((sum, km) => sum + (km === null ? 0 : 10 / (10 + km)), 0) / routeDistances.length;
+  if (!routeMinutes.length) return 100 * (0.75 * priceScore + 0.25 * locationScore);
+  const commuteScore = routeMinutes.reduce<number>((sum, minutes) => sum + aptCommutePoints(minutes), 0)
+    / (100 * routeMinutes.length);
+  if (routeMinutes.length === 1) return 100 * (0.6 * commuteScore + 0.25 * priceScore + 0.15 * locationScore);
   return 100 * (0.2 * commuteScore + 0.6 * priceScore + 0.2 * locationScore);
 }

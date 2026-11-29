@@ -194,6 +194,15 @@ async function loadMonth(key: string, lawd: string, month: string) {
   throw Error('MOLIT_INCOMPLETE_MONTH');
 }
 
+// MOLIT publishes the ownership complex names separately from K-apt management names.
+const molitNames: Record<string, string> = {
+  A10045302: '남산타운',
+  A13185607: '건영2차아파트',
+  A13307204: '대림e-편한세상',
+  A15106901: '두산',
+  A42703002: '래미안슈르',
+};
+
 function projectSales(rows: Record<string, string>[], complexes: Complex[], month: string) {
   const byParcel = new Map<string, Complex[]>();
   for (const complex of complexes) {
@@ -206,8 +215,7 @@ function projectSales(rows: Record<string, string>[], complexes: Complex[], mont
     const parcel = parcelKey(row.jibun);
     const candidates = parcel ? byParcel.get(normalized(row.umdNm) + '/' + parcel) ?? [] : [];
     const name = normalized(row.aptNm);
-    const matches = candidates.filter(complex => normalized(complex.name) === name
-      || (complex.lawd === '41290' && normalized(complex.name) === '과천래미안슈르' && name === '래미안슈르'));
+    const matches = candidates.filter(complex => normalized(complex.name) === name || (Object.hasOwn(molitNames, complex.id) && normalized(molitNames[complex.id]) === name));
     if (matches.length !== 1) {
       for (const candidate of complexes) {
         if (candidates.includes(candidate) || (normalized(candidate.dong) === normalized(row.umdNm) &&

@@ -17,6 +17,12 @@ function usablePoint(complex: Complex): complex is Complex & { coordinates: [num
 const floorPlanNames = new Set(floorPlanCatalog.apartments.map(apartment => apartment.name));
 const floorPlanSourceByName: Record<string, { url: string; source: string } | null | undefined> = floorPlanSources;
 
+const externalPlanPages: Readonly<Record<string, string | undefined>> = {
+  A10024059: 'https://kbland.kr/se/c/45755',
+  A10024479: 'https://kbland.kr/se/c/40395',
+  A10024935: 'https://kbland.kr/se/c/46375',
+  A10027782: 'https://kbland.kr/se/c/27089',
+};
 const lhMisaNotice = 'https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancInfo.do?aisTpCd=07&ccrCnntSysDsCd=03&mi=1026&panId=2015122300017628&uppAisTpCd=06';
 const lhPlanNotices: Readonly<Record<string, string | undefined>> = {
   A10024644: 'https://www.myhome.go.kr/hws/portal/sch/selectRsdtRcritNtcDetailView.do?pblancId=6982',
@@ -102,6 +108,7 @@ function ComplexMap({ complexes, selected, onSelect }: {
 }
 
 function MarketDetails({ complex, feed, preferredArea }: { complex: Complex; feed: SearchFeed; preferredArea: number | null }) {
+  const externalPlanPage = externalPlanPages[complex.id];
   const lhNotice = lhPlanNotices[complex.id];
   return <article className="rounded-xl border border-slate-200 bg-white p-4" aria-labelledby="market-complex">
     <h2 id="market-complex" className="text-lg font-bold">{complex.name}</h2>
@@ -109,9 +116,11 @@ function MarketDetails({ complex, feed, preferredArea }: { complex: Complex; fee
     {!usablePoint(complex) && <p className="mt-1 text-xs text-slate-600">지도 위치 확인 중</p>}
     <ApartmentFacts complex={complex} />
     <LocationRadar grades={complex.grades} />
-    {floorPlanNames.has(complex.name) && <RaemianSurFloorPlans name={complex.name}
+    {floorPlanNames.has(complex.name) && <RaemianSurFloorPlans name={complex.name} defaultExpanded
       preferredArea={preferredArea === null ? undefined : String(Math.floor(preferredArea))}
       source={floorPlanSourceByName[complex.name] ?? undefined} />}
+    {externalPlanPage && <a href={externalPlanPage} target="_blank" rel="noreferrer"
+      className="mt-3 block rounded-lg bg-slate-50 p-3 text-sm font-semibold text-blue-800 hover:underline">KB부동산 평면도 원문 보기</a>}
     {lhNotice && <a href={lhNotice} target="_blank" rel="noreferrer"
       className="mt-3 block rounded-lg bg-slate-50 p-3 text-sm font-semibold text-blue-800 hover:underline">LH 평면도 원문 보기</a>}
     <AptMarketPrices id={complex.id} recent={feed.prices[complex.id] ?? []} preferredArea={preferredArea} />

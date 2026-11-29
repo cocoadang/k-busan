@@ -38,6 +38,6 @@ export function findAptMatches<T extends SearchableComplex>(
   const range: [number, number] = prices.length ? [Math.min(...prices), Math.max(...prices)] : [0, 0];
   return candidates.map(candidate => ({
     ...candidate,
-    priority: aptPriority(network ? candidate.commutes.map(trip => trip?.km ?? null) : [], candidate.price, range, candidate.complex.grades.map(metric => metric.grade)),
+    priority: aptPriority(network ? candidate.commutes.map(trip => trip?.km ?? null) : [], candidate.price, range, candidate.complex.grades.map(metric => metric.grade), candidate.commutes[0]?.minutes),
   })).sort((a, b) => b.priority - a.priority || b.price - a.price || a.complex.name.localeCompare(b.complex.name, 'ko'));
 }

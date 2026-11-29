@@ -17,7 +17,7 @@ test('higher prices and higher location scores increase priority with or without
     assert.ok(aptPriority(distances, 80_000, range, sixThrees) > aptPriority(distances, 60_000, range, sixThrees));
     assert.ok(aptPriority(distances, 70_000, range, [5, 5, 5, 5, 5, 5]) > aptPriority(distances, 70_000, range, sixThrees));
   }
-  assert.equal(aptPriority([0], 70_000, [70_000, 70_000], [5, 5, 5, 5, 5, 5]), 100);
+  assert.equal(aptPriority([0], 70_000, [70_000, 70_000], [5, 5, 5, 5, 5, 5], 0), 100);
 });
 
 test('Korean coordinates use latitude first and return straight-line kilometres', () => {
@@ -28,10 +28,17 @@ test('Korean coordinates use latitude first and return straight-line kilometres'
   assert.ok(km > 11 && km < 11.2);
 });
 
-test('a full price-score increase is worth 60 points with offices and 75 without', () => {
-  for (const [routes, expected] of [[[10], 60], [[], 75]] as const) {
+test('a full price-score increase is worth 25 points with one office, 60 with two and 75 without', () => {
+  for (const [routes, expected] of [[[10], 25], [[10, 10], 60], [[], 75]] as const) {
     const distances = [...routes];
     const gap = aptPriority(distances, 80_000, range, sixThrees) - aptPriority(distances, 60_000, range, sixThrees);
     assert.ok(Math.abs(gap - expected) < 1e-9);
   }
+});
+
+test('a four-minute commute beats an hour-long commute even with the lowest price and location grades', () => {
+  const near = aptPriority([0.3], 60_000, range, [1, 1, 1, 1, 1, 1], 4);
+  const far = aptPriority([23.1], 80_000, range, [5, 5, 5, 5, 5, 5], 61);
+  assert.ok(near > far);
+  assert.ok(far > aptPriority([null], 80_000, range, [5, 5, 5, 5, 5, 5], null));
 });

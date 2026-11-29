@@ -17,6 +17,14 @@ function usablePoint(complex: Complex): complex is Complex & { coordinates: [num
 const floorPlanNames = new Set(floorPlanCatalog.apartments.map(apartment => apartment.name));
 const floorPlanSourceByName: Record<string, { url: string; source: string } | null | undefined> = floorPlanSources;
 
+const lhMisaNotice = 'https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancInfo.do?aisTpCd=07&ccrCnntSysDsCd=03&mi=1026&panId=2015122300017628&uppAisTpCd=06';
+const lhPlanNotices: Readonly<Record<string, string | undefined>> = {
+  A10024644: 'https://www.myhome.go.kr/hws/portal/sch/selectRsdtRcritNtcDetailView.do?pblancId=6982',
+  A10026105: lhMisaNotice,
+  A10027476: lhMisaNotice,
+  A10027691: lhMisaNotice,
+};
+
 const normal = { color: '#fff', weight: 1.5, fillColor: '#1d4ed8', fillOpacity: 0.9, radius: 6 };
 const selectedStyle = { ...normal, color: '#1e3a8a', fillColor: '#38bdf8', weight: 3, radius: 10 };
 const projectStyle = L.divIcon({
@@ -94,6 +102,7 @@ function ComplexMap({ complexes, selected, onSelect }: {
 }
 
 function MarketDetails({ complex, feed, preferredArea }: { complex: Complex; feed: SearchFeed; preferredArea: number | null }) {
+  const lhNotice = lhPlanNotices[complex.id];
   return <article className="rounded-xl border border-slate-200 bg-white p-4" aria-labelledby="market-complex">
     <h2 id="market-complex" className="text-lg font-bold">{complex.name}</h2>
     <p className="mt-1 text-sm text-slate-600">{complex.address || complex.district + ' ' + complex.dong} · {complex.homes.toLocaleString('ko-KR')}세대</p>
@@ -103,6 +112,8 @@ function MarketDetails({ complex, feed, preferredArea }: { complex: Complex; fee
     {floorPlanNames.has(complex.name) && <RaemianSurFloorPlans name={complex.name}
       preferredArea={preferredArea === null ? undefined : String(Math.floor(preferredArea))}
       source={floorPlanSourceByName[complex.name] ?? undefined} />}
+    {lhNotice && <a href={lhNotice} target="_blank" rel="noreferrer"
+      className="mt-3 block rounded-lg bg-slate-50 p-3 text-sm font-semibold text-blue-800 hover:underline">LH 평면도 원문 보기</a>}
     <AptMarketPrices id={complex.id} recent={feed.prices[complex.id] ?? []} preferredArea={preferredArea} />
   </article>;
 }

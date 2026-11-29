@@ -157,6 +157,12 @@ def verify(origin, expected_entry=None):
                     and row["grades"][2].get("grade") in (3, 4, 5)
                     and row["grades"][3].get("grade") in (1, 2, 3, 4, 5) for row in directory),
             "Apt complex IDs, household counts, or location grades are invalid")
+    by_id = {row["id"]: row for row in directory}
+    require(by_id["A10023043"]["grades"][1].get("grade") in (1, 2, 3, 4, 5)
+            and by_id["A10023043"]["grades"][4].get("grade") in (1, 2, 3, 4, 5)
+            and "횡단" in by_id["A10023043"]["grades"][5].get("pending", "")
+            and by_id["A10025010"]["grades"][5].get("grade") == 5,
+            "Apt walking, terrain, and school evidence is missing")
     if search.get("months") == ["202609", "202610", "202611"] and not search.get("confirmedDistrictMonths"):
         require(len(search.get("prices", {})) == 399 and sum(map(len, search["prices"].values())) == 1046,
                 "The verified Apt transaction seed is incomplete")

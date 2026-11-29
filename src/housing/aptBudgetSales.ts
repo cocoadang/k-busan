@@ -1,3 +1,5 @@
+import officialAudit from './aptPriceAudit20261129.json';
+
 export type Sale = [date: string, area: number, price: number, floor: number];
 
 const minimumComparableSales = 3;
@@ -11,12 +13,16 @@ const reviewedExclusions = new Map([
   ['A13820007', new Set(['2026-10-15|46.26|92500|7'])],
 ]);
 
+const savedExclusions = new Map(Object.entries(officialAudit.excluded)
+  .map(([id, sales]) => [id, new Set(sales.map(sale => sale.join('|')))] as const));
+
 const floorBand = (floor: number) => (floor <= 1 ? floor : 2);
 
 export function excludeUnusuallyLowSales(complexId: string, sales: Sale[]): Sale[] {
   const reviewed = reviewedExclusions.get(complexId);
+  const audited = savedExclusions.get(complexId);
   const unique = new Map(sales.map(sale => [sale.join('|'), sale]));
-  const candidates = [...unique].filter(([key]) => !reviewed?.has(key)).map(([key, sale]) => ({
+  const candidates = [...unique].filter(([key]) => !reviewed?.has(key) && !audited?.has(key)).map(([key, sale]) => ({
     key, sale, time: Date.parse(sale[0]), unitPrice: sale[2] / sale[1],
   }));
 

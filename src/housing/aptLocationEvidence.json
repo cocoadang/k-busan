@@ -47,13 +47,7 @@
     "school": {
       "name": "서울고현초등학교",
       "meters": 305,
-      "source": "https://imjangmap.co.kr/apt/A10025010",
-      "crossings": {
-        "adjacent": true,
-        "lanes": [],
-        "source": "https://www.geummaecatch.com/complex/119341/review",
-        "description": "공개 입주민 후기에서 확인한 단지 내 통학로"
-      }
+      "source": "https://imjangmap.co.kr/apt/A10025010"
     }
   },
   "A14272304": {

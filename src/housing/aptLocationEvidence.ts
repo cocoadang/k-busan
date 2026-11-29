@@ -15,8 +15,9 @@ export function applyAptLocationEvidence(id: string, input: Grade[]): Grade[] {
   const { station, terrain, school } = evidence[id] ?? {};
   const grades = [...input];
   if (station && grades[1].grade === null) {
-    grades[1] = { grade: 5 - [300, 500, 750, 1000].filter(limit => station.meters > limit).length,
-      label: station.from + ' → ' + station.name + ' · 도보 ' + formatDistance(station.meters), source: station.source };
+    grades[1] = { grade: null,
+      label: station.from + ' → ' + station.name + ' · 참고 도보 ' + formatDistance(station.meters),
+      source: station.source, pending: '네이버지도 보행 경로 확인 필요' };
   } else if (grades[1].grade === null) {
     grades[1] = { ...grades[1], pending: '단지 기준점에서 역까지 보행 경로 확인 필요' };
   }

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { ApartmentFacts, LocationRadar, formatPrice, type Complex, type SearchFeed } from './ApartmentBudgetSearch';
-import { excludeUnusuallyLowSales } from '../housing/aptBudgetSales';
+import { ApartmentFacts, LocationRadar, type Complex, type SearchFeed } from './ApartmentBudgetSearch';
+import AptMarketPrices from './AptMarketPrices';
 import { aptProjectStatusUrl, aptRedevelopmentPlaces } from '../housing/aptRedevelopmentPlaces';
 
 function usablePoint(complex: Complex): complex is Complex & { coordinates: [number, number] } {
@@ -95,35 +95,13 @@ function ComplexMap({ complexes, selected, onSelect }: {
 }
 
 function MarketDetails({ complex, feed }: { complex: Complex; feed: SearchFeed }) {
-  const [selection, setSelection] = useState<{ id: string; area: string } | null>(null);
-  const area = selection?.id === complex.id ? selection.area : '';
-  const collected = feed.prices[complex.id] ?? [];
-  const sales = excludeUnusuallyLowSales(complex.id, collected)
-    .sort((a, b) => b[0].localeCompare(a[0]) || a[1] - b[1]);
-  const areas = [...new Set(collected.map(row => row[1]))].sort((a, b) => a - b);
-  const shown = area ? sales.filter(row => String(row[1]) === area) : sales;
-
   return <article className="rounded-xl border border-slate-200 bg-white p-4" aria-labelledby="market-complex">
     <h2 id="market-complex" className="text-lg font-bold">{complex.name}</h2>
     <p className="mt-1 text-sm text-slate-600">{complex.address || complex.district + ' ' + complex.dong} · {complex.homes.toLocaleString('ko-KR')}세대</p>
     {!usablePoint(complex) && <p className="mt-1 text-xs text-slate-600">지도 위치 확인 중</p>}
     <ApartmentFacts complex={complex} />
     <LocationRadar grades={complex.grades} />
-    <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-      <h3 className="text-sm font-semibold">저장 실거래</h3>
-      {areas.length > 0 && <label className="flex items-center gap-2 text-xs">전용면적
-        <select className="rounded-md border border-slate-300 bg-white px-2 py-1.5" value={area} onChange={event => setSelection({ id: complex.id, area: event.target.value })}>
-          <option value="">전체 면적</option>
-          {areas.map(value => <option key={value} value={value}>{value}㎡</option>)}
-        </select>
-      </label>}
-    </div>
-    {shown.length ? <ul className="mt-2 divide-y divide-slate-100 text-sm">
-      {shown.map(([date, size, price, floor], index) => <li key={index} className="flex flex-wrap justify-between gap-x-2 py-1.5 tabular-nums">
-        <span>{size}㎡{floor !== null && floor !== undefined ? ' · ' + floor + '층' : ''}</span>
-        <span><strong>{formatPrice(price)}</strong> <time dateTime={date} className="text-xs text-slate-600">{date}</time></span>
-      </li>)}
-    </ul> : <p className="mt-2 text-sm text-slate-600">표시할 저장 거래가 없습니다.</p>}
+    <AptMarketPrices id={complex.id} recent={feed.prices[complex.id] ?? []} />
   </article>;
 }
 
@@ -160,7 +138,7 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
     {feed && selectedId && !selected && <p className="mb-2 text-sm text-slate-600">요청한 단지를 찾을 수 없습니다. 지도에서 단지를 선택해 주세요.</p>}
     {feed && <div className={selected ? 'grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,24rem)]' : ''}>
       <ComplexMap complexes={feed.directory} selected={selected} onSelect={select} />
-      {selected && <MarketDetails complex={selected} feed={feed} />}
+      {selected && <div key={selected.id}><MarketDetails complex={selected} feed={feed} /></div>}
     </div>}
   </section>;
 }

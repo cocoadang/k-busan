@@ -327,7 +327,7 @@ const historyCatalogIds = new Map([
 function historyMonths(start: string, end: string) {
   const cursor = new Date(Date.UTC(Number(start.slice(0, 4)), Number(start.slice(4)) - 1));
   const months: string[] = [];
-  while (months.length < 12) {
+  while (months.length < 36) {
     const month = cursor.toISOString().slice(0, 7).replace('-', '');
     if (month > end) break;
     months.push(month);
@@ -342,6 +342,46 @@ export function projectAptHistoryMonth(id: string, parcel: string, month: string
   if (report && parcel && !report.unresolved.includes(id)) return { rows: fresh, complete: true };
   const known = new Set(fresh.map(row => JSON.stringify(row)));
   return { rows: [...fresh, ...saved.filter(row => !known.has(JSON.stringify(row)))], complete: false };
+}
+
+export function createAptMarketHistoryHandler(makeDb = firestore): RequestHandler {
+  return async (req, res) => {
+    const id = typeof req.query.complex === 'string' ? req.query.complex : '';
+    if (!/^A\d{8}$/.test(id)) { res.status(400).json({ error: 'APT_INVALID_COMPLEX' }); return; }
+    let store: Firestore | undefined;
+    try {
+      store = makeDb();
+      const manifest = (await store.collection(meta).doc('active').get()).data() as Manifest | undefined;
+      if (!manifest || !/^kapt-\d{8}-[a-f0-9]{12}$/.test(manifest.revision)) throw Error('APT_DIRECTORY_NOT_READY');
+      const complexRef = store.collection('apt_search_seeds_v1').doc(manifest.revision).collection(collection).doc(id);
+      const [complexDoc, supplement] = await store.getAll(complexRef, store.collection('apt_market_history_v1').doc(id));
+      const complex = complexDoc.data() as Complex | undefined;
+      if (!complex) { res.status(404).json({ error: 'APT_COMPLEX_NOT_FOUND' }); return; }
+      const monthAt = (offset: number) => {
+        const kst = new Date(Date.now() + 9 * 3600_000);
+        return new Date(Date.UTC(kst.getUTCFullYear(), kst.getUTCMonth() + offset, 1)).toISOString().slice(0, 7).replace('-', '');
+      };
+      const months = historyMonths(monthAt(-35), monthAt(0));
+      const reports = await store.getAll(...months.map(month => store!.collection(batches).doc(complex.lawd + '_' + month)));
+      const saved = JSON.parse(complex.seedSalesJson) as Sale[];
+      const additional = JSON.parse(supplement.get('salesJson') ?? '[]') as Sale[];
+      const fallback = [...saved, ...additional];
+      const rows = new Map<string, Sale>();
+      const completeMonths: string[] = [];
+      for (const [index, month] of months.entries()) {
+        const result = projectAptHistoryMonth(id, complex.parcel, month, fallback, reports[index].data() as Month | undefined);
+        if (result.complete) completeMonths.push(month);
+        for (const deal of result.rows) rows.set(deal.join('|'), deal);
+      }
+      const asks = JSON.parse(supplement.get('asksJson') ?? '[]');
+      res.setHeader('Cache-Control', 'public, max-age=120, s-maxage=300');
+      res.json({ rows: [...rows.values()], completeMonths, asks, historySource: supplement.get('historySource') ?? null });
+    } catch {
+      res.status(503).json({ error: 'APT_MARKET_HISTORY_UNAVAILABLE' });
+    } finally {
+      await store?.terminate().catch(() => {});
+    }
+  };
 }
 
 export function createAptTransitNetworkHandler(makeDb = firestore): RequestHandler {

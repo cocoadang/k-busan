@@ -1,13 +1,16 @@
 import { useState, type FormEvent } from 'react';
 import { locationGradeAxes, getApartmentLocationGrades } from './ApartmentRadar';
 import { excludeUnusuallyLowSales, type Sale } from '../housing/aptBudgetSales';
+import { WorkplaceField, type WorkplaceInput } from './AptWorkplaceField';
+import { aptPriority, isKoreanPoint, straightLineKm, type AptWorkplace } from '../housing/aptWorkplaceRanking';
 import apartmentDetails from '../housing/aptCardDetails.json';
 
 type Grades = ReturnType<typeof getApartmentLocationGrades>;
 export type Complex = { id: string; name: string; dong: string; district: string; region: string; homes: number; address: string; approvalDate?: string | null; coordinates?: [number, number]; unitTypes?: { area: number; rooms: number }[]; details?: CardDetails; grades: Grades };
 export type SearchFeed = { directory: Complex[]; prices: Record<string, Sale[]> };
-type SearchQuery = { minimum: number; maximum: number };
+type SearchQuery = { minimum: number; maximum: number; workplaces: { number: number; place: AptWorkplace }[] };
 const pageSize = 24;
+const formatDistance = (km: number | null) => km === null ? '위치 미확인' : km < 1 ? Math.round(km * 1000) + 'm' : km.toFixed(1) + 'km';
 
 export const formatPrice = (price: number) => {
   const eok = Math.floor(price / 10000);
@@ -17,7 +20,7 @@ export const formatPrice = (price: number) => {
 
 function findMatches(query: SearchQuery, feed: SearchFeed | null) {
   if (!feed) return [];
-  return feed.directory.flatMap(complex => {
+  const candidates = feed.directory.flatMap(complex => {
     const byArea = new Map<string, Sale>();
     for (const sale of excludeUnusuallyLowSales(complex.id, feed.prices[complex.id] ?? [])) {
       const area = sale[1];
@@ -29,11 +32,17 @@ function findMatches(query: SearchQuery, feed: SearchFeed | null) {
     }
     const listings = [...byArea.entries()].filter(([, sale]) =>
       sale[2] >= query.minimum && sale[2] <= query.maximum,
-    ).sort((a, b) => b[1][2] - a[1][2]);
+    ).sort((a, b) => a[1][2] - b[1][2]);
     if (!listings.length) return [];
-    return [{ complex, listings }];
-  }).sort((a, b) => b.listings[0][1][2] - a.listings[0][1][2]
-    || a.complex.name.localeCompare(b.complex.name, 'ko'));
+    const point = complex.coordinates;
+    const distances = query.workplaces.map(({ place }) => isKoreanPoint(point) ? straightLineKm(point, place.coordinates) : null);
+    return [{ complex, listings, distances, price: listings[0][1][2] }];
+  });
+  const prices = candidates.map(candidate => candidate.price);
+  const range: [number, number] = [Math.min(...prices), Math.max(...prices)];
+  return candidates.map(candidate => ({
+    ...candidate, priority: aptPriority(candidate.distances, candidate.price, range, candidate.complex.grades.map(metric => metric.grade)),
+  })).sort((a, b) => b.priority - a.priority || a.price - b.price || a.complex.name.localeCompare(b.complex.name, 'ko'));
 }
 
 type CardDetails = { floorAreaRatio?: number; coverageRatio?: number; parkingPerHome?: number };
@@ -123,6 +132,8 @@ function PriceRange({ minimum, budget, onMinimum, onBudget }: {
 export default function ApartmentBudgetSearch() {
   const [budget, setBudget] = useState('');
   const [minimum, setMinimum] = useState('');
+  const [workplaces, setWorkplaces] = useState<WorkplaceInput[]>([{ text: '' }, { text: '' }]);
+  const [workplaceError, setWorkplaceError] = useState(false);
   const [page, setPage] = useState(1);
   const [query, setQuery] = useState<SearchQuery | null>(null);
   const [feed, setFeed] = useState<SearchFeed | null>(null);
@@ -141,9 +152,13 @@ export default function ApartmentBudgetSearch() {
     const invalid = (budget !== '' && (!Number.isSafeInteger(maximum) || maximum <= 0))
       || !Number.isSafeInteger(lower) || lower < 0 || lower > maximum;
     setRangeError(invalid);
-    if (invalid) return;
+    const unselected = workplaces.some(value => value.text.trim() && !value.selected);
+    setWorkplaceError(unselected);
+    if (invalid || unselected) return;
     setPage(1);
-    setQuery({ minimum: lower, maximum });
+    setQuery({ minimum: lower, maximum, workplaces: workplaces.flatMap((value, index) =>
+      value.selected ? [{ number: index + 1, place: value.selected }] : [],
+    ) });
     if (feed && Date.now() - checkedAt < 60_000) return;
     setLoading(true);
     try {
@@ -162,7 +177,7 @@ export default function ApartmentBudgetSearch() {
     <section aria-labelledby="budget-title">
       <div className="rounded-3xl bg-slate-900 px-5 py-10 text-white sm:px-12 sm:py-14">
         <h1 id="budget-title" className="text-3xl font-bold tracking-tight sm:text-5xl">아파트 검색</h1>
-        <form onSubmit={search} className="mt-8 grid gap-3 rounded-2xl bg-white p-4 text-slate-900 sm:grid-cols-3 sm:items-end">
+        <form onSubmit={search} className="mt-8 grid gap-3 rounded-2xl bg-white p-4 text-slate-900 sm:grid-cols-2 sm:items-end">
           <label className="grid gap-1 text-sm font-semibold">최소 매매가 (억 원)
             <input className="min-w-0 rounded-lg border border-slate-300 p-2.5 text-base" type="number" min="0" step="0.0001"
               placeholder="선택" value={minimum} onChange={event => { setMinimum(event.target.value); setRangeError(false); }} />
@@ -171,23 +186,37 @@ export default function ApartmentBudgetSearch() {
             <input className="min-w-0 rounded-lg border border-slate-300 p-2.5 text-base" type="number" min="0.0001" step="0.0001"
               placeholder="선택" value={budget} onChange={event => { setBudget(event.target.value); setRangeError(false); }} />
           </label>
-          <p className="text-sm text-slate-600">방 2개 이상 확인 · 전용면적 59㎡대 이하</p>
+          {workplaces.map((value, index) => <div key={index} className="min-w-0 self-start"><WorkplaceField number={index + 1} value={value} onChange={next => {
+            setWorkplaces(values => values.map((current, i) => i === index ? next : current));
+            setWorkplaceError(false);
+          }} /></div>)}
+          {workplaceError && <p role="alert" className="text-sm text-red-700 sm:col-span-full">입력한 회사의 위치를 찾아 선택해 주세요.</p>}
           <PriceRange minimum={minimum} budget={budget} onMinimum={value => { setMinimum(value); setRangeError(false); }}
             onBudget={value => { setBudget(value); setRangeError(false); }} />
           {rangeError && <p role="alert" className="text-sm text-red-700 sm:col-span-full">최소 매매가를 최대 매매가 이하로 입력하세요.</p>}
           <button type="submit" disabled={loading} className="rounded-lg bg-blue-700 px-5 py-3 font-semibold text-white hover:bg-blue-800">아파트 찾기</button>
+          <a href="https://www.openstreetmap.org/copyright" className="justify-self-end text-xs text-slate-600 hover:underline">주소 검색 © OpenStreetMap</a>
         </form>
       </div>
       {query && <div className="mt-6" aria-live="polite">
         {loading ? <p role="status">저장된 단지와 실거래를 불러오고 있습니다.</p> : (
           <section aria-labelledby="apartment-search-results" className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6">
             <h2 id="apartment-search-results" className="text-lg font-bold">검색 결과 <span className="text-sm font-normal text-slate-600">{matches.length}개 단지</span></h2>
+            {matches.length > 0 && <p className="mt-1 text-sm text-slate-600">
+              {query.workplaces.length ? '회사까지 직선거리 50% · 매매가 25% · 6각형 25%' : '매매가 50% · 6각형 50%'}
+            </p>}
             {!feed && <p role="alert" className="mt-2 text-sm text-red-700">Apt 검색 데이터를 불러오지 못했습니다. 잠시 후 다시 검색해 주세요.</p>}
             {matches.length ? <ul className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {shown.map(({ complex, listings }) => (
+              {shown.map(({ complex, listings, distances }) => (
                 <li key={complex.id} className="min-w-0 rounded-lg border border-slate-200 p-4">
                   <h3 className="font-semibold"><a className="text-blue-800 hover:underline" href={`/?view=map&complex=${encodeURIComponent(complex.id)}`}>{complex.name}</a></h3>
                   <p className="mt-1 text-sm text-slate-600">{complex.district} {complex.dong} · {complex.homes.toLocaleString('ko-KR')}세대</p>
+                  {query.workplaces.length > 0 && <dl className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-700">
+                    {query.workplaces.map(({ number, place }, index) => <div key={number} className="flex gap-1">
+                      <dt title={place.address || place.label}>회사 {number}</dt>
+                      <dd className="font-semibold tabular-nums text-blue-800">{formatDistance(distances[index])}</dd>
+                    </div>)}
+                  </dl>}
                   <ApartmentFacts complex={complex} />
                   {listings.length ? <ul className="mt-3 divide-y divide-slate-100 text-sm">
                     {listings.map(([category, [date, area, price]]) => <li key={category} className="flex flex-wrap items-baseline justify-between gap-x-2 py-1.5 tabular-nums">

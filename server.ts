@@ -1,3 +1,4 @@
+import { createAptWorkplaceHandler } from './src/housing/aptWorkplaceLookup.ts';
 import { createAptSearchHandler, createAptTradeHistoryHandler, refreshAptSalesIfDue } from './src/housing/aptIndependentSearch.ts';
 import { refreshApartmentFloorPlans, readApartmentFloorPlans } from './src/housing/apartmentFloorPlanStore.ts';
 import { createBusanPriceHandler } from './src/housing/busanPriceApi.ts';
@@ -104,6 +105,7 @@ app.get('/api/official/diagnostics', async (req, res) => {
 
 app.get('/api/housing/busan-prices', createBusanPriceHandler());
 app.get('/api/apt/search', createAptSearchHandler());
+app.post('/api/apt/workplace-lookup', createAptWorkplaceHandler());
 app.get(['/api/housing/apartment-budget', '/api/housing/collected-apartments'], (_req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   res.status(410).json({ error: 'APT_LEGACY_SEARCH_RETIRED', search: '/api/apt/search' });

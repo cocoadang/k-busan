@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { Firestore } from '@google-cloud/firestore';
 import type { RequestHandler } from 'express';
 import { XMLParser } from 'fast-xml-parser';
+import { classifyMolitTransport } from './molitTransport.ts';
 import directory from './kaptLargeApartmentCatalog.json';
 import kaptDetails from './aptKaptDetails.json';
 import rankings from './aptContractorRanks2026.json';
@@ -136,8 +137,13 @@ async function loadMonth(key: string, lawd: string, month: string) {
   for (let page = 1; page <= 30; page++) {
     const url = new URL(endpoint);
     url.search = new URLSearchParams({ serviceKey: key, LAWD_CD: lawd, DEAL_YMD: month, pageNo: String(page), numOfRows: '500' }).toString();
-    const response = await fetch(url, { signal: AbortSignal.timeout(12_000), redirect: 'error' }).catch(() => null);
-    if (!response?.ok) throw Error('MOLIT_HTTP_' + (response?.status ?? 'TRANSPORT'));
+    let response: Response;
+    try {
+      response = await fetch(url, { signal: AbortSignal.timeout(12_000), redirect: 'error' });
+    } catch (error) {
+      throw Error(classifyMolitTransport(error));
+    }
+    if (!response.ok) throw Error('MOLIT_HTTP_' + response.status);
     const body = parser.parse(await response.text());
     const code = String(body.response?.header?.resultCode ?? body.OpenAPI_ServiceResponse?.cmmMsgHeader?.returnReasonCode ?? '');
     if (!/^0{1,3}$/.test(code)) throw Error('MOLIT_RESPONSE_' + (/^\d{1,3}$/.test(code) ? code : 'INVALID'));

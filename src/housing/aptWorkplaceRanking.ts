@@ -23,12 +23,19 @@ export function straightLineKm(a: AptCoordinates, b: AptCoordinates) {
   return 2 * 6371.0088 * Math.asin(Math.sqrt(Math.min(1, arc)));
 }
 
+export function aptCommutePoints(minutes: number | null) {
+  if (minutes === null || !Number.isFinite(minutes) || minutes < 0) return 0;
+  if (minutes <= 5) return 100;
+  if (minutes <= 65) return 100 - (minutes - 5) * 90 / 60;
+  if (minutes < 90) return 10 - (minutes - 65) * 9 / 25;
+  return 1;
+}
+
 export function aptPriority(
-  routeDistances: (number | null)[],
+  routeMinutes: (number | null)[],
   price: number,
   priceRange: readonly [number, number],
   grades: (number | null)[],
-  singleWorkplaceMinutes?: number | null,
 ) {
   const [lowest, highest] = priceRange;
   const priceScore = highest > lowest ? (price - lowest) / (highest - lowest) : 1;

@@ -193,9 +193,10 @@ export default function ApartmentBudgetSearch() {
             {matches.length > 0 && <p className="mt-1 text-sm text-slate-600">
               {query.workplaces.length && network
                 ? query.workplaces.length === 1 ? '지하철·도보 통근시간 60% · 매매가 25% · 6각형 15%'
-                  : '매매가 60% · 6각형 20% · 지하철·도보 이동거리 20%'
+                  : '매매가 60% · 6각형 20% · 지하철·도보 통근시간 20%'
                 : '매매가 75% · 6각형 25%'}
             </p>}
+            {query.workplaces.length > 0 && network && <p className="mt-1 text-sm text-slate-600">편도 기준 · 도보·지하철·환승 포함 · 90분 이상은 통근 원점수 1점</p>}
             {query.workplaces.length > 0 && networkError && <p role="status" className="mt-1 text-sm text-amber-800">지하철 노선망을 불러오지 못해 매매가와 6각형 점수로 정렬했습니다. 다시 검색하면 재시도합니다.</p>}
             {!feed && <p role="alert" className="mt-2 text-sm text-red-700">Apt 검색 데이터를 불러오지 못했습니다. 잠시 후 다시 검색해 주세요.</p>}
             {matches.length ? <ul className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">

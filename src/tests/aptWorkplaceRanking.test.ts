@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { aptPriority, parseWorkplaceCoordinates, straightLineKm } from '../housing/aptWorkplaceRanking';
+import { aptCommutePoints, aptPriority, parseWorkplaceCoordinates, straightLineKm } from '../housing/aptWorkplaceRanking';
 
 const sixThrees = [3, 3, 3, 3, 3, 3];
 const range = [60_000, 80_000] as const;
@@ -17,7 +17,7 @@ test('higher prices and higher location scores increase priority with or without
     assert.ok(aptPriority(distances, 80_000, range, sixThrees) > aptPriority(distances, 60_000, range, sixThrees));
     assert.ok(aptPriority(distances, 70_000, range, [5, 5, 5, 5, 5, 5]) > aptPriority(distances, 70_000, range, sixThrees));
   }
-  assert.equal(aptPriority([0], 70_000, [70_000, 70_000], [5, 5, 5, 5, 5, 5], 0), 100);
+  assert.equal(aptPriority([0], 70_000, [70_000, 70_000], [5, 5, 5, 5, 5, 5]), 100);
 });
 
 test('Korean coordinates use latitude first and return straight-line kilometres', () => {
@@ -37,8 +37,15 @@ test('a full price-score increase is worth 25 points with one office, 60 with tw
 });
 
 test('a four-minute commute beats an hour-long commute even with the lowest price and location grades', () => {
-  const near = aptPriority([0.3], 60_000, range, [1, 1, 1, 1, 1, 1], 4);
-  const far = aptPriority([23.1], 80_000, range, [5, 5, 5, 5, 5, 5], 61);
+  const near = aptPriority([4], 60_000, range, [1, 1, 1, 1, 1, 1]);
+  const far = aptPriority([61], 80_000, range, [5, 5, 5, 5, 5, 5]);
   assert.ok(near > far);
-  assert.ok(far > aptPriority([null], 80_000, range, [5, 5, 5, 5, 5, 5], null));
+  assert.ok(far > aptPriority([null], 80_000, range, [5, 5, 5, 5, 5, 5]));
+});
+
+test('each door-to-door commute scores one point from ninety minutes onward', () => {
+  assert.deepEqual([5, 25, 45, 65, 75, 90, 120].map(aptCommutePoints), [100, 70, 40, 10, 6.4, 1, 1]);
+  assert.ok(aptCommutePoints(89.9) > 1);
+  assert.equal(aptCommutePoints(null), 0);
+  assert.equal(aptPriority([5, 90], 60_000, range, [1, 1, 1, 1, 1, 1]), 10.1);
 });

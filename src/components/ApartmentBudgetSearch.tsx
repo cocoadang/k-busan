@@ -6,10 +6,8 @@ type Complex = { id: string; name: string; dong: string; district: string; regio
 type Sale = [date: string, area: number, price: number, floor: number];
 type SearchFeed = { asOf: string; through: string; directory: Complex[]; prices: Record<string, Sale[]>;
   confirmedDistrictMonths: number; expectedDistrictMonths: number };
-type SearchQuery = { keyword: string; minimum: number; maximum: number; size: string; region: string };
-const regionalAreas = ['서울', '과천', '분당', '구성남', '하남'] as const;
+type SearchQuery = { minimum: number; maximum: number; size: string };
 const pageSize = 24;
-const normalize = (value: string) => value.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 
 const formatPrice = (price: number) => {
   const eok = Math.floor(price / 10000);
@@ -19,11 +17,8 @@ const formatPrice = (price: number) => {
 
 function findMatches(query: SearchQuery, feed: SearchFeed | null) {
   if (!feed) return [];
-  const terms = query.keyword.split(/\s+/).map(normalize).filter(Boolean);
   const budgetFilter = query.minimum > 0 || Number.isFinite(query.maximum);
   return feed.directory.flatMap(complex => {
-    if (query.region && complex.region !== query.region) return [];
-    if (!terms.every(term => normalize(complex.name + complex.district + complex.dong + complex.region + complex.address).includes(term))) return [];
     const byArea = new Map<string, Sale>();
     for (const sale of feed.prices[complex.id] ?? []) {
       const category = String(Math.floor(sale[1]));
@@ -100,11 +95,9 @@ function PriceRange({ minimum, budget, onMinimum, onBudget }: {
 }
 
 export default function ApartmentBudgetSearch() {
-  const [keyword, setKeyword] = useState('');
   const [budget, setBudget] = useState('');
   const [minimum, setMinimum] = useState('');
   const [size, setSize] = useState('');
-  const [region, setRegion] = useState('');
   const [page, setPage] = useState(1);
   const [query, setQuery] = useState<SearchQuery | null>(null);
   const [feed, setFeed] = useState<SearchFeed | null>(null);
@@ -125,7 +118,7 @@ export default function ApartmentBudgetSearch() {
     setRangeError(invalid);
     if (invalid) return;
     setPage(1);
-    setQuery({ keyword: keyword.trim(), minimum: lower, maximum, size, region });
+    setQuery({ minimum: lower, maximum, size });
     if (feed && Date.now() - checkedAt < 60_000) return;
     setLoading(true);
     try {
@@ -144,18 +137,7 @@ export default function ApartmentBudgetSearch() {
     <section aria-labelledby="budget-title">
       <div className="rounded-3xl bg-slate-900 px-5 py-10 text-white sm:px-12 sm:py-14">
         <h1 id="budget-title" className="text-3xl font-bold tracking-tight sm:text-5xl">아파트 검색</h1>
-        <p className="mt-3 text-sm text-slate-300">단지명, 지역, 예산으로 검색합니다. 1,000세대 이상 단지를 지역별로 볼 수 있습니다.</p>
-        <form onSubmit={search} className="mt-8 grid gap-3 rounded-2xl bg-white p-4 text-slate-900 sm:grid-cols-2 lg:grid-cols-5 sm:items-end">
-          <label className="grid gap-1 text-sm font-semibold">단지명 또는 지역
-            <input className="min-w-0 rounded-lg border border-slate-300 p-2.5 text-base" value={keyword}
-              onChange={event => setKeyword(event.target.value)} placeholder="예: 과천자이, 잠실, 위례" />
-          </label>
-          <label className="grid gap-1 text-sm font-semibold">1,000세대 이상 지역
-            <select className="min-w-0 rounded-lg border border-slate-300 p-2.5 text-base" value={region} onChange={event => setRegion(event.target.value)}>
-              <option value="">전체 지역</option>
-              {regionalAreas.map(area => <option key={area} value={area}>{area}</option>)}
-            </select>
-          </label>
+        <form onSubmit={search} className="mt-8 grid gap-3 rounded-2xl bg-white p-4 text-slate-900 sm:grid-cols-3 sm:items-end">
           <label className="grid gap-1 text-sm font-semibold">최소 매매가 (억 원)
             <input className="min-w-0 rounded-lg border border-slate-300 p-2.5 text-base" type="number" min="0" step="0.0001"
               placeholder="선택" value={minimum} onChange={event => { setMinimum(event.target.value); setRangeError(false); }} />

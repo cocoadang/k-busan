@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { kstContractMonth, tradeHistoryComplexes, tradeHistoryFirstMonth, tradeHistoryOrigin, type TradeHistoryResponse } from '../housing/apartmentTradeHistory';
+import { kstContractMonth, tradeHistoryComplexes, tradeHistoryFirstMonth, type TradeHistoryResponse } from '../housing/apartmentTradeHistory';
 
 type Selection = { complex: string; family: string; start: string; end: string; page: number };
 type Display = { selection: Selection; value: TradeHistoryResponse | null; error: string };
@@ -34,7 +34,7 @@ export default function ApartmentTradeHistory({ initialComplex }: { initialCompl
         const response = await fetch('/api/housing/apartment-trade-history?' + params, { signal: request.signal });
         if (!response.ok) throw new Error(response.status === 400 ? 'invalid' : 'unavailable');
         const value: TradeHistoryResponse = await response.json();
-        if (value.coverage !== 'saved_snapshot_only' || value.source !== 'K_HOUSING_SAVED_MOLIT' ||
+        if (value.coverage !== 'saved_snapshot_only' || value.source !== 'APT_FIRESTORE' || !Array.isArray(value.completeMonths) ||
            value.complex !== query.complex || value.family !== query.family || value.page !== query.page ||
            value.start !== query.start || value.end !== query.end || !Number.isFinite(Date.parse(value.checkedAt)) || !Array.isArray(value.rows)) throw new Error('unavailable');
         if (!request.signal.aborted) setDisplay({ selection: query, value, error: '' });
@@ -64,7 +64,7 @@ export default function ApartmentTradeHistory({ initialComplex }: { initialCompl
     <div>
       <h1 id="trade-history-title" className="text-2xl font-bold">실거래 이력</h1>
       <p className="mt-2 text-sm leading-relaxed text-slate-600">
-        4개 단지의 K-Housing 저장 실거래를 전용면적군별로 조회합니다. 국토교통부 매매 자료 기반이며 분양권·입주권은 포함하지 않습니다.
+        4개 단지의 Apt 저장 매매 자료를 전용면적군별로 조회합니다.
       </p>
     </div>
     <form onSubmit={choose} className="grid grid-cols-2 gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-4">
@@ -101,7 +101,7 @@ export default function ApartmentTradeHistory({ initialComplex }: { initialCompl
       {current?.error && <p role="status" className="rounded-lg bg-amber-50 p-3 text-amber-900">{current.error}</p>}
       {data && <p role="status" className="text-slate-700">
         {resultComplex?.label} · {resultFamily?.area}㎡형 · {dateInput(data.start)}~{dateInput(data.end)} · 미해제 저장 {won.format(data.activeRows)}행
-        {data.cancelledRows ? ' · 해제 ' + won.format(data.cancelledRows) + '행 별도 표시' : ''}
+        {' · API 수집 완료 ' + (data.completeMonths?.length ?? 0) + '개월'}
         {data.complex === 'mapo_raemian_prugio' ? ' · 차수 미제공' : ''}
         {' '}<small className="mt-1 block text-slate-500">저장본 확인 시각: {checkedAtKst.format(new Date(data.checkedAt))} (한국시간)</small>
       </p>}
@@ -130,8 +130,8 @@ export default function ApartmentTradeHistory({ initialComplex }: { initialCompl
       선택한 기간·면적군의 저장본에 표시할 거래 행이 없습니다. 국토교통부 신고 건수가 0이라는 뜻은 아닙니다.
     </p>)}
     <p className="text-xs leading-relaxed text-slate-600">
-      <a href={tradeHistoryOrigin} className="font-semibold text-blue-800 underline" target="_blank" rel="noreferrer">출처: K-Housing 저장본</a>.
-      {' '}저장본의 조회 결과이며 전체 신고 이력이나 현재 시세를 보장하지 않습니다. 마포 1~4단지 및 슈르 법정동별 수록 범위는 원자료에서 확인되지 않았습니다.
+      <a href="https://rt.molit.go.kr/" className="font-semibold text-blue-800 underline" target="_blank" rel="noreferrer">출처 · 국토교통부 실거래가 공개시스템</a>
+      {' '}API 수집이 완료되지 않은 달은 보유한 공개 파일의 거래 요약을 표시합니다. 해제 거래는 제외합니다.
       {' '}도곡한신·디에이치퍼스티어아이파크는 매매 원자료를 확인하기 전까지 표시하지 않습니다.
     </p>
   </section>;

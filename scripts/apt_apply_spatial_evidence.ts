@@ -46,7 +46,7 @@ const rows = snapshot.docs.map(doc => {
   if (ground && grades[4].grade === null && valid(ground.relief) && ground.relief >= 0 &&
       ground.relief <= 150 && Number.isInteger(ground.samples) && ground.samples >= 30 && ground.source === dem) {
     const rating = score(ground.relief, [5, 10, 20, 35]);
-    grades[4] = { grade: rating, label: '추정 · 단지 주변 표면고도차 ' + ground.relief + 'm · Copernicus GLO-30 · © OpenStreetMap contributors', source: dem };
+    grades[4] = { grade: rating, label: '추정 · 단지 주변 표면고도차 ' + ground.relief + 'mm'.slice(1) + ' · © OpenStreetMap contributors · Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved', source: dem };
     changes.terrain++; local.terrain++;
   }
   const station = walks[row.id]?.station;

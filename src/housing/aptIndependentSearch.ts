@@ -274,7 +274,8 @@ export async function refreshAptSales(db = firestore(), now = Date.now()) {
 }
 
 export async function publishAptMarketSearchSnapshot(db = firestore()) {
-  const snapshots = await db.collection(marketHistory).select('officialTo', 'salesJson', 'cancelledKeys').get();
+  const snapshots = await db.collection(marketHistory).select('officialTo').get();
+  const references = snapshots.docs.filter(doc => /^A\d{8}$/.test(doc.id) && doc.get('officialTo')).map(doc => doc.ref);
   const groups = new Map<string, { sales: Record<string, Sale[]>; cancelled: Record<string, string[]> }>();
   const group = (date: string) => {
     const month = date.slice(0, 7).replace('-', '');
@@ -283,14 +284,16 @@ export async function publishAptMarketSearchSnapshot(db = firestore()) {
     return bucket;
   };
   let count = 0;
-  for (const doc of snapshots.docs) {
-    if (!/^A\d{8}$/.test(doc.id) || !doc.get('officialTo')) continue;
-    for (const row of JSON.parse(doc.get('salesJson') ?? '[]') as Sale[]) {
-      (group(row[0]).sales[doc.id] ??= []).push(row);
-      count++;
-    }
-    for (const key of (doc.get('cancelledKeys') ?? []) as string[]) {
-      (group(key).cancelled[doc.id] ??= []).push(key);
+  for (let start = 0; start < references.length; start += 30) {
+    const docs = await db.getAll(...references.slice(start, start + 30), { fieldMask: ['salesJson', 'cancelledKeys'] });
+    for (const doc of docs) {
+      for (const row of JSON.parse(doc.get('salesJson') ?? '[]') as Sale[]) {
+        (group(row[0]).sales[doc.id] ??= []).push(row);
+        count++;
+      }
+      for (const key of (doc.get('cancelledKeys') ?? []) as string[]) {
+        (group(key).cancelled[doc.id] ??= []).push(key);
+      }
     }
   }
   if (groups.size === 0) throw Error('APT_MARKET_SNAPSHOT_EMPTY');

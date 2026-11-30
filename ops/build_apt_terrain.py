@@ -29,7 +29,7 @@ def key(value):
 
 
 class MapEvidence(osmium.SimpleHandler):
-    def __init__(self, names, district_names, *, collect_residential=False):
+    def __init__(self, names, district_names, *, collect_residential=False, minimum_complex_area=5_000):
         super().__init__()
         self.factory = osmium.geom.WKBFactory()
         self.names = names
@@ -37,12 +37,14 @@ class MapEvidence(osmium.SimpleHandler):
         self.districts = defaultdict(list)
         self.complexes = defaultdict(list)
         self.buildings = []
+        self.minimum_complex_area = minimum_complex_area
         self.collect_residential = collect_residential
         self.residential_buildings = []
 
     def area(self, area):
         tags = area.tags
-        names = {key(tags.get(field, "")) for field in ("name", "name:ko", "official_name", "alt_name")}
+        names = {key(value) for field in ("name", "name:ko", "official_name", "alt_name")
+                 for value in tags.get(field, "").split(";")}
         boundary = tags.get("boundary") == "administrative"
         places = names & (self.district_names if boundary else self.names)
         residential = tags.get("landuse") == "residential" or tags.get("residential") in {"apartments", "condominium"}
@@ -68,7 +70,7 @@ class MapEvidence(osmium.SimpleHandler):
         if boundary:
             for name in places:
                 self.districts[name].append(geom)
-        elif residential and geom.area >= 5_000:
+        elif residential and geom.area >= self.minimum_complex_area:
             for name in places:
                 self.complexes[name].append(geom)
 

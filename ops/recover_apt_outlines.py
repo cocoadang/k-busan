@@ -154,18 +154,68 @@ def recover(directory, evidence):
     return result, reasons
 
 
+def recover_reviewed(directory, evidence, reviewed):
+    """Use explicitly reviewed OSM objects and recheck their spatial identity."""
+    rows = {row["id"]: (i, row) for i, row in enumerate(directory)}
+    known = [stored_geometry(row["outline"]) for row in directory if row.get("outline")]
+    known_tree = STRtree(known)
+    apartments = STRtree(evidence.buildings)
+    by_id = {}
+    for candidate in evidence.candidates:
+        by_id.setdefault(candidate[4], []).append(candidate)
+    result = {}
+    declined = {}
+    for ident, ids in sorted(reviewed.items()):
+        if ident not in rows:
+            declined[ident] = "missing_from_directory"
+            continue
+        idx, row = rows[ident]
+        if row.get("outline"):
+            continue
+        if any(len(by_id.get(osm_id, ())) != 1 for osm_id in ids):
+            declined[ident] = "missing_or_ambiguous_map_object"
+            continue
+        geom = unary_union([by_id[osm_id][0][0] for osm_id in ids])
+        if (not geom.is_valid or geom.distance(evidence.anchors.geometries[idx]) > 85
+                or len(apartments.query(geom, predicate="covers")) < 3
+                or not 8 <= geom.area / row["homes"] <= 125):
+            declined[ident] = "failed_location_or_size_check"
+            continue
+        if any(geom.intersection(known[i]).area > .2 * min(geom.area, known[i].area)
+               for i in known_tree.query(geom, predicate="intersects")):
+            declined[ident] = "overlaps_a_published_outline"
+            continue
+        # The two Namsan Town management records share one mapped physical complex.
+        shared = {"A10045301", "A10045302"} if ident in {"A10045301", "A10045302"} else {ident}
+        if any(directory[i]["id"] not in shared for i in evidence.anchors.query(geom, predicate="covers")):
+            declined[ident] = "contains_another_complex_anchor"
+            continue
+        if any(other not in shared and geom.intersection(outline).area > .2 * min(geom.area, outline.area)
+               for other, outline in result.items()):
+            declined[ident] = "overlaps_another_reviewed_outline"
+            continue
+        result[ident] = geom
+    return {ident: {"outline": public_outline(geom), "method": "reviewed_osm_object",
+                    "osmObjects": reviewed[ident]} for ident, geom in result.items()}, declined
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
     parser.add_argument("osm", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("audit", type=Path)
+    parser.add_argument("--reviewed-map-objects", type=Path, help="Use reviewed K-apt to OSM object links")
     args = parser.parse_args()
     directory = json.loads(args.directory.read_text(encoding="utf8"))["directory"]
     anchors = STRtree([Point(LOCAL.transform(row["coordinates"][1], row["coordinates"][0])) for row in directory])
     evidence = OutlineEvidence(anchors)
     evidence.apply_file(str(args.osm), locations=True)
-    result, reasons = recover(directory, evidence)
+    if args.reviewed_map_objects:
+        reviewed = json.loads(args.reviewed_map_objects.read_text(encoding="utf8"))
+        result, reasons = recover_reviewed(directory, evidence, reviewed)
+    else:
+        result, reasons = recover(directory, evidence)
     args.output.write_text(json.dumps(result, ensure_ascii=False), encoding="utf8")
     args.audit.write_text(json.dumps(reasons, ensure_ascii=False), encoding="utf8")
     print(json.dumps({"recovered": Counter(row["method"] for row in result.values()),

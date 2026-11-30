@@ -238,10 +238,12 @@ const verifiedMolitSequences: Readonly<Partial<Record<string, string[]>>> = {
   'A46381114': ['41135-240']
 };
 
-export function projectSales(rows: Record<string, string>[], complexes: Pick<Complex, 'id' | 'lawd' | 'dong' | 'name' | 'parcel'>[], month: string) {
+type TradeComplex = Pick<Complex, 'id' | 'lawd' | 'dong' | 'name' | 'parcel'>;
+
+export function projectSales(rows: Record<string, string>[], complexes: TradeComplex[], month: string) {
   const bySequence = new Map(complexes.flatMap(complex =>
     (verifiedMolitSequences[complex.id] ?? []).map(sequence => [sequence, complex] as const)));
-  const byParcel = new Map<string, Complex[]>();
+  const byParcel = new Map<string, TradeComplex[]>();
   for (const complex of complexes) {
     const key = normalized(complex.dong) + '/' + parcelKey(complex.parcel);
     if (complex.parcel) byParcel.set(key, [...(byParcel.get(key) ?? []), complex]);

@@ -75,7 +75,7 @@ const rows = snapshot.docs.map(doc => {
       changes.station++; local.station++;
     }
   }
-  if (complexRoutes && !station && grades[1].source === osm) {
+  if (complexRoutes && walk && !station && grades[1].source === osm) {
     grades[1] = { grade: null, label: '경로 미확인' };
     changes.station++; local.station++;
   }
@@ -94,7 +94,7 @@ const rows = snapshot.docs.map(doc => {
       changes.school++; local.school++;
     }
   }
-  if (complexRoutes) {
+  if (complexRoutes && walk) {
     const meters = school?.meters;
     const hasRoute = school?.source === schoolSource && (school.method === 'osm_entrances' || school.method === 'osm_boundary_walk')
       && valid(meters) && meters > 0 && meters <= 3000;

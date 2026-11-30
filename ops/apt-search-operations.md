@@ -23,12 +23,13 @@
 
 ```sh
 python ops/build_apt_terrain.py catalog.json korea.pbf terrain.json dem-126.tif dem-127.tif
-python ops/build_apt_walks.py catalog.json korea.pbf schoolzones.zip walks.json
-node --import tsx scripts/apt_apply_spatial_evidence.ts terrain.json walks.json --dry-run
-node --import tsx scripts/apt_apply_spatial_evidence.ts terrain.json walks.json --apply
+python ops/build_apt_walks.py catalog.json korea.pbf schoolzones.zip outlines.json --complex-routes --outlines-only
+python ops/build_apt_walks.py catalog.json korea.pbf schoolzones.zip walks.json --complex-routes
+node --import tsx scripts/apt_apply_spatial_evidence.ts terrain.json walks.json --dry-run --complex-routes
+node --import tsx scripts/apt_apply_spatial_evidence.ts terrain.json walks.json --apply --complex-routes
 ```
 
-- 역세권의 공개 보행망 산정치는 연결 가능한 기준점과 운영 지하철 출입구 간 경로에 기존 거리 구간을 적용한다.
+- 같은 단지의 분리된 경계를 지도에 함께 표시한다. 단지 경계를 보행로가 통과하는 지점과 등록 출입구에서 배정 학교와 지하철까지 각각 가장 짧은 경로를 산정한다. 출입구가 추정이면 보행망 추정으로 표시한다.
 - 평지는 건물 근처를 제외한 주변 표면고도의 10–90백분위 차이로 추정한다. 5m·10m·20m·35m를 점수 구간으로 사용한다. GLO-30은 표면고도라 시설과 수목이 영향을 줄 수 있다.
-- 통학구역이 단지 경계 또는 확인된 주소 지점 주변과 충분히 일치하면 학교를 표시한다. 차도 횡단 근거는 별도로 확보해야 한다.
+- 통학구역이 단지 전체 경계와 충분히 일치하면 학교를 표시한다. 차도 횡단 근거는 별도로 확보해야 한다.
 - © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL. Copernicus DEM 2021 공개 자료를 사용한다.

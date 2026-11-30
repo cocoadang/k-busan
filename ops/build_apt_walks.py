@@ -14,8 +14,8 @@ from pyproj import CRS, Transformer
 from scipy.spatial import cKDTree
 import shapefile
 from shapely import from_wkb, make_valid
-from shapely.geometry import Point, box, shape
-from shapely.ops import transform
+from shapely.geometry import Point, Polygon, box, shape
+from shapely.ops import transform, unary_union
 from shapely.strtree import STRtree
 
 from apt_building_walks import PropertyNetwork, building_results
@@ -285,13 +285,22 @@ def main():
     parser.add_argument("output", type=Path)
     parser.add_argument("--complex-routes", action="store_true", help="Calculate one route per destination from grouped complex boundaries")
     parser.add_argument("--outlines-only", action="store_true", help="Write grouped boundaries for review without routing")
+    parser.add_argument("--use-outlines", type=Path, help="Use the previously reviewed grouped boundaries")
     args = parser.parse_args()
+    if args.use_outlines and (not args.complex_routes or args.outlines_only):
+        parser.error('--use-outlines requires --complex-routes without --outlines-only')
     if args.outlines_only and not args.complex_routes:
         parser.error('--outlines-only requires --complex-routes')
     rows = [row for row in json.loads(args.catalog.read_text(encoding="utf-8"))["complexes"] if row[1] in REGIONS]
+    reviewed = None
+    if args.use_outlines:
+        reviewed = json.loads(args.use_outlines.read_text(encoding="utf-8"))
+        if not reviewed or set(reviewed) - {row[0] for row in rows}:
+            parser.error('reviewed boundaries must refer to the selected directory')
     geo = MapEvidence({key(r[5]) for r in rows}, {key(r[3].split()[-1]) for r in rows}, collect_residential=not args.complex_routes,
                       minimum_complex_area=1000 if args.complex_routes else 5000)
-    geo.apply_file(str(args.osm), locations=True)
+    if reviewed is None:
+        geo.apply_file(str(args.osm), locations=True)
     roads = WalkNetwork()
     roads.apply_file(str(args.osm), locations=True)
     if not args.outlines_only:
@@ -303,13 +312,18 @@ def main():
     counts = Counter()
     for row in rows:
         if args.complex_routes:
-            district_name = (key(row[3].split()[-1]), key(row[5]))
-            polygon = complex_polygon(row, geo, unique_name=names[district_name] == 1,
-                                      address=address_point(row, geo, roads))
+            if reviewed is None:
+                district_name = (key(row[3].split()[-1]), key(row[5]))
+                polygon = complex_polygon(row, geo, unique_name=names[district_name] == 1,
+                                          address=address_point(row, geo, roads))
+                outline = public_outline(polygon) if polygon is not None else []
+            else:
+                outline = reviewed.get(row[0], {}).get("outline", [])
+                parts = [[list(LOCAL.itransform((lng, lat) for lat, lng in ring)) for ring in part] for part in outline]
+                polygon = unary_union([make_valid(Polygon(rings[0], rings[1:])) for rings in parts]) if parts else None
             if polygon is None:
                 counts["boundary_unmatched"] += 1
                 continue
-            outline = public_outline(polygon)
             item = {"outline": outline}
             counts["boundary"] += 1
             if len(outline) > 1:

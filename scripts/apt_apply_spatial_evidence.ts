@@ -75,9 +75,12 @@ const rows = snapshot.docs.map(doc => {
       changes.station++; local.station++;
     }
   }
-  if (complexRoutes && walk && !station && grades[1].source === osm) {
-    grades[1] = { grade: null, label: '경로 미확인' };
-    changes.station++; local.station++;
+  if (complexRoutes && walk && !station) {
+    const label = [grades[1].label, '단지 기준 경로 미확인'].filter(Boolean).join(' · ');
+    if (!grades[1].label?.endsWith('단지 기준 경로 미확인')) {
+      grades[1] = { ...grades[1], label };
+      changes.station++; local.station++;
+    }
   }
   const school = walk?.school;
   const oldSchool = grades[5].label?.split('·')[0].trim() ?? '';
@@ -106,13 +109,11 @@ const rows = snapshot.docs.map(doc => {
           label, source: schoolSource, pending: '통학로 차도 횡단 횟수·차선 수 확인 필요' };
         changes.school++; local.school++;
       }
-    } else if (grades[5].grade === null || grades[5].source === osm || grades[5].source === schoolSource) {
-      const name = school?.name || (grades[5].source === schoolSource ? oldSchool : '');
-      const label = [name, '경로 미확인'].filter(Boolean).join(' · ');
-      if (grades[5].label !== label || grades[5].grade !== null) {
-        grades[5] = { grade: null, label, ...(name && { source: schoolSource }) };
-        changes.school++; local.school++;
-      }
+    } else if (!grades[5].label?.endsWith('단지 기준 경로 미확인')) {
+      const previous = grades[5].label || school?.name;
+      const label = [previous, '단지 기준 경로 미확인'].filter(Boolean).join(' · ');
+      grades[5] = { ...grades[5], label, ...(!grades[5].source && school?.name && { source: schoolSource }) };
+      changes.school++; local.school++;
     }
   }
   const updated = { ...row, grades };

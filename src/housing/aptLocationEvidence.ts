@@ -28,11 +28,11 @@ export function applyAptLocationEvidence(id: string, input: Grade[]): Grade[] {
   // Reclassify only that provenance and label, not independently verified grades.
   const legacyStation = station && grades[1].source === station.source &&
     grades[1].label === station.from + ' → ' + station.name + ' · 도보 ' + formatDistance(station.meters);
-  if (station && grades[1].label !== '경로 미확인' && (grades[1].grade === null || legacyStation)) {
+  if (station && !grades[1].label?.endsWith('경로 미확인') && (grades[1].grade === null || legacyStation)) {
     grades[1] = { grade: distanceGrade(station.meters, [300, 500, 750, 1000]),
       label: station.from + ' → ' + station.name + ' · 참고 도보 ' + formatDistance(station.meters) + ' · 거리 기준 추정 · 출입구 미확인',
       source: station.source };
-  } else if (grades[1].grade === null) {
+  } else if (grades[1].grade === null && !grades[1].label?.endsWith('경로 미확인')) {
     const { label, source } = grades[1];
     const meters = measuredMeters(label);
     grades[1] = meters !== null && source ? {
@@ -61,7 +61,7 @@ export function applyAptLocationEvidence(id: string, input: Grade[]): Grade[] {
     grades[5] = { grade, label, source: crossings?.source ?? school.source,
       ...(grade === null && { pending: '통학로 차도 횡단 횟수·차선 수 확인 필요' }) };
   }
-  if (grades[5].grade === null) {
+  if (grades[5].grade === null && !grades[5].label?.endsWith('경로 미확인')) {
     const { label, source } = grades[5];
     const meters = measuredMeters(label);
     if (meters !== null && source) {

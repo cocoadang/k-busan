@@ -11,8 +11,9 @@ type Grades = ReturnType<typeof getApartmentLocationGrades>;
 export type Complex = { id: string; name: string; dong: string; district: string; region: string; homes: number; address: string; approvalDate?: string | null; coordinates?: [number, number]; unitTypes?: { area: number; rooms: number }[]; details?: CardDetails; grades: Grades };
 export type SearchFeed = { directory: Complex[]; prices: Record<string, Sale[]>; latestContractDate?: string; retainedMonths?: string[] };
 const pageSize = 24;
+const commuteMode = { rail: '지하철', walk: '도보', bus: '버스', mixed: '지하철·버스' };
 const formatCommute = (trip: AptCommute | null) => trip
-  ? (trip.mode === 'rail' ? '지하철' : '도보') + ' 약 ' + Math.round(trip.minutes) + '분 · ' + trip.km.toFixed(1) + 'km'
+  ? commuteMode[trip.mode] + ' 약 ' + Math.round(trip.minutes) + '분 · ' + trip.km.toFixed(1) + 'km' + (trip.source === 'kakao' ? ' · 카카오맵' : ' · 추정')
   : '경로 미확인';
 const commuteDetails = (trip?: AptCommute | null) => trip?.duration && [
   ['도보', trip.duration.walking], ['승차', trip.duration.rail],
@@ -119,11 +120,12 @@ export default function ApartmentBudgetSearch() {
   const [salesError, setSalesError] = useState(false);
   const [feed, setFeed] = useState<SearchFeed | null>(null);
   const [network, setNetwork] = useState<AptTransitNetwork | null>(null);
+  const [measured, setMeasured] = useState<Map<string, (AptCommute | null)[]> | undefined>();
   const [networkError, setNetworkError] = useState(false);
   const [checkedAt, setCheckedAt] = useState(0);
   const [loading, setLoading] = useState(false);
   const [rangeError, setRangeError] = useState(false);
-  const matches = useMemo(() => query ? findAptMatches<Complex>(query, feed, network) : [], [query, feed, network]);
+  const matches = useMemo(() => query ? findAptMatches<Complex>(query, feed, network, measured) : [], [query, feed, network, measured]);
   const pageCount = Math.ceil(matches.length / pageSize);
   const shown = matches.slice((page - 1) * pageSize, page * pageSize);
 
@@ -142,16 +144,21 @@ export default function ApartmentBudgetSearch() {
       value.selected ? [{ number: index + 1, place: value.selected }] : [],
     );
     setPage(1);
-    setQuery({ minimum: lower, maximum, workplaces: selectedWorkplaces });
+    const nextQuery = { minimum: lower, maximum, workplaces: selectedWorkplaces };
+    setQuery(nextQuery);
+    setMeasured(undefined);
+    let sales = feed;
+    let transit = network;
     const needSales = !feed || Date.now() - checkedAt >= 60_000;
     const needNetwork = selectedWorkplaces.length > 0 && !network;
-    if (!needSales && !needNetwork) return;
+    if (!needSales && !needNetwork && !selectedWorkplaces.length) return;
     setLoading(true);
     const requests: Promise<void>[] = [];
     if (needSales) requests.push(fetch('/api/apt/search', { signal: AbortSignal.timeout(20_000) })
       .then(async response => {
         if (!response.ok) throw Error('APT_SEARCH_UNAVAILABLE');
-        setFeed(await response.json());
+        sales = await response.json() as SearchFeed;
+        setFeed(sales);
         setSalesError(false);
         setCheckedAt(Date.now());
       }).catch(() => setSalesError(true)));
@@ -160,10 +167,34 @@ export default function ApartmentBudgetSearch() {
       requests.push(fetch('/api/apt/transit-network', { signal: AbortSignal.timeout(15_000) })
         .then(async response => {
           if (!response.ok) throw Error('APT_TRANSIT_NETWORK_UNAVAILABLE');
-          setNetwork(await response.json());
+          transit = await response.json() as AptTransitNetwork;
+          setNetwork(transit);
         }).catch(() => setNetworkError(true)));
     }
     await Promise.all(requests);
+    if (sales && selectedWorkplaces.length) {
+      const candidates = findAptMatches(nextQuery, sales, transit)
+        .filter(({ complex }) => Array.isArray(complex.coordinates)).slice(0, 8);
+      if (candidates.length) {
+        try {
+          const response = await fetch('/api/apt/commute', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ origins: candidates.map(({ complex }) => complex.coordinates),
+              offices: selectedWorkplaces.map(({ place }) => place.coordinates) }),
+            signal: AbortSignal.timeout(10_000),
+          });
+          if (response.ok) {
+            const { routes } = await response.json() as { routes: (AptCommute | null)[][] };
+            const found = new Map<string, (AptCommute | null)[]>();
+            candidates.forEach(({ complex }, index) => {
+              if (routes[index]?.some(Boolean)) found.set(complex.id, routes[index]);
+            });
+            if (found.size) setMeasured(found);
+          }
+        } catch { /* The estimated results remain available. */ }
+      }
+    }
     setLoading(false);
   }
 
@@ -199,13 +230,16 @@ export default function ApartmentBudgetSearch() {
             {feed?.latestContractDate && <p className="mt-1 text-xs text-slate-600">최근 반영 계약일 {feed.latestContractDate}{Boolean(feed.retainedMonths?.length) && ' · 이전 달 저장 거래 포함'}</p>}
             {salesError && feed && <p role="status" className="mt-1 text-sm text-amber-800">실거래 갱신에 실패해 직전에 불러온 자료를 표시합니다.</p>}
             {matches.length > 0 && <p className="mt-1 text-sm text-slate-600">
-              {query.workplaces.length && network
-                ? query.workplaces.length === 1 ? '지하철·도보 통근시간 60% · 매매가 25% · 6각형 15%'
-                  : '매매가 60% · 6각형 20% · 지하철·도보 통근시간 20%'
+              {query.workplaces.length && (network || measured?.size)
+                ? query.workplaces.length === 1 ? '편도 통근시간 60% · 매매가 25% · 6각형 15%'
+                  : '매매가 60% · 6각형 20% · 편도 통근시간 20%'
                 : '매매가 75% · 6각형 25%'}
             </p>}
-            {query.workplaces.length > 0 && network && <p className="mt-1 text-sm text-slate-600">편도 추정 · 도보·지하철·환승·대기 포함 · 90분 이상은 통근 원점수 1점</p>}
-            {query.workplaces.length > 0 && networkError && <p role="status" className="mt-1 text-sm text-amber-800">지하철 노선망을 불러오지 못해 매매가와 6각형 점수로 정렬했습니다. 다시 검색하면 재시도합니다.</p>}
+            {query.workplaces.length > 0 && (network || measured?.size) && <p className="mt-1 text-sm text-slate-600">
+              {measured?.size ? '초기 상위 8곳까지 카카오맵 편도 경로 조회 · 나머지는 추정값' : '편도 추정 · 도보·지하철·환승·대기 포함'}
+              {' · 90분 이상은 통근 원점수 1점'}
+            </p>}
+            {query.workplaces.length > 0 && networkError && !measured?.size && <p role="status" className="mt-1 text-sm text-amber-800">지하철 노선망을 불러오지 못해 매매가와 6각형 점수로 정렬했습니다. 다시 검색하면 재시도합니다.</p>}
             {!feed && <p role="alert" className="mt-2 text-sm text-red-700">Apt 검색 데이터를 불러오지 못했습니다. 잠시 후 다시 검색해 주세요.</p>}
             {matches.length ? <ul className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {shown.map(({ complex, listings, commutes }) => (

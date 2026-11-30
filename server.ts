@@ -1,4 +1,5 @@
 import { createAptWorkplaceHandler } from './src/housing/aptWorkplaceLookup.ts';
+import { createAptKakaoCommuteHandler } from './src/housing/aptKakaoCommute.ts';
 import { aptMapConfigHandler } from './src/housing/aptMapConfig.ts';
 import { createAptDirectoryHandler, collectAptSalesForOperation, refreshAptSalesIfDue, createAptSearchHandler, createAptTradeHistoryHandler, createAptTransitNetworkHandler, createAptMarketHistoryHandler } from './src/housing/aptIndependentSearch.ts';
 import { refreshApartmentFloorPlans, readApartmentFloorPlans } from './src/housing/apartmentFloorPlanStore.ts';
@@ -120,6 +121,7 @@ app.post('/api/jobs/apt-trades', async (_req, res) => {
 });
 app.get('/api/apt/market-history', createAptMarketHistoryHandler());
 app.get('/api/apt/transit-network', createAptTransitNetworkHandler());
+app.post('/api/apt/commute', createAptKakaoCommuteHandler());
 app.post('/api/apt/workplace-lookup', createAptWorkplaceHandler());
 app.get(['/api/housing/apartment-budget', '/api/housing/collected-apartments'], (_req, res) => {
   res.setHeader('Cache-Control', 'no-store');

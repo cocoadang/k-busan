@@ -54,7 +54,7 @@ export function createApiSecurity(options: { production: boolean; secret: () => 
       res.status(404).json({ error: 'NOT_FOUND' }); return;
     }
     const readOnly = ((req.method === 'GET' || req.method === 'HEAD') && PUBLIC_READS.has(requestPath))
-      || (req.method === 'POST' && requestPath === '/api/apt/workplace-lookup');
+      || (req.method === 'POST' && (requestPath === '/api/apt/workplace-lookup' || requestPath === '/api/apt/commute'));
     if (!readOnly) {
       const secret = options.secret();
       if (!secret?.trim()) { res.status(503).json({ error: 'ADMIN_AUTH_NOT_CONFIGURED' }); return; }

@@ -329,5 +329,15 @@
       "name": "과천초등학교",
       "source": "https://www.aptfit.co.kr/complex/A10024935"
     }
+  },
+  "A46392206": {
+    "terrain": {
+      "label": "완만",
+      "relief": 5.2,
+      "samples": 111,
+      "method": "단지 기준점 60–210m 내 OSM 보행 가능 경로, 건물 8m 이내 제외, Copernicus GLO-30 표면고도 10–90백분위 차이",
+      "source": "https://registry.opendata.aws/copernicus-dem/",
+      "attribution": "© OpenStreetMap contributors · Produced using Copernicus WorldDEM-30 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018 provided under COPERNICUS by the European Union and ESA; all rights reserved."
+    }
   }
 }

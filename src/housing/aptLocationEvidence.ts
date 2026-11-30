@@ -4,7 +4,7 @@ type Grade = { grade: number | null; label?: string | null; source?: string; pen
 type Source = { source: string };
 type Evidence = {
   station?: Source & { name: string; meters: number; from: string };
-  terrain?: Source & { label: string };
+  terrain?: Source & { label: string; relief?: number; attribution?: string };
   school?: Source & { name: string; meters?: number; crossings?: Source & { adjacent: boolean; lanes: number[]; description: string } };
 };
 const evidence: Readonly<Record<string, Evidence>> = importedEvidence;
@@ -41,7 +41,9 @@ export function applyAptLocationEvidence(id: string, input: Grade[]): Grade[] {
     } : { ...grades[1], pending: '단지 기준점에서 역까지 보행 경로 확인 필요' };
   }
   if (terrain && grades[4].grade === null) {
-    grades[4] = { grade: terrainRanks.get(terrain.label) ?? null, label: terrain.label + ' · 공개 지형 자료', source: terrain.source };
+    const label = terrain.relief === undefined ? terrain.label + ' · 공개 지형 자료'
+      : '추정 · 주변 보행로 표면고도차 ' + terrain.relief + 'm';
+    grades[4] = { grade: terrainRanks.get(terrain.label) ?? null, label, source: terrain.source, summary: terrain.attribution };
   } else if (grades[4].grade === null) {
     grades[4] = { ...grades[4], pending: '단지와 주변 보행로의 높이차 자료 확인 필요' };
   }

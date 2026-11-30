@@ -4,11 +4,11 @@ import { Firestore } from '@google-cloud/firestore';
 import { validBuildingWalks, type BuildingWalk } from '../src/housing/aptBuildingWalks';
 
 type Grade = { grade: number | null; label?: string | null; source?: string; pending?: string };
-type Complex = { id: string; region: string; grades: Grade[]; approvalDate?: string; routeEntrances?: [number, number][]; buildingWalks?: BuildingWalk[] };
+type Complex = { id: string; region: string; grades: Grade[]; approvalDate?: string; outlineJson?: string; routeEntrances?: [number, number][]; buildingWalks?: BuildingWalk[] };
 type Terrain = { relief: number; samples: number; source: string };
 type Walk = { station?: { name: string; meters: number; from: string; method: string; source: string };
   school?: { name: string; source: string; meters?: number; method?: string };
-  routeEntrances?: [number, number][]; buildingWalks?: BuildingWalk[] };
+  outline?: [number, number][][][]; routeEntrances?: [number, number][]; buildingWalks?: BuildingWalk[] };
 const osm = 'https://www.openstreetmap.org/copyright';
 const dem = 'https://registry.opendata.aws/copernicus-dem/';
 const schoolSource = 'https://www.data.go.kr/data/15159265/fileData.do';
@@ -26,10 +26,11 @@ async function read<T>(path: string): Promise<Record<string, T>> {
 const schoolKey = (value: string) => value.normalize('NFKC')
   .replace(/[^\p{L}\p{N}]/gu, '').replace(/통학구역$/, '').replace(/등학교$/, '');
 
-const [terrainPath, walkPath, action] = process.argv.slice(2);
-if (!terrainPath || !walkPath || !['--dry-run', '--apply'].includes(action)) {
-  throw Error('Usage: script terrain.json walks.json --dry-run|--apply');
+const [terrainPath, walkPath, action, mode] = process.argv.slice(2);
+if (!terrainPath || !walkPath || !['--dry-run', '--apply'].includes(action) || (mode !== undefined && mode !== '--complex-routes')) {
+  throw Error('Usage: script terrain.json walks.json --dry-run|--apply [--complex-routes]');
 }
+const complexRoutes = mode === '--complex-routes';
 const [terrain, walks] = await Promise.all([read<Terrain>(terrainPath), read<Walk>(walkPath)]);
 const db = new Firestore({ projectId: 'busan-redevelopment', databaseId: 'apt-data' });
 const pointer = db.doc('apt_search_v1/active');
@@ -44,7 +45,10 @@ if (process.env.APT_EXPECTED_DIRECTORY_REVISION && active.revision !== process.e
 const verified = new Set(snapshot.docs.map(doc => doc.id));
 if ([...Object.keys(terrain), ...Object.keys(walks)].some(id => !verified.has(id))) throw Error('Evidence references an unknown complex');
 
-const changes = { terrain: 0, station: 0, school: 0, entrances: 0, buildingWalks: 0 };
+if (complexRoutes && (!Object.keys(walks).length || Object.values(walks).some(walk => !walk.outline))) {
+  throw Error('Grouped walks require at least one matched complex boundary');
+}
+const changes = { terrain: 0, station: 0, school: 0, entrances: 0, buildingWalks: 0, outlines: 0 };
 const regions: Record<string, { terrain: number; station: number; school: number }> = {};
 const rows = snapshot.docs.map(doc => {
   const row = doc.data() as Complex;
@@ -59,20 +63,26 @@ const rows = snapshot.docs.map(doc => {
   }
   const walk = walks[row.id];
   const station = walk?.station;
-  if (station && (grades[1].grade === null || (station.method === 'osm_entrances' && grades[1].source === osm)) &&
-      ['osm_network', 'osm_entrances'].includes(station.method) && station.source === osm &&
+  if (station && (complexRoutes || grades[1].grade === null || (station.method === 'osm_entrances' && grades[1].source === osm)) &&
+      (complexRoutes ? ['osm_boundary_walk', 'osm_entrances'] : ['osm_network', 'osm_entrances']).includes(station.method) && station.source === osm &&
       valid(station.meters) && station.meters > 0 && station.meters <= 2650 && station.name.trim()) {
-    const label = (station.method === 'osm_entrances' ? '등록된 출입구 기준 · ' : '추정 · ') + station.name
+    const basis = complexRoutes ? (station.method === 'osm_entrances' ? '단지 출입구 기준 최단 도보 · ' : '단지 경계 기준 최단 도보 · 보행망 추정 · ')
+      : (station.method === 'osm_entrances' ? '등록된 출입구 기준 · ' : '추정 · ');
+    const label = basis + station.name
       + ' · 보행망 ' + station.meters.toLocaleString('ko-KR') + 'm · © OpenStreetMap contributors';
     if (grades[1].label !== label) {
       grades[1] = { grade: score(station.meters, [300, 500, 750, 1000]), source: osm, label };
       changes.station++; local.station++;
     }
   }
+  if (complexRoutes && !station && grades[1].source === osm) {
+    grades[1] = { grade: null, label: '경로 미확인' };
+    changes.station++; local.station++;
+  }
   const school = walk?.school;
   const oldSchool = grades[5].label?.split('·')[0].trim() ?? '';
   const sameSchool = school && schoolKey(oldSchool) === schoolKey(school.name);
-  if (school && (grades[5].grade === null || grades[5].label?.includes('횡단 미확인')) && school.source === schoolSource && typeof school.name === 'string' &&
+  if (school && !complexRoutes && (grades[5].grade === null || grades[5].label?.includes('횡단 미확인')) && school.source === schoolSource && typeof school.name === 'string' &&
       school.name.trim() && (!oldSchool || sameSchool || (grades[5].source === schoolSource && grades[5].grade === null))) {
     const meters = school.method === 'osm_entrances' && valid(school.meters) && school.meters > 0 && school.meters <= 3000
       ? school.meters : null;
@@ -84,7 +94,47 @@ const rows = snapshot.docs.map(doc => {
       changes.school++; local.school++;
     }
   }
+  if (complexRoutes) {
+    const meters = school?.meters;
+    const hasRoute = school?.source === schoolSource && (school.method === 'osm_entrances' || school.method === 'osm_boundary_walk')
+      && valid(meters) && meters > 0 && meters <= 3000;
+    if (hasRoute && school && valid(meters)) {
+      const basis = school.method === 'osm_entrances' ? '단지 출입구 기준 최단 도보' : '단지 경계 기준 최단 도보 · 보행망 추정';
+      const label = school.name + ' · ' + basis + ' · 보행망 ' + meters.toLocaleString('ko-KR') + 'm · 횡단 미확인 · © OpenStreetMap contributors';
+      if (grades[5].label !== label) {
+        grades[5] = { grade: Math.min(4, score(meters, [200, 350, 500, 750])),
+          label, source: schoolSource, pending: '통학로 차도 횡단 횟수·차선 수 확인 필요' };
+        changes.school++; local.school++;
+      }
+    } else if (grades[5].grade === null || grades[5].source === osm || grades[5].source === schoolSource) {
+      const name = school?.name || (grades[5].source === schoolSource ? oldSchool : '');
+      const label = [name, '경로 미확인'].filter(Boolean).join(' · ');
+      if (grades[5].label !== label || grades[5].grade !== null) {
+        grades[5] = { grade: null, label, ...(name && { source: schoolSource }) };
+        changes.school++; local.school++;
+      }
+    }
+  }
   const updated = { ...row, grades };
+  if (complexRoutes) {
+    const outline = walk?.outline;
+    if (outline) {
+      if (!Array.isArray(outline) || !outline.length || !outline.every(polygon => Array.isArray(polygon) && polygon.length &&
+          polygon.every(ring => Array.isArray(ring) && ring.length >= 4 && ring.every(point => Array.isArray(point) && point.length === 2 &&
+            point.every(valid) && point[0] >= 33 && point[0] <= 39 && point[1] >= 124 && point[1] <= 132) &&
+            ring[0][0] === ring.at(-1)?.[0] && ring[0][1] === ring.at(-1)?.[1]))) throw Error('Invalid complex outline for ' + row.id);
+      const outlineJson = JSON.stringify(outline);
+      if (outlineJson !== row.outlineJson) {
+        updated.outlineJson = outlineJson;
+        changes.outlines++;
+      }
+    }
+    if (row.buildingWalks) {
+      delete updated.buildingWalks;
+      changes.buildingWalks++;
+    }
+    return updated;
+  }
   if (walk?.buildingWalks !== undefined) {
     if (!validBuildingWalks(walk.buildingWalks)) throw Error('Invalid building walk data for ' + row.id);
     if (JSON.stringify(walk.buildingWalks) !== JSON.stringify(row.buildingWalks)) {

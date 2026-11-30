@@ -1,12 +1,36 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { projectAptHistoryMonth } from '../housing/aptIndependentSearch';
+import { projectAptHistoryMonth, projectSales } from '../housing/aptIndependentSearch';
 
-test('Apt history uses saved summaries only for months without a complete Apt collection', () => {
+test('Apt history uses saved summaries when official rows could not be matched', () => {
   const id = 'A42703002';
   const seed: [string, number, number, number][] = [['2026-10-05', 59.9, 140000, 8], ['2026-11-01', 59.9, 150000, 9]];
   const report = { lawd: '41290', month: '202610', salesJson: '{}', fetchedAt: '2026-11-29T09:00:00Z', unresolved: [] as string[] };
   assert.deepEqual(projectAptHistoryMonth(id, '4-0', '202610', seed), { rows: [seed[0]], complete: false });
-  assert.deepEqual(projectAptHistoryMonth(id, '4-0', '202610', seed, report), { rows: [], complete: true });
+  assert.deepEqual(projectAptHistoryMonth(id, '4-0', '202610', seed, report), { rows: [seed[0]], complete: false });
   assert.deepEqual(projectAptHistoryMonth(id, '4-0', '202610', seed, { ...report, unresolved: [id] }), { rows: [seed[0]], complete: false });
+});
+
+test('verified MOLIT complex ID resolves a different ownership name and parcel', () => {
+  const id = 'A13982704';
+  const catalog = [{ id, lawd: '11350', dong: '상계동', name: '상계주공7단지', parcel: '692-0' }];
+  const row = { aptSeq: '11350-41', aptNm: '상계주공7(고층)', umdNm: '상계동', jibun: '691',
+    dealYear: '2026', dealMonth: '10', dealDay: '30', excluUseAr: '49.94', dealAmount: '71,500', floor: '9' };
+  assert.deepEqual(projectSales([row], catalog, '202610').sales[id], [['2026-10-30', 49.94, 71500, 9]]);
+  assert.equal(projectSales([{ ...row, umdNm: '중계동' }], catalog, '202610').sales[id], undefined);
+});
+
+test('an explicit cancellation removes saved history but an active re-report remains', () => {
+  const id = 'A13202312';
+  const local = [{ id, lawd: '11320', dong: '방학동', name: '방학신동아1단지', parcel: '271-5' }];
+  const row = { aptSeq: '11320-42', aptNm: '신동아아파트1', umdNm: '방학동', jibun: '271-1',
+    dealYear: '2026', dealMonth: '09', dealDay: '17', excluUseAr: '84.87', dealAmount: '60,000', floor: '2' };
+  const cancelled = { ...row, cdealType: 'O' };
+  const saved: [string, number, number, number][] = [['2026-09-17', 84.87, 60000, 2]];
+  for (const [rows, expected] of [[[cancelled], []], [[cancelled, row], saved]] as const) {
+    const result = projectSales([...rows], local, '202609');
+    const report = { lawd: '11320', month: '202609', salesJson: JSON.stringify(result.sales),
+      cancelledJson: JSON.stringify(result.cancelled), fetchedAt: '', unresolved: [id] };
+    assert.deepEqual(projectAptHistoryMonth(id, '271-5', '202609', saved, report).rows, expected);
+  }
 });

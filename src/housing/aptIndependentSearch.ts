@@ -18,7 +18,7 @@ type Grade = { grade: number | null; label?: string | null; source?: string; pen
 type Grades = Grade[];
 type Complex = { id: string; region: string; lawd: string; name: string; dong: string; district: string;
   homes: number; parcel: string; address: string; approvalDate: string | null; grades: Grades; seedSalesJson: string };
-type Month = { lawd: string; month: string; salesJson: string; fetchedAt: string; unresolved: string[] };
+type Month = { lawd: string; month: string; salesJson: string; cancelledJson?: string; fetchedAt: string; unresolved: string[] };
 type Manifest = { asOf: string; through: string; count: number; revision: string };
 const targets = new Set(['서울', '과천', '분당', '구성남', '하남']);
 const catalogRows = directory.complexes.filter(row => targets.has(String(row[1])));
@@ -203,19 +203,61 @@ const molitNames: Record<string, string> = {
   A42703002: '래미안슈르',
 };
 
-function projectSales(rows: Record<string, string>[], complexes: Complex[], month: string) {
+// Independently verified from the official name, neighborhood and matching reported trades.
+const verifiedMolitSequences: Readonly<Partial<Record<string, string[]>>> = {
+  'A10023076': ['11380-11600'],
+  'A10023350': ['11590-5152'],
+  'A10024274': ['41135-594'],
+  'A10024398': ['11470-5691','11470-5692'],
+  'A10024872': ['11470-5628'],
+  'A10025070': ['11560-2113'],
+  'A10025092': ['11620-5925'],
+  'A10025104': ['11740-4675'],
+  'A10025245': ['11290-4861'],
+  'A10026318': ['41135-75'],
+  'A10026418': ['11200-3161'],
+  'A10026748': ['11200-3114'],
+  'A10027817': ['11410-4479','11410-4480'],
+  'A12175203': ['11440-5406','11440-5407','11440-5408','11440-5410'],
+  'A13202312': ['11320-42'],
+  'A13290107': ['11320-101'],
+  'A13520002': ['11680-4298'],
+  'A13920707': ['11350-40'],
+  'A13981903': ['11350-34'],
+  'A13982604': ['11350-202'],
+  'A13982704': ['11350-41'],
+  'A13983105': ['11350-203','11350-29'],
+  'A13986306': ['11350-120'],
+  'A14003106': ['11170-35'],
+  'A15383307': ['11545-22'],
+  'A15721010': ['11500-6868'],
+  'A15728011': ['11500-6867'],
+  'A46376107': ['41135-105'],
+  'A46377908': ['41135-80'],
+  'A46379226': ['41135-139'],
+  'A46381114': ['41135-240']
+};
+
+export function projectSales(rows: Record<string, string>[], complexes: Pick<Complex, 'id' | 'lawd' | 'dong' | 'name' | 'parcel'>[], month: string) {
+  const bySequence = new Map(complexes.flatMap(complex =>
+    (verifiedMolitSequences[complex.id] ?? []).map(sequence => [sequence, complex] as const)));
   const byParcel = new Map<string, Complex[]>();
   for (const complex of complexes) {
     const key = normalized(complex.dong) + '/' + parcelKey(complex.parcel);
     if (complex.parcel) byParcel.set(key, [...(byParcel.get(key) ?? []), complex]);
   }
   const sales: Record<string, Sale[]> = {};
+  const cancelled: Record<string, string[]> = {};
   const unresolved = new Set<string>();
   for (const row of rows) {
     const parcel = parcelKey(row.jibun);
     const candidates = parcel ? byParcel.get(normalized(row.umdNm) + '/' + parcel) ?? [] : [];
     const name = normalized(row.aptNm);
-    const matches = candidates.filter(complex => normalized(complex.name) === name || (Object.hasOwn(molitNames, complex.id) && normalized(molitNames[complex.id]) === name));
+    const sequence = String(row.aptSeq ?? '').trim();
+    const verified = bySequence.get(sequence);
+    const matches = verified
+      ? (sequence.startsWith(verified.lawd + '-') && normalized(verified.dong) === normalized(row.umdNm) ? [verified] : [])
+      : candidates.filter(complex => normalized(complex.name) === name || (Object.hasOwn(molitNames, complex.id) && normalized(molitNames[complex.id]) === name));
     if (matches.length !== 1) {
       for (const candidate of complexes) {
         if (candidates.includes(candidate) || (normalized(candidate.dong) === normalized(row.umdNm) &&
@@ -223,16 +265,21 @@ function projectSales(rows: Record<string, string>[], complexes: Complex[], mont
       }
       continue;
     }
-    if (String(row.cdealDay ?? '').replace(/[-\s]/g, '') || String(row.cdealType ?? '').trim() === 'O') continue;
     const date = String(row.dealYear) + '-' + String(row.dealMonth).padStart(2, '0') + '-' + String(row.dealDay).padStart(2, '0');
     const area = Number(row.excluUseAr), price = Number(String(row.dealAmount).replace(/,/g, '')), floor = Number(row.floor);
     if (!/^20\d\d-\d\d-\d\d$/.test(date) || date.slice(0, 7).replace('-', '') !== month ||
         !Number.isFinite(area) || area <= 0 || !Number.isSafeInteger(price) || price <= 0 || !Number.isSafeInteger(floor)) {
       throw Error('MOLIT_INVALID_TRADE');
     }
-    (sales[matches[0].id] ??= []).push([date, area, price, floor]);
+    const id = matches[0].id;
+    const sale: Sale = [date, area, price, floor];
+    if (String(row.cdealDay ?? '').replace(/[-\s]/g, '') || String(row.cdealType ?? '').trim() === 'O') {
+      (cancelled[id] ??= []).push(sale.join('|'));
+    } else {
+      (sales[id] ??= []).push(sale);
+    }
   }
-  return { sales, unresolved: [...unresolved] };
+  return { sales, cancelled, unresolved: [...unresolved] };
 }
 
 export async function refreshAptSales(db = firestore(), now = Date.now()) {
@@ -268,7 +315,7 @@ export async function refreshAptSales(db = firestore(), now = Date.now()) {
         const didWrite = await db.runTransaction(async transaction => {
           const existing = await transaction.get(ref);
           if (existing.exists && String(existing.get('fetchedAt') ?? '') >= fetchedAt) return false;
-          transaction.set(ref, { lawd, month, fetchedAt, unresolved: latest.unresolved, salesJson: JSON.stringify(latest.sales) });
+          transaction.set(ref, { lawd, month, fetchedAt, unresolved: latest.unresolved, salesJson: JSON.stringify(latest.sales), cancelledJson: JSON.stringify(latest.cancelled) });
           return true;
         });
         if (didWrite) written++;
@@ -389,7 +436,8 @@ export function createAptSearchHandler(): RequestHandler {
         }]));
         const live = new Map(snapshots.docs.map(doc => {
           const report = doc.data() as Month;
-          return [doc.id, { ...report, sales: JSON.parse(report.salesJson) as Record<string, Sale[]> }] as const;
+          return [doc.id, { ...report, sales: JSON.parse(report.salesJson) as Record<string, Sale[]>,
+            cancelled: JSON.parse(report.cancelledJson ?? '{}') as Record<string, string[]> }] as const;
         }));
         const snapshotMonths = csv.filter(doc => doc.exists).map(doc => doc.id);
         const districts = new Set(complexes.map(complex => complex.lawd));
@@ -401,12 +449,11 @@ export function createAptSearchHandler(): RequestHandler {
           const sales = months.flatMap(month => {
             const report = live.get(complex.lawd + '_' + month);
             const fresh = report?.sales[complex.id] ?? [];
-            if (report && !report.unresolved.includes(complex.id) && complex.parcel) return fresh;
             const archive = official.get(month);
             const cancelled = new Set(archive?.cancelled[complex.id]);
             const saved = seedSales.filter(sale => sale[0].slice(0, 7).replace('-', '') === month && !cancelled.has(sale.join('|')));
-            const rows = [...saved, ...(archive?.sales[complex.id] ?? []), ...fresh];
-            return [...new Map(rows.map(row => [row.join('|'), row])).values()];
+            return reconcileAptMonth(complex.id, complex.parcel, [...saved, ...(archive?.sales[complex.id] ?? [])],
+              fresh, report?.cancelled[complex.id] ?? [], report?.unresolved).rows;
           });
           if (sales.length) prices[complex.id] = sales;
           return aptPublicComplex(complex);
@@ -446,12 +493,25 @@ function historyMonths(start: string, end: string) {
   return months;
 }
 
+function reconcileAptMonth(id: string, parcel: string, saved: Sale[], fresh: Sale[], cancelled: string[], unresolved?: string[]) {
+  // A district response may be complete while its trades fail to match a specific complex.
+  if (unresolved && parcel && !unresolved.includes(id) && (fresh.length || cancelled.length || !saved.length)) {
+    return { rows: fresh, complete: true };
+  }
+  const rows = new Map(fresh.map(row => [row.join('|'), row]));
+  const removed = new Set(cancelled);
+  for (const row of saved) {
+    const key = row.join('|');
+    if (!removed.has(key) && !rows.has(key)) rows.set(key, row);
+  }
+  return { rows: [...rows.values()], complete: false };
+}
+
 export function projectAptHistoryMonth(id: string, parcel: string, month: string, seed: Sale[], report?: Month) {
   const saved = seed.filter(row => row[0].slice(0, 7).replace('-', '') === month);
   const fresh = report ? (JSON.parse(report.salesJson) as Record<string, Sale[]>)[id] ?? [] : [];
-  if (report && parcel && !report.unresolved.includes(id)) return { rows: fresh, complete: true };
-  const known = new Set(fresh.map(row => JSON.stringify(row)));
-  return { rows: [...fresh, ...saved.filter(row => !known.has(JSON.stringify(row)))], complete: false };
+  const cancelled = report ? (JSON.parse(report.cancelledJson ?? '{}') as Record<string, string[]>)[id] ?? [] : [];
+  return reconcileAptMonth(id, parcel, saved, fresh, cancelled, report?.unresolved);
 }
 
 export function createAptMarketHistoryHandler(makeDb = firestore): RequestHandler {

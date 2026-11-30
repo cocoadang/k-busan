@@ -8,11 +8,15 @@ import apartmentDetails from '../housing/aptCardDetails.json';
 
 type Grades = ReturnType<typeof getApartmentLocationGrades>;
 export type Complex = { id: string; name: string; dong: string; district: string; region: string; homes: number; address: string; approvalDate?: string | null; coordinates?: [number, number]; unitTypes?: { area: number; rooms: number }[]; details?: CardDetails; grades: Grades };
-export type SearchFeed = { directory: Complex[]; prices: Record<string, Sale[]> };
+export type SearchFeed = { directory: Complex[]; prices: Record<string, Sale[]>; latestContractDate?: string; retainedMonths?: string[] };
 const pageSize = 24;
 const formatCommute = (trip: AptCommute | null) => trip
   ? (trip.mode === 'rail' ? '지하철' : '도보') + ' 약 ' + Math.round(trip.minutes) + '분 · ' + trip.km.toFixed(1) + 'km'
   : '경로 미확인';
+const commuteDetails = (trip?: AptCommute | null) => trip?.duration && [
+  ['도보', trip.duration.walking], ['승차', trip.duration.rail],
+  ['환승', trip.duration.transfer], ['대기', trip.duration.waiting],
+].filter(([, minutes]) => Number(minutes) > 0).map(([label, minutes]) => `${label} ${Math.round(Number(minutes))}분`).join(' · ');
 
 export const formatPrice = (price: number) => {
   const eok = Math.floor(price / 10000);
@@ -111,6 +115,7 @@ export default function ApartmentBudgetSearch() {
   const [workplaceError, setWorkplaceError] = useState(false);
   const [page, setPage] = useState(1);
   const [query, setQuery] = useState<SearchQuery | null>(null);
+  const [salesError, setSalesError] = useState(false);
   const [feed, setFeed] = useState<SearchFeed | null>(null);
   const [network, setNetwork] = useState<AptTransitNetwork | null>(null);
   const [networkError, setNetworkError] = useState(false);
@@ -146,8 +151,9 @@ export default function ApartmentBudgetSearch() {
       .then(async response => {
         if (!response.ok) throw Error('APT_SEARCH_UNAVAILABLE');
         setFeed(await response.json());
+        setSalesError(false);
         setCheckedAt(Date.now());
-      }).catch(() => setFeed(null)));
+      }).catch(() => setSalesError(true)));
     if (needNetwork) {
       setNetworkError(false);
       requests.push(fetch('/api/apt/transit-network', { signal: AbortSignal.timeout(15_000) })
@@ -190,13 +196,15 @@ export default function ApartmentBudgetSearch() {
         {loading ? <p role="status">저장된 단지와 실거래를 불러오고 있습니다.</p> : (
           <section aria-labelledby="apartment-search-results" className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6">
             <h2 id="apartment-search-results" className="text-lg font-bold">검색 결과 <span className="text-sm font-normal text-slate-600">{matches.length}개 단지</span></h2>
+            {feed?.latestContractDate && <p className="mt-1 text-xs text-slate-600">최근 반영 계약일 {feed.latestContractDate}{Boolean(feed.retainedMonths?.length) && ' · 이전 달 저장 거래 포함'}</p>}
+            {salesError && feed && <p role="status" className="mt-1 text-sm text-amber-800">실거래 갱신에 실패해 직전에 불러온 자료를 표시합니다.</p>}
             {matches.length > 0 && <p className="mt-1 text-sm text-slate-600">
               {query.workplaces.length && network
                 ? query.workplaces.length === 1 ? '지하철·도보 통근시간 60% · 매매가 25% · 6각형 15%'
                   : '매매가 60% · 6각형 20% · 지하철·도보 통근시간 20%'
                 : '매매가 75% · 6각형 25%'}
             </p>}
-            {query.workplaces.length > 0 && network && <p className="mt-1 text-sm text-slate-600">편도 기준 · 도보·지하철·환승 포함 · 90분 이상은 통근 원점수 1점</p>}
+            {query.workplaces.length > 0 && network && <p className="mt-1 text-sm text-slate-600">편도 추정 · 도보·지하철·환승·대기 포함 · 90분 이상은 통근 원점수 1점</p>}
             {query.workplaces.length > 0 && networkError && <p role="status" className="mt-1 text-sm text-amber-800">지하철 노선망을 불러오지 못해 매매가와 6각형 점수로 정렬했습니다. 다시 검색하면 재시도합니다.</p>}
             {!feed && <p role="alert" className="mt-2 text-sm text-red-700">Apt 검색 데이터를 불러오지 못했습니다. 잠시 후 다시 검색해 주세요.</p>}
             {matches.length ? <ul className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -207,7 +215,8 @@ export default function ApartmentBudgetSearch() {
                   {query.workplaces.length > 0 && <dl className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-700">
                     {query.workplaces.map(({ number, place }, index) => <div key={number} className="flex gap-1">
                       <dt title={place.address || place.label}>회사 {number}</dt>
-                      <dd className="font-semibold tabular-nums text-blue-800">{formatCommute(commutes[index])}</dd>
+                      <dd className="tabular-nums"><span className="font-semibold text-blue-800">{formatCommute(commutes[index])}</span>
+                        {commuteDetails(commutes[index]) && <small className="block text-xs">{commuteDetails(commutes[index])}</small>}</dd>
                     </div>)}
                   </dl>}
                   <ApartmentFacts complex={complex} />

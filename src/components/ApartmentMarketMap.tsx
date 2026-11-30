@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { ApartmentFacts, LocationRadar, type Complex, type SearchFeed } from './ApartmentBudgetSearch';
+import { ApartmentFacts, LocationRadar, type Complex } from './ApartmentBudgetSearch';
 import AptMarketPrices from './AptMarketPrices';
 import { RaemianSurFloorPlans } from './RaemianSurFloorPlans';
 import floorPlanCatalog from '../housing/largeApartmentCatalog.json';
@@ -107,7 +107,7 @@ function ComplexMap({ complexes, selected, onSelect }: {
   </div>;
 }
 
-function MarketDetails({ complex, feed, preferredArea }: { complex: Complex; feed: SearchFeed; preferredArea: number | null }) {
+function MarketDetails({ complex, preferredArea }: { complex: Complex; preferredArea: number | null }) {
   const externalPlanPage = externalPlanPages[complex.id];
   const lhNotice = lhPlanNotices[complex.id];
   return <article className="rounded-xl border border-slate-200 bg-white p-4" aria-labelledby="market-complex">
@@ -123,12 +123,12 @@ function MarketDetails({ complex, feed, preferredArea }: { complex: Complex; fee
       className="mt-3 block rounded-lg bg-slate-50 p-3 text-sm font-semibold text-blue-800 hover:underline">KB부동산 평면도 원문 보기</a>}
     {lhNotice && <a href={lhNotice} target="_blank" rel="noreferrer"
       className="mt-3 block rounded-lg bg-slate-50 p-3 text-sm font-semibold text-blue-800 hover:underline">LH 평면도 원문 보기</a>}
-    <AptMarketPrices id={complex.id} recent={feed.prices[complex.id] ?? []} preferredArea={preferredArea} />
+    <AptMarketPrices id={complex.id}  preferredArea={preferredArea} />
   </article>;
 }
 
 export default function ApartmentMarketMap({ initialComplex }: { initialComplex: string | null }) {
-  const [feed, setFeed] = useState<SearchFeed | null>(null);
+  const [feed, setFeed] = useState<{ directory: Complex[] } | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [selectedId, setSelectedId] = useState(initialComplex);
@@ -147,7 +147,7 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
 
   useEffect(() => {
     const stop = new AbortController();
-    fetch('/api/apt/search', { signal: AbortSignal.any([stop.signal, AbortSignal.timeout(20_000)]) })
+    fetch('/api/apt/directory', { signal: AbortSignal.any([stop.signal, AbortSignal.timeout(20_000)]) })
       .then(response => { if (!response.ok) throw Error('APT_MAP_UNAVAILABLE'); return response.json(); })
       .then(data => { if (!stop.signal.aborted) setFeed(data); })
       .catch(() => { if (!stop.signal.aborted) setFailed(true); });
@@ -166,7 +166,7 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
     {feed && selectedId && !selected && <p className="mb-2 text-sm text-slate-600">요청한 단지를 찾을 수 없습니다. 지도에서 단지를 선택해 주세요.</p>}
     {feed && <div className={selected ? 'grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,24rem)]' : ''}>
       <ComplexMap complexes={feed.directory} selected={selected} onSelect={select} />
-      {selected && <div key={selected.id}><MarketDetails complex={selected} feed={feed} preferredArea={preferredArea} /></div>}
+      {selected && <div key={selected.id}><MarketDetails complex={selected} preferredArea={preferredArea} /></div>}
     </div>}
   </section>;
 }

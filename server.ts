@@ -1,5 +1,5 @@
 import { createAptWorkplaceHandler } from './src/housing/aptWorkplaceLookup.ts';
-import { createAptSearchHandler, createAptTradeHistoryHandler, createAptTransitNetworkHandler, createAptMarketHistoryHandler, refreshAptSalesIfDue } from './src/housing/aptIndependentSearch.ts';
+import { createAptDirectoryHandler, collectAptSalesForOperation, refreshAptSalesIfDue, createAptSearchHandler, createAptTradeHistoryHandler, createAptTransitNetworkHandler, createAptMarketHistoryHandler } from './src/housing/aptIndependentSearch.ts';
 import { refreshApartmentFloorPlans, readApartmentFloorPlans } from './src/housing/apartmentFloorPlanStore.ts';
 import { createBusanPriceHandler } from './src/housing/busanPriceApi.ts';
 import {costHttpTelemetry} from './src/utils/costTelemetry';
@@ -105,6 +105,17 @@ app.get('/api/official/diagnostics', async (req, res) => {
 
 app.get('/api/housing/busan-prices', createBusanPriceHandler());
 app.get('/api/apt/search', createAptSearchHandler());
+app.get('/api/apt/directory', createAptDirectoryHandler());
+let aptCollection: ReturnType<typeof collectAptSalesForOperation> | undefined;
+app.post('/api/jobs/apt-trades', async (_req, res) => {
+  try {
+    aptCollection ??= collectAptSalesForOperation().finally(() => { aptCollection = undefined; });
+    const result = await aptCollection;
+    res.status(result.status === 'ok' ? 200 : 503).json(result);
+  } catch {
+    res.status(503).json({ status: 'failed', error: 'APT_COLLECTION_UNAVAILABLE' });
+  }
+});
 app.get('/api/apt/market-history', createAptMarketHistoryHandler());
 app.get('/api/apt/transit-network', createAptTransitNetworkHandler());
 app.post('/api/apt/workplace-lookup', createAptWorkplaceHandler());
@@ -117,11 +128,13 @@ app.get('/api/housing/apartment-trade-history', createAptTradeHistoryHandler());
 app.get('/api/housing/floor-plans/raemian-sur', readApartmentFloorPlans);
 
 async function refreshHousingData() {
-  const trades = refreshAptSalesIfDue().catch(error => {
-    const reason = error instanceof Error && /^MOLIT_[A-Z0-9_]+$/.test(error.message) ? error.message : 'APT_REFRESH_FAILED';
-    console.warn('[apt] official trade refresh failed', reason);
-    throw Error(reason);
-  });
+  const trades = process.env.APT_TRADE_SCHEDULER_ENABLED === 'true'
+    ? Promise.resolve({ skipped: true, reason: 'APT_TRADE_SCHEDULER_ENABLED' })
+    : refreshAptSalesIfDue().catch(error => {
+      const reason = error instanceof Error && /^MOLIT_[A-Z0-9_]+$/.test(error.message) ? error.message : 'APT_REFRESH_FAILED';
+      console.warn('[apt] official trade refresh failed', reason);
+      throw Error(reason);
+    });
   const floorPlans = process.env.IMPORT_FLOOR_PLANS_ON_POLL === 'true'
     ? refreshApartmentFloorPlans()
     : Promise.resolve({ skipped: true, reason: 'FLOOR_PLAN_IMPORT_DISABLED' });

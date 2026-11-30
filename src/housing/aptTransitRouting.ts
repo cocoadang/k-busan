@@ -6,13 +6,15 @@ export type AptTransitNetwork = {
   edges: [from: number, to: number, transfer: 0 | 1][];
   lines: string[];
 };
-export type AptCommute = { minutes: number; km: number; mode: 'rail' | 'walk' };
+type Duration = { walking: number; rail: number; transfer: number; waiting: number };
+export type AptCommute = { minutes: number; km: number; mode: 'rail' | 'walk'; duration?: Duration };
 
-type Trip = { minutes: number; km: number; ridden: boolean };
+type Trip = { minutes: number; km: number; duration: Duration };
 type Connection = { from: number; km: number; minutes: number; rail: boolean };
 
 const accessLimitKm = 3;
 const footSpeedKmh = 4.5;
+const initialWaitMinutes = 3.5;
 const walkingPenalty = 1.25;
 const walkMinutes = (km: number) => km * 60 / footSpeedKmh;
 
@@ -32,7 +34,7 @@ export function aptCommutePlanner(network: AptTransitNetwork, offices: AptCoordi
   const networksToOffices = offices.map(office => {
     const best: (Trip | undefined)[] = [];
     const settled = new Set<number>();
-    for (const { index, km } of closeStations(office)) best[index] = { minutes: walkMinutes(km), km, ridden: false };
+    for (const { index, km } of closeStations(office)) best[index] = { minutes: walkMinutes(km), km, duration: { walking: walkMinutes(km), rail: 0, transfer: 0, waiting: 0 } };
     for (;;) {
       let next = -1;
       let shortest = Infinity;
@@ -49,7 +51,9 @@ export function aptCommutePlanner(network: AptTransitNetwork, offices: AptCoordi
       for (const edge of incoming[next]) {
         const minutes = edge.minutes + path.minutes;
         if (minutes >= (best[edge.from]?.minutes ?? Infinity)) continue;
-        best[edge.from] = { minutes, km: edge.km + path.km, ridden: edge.rail || path.ridden };
+        const leg = edge.rail ? 'rail' : 'transfer';
+        best[edge.from] = { minutes, km: edge.km + path.km,
+          duration: { ...path.duration, [leg]: path.duration[leg] + edge.minutes } };
       }
     }
     return best;
@@ -62,9 +66,11 @@ export function aptCommutePlanner(network: AptTransitNetwork, offices: AptCoordi
       let best: AptCommute | null = walkKm <= 2 ? { km: walkKm, minutes: walkMinutes(walkKm), mode: 'walk' } : null;
       for (const { index: stop, km } of candidates) {
         const route = networksToOffices[index][stop];
-        if (!route?.ridden) continue;
-        const minutes = walkMinutes(km) + 3.5 + route.minutes;
-        if (!best || minutes < best.minutes) best = { minutes, km: km + route.km, mode: 'rail' };
+        if (!route?.duration.rail) continue;
+        const accessMinutes = walkMinutes(km);
+        const minutes = accessMinutes + initialWaitMinutes + route.minutes;
+        if (!best || minutes < best.minutes) best = { minutes, km: km + route.km, mode: 'rail',
+          duration: { ...route.duration, walking: accessMinutes + route.duration.walking, waiting: initialWaitMinutes } };
       }
       return best;
     });

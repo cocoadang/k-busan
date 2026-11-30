@@ -180,10 +180,16 @@ def verify(origin, expected_entry=None):
             and has_school_evidence(by_id["A10023043"]["grades"][5])
             and has_school_evidence(by_id["A10025010"]["grades"][5]),
             "Apt walking, terrain, and school evidence is missing")
-    if search.get("months") == ["202609", "202610", "202611"]:
-        require(set(search.get("snapshotMonths", [])) == {"202609", "202610", "202611"}
-                and sum(map(len, search["prices"].values())) >= 3500,
-                "The verified Apt transaction snapshot is incomplete")
+    months = search.get("months", [])
+    snapshots = search.get("snapshotMonths", [])
+    require(3 <= len(months) <= 6 and set(snapshots).issubset(months)
+            and set(search.get("retainedMonths", [])).issubset(months)
+            and bool(search.get("latestContractDate"))
+            and sum(map(len, search.get("prices", {}).values())) >= 2000,
+            "Apt search transaction coverage dropped below the safety threshold")
+    map_directory = json.loads(read(origin, "/api/apt/directory"))
+    require({row["id"] for row in map_directory["directory"]} == set(by_id) and "prices" not in map_directory,
+            "Apt map directory is incomplete or contains transaction history")
     market = json.loads(read(origin, "/api/apt/market-history?complex=A13405201"))
     require(len(market.get("rows", [])) >= 100 and market.get("asks"),
             "Apt map history or verified asking prices are missing")

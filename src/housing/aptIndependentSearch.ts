@@ -43,9 +43,9 @@ const parcelKey = (value: unknown) => {
   const match = String(value ?? '').trim().match(/^(산\s*)?0*(\d+)(?:\s*-\s*0*(\d+))?$/);
   return match ? (match[1] ? '산' : '') + Number(match[2]) + '-' + Number(match[3] || 0) : '';
 };
-const monthsInKorea = (now = Date.now()) => {
+const monthsInKorea = (now = Date.now(), count = 3) => {
   const current = new Date(now + 9 * 3_600_000);
-  return [2, 1, 0].map(offset => new Date(Date.UTC(current.getUTCFullYear(), current.getUTCMonth() - offset, 1))
+  return Array.from({ length: count }, (_, index) => count - index - 1).map(offset => new Date(Date.UTC(current.getUTCFullYear(), current.getUTCMonth() - offset, 1))
     .toISOString().slice(0, 7).replace('-', ''));
 };
 const firestore = () => new Firestore({
@@ -317,18 +317,71 @@ export async function publishAptMarketSearchSnapshot(db = firestore()) {
   return { months: groups.size, count };
 }
 
+export function selectAptSearchMonths(recent: string[], available: string[]) {
+  // Keep the last three complete periods alongside any newer incomplete month.
+  return [...new Set([...recent, ...available.slice(-recent.length)])].sort();
+}
+
+function aptPublicComplex(complex: Omit<Complex, 'seedSalesJson'>) {
+  const grades = gradesAsOf(applyAptLocationEvidence(complex.id, complex.grades), complex.approvalDate);
+  if (grades[0].grade === null) {
+    const brand = builderGrade(details[complex.id]?.[1] ?? null);
+    if (brand) grades[0] = brand;
+  }
+  return { ...complex, grades };
+}
+
+export function createAptDirectoryHandler(makeDb = firestore): RequestHandler {
+  let cached: { expiresAt: number; data: Promise<unknown> } | undefined;
+  let db: Firestore | undefined;
+  return async (_req, res) => {
+    if (!cached || cached.expiresAt <= Date.now()) {
+      const data = readDirectory(db ??= makeDb()).then(({ manifest, complexes }) => ({
+        ...manifest, directory: complexes.map(({ seedSalesJson: _seed, ...complex }) => aptPublicComplex(complex)),
+      }));
+      cached = { expiresAt: Date.now() + 300_000, data };
+      void data.catch(() => { if (cached?.data === data) cached = undefined; });
+    }
+    try {
+      const result = await cached.data;
+      res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300');
+      res.json(result);
+    } catch {
+      res.status(503).json({ error: 'APT_DIRECTORY_UNAVAILABLE' });
+    }
+  };
+}
+
+export async function collectAptSalesForOperation(db = firestore()) {
+  const ref = db.collection(meta).doc('collection_status');
+  const now = new Date().toISOString();
+  try {
+    const result = await refreshAptSales(db);
+    const status = result.failures.length ? 'partial' : 'ok';
+    await ref.set({ attemptedAt: now, status, ...result, ...(status === 'ok' ? { succeededAt: now } : {}) }, { merge: true });
+    return { ...result, status };
+  } catch (error) {
+    const code = molitErrorCode(error);
+    await ref.set({ attemptedAt: now, status: 'failed', written: 0, failures: [code] }, { merge: true });
+    return { status: 'failed', written: 0, failures: [code] };
+  } finally {
+    await db.terminate();
+  }
+}
+
 export function createAptSearchHandler(): RequestHandler {
   let db: Firestore | undefined;
   let cache: { key: string; until: number; value: Promise<unknown> } | undefined;
   return async (_req, res) => {
-    const months = monthsInKorea();
-    const key = months.join(',');
+    const recent = monthsInKorea();
+    const key = recent.join(',');
     const store = db ??= firestore();
     if (!cache || cache.key !== key || cache.until <= Date.now()) {
       const value = (async () => {
+        const scan = monthsInKorea(Date.now(), 6);
         const [{ manifest, complexes }, snapshots, csv] = await Promise.all([
-          readDirectory(store), store.collection(batches).where('month', 'in', months).get(),
-          store.getAll(...months.map(month => store.collection(marketMonths).doc(month))),
+          readDirectory(store), store.collection(batches).where('month', 'in', scan).get(),
+          store.getAll(...scan.map(month => store.collection(marketMonths).doc(month))),
         ]);
         const official = new Map(csv.map(doc => [doc.id, {
           sales: JSON.parse(doc.get('salesJson') ?? '{}') as Record<string, Sale[]>,
@@ -338,6 +391,10 @@ export function createAptSearchHandler(): RequestHandler {
           const report = doc.data() as Month;
           return [doc.id, { ...report, sales: JSON.parse(report.salesJson) as Record<string, Sale[]> }] as const;
         }));
+        const snapshotMonths = csv.filter(doc => doc.exists).map(doc => doc.id);
+        const districts = new Set(complexes.map(complex => complex.lawd));
+        const complete = scan.filter(month => snapshotMonths.includes(month) || [...districts].every(district => live.has(district + '_' + month)));
+        const months = selectAptSearchMonths(recent, complete);
         const prices: Record<string, Sale[]> = {};
         const directory = complexes.map(({ seedSalesJson, ...complex }) => {
           const seedSales = JSON.parse(seedSalesJson) as Sale[];
@@ -352,16 +409,14 @@ export function createAptSearchHandler(): RequestHandler {
             return [...new Map(rows.map(row => [row.join('|'), row])).values()];
           });
           if (sales.length) prices[complex.id] = sales;
-          const grades = gradesAsOf(applyAptLocationEvidence(complex.id, complex.grades), complex.approvalDate);
-          if (grades[0].grade === null) {
-            const brand = builderGrade(details[complex.id]?.[1] ?? null);
-            if (brand) grades[0] = brand;
-          }
-          return { ...complex, grades };
+          return aptPublicComplex(complex);
         });
-        const confirmed = live.size;
-        return { source: 'APT_FIRESTORE', ...manifest, months, snapshotMonths: csv.filter(doc => doc.exists).map(doc => doc.id), confirmedDistrictMonths: confirmed,
-          expectedDistrictMonths: new Set(complexes.map(row => row.lawd)).size * months.length, directory, prices };
+        const confirmed = [...live.values()].filter(report => recent.includes(report.month)).length;
+        const latestContractDate = Object.values(prices).reduce((latest, rows) => rows.reduce((date, row) => row[0] > date ? row[0] : date, latest), '');
+        const latestApiSyncAt = [...live.values()].reduce((latest, report) => report.fetchedAt > latest ? report.fetchedAt : latest, '');
+        return { source: 'APT_FIRESTORE', ...manifest, months, snapshotMonths: snapshotMonths.filter(month => months.includes(month)), confirmedDistrictMonths: confirmed,
+          expectedDistrictMonths: districts.size * recent.length, latestContractDate, latestApiSyncAt,
+          retainedMonths: months.filter(month => !recent.includes(month)), directory, prices };
       })();
       cache = { key, until: Date.now() + 60_000, value };
       void value.catch(() => { if (cache?.value === value) cache = undefined; });

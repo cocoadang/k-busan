@@ -4,6 +4,7 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 export const SECURITY_VERSION = 'api-security-20261113-v2';
 const PUBLIC_READS = new Set([
   '/api/apt/search',
+  '/api/apt/directory',
   '/api/apt/market-history',
   '/api/apt/transit-network',
   '/api/housing/apartment-trade-history',

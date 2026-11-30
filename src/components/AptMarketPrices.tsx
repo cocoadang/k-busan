@@ -47,7 +47,7 @@ function PriceChart({ rows, asks }: { rows: Sale[]; asks: Ask[] }) {
   </figure>;
 }
 
-export default function AptMarketPrices({ id, recent, preferredArea }: { id: string; recent: Sale[]; preferredArea?: number | null }) {
+export default function AptMarketPrices({ id, preferredArea }: { id: string; preferredArea?: number | null }) {
   const [history, setHistory] = useState<History | null>(null);
   const [error, setError] = useState(false);
   const [period, setPeriod] = useState(12);
@@ -64,12 +64,15 @@ export default function AptMarketPrices({ id, recent, preferredArea }: { id: str
 
   const now = new Date(Date.now() + 9 * 3600000);
   const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - period + 1, 1)).toISOString().slice(0, 10);
-  const rows = excludeUnusuallyLowSales(id, history?.rows ?? recent).sort((a, b) => b[0].localeCompare(a[0]));
+  const rows = excludeUnusuallyLowSales(id, history?.rows ?? []).sort((a, b) => b[0].localeCompare(a[0]));
   const asks = [...(history?.asks ?? [])].sort((a, b) => a.price - b.price);
   const areas = [...new Set([...rows.map(row => row[1]), ...asks.map(row => row.area)])].sort((a,b) => a-b);
   const area = selected ?? (preferredArea != null && areas.includes(preferredArea) ? preferredArea : asks[0]?.area ?? rows[0]?.[1]);
   const filtered = rows.filter(row => row[1] === area && row[0] >= start);
-  const listings = asks.filter(row => row.area === area);
+  const cutoff = new Date(now.getTime() - 14 * 86_400_000).toISOString().slice(0, 10);
+  const matchingAsks = asks.filter(row => row.area === area);
+  const listings = matchingAsks.filter(row => row.checkedOn >= cutoff);
+  const olderAsks = matchingAsks.filter(row => row.checkedOn < cutoff);
   const actual = filtered.length ? median(filtered.slice(0, 3).map(row => row[2])) : null;
   const gap = actual && listings.length ? 100 * (median(listings.map(row => row.price)) / actual - 1) : null;
 
@@ -84,7 +87,7 @@ export default function AptMarketPrices({ id, recent, preferredArea }: { id: str
     </div>
     <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
       <div className="rounded-lg bg-blue-50 p-2"><dt>최근 실거래 {Math.min(3, filtered.length)}건 중앙값</dt><dd className="mt-1 font-bold text-blue-900">{actual === null ? '자료 없음' : formatPrice(Math.round(actual))}</dd></div>
-      <div className="rounded-lg bg-orange-50 p-2"><dt>확인 호가 {listings.length ? listings.length + '건' : ''}</dt><dd className="mt-1 font-bold text-orange-900">{listings.length ? [...new Set([listings[0].price, listings[listings.length - 1].price])].map(formatPrice).join(' ~ ') : !history ? (error ? '호가 조회 실패' : '호가 확인 중') : asks.length ? '이 면적의 확인 매물 없음' : '확인된 매물 자료 없음'}</dd>
+      <div className="rounded-lg bg-orange-50 p-2"><dt>확인 호가 {listings.length ? listings.length + '건' : ''}</dt><dd className="mt-1 font-bold text-orange-900">{listings.length ? [...new Set([listings[0].price, listings[listings.length - 1].price])].map(formatPrice).join(' ~ ') : !history ? (error ? '호가 조회 실패' : '호가 확인 중') : olderAsks.length ? '최근 14일 확인 호가 없음' : asks.length ? '이 면적의 확인 매물 없음' : '확인된 매물 자료 없음'}</dd>
         {gap !== null && <dd className="mt-1">실거래 중앙값 대비 {gap > 0 ? '+' : ''}{gap.toFixed(1)}%</dd>}
       </div>
     </dl>
@@ -94,6 +97,12 @@ export default function AptMarketPrices({ id, recent, preferredArea }: { id: str
         <span className="text-slate-600">{row.checkedOn} 확인 · {row.registeredOn.slice(5)} 등록</span>
       </li>)}
     </ul>}
+    {olderAsks.length > 0 && <details className="mt-2 text-xs text-slate-600">
+      <summary className="cursor-pointer">이전 확인 호가 {olderAsks.length}건</summary>
+      <ul className="mt-1 space-y-1">{olderAsks.map(row => <li key={row.url}>
+        <a className="underline" href={row.url} target="_blank" rel="noreferrer">{formatPrice(row.price)} · {row.checkedOn} 확인</a>
+      </li>)}</ul>
+    </details>}
     <div className="mt-3 flex items-center justify-between gap-2">
       <h4 className="text-sm font-semibold">실거래 이력</h4>
       <div className="flex gap-1" aria-label="실거래 기간">
@@ -101,7 +110,7 @@ export default function AptMarketPrices({ id, recent, preferredArea }: { id: str
           className="rounded border border-slate-200 px-2 py-1 text-xs aria-pressed:bg-blue-50 aria-pressed:text-blue-800">{value/12}년</button>)}
       </div>
     </div>
-    {error && <p role="status" className="mt-2 text-xs text-amber-800">과거 이력을 불러오지 못해 최근 저장 거래를 표시합니다.</p>}
+    {error && <p role="status" className="mt-2 text-xs text-amber-800">실거래 이력을 불러오지 못했습니다.</p>}
     {!error && !history && <p role="status" className="mt-2 text-xs text-slate-600">실거래 이력을 불러오는 중입니다.</p>}
     {history?.officialThrough && <p className="mt-2 text-xs text-slate-600">국토부 신고 거래 · {history.officialThrough} 수집</p>}
     {history && !history.officialThrough && history.completeMonths.filter(month => month >= start.slice(0, 7).replace('-', '')).length < period &&

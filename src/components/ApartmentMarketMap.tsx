@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
+import { AptKakaoMap, loadAptKakaoMaps } from './AptKakaoMap';
 import { loadAptComplexOutline } from '../housing/aptComplexOutline';
 import { aptDisplayName, aptComplexGroup } from '../housing/aptComplexNames';
 import 'leaflet/dist/leaflet.css';
@@ -129,6 +130,15 @@ function MarketDetails({ complex, preferredArea }: { complex: Complex; preferred
 
 export default function ApartmentMarketMap({ initialComplex }: { initialComplex: string | null }) {
   const [feed, setFeed] = useState<{ directory: Complex[] } | null>(null);
+  const [sdk, setSdk] = useState<Awaited<ReturnType<typeof loadAptKakaoMaps>>>(null);
+  const fallBackToLeaflet = useRef(() => setSdk(null)).current;
+  useEffect(() => {
+    let active = true;
+    void loadAptKakaoMaps().then(maps => { if (active) setSdk(maps); });
+    return () => { active = false; };
+  }, []);
+
+  const mapPoints = useMemo(() => feed?.directory.filter(usablePoint) ?? [], [feed]);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [selectedId, setSelectedId] = useState(initialComplex);
@@ -165,7 +175,8 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
     {!feed && !failed && <p role="status">저장된 단지를 불러오는 중입니다.</p>}
     {feed && selectedId && !selected && <p className="mb-2 text-sm text-slate-600">요청한 단지를 찾을 수 없습니다. 지도에서 단지를 선택해 주세요.</p>}
     {feed && <div className={selected ? 'grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,24rem)]' : ''}>
-      <ComplexMap complexes={feed.directory} selected={selected} onSelect={select} />
+      {sdk ? <AptKakaoMap sdk={sdk} complexes={mapPoints} selected={selected && usablePoint(selected) ? selected : undefined}
+        onSelect={select} onFailure={fallBackToLeaflet} /> : <ComplexMap complexes={feed.directory} selected={selected} onSelect={select} />}
       {selected && <div key={selected.id}><MarketDetails complex={selected} preferredArea={preferredArea} /></div>}
     </div>}
   </section>;

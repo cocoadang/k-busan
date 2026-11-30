@@ -106,6 +106,12 @@ app.get('/api/official/diagnostics', async (req, res) => {
 app.get('/api/housing/busan-prices', createBusanPriceHandler());
 app.get('/api/apt/search', createAptSearchHandler());
 app.get('/api/apt/directory', createAptDirectoryHandler());
+app.get('/api/apt/map-config', (_req, res) => {
+  // Kakao's JavaScript key is public and restricted to the registered web domain.
+  // The server-side REST API key is never sent to the browser.
+  res.set('Cache-Control', 'no-store');
+  res.json({ kakaoJavaScriptKey: process.env.APT_KAKAO_JAVASCRIPT_KEY?.trim() || null });
+});
 let aptCollection: ReturnType<typeof collectAptSalesForOperation> | undefined;
 app.post('/api/jobs/apt-trades', async (_req, res) => {
   try {

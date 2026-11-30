@@ -24,7 +24,7 @@
 ```sh
 python ops/build_apt_terrain.py catalog.json korea.pbf terrain.json dem-126.tif dem-127.tif
 python ops/build_apt_walks.py catalog.json korea.pbf schoolzones.zip outlines.json --complex-routes --outlines-only
-python ops/build_apt_walks.py catalog.json korea.pbf schoolzones.zip walks.json --complex-routes
+python ops/build_apt_walks.py catalog.json korea.pbf schoolzones.zip walks.json --complex-routes --use-outlines outlines.json
 node --import tsx scripts/apt_apply_spatial_evidence.ts terrain.json walks.json --dry-run --complex-routes
 node --import tsx scripts/apt_apply_spatial_evidence.ts terrain.json walks.json --apply --complex-routes
 ```

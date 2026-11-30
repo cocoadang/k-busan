@@ -5,6 +5,7 @@ import { WorkplaceField, type WorkplaceInput } from './AptWorkplaceField';
 import { findAptMatches, type SearchQuery } from '../housing/aptSearchMatches';
 import type { AptCommute, AptTransitNetwork } from '../housing/aptTransitRouting';
 import apartmentDetails from '../housing/aptCardDetails.json';
+import { aptDisplayName } from '../housing/aptComplexNames';
 
 type Grades = ReturnType<typeof getApartmentLocationGrades>;
 export type Complex = { id: string; name: string; dong: string; district: string; region: string; homes: number; address: string; approvalDate?: string | null; coordinates?: [number, number]; unitTypes?: { area: number; rooms: number }[]; details?: CardDetails; grades: Grades };
@@ -209,7 +210,7 @@ export default function ApartmentBudgetSearch() {
             {matches.length ? <ul className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {shown.map(({ complex, listings, commutes }) => (
                 <li key={complex.id} className="min-w-0 rounded-lg border border-slate-200 p-4">
-                  <h3 className="font-semibold"><a className="text-blue-800 hover:underline" href={`/?view=map&complex=${encodeURIComponent(complex.id)}&area=${listings[0][1]}`}>{complex.name}</a></h3>
+                  <h3 className="font-semibold"><a className="text-blue-800 hover:underline" href={`/?view=map&complex=${encodeURIComponent(complex.id)}&area=${listings[0][1]}`}>{aptDisplayName(complex)}</a></h3>
                   <p className="mt-1 text-sm text-slate-600">{complex.district} {complex.dong} · {complex.homes.toLocaleString('ko-KR')}세대</p>
                   {query.workplaces.length > 0 && <dl className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-700">
                     {query.workplaces.map(({ number, place }, index) => <div key={number} className="flex gap-1">

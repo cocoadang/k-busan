@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import { loadAptComplexOutline } from '../housing/aptComplexOutline';
+import { aptDisplayName, aptComplexGroup } from '../housing/aptComplexNames';
 import 'leaflet/dist/leaflet.css';
 import { ApartmentFacts, LocationRadar, type Complex } from './ApartmentBudgetSearch';
 import AptMarketPrices from './AptMarketPrices';
@@ -49,7 +50,7 @@ function ComplexMap({ complexes, selected, onSelect }: {
     for (const complex of complexes) {
       if (!usablePoint(complex)) continue;
       const name = document.createElement('span');
-      name.textContent = complex.name;
+      name.textContent = aptDisplayName(complex);
       const marker = L.circleMarker(complex.coordinates, normal).bindTooltip(name)
         .on('click', () => onSelect(complex.id)).addTo(instance);
       metro.extend(complex.coordinates);
@@ -112,9 +113,11 @@ function ComplexMap({ complexes, selected, onSelect }: {
 }
 
 function MarketDetails({ complex, preferredArea }: { complex: Complex; preferredArea: number | null }) {
+  const group = aptComplexGroup(complex.id);
   return <article className="rounded-xl border border-slate-200 bg-white p-4" aria-labelledby="market-complex">
-    <h2 id="market-complex" className="text-lg font-bold">{complex.name}</h2>
+    <h2 id="market-complex" className="text-lg font-bold">{aptDisplayName(complex)}</h2>
     <p className="mt-1 text-sm text-slate-600">{complex.address || complex.district + ' ' + complex.dong} · {complex.homes.toLocaleString('ko-KR')}세대</p>
+    {group && <p className="mt-1 text-xs text-slate-600">관리명 {complex.name} · 세 단지 합산 · 표시 주소는 월계미성</p>}
     {!usablePoint(complex) && <p className="mt-1 text-xs text-slate-600">지도 위치 확인 중</p>}
     <ApartmentFacts complex={complex} />
     <LocationRadar grades={complex.grades} />

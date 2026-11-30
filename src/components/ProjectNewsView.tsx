@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Newspaper, ExternalLink, Calendar, Search } from 'lucide-react';
+import { Newspaper, Calendar, Search } from 'lucide-react';
 import { RawCollectedItem } from '../types/redevelopment.ts';
 
 interface ProjectNewsViewProps {
@@ -187,15 +187,11 @@ export const ProjectNewsView: React.FC<ProjectNewsViewProps> = ({ documents }) =
                     </div>
                   </div>
 
-                  {/* Title */}
-                  <h3 className="text-base font-bold text-slate-900 leading-snug">
-                    {(doc.title || '').replace(/&nbsp;/gi, ' ')}
+                  <h3 className="text-base font-bold leading-snug text-slate-900">
+                    {url && /^https?:\/\//i.test(url)
+                      ? <a href={url} target="_blank" rel="noopener noreferrer" className="hover:text-blue-800 hover:underline">{(doc.title || '').replace(/&nbsp;/gi, ' ')}</a>
+                      : (doc.title || '').replace(/&nbsp;/gi, ' ')}
                   </h3>
-
-                  {/* Summary */}
-                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed line-clamp-3">
-                    {(doc.content || (doc as any).summary || '요약 정보가 없습니다.').replace(/&nbsp;/gi, ' ')}
-                  </p>
 
                   {(doc as any).relatedReports?.length > 1 && (
                     <details className="rounded-lg bg-slate-50 p-3 text-xs text-slate-600">
@@ -211,22 +207,6 @@ export const ProjectNewsView: React.FC<ProjectNewsViewProps> = ({ documents }) =
                     </details>
                   )}
 
-                  {/* Bottom: Read Original */}
-                  <div className="pt-2 border-t border-slate-100 flex items-center justify-end">
-                    {url && url !== '#' ? (
-                      <a
-                        href={url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-800 transition-colors"
-                      >
-                        <span>원문 보기</span>
-                        <ExternalLink className="w-3.5 h-3.5" />
-                      </a>
-                    ) : (
-                      <span className="text-slate-400 text-xs">원문 링크 없음</span>
-                    )}
-                  </div>
                 </article>
               );
             })}

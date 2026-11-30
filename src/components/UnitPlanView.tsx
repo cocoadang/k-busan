@@ -1199,12 +1199,6 @@ export const UnitPlanView: React.FC<UnitPlanViewProps> = ({
           </div>
         )}
 
-        {/* Common Bottom Notice */}
-        <div className="text-center text-xs text-slate-500 py-1">
-          {planConfig?.notices && planConfig.notices.length > 0
-            ? `※ ${planConfig.notices[0]}`
-            : '※ 본 자료는 계획안으로 향후 인허가 과정에서 변경될 수 있습니다.'}
-        </div>
       </div>
     </div>
   );

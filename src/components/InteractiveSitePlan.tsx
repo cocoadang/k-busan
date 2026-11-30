@@ -341,8 +341,6 @@ export const InteractiveSitePlan: React.FC<InteractiveSitePlanProps> = ({
 
   // Building count summaries
   const totalBuildingsCount = buildings.length;
-  const terraceBuildingsCount = buildings.filter((b) => b.isTerraceHouse).length;
-  const generalBuildingsCount = totalBuildingsCount - terraceBuildingsCount;
 
   return (
     <div id="interactive-site-plan-wrapper" className="space-y-3 sm:space-y-4">
@@ -729,9 +727,7 @@ export const InteractiveSitePlan: React.FC<InteractiveSitePlanProps> = ({
       )}
 
       {/* Bottom summary text */}
-      <div className="text-center text-xs text-slate-500 pt-1">
-        {totalBuildingsCount > 0 ? `총 ${totalBuildingsCount}개 주동 ${terraceBuildingsCount > 0 ? `(일반동 ${generalBuildingsCount}개 + 테라스동 ${terraceBuildingsCount}개)` : ''} · 조합자료 기준 (변경 가능 / 최종 확정안 아님)` : '동별 배정 정보 미확인 · 원본 배치도'}
-      </div>
+
     </div>
   );
 };

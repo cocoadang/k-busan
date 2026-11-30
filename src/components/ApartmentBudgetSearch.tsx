@@ -189,7 +189,6 @@ export default function ApartmentBudgetSearch() {
           {rangeError && <p role="alert" className="text-sm text-red-700 sm:col-span-full">최소 매매가를 최대 매매가 이하로 입력하세요.</p>}
           <p className="text-sm text-slate-600 md:col-span-full">전용 59㎡형 이하 · 입력한 예산 내 최고 실거래가</p>
           <button type="submit" disabled={loading} className="rounded-lg bg-blue-700 px-5 py-3 font-semibold text-white hover:bg-blue-800">아파트 찾기</button>
-          <a href="https://www.openstreetmap.org/copyright" className="justify-self-end text-xs text-slate-600 hover:underline">주소·철도 데이터 © OpenStreetMap</a>
         </form>
       </div>
       {query && <div className="mt-6" aria-live="polite">

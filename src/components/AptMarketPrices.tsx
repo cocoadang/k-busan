@@ -122,7 +122,6 @@ export default function AptMarketPrices({ id, preferredArea }: { id: string; pre
       </li>)}
     </ul> : <p className="mt-2 text-sm text-slate-600">선택한 기간에 저장된 거래가 없습니다.</p>}
     {filtered.length > 8 && <button type="button" onClick={() => setExpanded(!expanded)} className="mt-2 text-xs font-semibold text-blue-800">{expanded ? '접기' : '거래 ' + filtered.length + '건 모두 보기'}</button>}
-    <p className="mt-2 text-xs text-slate-600"><a href="https://rt.molit.go.kr/" target="_blank" rel="noreferrer" className="underline">국토교통부 실거래가</a>
-      {history?.historySource && !history.officialThrough && <> · <a href={history.historySource} target="_blank" rel="noreferrer" className="underline">추가 거래 확인 출처</a></>}</p>
+    {history?.historySource && !history.officialThrough && <p className="mt-2 text-xs text-slate-600"><a href={history.historySource} target="_blank" rel="noreferrer" className="underline">추가 거래 확인 출처</a></p>}
   </section>;
 }

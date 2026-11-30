@@ -1,10 +1,8 @@
 import { curateNewsDocuments } from '../analyzer/relatednessGate.ts';
 import React, { useState, useEffect, useRef, Suspense, lazy } from 'react';
-import { LayoutDashboard, History, MapPin, Newspaper, RefreshCw, Building, Calculator } from 'lucide-react';
+import { LayoutDashboard, History, Newspaper, RefreshCw, Building, Calculator } from 'lucide-react';
 import { ExtractedEvent, RedevelopmentProject } from '../types/redevelopment.ts';
 import { REDEVELOPMENT_SEED_PROJECTS } from '../registry/redevelopmentRegistry.ts';
-import { FirestoreAreaDevelopmentDoc } from '../schema/firestoreSchema.ts';
-import { AREA_DEVELOPMENTS_DATA } from '../data/areaDevelopmentsData.ts';
 import { UnitPlanView } from './UnitPlanView.tsx';
 
 // Only the default tab ([단지계획]) is in the initial bundle. The other tabs are loaded on
@@ -14,11 +12,9 @@ const HousingMapView = lazy(() => import('./HousingMapView.tsx').then(m => ({ de
 
 const loadProjectStatusView = () => import('./ProjectStatusView.tsx');
 const loadProjectTimelineView = () => import('./ProjectTimelineView.tsx');
-const loadAreaDevelopmentsView = () => import('./AreaDevelopmentsView.tsx');
 const loadProjectNewsView = () => import('./ProjectNewsView.tsx');
 const ProjectStatusView = lazy(() => loadProjectStatusView().then((m) => ({ default: m.ProjectStatusView })));
 const ProjectTimelineView = lazy(() => loadProjectTimelineView().then((m) => ({ default: m.ProjectTimelineView })));
-const AreaDevelopmentsView = lazy(() => loadAreaDevelopmentsView().then((m) => ({ default: m.AreaDevelopmentsView })));
 const ProjectNewsView = lazy(() => loadProjectNewsView().then((m) => ({ default: m.ProjectNewsView })));
 const SubscriptionStrategyView = lazy(() =>
   import('./SubscriptionStrategyView.tsx').then((m) => ({ default: m.SubscriptionStrategyView })));
@@ -26,7 +22,7 @@ const SubscriptionStrategyView = lazy(() =>
 // Warm the small tab chunks once the first screen is idle so switching tabs normally does not
 // show the loading fallback. Failures are ignored here; lazy() retries when the tab is opened.
 function prefetchTabViews() {
-  for (const load of [loadProjectStatusView, loadProjectTimelineView, loadAreaDevelopmentsView, loadProjectNewsView]) {
+  for (const load of [loadProjectStatusView, loadProjectTimelineView, loadProjectNewsView]) {
     load().catch(() => {});
   }
 }
@@ -35,18 +31,17 @@ const TabLoading: React.FC<{ label: string }> = ({ label }) => (
   <div role="status" className="p-6 text-sm text-slate-500">{label} 화면을 불러오는 중입니다…</div>
 );
 
-export type MainTabType = 'housing' | 'plans' | 'status' | 'timeline' | 'developments' | 'news' | 'strategy';
+export type MainTabType = 'housing' | 'plans' | 'status' | 'timeline' | 'news' | 'strategy';
 
 const MAIN_TABS: ReadonlyArray<{ id: MainTabType; label: string; Icon: React.ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' }> }> = [
   { id: 'plans', label: '단지계획', Icon: Building },
   { id: 'status', label: '사업현황', Icon: LayoutDashboard },
   { id: 'timeline', label: '진행이력', Icon: History },
-  { id: 'developments', label: '지역변화', Icon: MapPin },
   { id: 'news', label: '뉴스', Icon: Newspaper },
   { id: 'strategy', label: '청약전략', Icon: Calculator },
 ];
 
-const TAB_IDS = new Set<MainTabType>(['housing', 'plans', 'status', 'timeline', 'developments', 'news', 'strategy']);
+const TAB_IDS = new Set<MainTabType>(['housing', 'plans', 'status', 'timeline', 'news', 'strategy']);
 const DEFAULT_PROJECT_ID = 'chokjin-3';
 const KNOWN_PROJECT_IDS = new Set(REDEVELOPMENT_SEED_PROJECTS.map((p) => p.id));
 
@@ -72,10 +67,10 @@ export const Phase3Dashboard: React.FC = () => {
   const [overviewData, setOverviewData] = useState<any | null>(null);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
 
-  // Main Tabs: [단지계획] [사업현황] [진행이력] [지역변화] [뉴스] (기본 탭: 단지계획)
+  // Main Tabs: [단지계획] [사업현황] [진행이력] [뉴스] (기본 탭: 단지계획)
   const [activeTab, setActiveTabState] = useState<MainTabType>(() => initialRoute().tab);
 
-  // Selected project for [단지계획], [진행이력], and [지역변화] tabs
+  // Selected project for [단지계획], [진행이력] tabs
   const [selectedTimelineProject, setSelectedTimelineProjectState] = useState<string>(() => initialRoute().projectId);
 
   // Tab changes add a history entry (back button returns to the previous tab);
@@ -157,10 +152,6 @@ export const Phase3Dashboard: React.FC = () => {
 
   const events: ExtractedEvent[] = overviewData?.events || [];
   const documents = curateNewsDocuments(overviewData?.documents || [], REDEVELOPMENT_SEED_PROJECTS);
-  const areaDevelopments: FirestoreAreaDevelopmentDoc[] =
-    overviewData?.areaDevelopments && overviewData.areaDevelopments.length > 0
-      ? overviewData.areaDevelopments
-      : AREA_DEVELOPMENTS_DATA;
 
   // Handler for "[진행이력 보기]" button on ProjectStatusView cards
   const handleSelectProjectTimeline = (projectId: string) => {
@@ -172,7 +163,7 @@ export const Phase3Dashboard: React.FC = () => {
 
   return (
     <div id="main-dashboard-container" className="space-y-4">
-      {/* Main Navigation Tabs: [단지계획] [사업현황] [진행이력] [지역변화] [뉴스] [청약전략] */}
+      {/* Main Navigation Tabs: [단지계획] [사업현황] [진행이력] [뉴스] [청약전략] */}
       <div className="w-full border-b border-slate-200 min-w-0">
         <div className="flex items-center justify-between min-w-0">
           <nav
@@ -265,16 +256,6 @@ export const Phase3Dashboard: React.FC = () => {
             selectedProjectId={selectedTimelineProject}
             onSelectProject={(id) => setSelectedTimelineProject(id)}
           />
-        )}
-
-        {activeTab === 'developments' && (
-          <Suspense fallback={<TabLoading label="지역변화" />}>
-            <AreaDevelopmentsView
-              areaDevelopments={areaDevelopments}
-              selectedProjectId={selectedTimelineProject}
-              onSelectProject={(id) => setSelectedTimelineProject(id)}
-            />
-          </Suspense>
         )}
 
         {activeTab === 'news' && (

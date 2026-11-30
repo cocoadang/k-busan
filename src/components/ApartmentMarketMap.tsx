@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
+import { loadAptComplexOutline } from '../housing/aptComplexOutline';
 import 'leaflet/dist/leaflet.css';
 import { ApartmentFacts, LocationRadar, type Complex } from './ApartmentBudgetSearch';
 import AptMarketPrices from './AptMarketPrices';
 import { RaemianSurFloorPlans } from './RaemianSurFloorPlans';
 import floorPlanCatalog from '../housing/largeApartmentCatalog.json';
-import floorPlanSources from '../housing/largeApartmentFloorPlans.json';
 import { aptProjectStatusUrl, aptRedevelopmentPlaces } from '../housing/aptRedevelopmentPlaces';
 
 function usablePoint(complex: Complex): complex is Complex & { coordinates: [number, number] } {
@@ -15,21 +15,6 @@ function usablePoint(complex: Complex): complex is Complex & { coordinates: [num
 }
 
 const floorPlanNames = new Set(floorPlanCatalog.apartments.map(apartment => apartment.name));
-const floorPlanSourceByName: Record<string, { url: string; source: string } | null | undefined> = floorPlanSources;
-
-const externalPlanPages: Readonly<Record<string, string | undefined>> = {
-  A10024059: 'https://kbland.kr/se/c/45755',
-  A10024479: 'https://kbland.kr/se/c/40395',
-  A10024935: 'https://kbland.kr/se/c/46375',
-  A10027782: 'https://kbland.kr/se/c/27089',
-};
-const lhMisaNotice = 'https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancInfo.do?aisTpCd=07&ccrCnntSysDsCd=03&mi=1026&panId=2015122300017628&uppAisTpCd=06';
-const lhPlanNotices: Readonly<Record<string, string | undefined>> = {
-  A10024644: 'https://www.myhome.go.kr/hws/portal/sch/selectRsdtRcritNtcDetailView.do?pblancId=6982',
-  A10026105: lhMisaNotice,
-  A10027476: lhMisaNotice,
-  A10027691: lhMisaNotice,
-};
 
 const normal = { color: '#fff', weight: 1.5, fillColor: '#1d4ed8', fillOpacity: 0.9, radius: 6 };
 const selectedStyle = { ...normal, color: '#1e3a8a', fillColor: '#38bdf8', weight: 3, radius: 10 };
@@ -47,6 +32,7 @@ function ComplexMap({ complexes, selected, onSelect }: {
   const host = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const markers = useRef(new Map<string, L.CircleMarker>());
+  const outlines = useRef(new Map<string, Awaited<ReturnType<typeof loadAptComplexOutline>>>());
   const previous = useRef<string | undefined>(undefined);
   const selection = useRef(selected);
   selection.current = selected;
@@ -99,7 +85,25 @@ function ComplexMap({ complexes, selected, onSelect }: {
     previous.current = selected?.id;
     if (!selected || !usablePoint(selected)) return;
     markers.current.get(selected.id)?.setStyle(selectedStyle).bringToFront();
-    map.current?.setView(selected.coordinates, 17, { animate: false });
+    const instance = map.current;
+    if (!instance) return;
+    instance.setView(selected.coordinates, 17, { animate: false });
+    const selectedId = selected.id;
+    const controller = new AbortController();
+    let outline: L.Polygon | undefined;
+    function showOutline(polygons: Awaited<ReturnType<typeof loadAptComplexOutline>>) {
+      if (!polygons.length || controller.signal.aborted || map.current !== instance) return;
+      outline = L.polygon(polygons, { color: '#1d4ed8', weight: 3, fillOpacity: 0.10, interactive: false }).addTo(instance);
+      markers.current.get(selectedId)?.bringToFront();
+      instance.fitBounds(outline.getBounds(), { padding: [24, 24], maxZoom: 17, animate: false });
+    }
+    const cached = outlines.current.get(selected.id);
+    if (cached) showOutline(cached);
+    else void loadAptComplexOutline(selected.name, selected.coordinates,
+      AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]))
+      .then(polygons => { if (!controller.signal.aborted) { outlines.current.set(selectedId, polygons); showOutline(polygons); } })
+      .catch(() => { /* Keep the selected map marker when boundary data is unavailable. */ });
+    return () => { controller.abort(); outline?.remove(); };
   }, [complexes, selected]);
 
   return <div className="relative min-w-0">
@@ -108,21 +112,14 @@ function ComplexMap({ complexes, selected, onSelect }: {
 }
 
 function MarketDetails({ complex, preferredArea }: { complex: Complex; preferredArea: number | null }) {
-  const externalPlanPage = externalPlanPages[complex.id];
-  const lhNotice = lhPlanNotices[complex.id];
   return <article className="rounded-xl border border-slate-200 bg-white p-4" aria-labelledby="market-complex">
     <h2 id="market-complex" className="text-lg font-bold">{complex.name}</h2>
     <p className="mt-1 text-sm text-slate-600">{complex.address || complex.district + ' ' + complex.dong} · {complex.homes.toLocaleString('ko-KR')}세대</p>
     {!usablePoint(complex) && <p className="mt-1 text-xs text-slate-600">지도 위치 확인 중</p>}
     <ApartmentFacts complex={complex} />
     <LocationRadar grades={complex.grades} />
-    {floorPlanNames.has(complex.name) && <RaemianSurFloorPlans name={complex.name} defaultExpanded
-      preferredArea={preferredArea === null ? undefined : String(Math.floor(preferredArea))}
-      source={floorPlanSourceByName[complex.name] ?? undefined} />}
-    {externalPlanPage && <a href={externalPlanPage} target="_blank" rel="noreferrer"
-      className="mt-3 block rounded-lg bg-slate-50 p-3 text-sm font-semibold text-blue-800 hover:underline">KB부동산 평면도 원문 보기</a>}
-    {lhNotice && <a href={lhNotice} target="_blank" rel="noreferrer"
-      className="mt-3 block rounded-lg bg-slate-50 p-3 text-sm font-semibold text-blue-800 hover:underline">LH 평면도 원문 보기</a>}
+    {floorPlanNames.has(complex.name) && <RaemianSurFloorPlans name={complex.name}
+      preferredArea={preferredArea === null ? undefined : String(Math.floor(preferredArea))} />}
     <AptMarketPrices id={complex.id}  preferredArea={preferredArea} />
   </article>;
 }

@@ -153,7 +153,11 @@
   },
   "A10024631": {
     "parkingPerHome": 1.22,
-    "source": "https://www.aptfit.co.kr/complex/A10024631"
+    "source": "https://www.aptfit.co.kr/complex/A10024631",
+    "floorAreaRatio": 249,
+    "floorAreaRatioSource": "https://kbland.kr/se/c/39024",
+    "coverageRatio": 20,
+    "coverageRatioSource": "https://kbland.kr/se/c/39024"
   },
   "A10024741": {
     "parkingPerHome": 1.38,
@@ -189,7 +193,11 @@
   },
   "A10025010": {
     "parkingPerHome": 1.58,
-    "source": "https://www.aptfit.co.kr/complex/A10025010"
+    "source": "https://www.aptfit.co.kr/complex/A10025010",
+    "floorAreaRatio": 249,
+    "floorAreaRatioSource": "https://kbland.kr/se/c/39634",
+    "coverageRatio": 19,
+    "coverageRatioSource": "https://kbland.kr/se/c/39634"
   },
   "A10025024": {
     "parkingPerHome": 1.21,
@@ -217,7 +225,11 @@
   },
   "A10025263": {
     "parkingPerHome": 1.4,
-    "source": "https://www.aptfit.co.kr/complex/A10025263"
+    "source": "https://www.aptfit.co.kr/complex/A10025263",
+    "floorAreaRatio": 249,
+    "floorAreaRatioSource": "https://kbland.kr/se/c/34391",
+    "coverageRatio": 20,
+    "coverageRatioSource": "https://kbland.kr/se/c/34391"
   },
   "A10025283": {
     "parkingPerHome": 1.2,
@@ -724,7 +736,11 @@
   },
   "A13583507": {
     "parkingPerHome": 0.68,
-    "source": "https://www.aptfit.co.kr/complex/A13583507"
+    "source": "https://www.aptfit.co.kr/complex/A13583507",
+    "floorAreaRatio": 204,
+    "floorAreaRatioSource": "https://kbland.kr/se/c/186",
+    "coverageRatio": 20,
+    "coverageRatioSource": "https://kbland.kr/se/c/186"
   },
   "A13585804": {
     "parkingPerHome": 0.98,
@@ -846,7 +862,11 @@
   },
   "A13805002": {
     "parkingPerHome": 0.9,
-    "source": "https://www.aptfit.co.kr/complex/A13805002"
+    "source": "https://www.aptfit.co.kr/complex/A13805002",
+    "floorAreaRatio": 137,
+    "floorAreaRatioSource": "https://kbland.kr/se/c/1940",
+    "coverageRatio": 12,
+    "coverageRatioSource": "https://kbland.kr/se/c/1940"
   },
   "A13811206": {
     "parkingPerHome": 0.58,
@@ -866,7 +886,9 @@
   },
   "A13820201": {
     "parkingPerHome": 0.95,
-    "source": "https://www.aptfit.co.kr/complex/A13820201"
+    "source": "https://www.aptfit.co.kr/complex/A13820201",
+    "floorAreaRatio": 194,
+    "floorAreaRatioSource": "https://kbland.kr/se/c/1985"
   },
   "A13822001": {
     "parkingPerHome": 1.54,
@@ -874,15 +896,27 @@
   },
   "A13822002": {
     "parkingPerHome": 1.27,
-    "source": "https://www.aptfit.co.kr/complex/A13822002"
+    "source": "https://www.aptfit.co.kr/complex/A13822002",
+    "floorAreaRatio": 274,
+    "floorAreaRatioSource": "https://kbland.kr/se/c/14988",
+    "coverageRatio": 14,
+    "coverageRatioSource": "https://kbland.kr/se/c/14988"
   },
   "A13822003": {
     "parkingPerHome": 1.42,
-    "source": "https://www.aptfit.co.kr/complex/A13822003"
+    "source": "https://www.aptfit.co.kr/complex/A13822003",
+    "floorAreaRatio": 275,
+    "floorAreaRatioSource": "https://kbland.kr/se/c/15524",
+    "coverageRatio": 15,
+    "coverageRatioSource": "https://kbland.kr/se/c/15524"
   },
   "A13822004": {
     "parkingPerHome": 1.31,
-    "source": "https://www.aptfit.co.kr/complex/A13822004"
+    "source": "https://www.aptfit.co.kr/complex/A13822004",
+    "floorAreaRatio": 275,
+    "floorAreaRatioSource": "https://kbland.kr/se/c/15617",
+    "coverageRatio": 16,
+    "coverageRatioSource": "https://kbland.kr/se/c/15617"
   },
   "A13822701": {
     "parkingPerHome": 1.02,
@@ -890,7 +924,11 @@
   },
   "A13824006": {
     "parkingPerHome": 1.38,
-    "source": "https://www.aptfit.co.kr/complex/A13824006"
+    "source": "https://www.aptfit.co.kr/complex/A13824006",
+    "floorAreaRatio": 283,
+    "floorAreaRatioSource": "https://kbland.kr/se/c/15616",
+    "coverageRatio": 14,
+    "coverageRatioSource": "https://kbland.kr/se/c/15616"
   },
   "A13876113": {
     "parkingPerHome": 1.08,
@@ -1386,7 +1424,9 @@
   },
   "A15875103": {
     "parkingPerHome": 0.62,
-    "source": "https://www.aptfit.co.kr/complex/A15875103"
+    "source": "https://www.aptfit.co.kr/complex/A15875103",
+    "coverageRatio": 11,
+    "coverageRatioSource": "https://kbland.kr/se/c/49362"
   },
   "A15879502": {
     "parkingPerHome": 1.12,
@@ -1535,5 +1575,23 @@
   "A46572201": {
     "parkingPerHome": 1.1,
     "source": "https://www.aptfit.co.kr/complex/A46572201"
+  },
+  "A10022859": {
+    "floorAreaRatio": 249,
+    "floorAreaRatioSource": "https://kbland.kr/se/c/50176",
+    "coverageRatio": 19,
+    "coverageRatioSource": "https://kbland.kr/se/c/50176"
+  },
+  "A13606004": {
+    "floorAreaRatio": 276,
+    "floorAreaRatioSource": "https://kbland.kr/se/c/36331",
+    "coverageRatio": 20,
+    "coverageRatioSource": "https://kbland.kr/se/c/36331"
+  },
+  "A12185004": {
+    "floorAreaRatio": 148,
+    "floorAreaRatioSource": "https://kbland.kr/se/c/36559",
+    "coverageRatio": 10,
+    "coverageRatioSource": "https://kbland.kr/se/c/36559"
   }
 }

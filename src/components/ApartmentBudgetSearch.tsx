@@ -8,12 +8,13 @@ import apartmentDetails from '../housing/aptCardDetails.json';
 import { aptDisplayName } from '../housing/aptComplexNames';
 
 type Grades = ReturnType<typeof getApartmentLocationGrades>;
-export type Complex = { id: string; name: string; dong: string; district: string; region: string; homes: number; address: string; approvalDate?: string | null; coordinates?: [number, number]; unitTypes?: { area: number; rooms: number }[]; details?: CardDetails; grades: Grades };
+export type Complex = { id: string; name: string; dong: string; district: string; region: string; homes: number; address: string; approvalDate?: string | null; coordinates?: [number, number]; routeEntrances?: [number, number][]; unitTypes?: { area: number; rooms: number }[]; details?: CardDetails; grades: Grades };
 export type SearchFeed = { directory: Complex[]; prices: Record<string, Sale[]>; latestContractDate?: string; retainedMonths?: string[] };
 const pageSize = 24;
 const commuteMode = { rail: '지하철', walk: '도보', bus: '버스', mixed: '지하철·버스' };
 const formatCommute = (trip: AptCommute | null) => trip
   ? commuteMode[trip.mode] + ' 약 ' + Math.round(trip.minutes) + '분 · ' + trip.km.toFixed(1) + 'km' + (trip.source === 'kakao' ? ' · 카카오맵' : ' · 추정')
+    + (trip.comparedEntrances && trip.comparedEntrances > 1 ? ' · 출입구 ' + trip.comparedEntrances + '곳 비교' : '')
   : '경로 미확인';
 const commuteDetails = (trip?: AptCommute | null) => trip?.duration && [
   ['도보', trip.duration.walking], ['승차', trip.duration.rail],
@@ -177,10 +178,19 @@ export default function ApartmentBudgetSearch() {
         .filter(({ complex }) => Array.isArray(complex.coordinates)).slice(0, 8);
       if (candidates.length) {
         try {
+          let extraOrigins = 24 - candidates.length;
+          const originGroups = candidates.map(({ complex }) => {
+            const entrances = complex.routeEntrances;
+            if (entrances?.length && entrances.length - 1 <= extraOrigins) {
+              extraOrigins -= entrances.length - 1;
+              return entrances;
+            }
+            return [complex.coordinates!];
+          });
           const response = await fetch('/api/apt/commute', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ origins: candidates.map(({ complex }) => complex.coordinates),
+            body: JSON.stringify({ originGroups,
               offices: selectedWorkplaces.map(({ place }) => place.coordinates) }),
             signal: AbortSignal.timeout(10_000),
           });

@@ -3,10 +3,11 @@ import { readFile } from 'node:fs/promises';
 import { Firestore } from '@google-cloud/firestore';
 
 type Grade = { grade: number | null; label?: string | null; source?: string; pending?: string };
-type Complex = { id: string; region: string; grades: Grade[]; approvalDate?: string };
+type Complex = { id: string; region: string; grades: Grade[]; approvalDate?: string; routeEntrances?: [number, number][] };
 type Terrain = { relief: number; samples: number; source: string };
 type Walk = { station?: { name: string; meters: number; from: string; method: string; source: string };
-  school?: { name: string; source: string } };
+  school?: { name: string; source: string; meters?: number; method?: string };
+  routeEntrances?: [number, number][] };
 const osm = 'https://www.openstreetmap.org/copyright';
 const dem = 'https://registry.opendata.aws/copernicus-dem/';
 const schoolSource = 'https://www.data.go.kr/data/15159265/fileData.do';
@@ -36,7 +37,7 @@ if (snapshot.size !== active.count) throw Error('Apt directory count mismatch');
 const verified = new Set(snapshot.docs.map(doc => doc.id));
 if ([...Object.keys(terrain), ...Object.keys(walks)].some(id => !verified.has(id))) throw Error('Evidence references an unknown complex');
 
-const changes = { terrain: 0, station: 0, school: 0 };
+const changes = { terrain: 0, station: 0, school: 0, entrances: 0 };
 const regions: Record<string, { terrain: number; station: number; school: number }> = {};
 const rows = snapshot.docs.map(doc => {
   const row = doc.data() as Complex;
@@ -49,18 +50,37 @@ const rows = snapshot.docs.map(doc => {
     grades[4] = { grade: rating, label: '추정 · 단지 주변 표면고도차 ' + ground.relief + 'm · © OpenStreetMap contributors · Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved', source: dem };
     changes.terrain++; local.terrain++;
   }
-  const station = walks[row.id]?.station;
-  if (station && grades[1].grade === null && station.method === 'osm_network' && station.source === osm &&
+  const walk = walks[row.id];
+  const station = walk?.station;
+  if (station && (grades[1].grade === null || (station.method === 'osm_entrances' && grades[1].source === osm)) &&
+      ['osm_network', 'osm_entrances'].includes(station.method) && station.source === osm &&
       valid(station.meters) && station.meters > 0 && station.meters <= 2650 && station.name.trim()) {
-    grades[1] = { grade: score(station.meters, [300, 500, 750, 1000]), source: osm,
-      label: '추정 · ' + station.name + ' · 공개 보행망 ' + station.meters.toLocaleString('ko-KR') + 'm · © OpenStreetMap contributors' };
-    changes.station++; local.station++;
+    const label = (station.method === 'osm_entrances' ? '등록된 출입구 기준 · ' : '추정 · ') + station.name
+      + ' · 보행망 ' + station.meters.toLocaleString('ko-KR') + 'm · © OpenStreetMap contributors';
+    if (grades[1].label !== label) {
+      grades[1] = { grade: score(station.meters, [300, 500, 750, 1000]), source: osm, label };
+      changes.station++; local.station++;
+    }
   }
-  const school = walks[row.id]?.school;
-  if (school && grades[5].grade === null && school.source === schoolSource && typeof school.name === 'string' &&
+  const school = walk?.school;
+  if (school && (grades[5].grade === null || grades[5].label?.includes('횡단 미확인')) && school.source === schoolSource && typeof school.name === 'string' &&
       school.name.trim() && (!grades[5].label || grades[5].source === schoolSource)) {
-    if (grades[5].label !== school.name) { changes.school++; local.school++; }
-    grades[5] = { grade: null, label: school.name, source: schoolSource, pending: '통학로 차도 횡단 횟수·차선 수 확인 필요' };
+    const meters = school.method === 'osm_entrances' && valid(school.meters) && school.meters > 0 && school.meters <= 3000
+      ? school.meters : null;
+    const label = meters === null ? school.name : school.name + ' · 등록된 출입구 기준 · 보행망 '
+      + meters.toLocaleString('ko-KR') + 'm · 거리 기준 추정 · 횡단 미확인';
+    if (grades[5].label !== label && (meters !== null || grades[5].grade === null)) {
+      grades[5] = { grade: meters === null ? null : Math.min(4, score(meters, [200, 350, 500, 750])),
+        label, source: schoolSource, pending: '통학로 차도 횡단 횟수·차선 수 확인 필요' };
+      changes.school++; local.school++;
+    }
+  }
+  const entrances = walk?.routeEntrances;
+  if (entrances?.length && entrances.every(point => point.length === 2 && point.every(valid)
+      && point[0] >= 33 && point[0] <= 39 && point[1] >= 124 && point[1] <= 132)
+      && JSON.stringify(entrances) !== JSON.stringify(row.routeEntrances)) {
+    changes.entrances++;
+    return { ...row, grades, routeEntrances: entrances };
   }
   return { ...row, grades };
 });

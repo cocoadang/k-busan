@@ -13,16 +13,18 @@ import osmium
 from pyproj import CRS, Transformer
 from scipy.spatial import cKDTree
 import shapefile
-from shapely import make_valid
+from shapely import from_wkb, make_valid
 from shapely.geometry import Point, box, shape
 from shapely.ops import transform
 from shapely.strtree import STRtree
 
-from build_apt_terrain import AREA_BOX, LOCAL, MapEvidence, REGIONS, key, matched_polygon
+from build_apt_terrain import AREA_BOX, LOCAL, MapEvidence, REGIONS, WGS84, key, matched_polygon
 
 WALKABLE = {"footway", "living_street", "path", "pedestrian", "residential", "service", "steps", "track",
             "tertiary", "tertiary_link", "secondary", "secondary_link", "unclassified"}
 DENIED = {"no", "private", "use_sidepath"}
+PEDESTRIAN_ENTRANCES = {"yes", "main", "secondary", "entrance", "exit"}
+PEDESTRIAN_LINKS = {"footway", "path", "pedestrian", "steps", "living_street"}
 OSM_SOURCE = "https://www.openstreetmap.org/copyright"
 SCHOOL_SOURCE = "https://www.data.go.kr/data/15159265/fileData.do"
 
@@ -35,6 +37,11 @@ class WalkNetwork(osmium.SimpleHandler):
         self.exits = {}
         self.stations = {}
         self.addresses = defaultdict(list)
+        self.entrances = {}
+        self.pedestrian_nodes = set()
+        self.school_areas = defaultdict(list)
+        self.school_routes = {}
+        self.geometry = osmium.geom.WKBFactory()
 
     def node(self, node):
         if not node.location.valid():
@@ -43,6 +50,10 @@ class WalkNetwork(osmium.SimpleHandler):
         if not (126.70 <= lon <= 127.35 and 37.29 <= lat <= 37.75):
             return
         tags = node.tags
+        if (tags.get("entrance") in PEDESTRIAN_ENTRANCES or tags.get("barrier") in {"gate", "swing_gate"}) and (
+                tags.get("foot") not in DENIED and tags.get("access") not in DENIED
+                and tags.get("motor_vehicle") != "yes"):
+            self.entrances[node.id] = LOCAL.transform(lon, lat)
         street, number = tags.get("addr:street"), tags.get("addr:housenumber")
         if street and number:
             self.addresses[(key(street), number)].append(LOCAL.transform(lon, lat))
@@ -53,6 +64,18 @@ class WalkNetwork(osmium.SimpleHandler):
             name = tags.get("name:ko") or tags.get("name")
             if name:
                 self.stations[node.id] = (LOCAL.transform(lon, lat), name)
+
+    def area(self, area):
+        if area.tags.get("amenity") != "school":
+            return
+        name = area.tags.get("name:ko") or area.tags.get("name")
+        if name:
+            try:
+                geometry = from_wkb(bytes.fromhex(self.geometry.create_multipolygon(area)))
+            except (RuntimeError, ValueError):
+                return
+            if geometry.intersects(box(*AREA_BOX)):
+                self.school_areas[key(name)].append(make_valid(transform(LOCAL.transform, geometry)))
 
     def way(self, way):
         tags = way.tags
@@ -70,6 +93,8 @@ class WalkNetwork(osmium.SimpleHandler):
                 previous = None
                 continue
             ident = node.ref
+            if tags.get("highway") in PEDESTRIAN_LINKS or tags.get("foot") in {"yes", "designated"}:
+                self.pedestrian_nodes.add(ident)
             coords = self.coords.get(ident)
             if coords is None:
                 coords = self.coords[ident] = LOCAL.transform(lon, lat)
@@ -83,6 +108,9 @@ class WalkNetwork(osmium.SimpleHandler):
     def prepare(self):
         self.road_ids = list(self.edges)
         self.road_tree = cKDTree([self.coords[ref] for ref in self.road_ids])
+        self.gate_ids = sorted(self.entrances.keys() & self.pedestrian_nodes & self.edges.keys())
+        self.gate_tree = (cKDTree([self.entrances[ref] for ref in self.gate_ids])
+                          if self.gate_ids else None)
         stations = list(self.stations.values())
         station_tree = cKDTree([coord for coord, _ in stations])
         queue = []
@@ -106,7 +134,50 @@ class WalkNetwork(osmium.SimpleHandler):
                 if neighbor not in self.routes and distance + length <= 2600:
                     heappush(queue, (distance + length, neighbor, station))
 
-    def route(self, point):
+    def gates(self, polygon):
+        if polygon is None or self.gate_tree is None:
+            return []
+        min_x, min_y, max_x, max_y = polygon.bounds
+        center = ((min_x + max_x) / 2, (min_y + max_y) / 2)
+        radius = math.hypot(max_x - min_x, max_y - min_y) / 2 + 12
+        candidates = [self.gate_ids[index] for index in self.gate_tree.query_ball_point(center, radius)]
+        return sorted(ref for ref in candidates if polygon.boundary.distance(Point(self.entrances[ref])) <= 12)
+
+    def gate_points(self, gates):
+        points = []
+        for gate in gates:
+            longitude, latitude = WGS84.transform(*self.entrances[gate])
+            points.append([round(latitude, 7), round(longitude, 7)])
+        return points
+
+    def school_route(self, name, origins):
+        if not origins:
+            return None
+        normalized = key(name)
+        if normalized not in self.school_routes:
+            campuses = self.school_areas.get(normalized, [])
+            gates = set(self.gates(campuses[0])) if len(campuses) == 1 else set()
+            distances = {}
+            queue = [(0, gate) for gate in sorted(gates)]
+            while queue:
+                meters, node = heappop(queue)
+                if node in distances or meters > 3000:
+                    continue
+                distances[node] = meters
+                for neighbor, length in self.edges[node]:
+                    if neighbor not in distances and meters + length <= 3000:
+                        heappush(queue, (meters + length, neighbor))
+            self.school_routes[normalized] = distances
+        distances = self.school_routes[normalized]
+        result = min((distances[gate] for gate in origins if gate in distances), default=None)
+        return round(result) if result is not None and result > 0 else None
+
+    def route(self, point, gates):
+        gate_routes = [self.routes[gate] for gate in gates if gate in self.routes]
+        if gate_routes:
+            meters, name = min(gate_routes)
+            return {"name": name, "meters": round(meters), "from": "등록된 단지 보행 출입구",
+                    "source": OSM_SOURCE, "method": "osm_entrances"}
         snap, index = self.road_tree.query((point.x, point.y))
         if snap > 45:
             return None
@@ -185,9 +256,18 @@ def main():
         if point is None:
             continue
         counts["matched:" + row[1]] += 1
-        station = roads.route(point)
+        gates = roads.gates(polygon)
+        station = roads.route(point, gates)
         school = school_for(point, polygon, zones, labels)
         item = {}
+        if gates:
+            item["routeEntrances"] = roads.gate_points(gates)
+            counts["complexes_with_gates:" + row[1]] += 1
+            if len(gates) > 1:
+                counts["complexes_with_multiple_gates:" + row[1]] += 1
+        if school and (meters := roads.school_route(school["name"], gates)) is not None:
+            school = {**school, "meters": meters, "method": "osm_entrances"}
+            counts["school_gate_routes:" + row[1]] += 1
         if station:
             item["station"] = station
         if school:

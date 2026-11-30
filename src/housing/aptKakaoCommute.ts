@@ -5,6 +5,7 @@ import type { AptCommute } from './aptTransitRouting';
 
 const maxCandidates = 8;
 const dailyLimit = 800;
+const maxOrigins = 24;
 const dateInSeoul = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' });
 const noRoute = new Set(['NO_RESULTS', 'STARTNODES_NULL', 'ENDNODES_NULL', 'SAME_POINT', 'START_LINK_NOT_FOUND', 'END_LINK_NOT_FOUND', 'TOO_FAR_AWAY', 'TOO_MANY_SEARCH_LINK', 'ROUTE_RESULT_NOT_FOUND']);
 type RouteProperties = { totalDistance?: number; totalTime?: number; type?: string };
@@ -45,14 +46,17 @@ export function createAptKakaoCommuteHandler(): RequestHandler {
     res.set('Cache-Control', 'no-store');
     const key = process.env.APT_KAKAO_REST_KEY?.trim();
     if (!key) { res.status(503).json({ error: 'APT_KAKAO_ROUTES_DISABLED' }); return; }
-    const { origins, offices } = req.body ?? {};
-    if (!Array.isArray(origins) || origins.length < 1 || origins.length > maxCandidates || !origins.every(isKoreanPoint) ||
+    const { origins, originGroups, offices } = req.body ?? {};
+    const groups = originGroups ?? (Array.isArray(origins) ? origins.map(point => [point]) : null);
+    if (!Array.isArray(groups) || groups.length < 1 || groups.length > maxCandidates ||
+        !groups.every(group => Array.isArray(group) && group.length && group.every(isKoreanPoint)) ||
+        groups.reduce((count, group) => count + group.length, 0) > maxOrigins ||
         !Array.isArray(offices) || offices.length < 1 || offices.length > 2 || !offices.every(isKoreanPoint)) {
       res.status(400).json({ error: 'APT_INVALID_COMMUTE_POINTS' });
       return;
     }
     if (active >= 3) { res.status(429).json({ error: 'APT_KAKAO_ROUTES_BUSY' }); return; }
-    const pairs = (origins as AptCoordinates[]).flatMap(from => (offices as AptCoordinates[]).map(to => {
+    const pairs = (groups as AptCoordinates[][]).flat().flatMap(from => (offices as AptCoordinates[]).map(to => {
       const distance = straightLineKm(from, to);
       return { from, to, samePoint: distance === 0, walk: distance <= 3 };
     }));
@@ -90,7 +94,20 @@ export function createAptKakaoCommuteHandler(): RequestHandler {
         res.status(503).json({ error: 'APT_KAKAO_ROUTES_UNAVAILABLE' });
         return;
       }
-      res.json({ routes: origins.map((_, index) => routes.slice(index * offices.length, (index + 1) * offices.length)) });
+      let offset = 0;
+      const byComplex = (groups as AptCoordinates[][]).map(group => {
+        const first = offset;
+        offset += group.length * offices.length;
+        return offices.map((_, office) => {
+          const measured = group.flatMap((_, origin) => {
+            const route = routes[first + origin * offices.length + office];
+            return route ? [route] : [];
+          });
+          const shortest = measured.sort((a, b) => a.minutes - b.minutes || a.km - b.km)[0];
+          return shortest && group.length > 1 ? { ...shortest, comparedEntrances: measured.length } : shortest ?? null;
+        });
+      });
+      res.json({ routes: byComplex });
     } catch {
       res.status(503).json({ error: 'APT_KAKAO_ROUTES_UNAVAILABLE' });
     } finally {

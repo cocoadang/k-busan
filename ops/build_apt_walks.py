@@ -63,10 +63,11 @@ class WalkNetwork(osmium.SimpleHandler):
         if not (126.70 <= lon <= 127.35 and 37.29 <= lat <= 37.75):
             return
         tags = node.tags
-        if tags.get("foot") in DENIED or (tags.get("access") in DENIED and tags.get("foot") not in {"yes", "designated"}):
+        if tags.get("locked") == "yes" or tags.get("foot") in DENIED or (
+                tags.get("access") in DENIED and tags.get("foot") not in {"yes", "designated"}):
             self.denied_nodes.add(node.id)
         if (tags.get("entrance") in PEDESTRIAN_ENTRANCES or tags.get("barrier") in {"gate", "swing_gate", "entrance"}) and (
-                tags.get("foot") not in DENIED and tags.get("access") not in DENIED
+                node.id not in self.denied_nodes and tags.get("access") not in DENIED
                 and tags.get("motor_vehicle") != "yes"):
             self.entrances[node.id] = LOCAL.transform(lon, lat)
         street, number = tags.get("addr:street"), tags.get("addr:housenumber")
@@ -131,7 +132,7 @@ class WalkNetwork(osmium.SimpleHandler):
     def prepare(self):
         self.road_ids = list(self.edges)
         self.road_tree = cKDTree([self.coords[ref] for ref in self.road_ids])
-        self.gate_ids = sorted(self.entrances.keys() & self.pedestrian_nodes & self.edges.keys())
+        self.gate_ids = sorted((self.entrances.keys() & self.edges.keys()) - self.denied_nodes)
         self.gate_tree = (cKDTree([self.entrances[ref] for ref in self.gate_ids])
                           if self.gate_ids else None)
         stations = list(self.stations.values())
@@ -151,7 +152,7 @@ class WalkNetwork(osmium.SimpleHandler):
                 heappush(queue, (0, exit_node, name, False))
             else:
                 snap, index = self.road_tree.query(coords)
-                if snap <= 25:
+                if snap <= 25 and self.road_ids[index] not in self.denied_nodes:
                     heappush(queue, (snap, self.road_ids[index], name, True))
         self.station_destinations = {}
         while queue:

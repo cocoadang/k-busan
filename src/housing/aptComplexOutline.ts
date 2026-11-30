@@ -1,4 +1,5 @@
 type Coordinate = [number, number];
+export type AptOutline = Coordinate[][][];
 type Element = {
   type: 'way' | 'relation';
   tags?: Record<string, string>;

@@ -22,6 +22,9 @@ async function read<T>(path: string): Promise<Record<string, T>> {
   return data;
 }
 
+const schoolKey = (value: string) => value.normalize('NFKC')
+  .replace(/[^\p{L}\p{N}]/gu, '').replace(/통학구역$/, '').replace(/등학교$/, '');
+
 const [terrainPath, walkPath, action] = process.argv.slice(2);
 if (!terrainPath || !walkPath || !['--dry-run', '--apply'].includes(action)) {
   throw Error('Usage: script terrain.json walks.json --dry-run|--apply');
@@ -34,6 +37,9 @@ if (!active || !/^kapt-\d{8}-[a-f0-9]{12}$/.test(active.revision)) throw Error('
 const scope = (revision: string) => db.collection('apt_search_seeds_v1').doc(revision).collection('apt_complexes_v1');
 const snapshot = await scope(active.revision).get();
 if (snapshot.size !== active.count) throw Error('Apt directory count mismatch');
+if (process.env.APT_EXPECTED_DIRECTORY_REVISION && active.revision !== process.env.APT_EXPECTED_DIRECTORY_REVISION) {
+  throw Error('Apt directory changed since the source data was selected');
+}
 const verified = new Set(snapshot.docs.map(doc => doc.id));
 if ([...Object.keys(terrain), ...Object.keys(walks)].some(id => !verified.has(id))) throw Error('Evidence references an unknown complex');
 
@@ -63,8 +69,10 @@ const rows = snapshot.docs.map(doc => {
     }
   }
   const school = walk?.school;
+  const oldSchool = grades[5].label?.split('·')[0].trim() ?? '';
+  const sameSchool = school && schoolKey(oldSchool) === schoolKey(school.name);
   if (school && (grades[5].grade === null || grades[5].label?.includes('횡단 미확인')) && school.source === schoolSource && typeof school.name === 'string' &&
-      school.name.trim() && (!grades[5].label || grades[5].source === schoolSource)) {
+      school.name.trim() && (!oldSchool || sameSchool || (grades[5].source === schoolSource && grades[5].grade === null))) {
     const meters = school.method === 'osm_entrances' && valid(school.meters) && school.meters > 0 && school.meters <= 3000
       ? school.meters : null;
     const label = meters === null ? school.name : school.name + ' · 등록된 출입구 기준 · 보행망 '

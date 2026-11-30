@@ -29,6 +29,10 @@ OSM_SOURCE = "https://www.openstreetmap.org/copyright"
 SCHOOL_SOURCE = "https://www.data.go.kr/data/15159265/fileData.do"
 
 
+def school_key(name):
+    return key(name.removesuffix("통학구역").strip()).removesuffix("등학교")
+
+
 class WalkNetwork(osmium.SimpleHandler):
     def __init__(self):
         super().__init__()
@@ -75,7 +79,7 @@ class WalkNetwork(osmium.SimpleHandler):
             except (RuntimeError, ValueError):
                 return
             if geometry.intersects(box(*AREA_BOX)):
-                self.school_areas[key(name)].append(make_valid(transform(LOCAL.transform, geometry)))
+                self.school_areas[school_key(name)].append(make_valid(transform(LOCAL.transform, geometry)))
 
     def way(self, way):
         tags = way.tags
@@ -153,7 +157,7 @@ class WalkNetwork(osmium.SimpleHandler):
     def school_route(self, name, origins):
         if not origins:
             return None
-        normalized = key(name)
+        normalized = school_key(name)
         if normalized not in self.school_routes:
             campuses = self.school_areas.get(normalized, [])
             gates = set(self.gates(campuses[0])) if len(campuses) == 1 else set()

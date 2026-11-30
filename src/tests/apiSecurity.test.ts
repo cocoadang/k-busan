@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import express from 'express';
 import { createApartmentTradeHistoryHandler } from '../housing/apartmentTradeHistoryApi.ts';
 import { createApiSecurity } from '../security/apiSecurity.ts';
+import { aptMapConfigHandler } from '../housing/aptMapConfig.ts';
 
 test('real HTTP routes block unauthenticated side effects, test endpoints and query secrets', async () => {
  const app=express(); let effects=0;
@@ -83,4 +84,41 @@ test('Apt search is public for exact reads only', async () => {
   for (const method of ['POST', 'PUT', 'DELETE']) assert.equal((await fetch(base + path, { method })).status, 401);
   assert.equal((await fetch(base + path + '/other')).status, 401);
  } finally { await new Promise<void>(resolve => server.close(() => resolve())); }
+});
+
+test('Apt map config exposes only the browser key and permits exact reads only', async () => {
+ const app = express();
+ const path = '/api/apt/map-config';
+ const names = ['APT_KAKAO_JAVASCRIPT_KEY', 'KAKAO_REST_API_KEY'] as const;
+ const original = names.map(name => process.env[name]);
+ app.use(createApiSecurity({ production: true, secret: () => 'test-secret' }));
+ app.get(path, aptMapConfigHandler);
+ const server = app.listen(0, '127.0.0.1');
+ await new Promise<void>(resolve => server.once('listening', resolve));
+ const base = 'http://127.0.0.1:' + (server.address() as { port: number }).port;
+ try {
+  process.env.KAKAO_REST_API_KEY = 'server-only-key';
+  delete process.env.APT_KAKAO_JAVASCRIPT_KEY;
+  const missing = await fetch(base + path);
+  assert.equal(missing.status, 200);
+  assert.equal(missing.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(await missing.json(), { kakaoJavaScriptKey: null });
+  process.env.APT_KAKAO_JAVASCRIPT_KEY = ' public-browser-key ';
+  const configured = await fetch(base + path);
+  assert.equal(configured.status, 200);
+  assert.deepEqual(await configured.json(), { kakaoJavaScriptKey: 'public-browser-key' });
+  const head = await fetch(base + path, { method: 'HEAD' });
+  assert.equal(head.status, 200);
+  assert.equal(await head.text(), '');
+  for (const method of ['POST', 'PUT', 'DELETE']) {
+   assert.equal((await fetch(base + path, { method })).status, 401);
+  }
+  for (const suffix of ['/', '/other']) assert.equal((await fetch(base + path + suffix)).status, 401);
+ } finally {
+  names.forEach((name, i) => {
+   if (original[i] === undefined) delete process.env[name];
+   else process.env[name] = original[i];
+  });
+  await new Promise<void>(resolve => server.close(() => resolve()));
+ }
 });

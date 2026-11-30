@@ -1,4 +1,5 @@
 import { createAptWorkplaceHandler } from './src/housing/aptWorkplaceLookup.ts';
+import { aptMapConfigHandler } from './src/housing/aptMapConfig.ts';
 import { createAptDirectoryHandler, collectAptSalesForOperation, refreshAptSalesIfDue, createAptSearchHandler, createAptTradeHistoryHandler, createAptTransitNetworkHandler, createAptMarketHistoryHandler } from './src/housing/aptIndependentSearch.ts';
 import { refreshApartmentFloorPlans, readApartmentFloorPlans } from './src/housing/apartmentFloorPlanStore.ts';
 import { createBusanPriceHandler } from './src/housing/busanPriceApi.ts';
@@ -106,12 +107,7 @@ app.get('/api/official/diagnostics', async (req, res) => {
 app.get('/api/housing/busan-prices', createBusanPriceHandler());
 app.get('/api/apt/search', createAptSearchHandler());
 app.get('/api/apt/directory', createAptDirectoryHandler());
-app.get('/api/apt/map-config', (_req, res) => {
-  // Kakao's JavaScript key is public and restricted to the registered web domain.
-  // The server-side REST API key is never sent to the browser.
-  res.set('Cache-Control', 'no-store');
-  res.json({ kakaoJavaScriptKey: process.env.APT_KAKAO_JAVASCRIPT_KEY?.trim() || null });
-});
+app.get('/api/apt/map-config', aptMapConfigHandler);
 let aptCollection: ReturnType<typeof collectAptSalesForOperation> | undefined;
 app.post('/api/jobs/apt-trades', async (_req, res) => {
   try {

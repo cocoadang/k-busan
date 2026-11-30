@@ -27,10 +27,11 @@ const schoolKey = (value: string) => value.normalize('NFKC')
   .replace(/[^\p{L}\p{N}]/gu, '').replace(/통학구역$/, '').replace(/등학교$/, '');
 
 const [terrainPath, walkPath, action, mode] = process.argv.slice(2);
-if (!terrainPath || !walkPath || !['--dry-run', '--apply'].includes(action) || (mode !== undefined && mode !== '--complex-routes')) {
-  throw Error('Usage: script terrain.json walks.json --dry-run|--apply [--complex-routes]');
+if (!terrainPath || !walkPath || !['--dry-run', '--apply'].includes(action) || (mode !== undefined && !['--complex-routes', '--outlines-only'].includes(mode))) {
+  throw Error('Usage: script terrain.json walks.json --dry-run|--apply [--complex-routes|--outlines-only]');
 }
 const complexRoutes = mode === '--complex-routes';
+const outlinesOnly = mode === '--outlines-only';
 const [terrain, walks] = await Promise.all([read<Terrain>(terrainPath), read<Walk>(walkPath)]);
 const db = new Firestore({ projectId: 'busan-redevelopment', databaseId: 'apt-data' });
 const pointer = db.doc('apt_search_v1/active');
@@ -45,13 +46,31 @@ if (process.env.APT_EXPECTED_DIRECTORY_REVISION && active.revision !== process.e
 const verified = new Set(snapshot.docs.map(doc => doc.id));
 if ([...Object.keys(terrain), ...Object.keys(walks)].some(id => !verified.has(id))) throw Error('Evidence references an unknown complex');
 
-if (complexRoutes && (!Object.keys(walks).length || Object.values(walks).some(walk => !walk.outline))) {
+if ((complexRoutes || outlinesOnly) && (!Object.keys(walks).length || Object.values(walks).some(walk => !walk.outline))) {
   throw Error('Grouped walks require at least one matched complex boundary');
 }
 const changes = { terrain: 0, station: 0, school: 0, entrances: 0, buildingWalks: 0, outlines: 0 };
 const regions: Record<string, { terrain: number; station: number; school: number }> = {};
+function updateOutline(row: Complex, outline: Walk['outline']) {
+  if (outline) {
+    if (!Array.isArray(outline) || !outline.length || !outline.every(polygon => Array.isArray(polygon) && polygon.length &&
+        polygon.every(ring => Array.isArray(ring) && ring.length >= 4 && ring.every(point => Array.isArray(point) && point.length === 2 &&
+          point.every(valid) && point[0] >= 33 && point[0] <= 39 && point[1] >= 124 && point[1] <= 132) &&
+          ring[0][0] === ring.at(-1)?.[0] && ring[0][1] === ring.at(-1)?.[1]))) throw Error('Invalid complex outline for ' + row.id);
+    const outlineJson = JSON.stringify(outline);
+    if (outlineJson !== row.outlineJson) {
+      row.outlineJson = outlineJson;
+      changes.outlines++;
+    }
+  }
+}
 const rows = snapshot.docs.map(doc => {
   const row = doc.data() as Complex;
+  if (outlinesOnly) {
+    if (row.outlineJson) return row;
+    updateOutline(row, walks[row.id]?.outline);
+    return row;
+  }
   const grades = [...row.grades];
   const local = regions[row.region] ??= { terrain: 0, station: 0, school: 0 };
   const ground = terrain[row.id];
@@ -118,18 +137,7 @@ const rows = snapshot.docs.map(doc => {
   }
   const updated = { ...row, grades };
   if (complexRoutes) {
-    const outline = walk?.outline;
-    if (outline) {
-      if (!Array.isArray(outline) || !outline.length || !outline.every(polygon => Array.isArray(polygon) && polygon.length &&
-          polygon.every(ring => Array.isArray(ring) && ring.length >= 4 && ring.every(point => Array.isArray(point) && point.length === 2 &&
-            point.every(valid) && point[0] >= 33 && point[0] <= 39 && point[1] >= 124 && point[1] <= 132) &&
-            ring[0][0] === ring.at(-1)?.[0] && ring[0][1] === ring.at(-1)?.[1]))) throw Error('Invalid complex outline for ' + row.id);
-      const outlineJson = JSON.stringify(outline);
-      if (outlineJson !== row.outlineJson) {
-        updated.outlineJson = outlineJson;
-        changes.outlines++;
-      }
-    }
+    updateOutline(updated, walk?.outline);
     if (row.buildingWalks) {
       delete updated.buildingWalks;
       changes.buildingWalks++;

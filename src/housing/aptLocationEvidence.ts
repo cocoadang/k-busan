@@ -28,7 +28,7 @@ export function applyAptLocationEvidence(id: string, input: Grade[]): Grade[] {
   // Reclassify only that provenance and label, not independently verified grades.
   const legacyStation = station && grades[1].source === station.source &&
     grades[1].label === station.from + ' → ' + station.name + ' · 도보 ' + formatDistance(station.meters);
-  if (station && (grades[1].grade === null || legacyStation)) {
+  if (station && grades[1].label !== '경로 미확인' && (grades[1].grade === null || legacyStation)) {
     grades[1] = { grade: distanceGrade(station.meters, [300, 500, 750, 1000]),
       label: station.from + ' → ' + station.name + ' · 참고 도보 ' + formatDistance(station.meters) + ' · 거리 기준 추정 · 출입구 미확인',
       source: station.source };
@@ -50,7 +50,7 @@ export function applyAptLocationEvidence(id: string, input: Grade[]): Grade[] {
   const unsupportedArteonCrossing = id === 'A10025010' && grades[5].grade === 5 &&
     grades[5].source === 'https://www.geummaecatch.com/complex/119341/review' &&
     grades[5].label?.includes('공개 입주민 후기에서 확인한 단지 내 통학로');
-  if (school && (grades[5].grade === null || unsupportedArteonCrossing)) {
+  if (school && !grades[5].label?.endsWith('경로 미확인') && (grades[5].grade === null || unsupportedArteonCrossing)) {
     const { crossings } = school;
     const widest = Math.max(0, ...(crossings?.lanes ?? []));
     const count = crossings?.lanes.length ?? 0;

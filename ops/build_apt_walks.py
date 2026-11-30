@@ -14,11 +14,12 @@ from pyproj import CRS, Transformer
 from scipy.spatial import cKDTree
 import shapefile
 from shapely import from_wkb, make_valid
-from shapely.geometry import Point, box, shape
-from shapely.ops import transform
+from shapely.geometry import Point, Polygon, box, shape
+from shapely.ops import transform, unary_union
 from shapely.strtree import STRtree
 
 from apt_building_walks import PropertyNetwork, building_results
+from apt_complex_walks import access_routes, complex_polygon, public_outline, shortest_walk
 from build_apt_terrain import AREA_BOX, LOCAL, MapEvidence, REGIONS, WGS84, key, matched_polygon
 
 WALKABLE = {"footway", "living_street", "path", "pedestrian", "residential", "service", "steps", "track",
@@ -128,26 +129,32 @@ class WalkNetwork(osmium.SimpleHandler):
         station_tree = cKDTree([coord for coord, _ in stations])
         queue = []
         self.routes = {}
-        for coords in self.exits.values():
+        for exit_node, coords in self.exits.items():
             distances, nearby = station_tree.query(coords, k=min(len(stations), 5))
             candidates = [(d, stations[i][1]) for d, i in zip(np.atleast_1d(distances), np.atleast_1d(nearby))]
             nearest, name = candidates[0]
             different = next((d for d, n in candidates if n != name), math.inf)
             if nearest > 380 or different - nearest < 100:
                 continue
-            snap, index = self.road_tree.query(coords)
-            if snap <= 25:
-                heappush(queue, (snap, self.road_ids[index], name))
+            if exit_node in self.denied_nodes:
+                continue
+            if exit_node in self.edges:
+                heappush(queue, (0, exit_node, name, False))
+            else:
+                snap, index = self.road_tree.query(coords)
+                if snap <= 25:
+                    heappush(queue, (snap, self.road_ids[index], name, True))
+        self.station_destinations = {}
         while queue:
-            distance, node, station = heappop(queue)
-            if node in self.routes or distance > 2600:
+            distance, node, station, estimated = heappop(queue)
+            if node in self.routes or node in self.denied_nodes or distance > 2600:
                 continue
             self.routes[node] = distance, station
+            self.station_destinations[node] = (distance, station, estimated)
             for neighbor, length in self.edges[node]:
                 if neighbor not in self.routes and distance + length <= 2600:
-                    heappush(queue, (distance + length, neighbor, station))
+                    heappush(queue, (distance + length, neighbor, station, estimated))
 
-        self.station_destinations = {node: (meters, name, False) for node, (meters, name) in self.routes.items()}
 
     def gates(self, polygon):
         if polygon is None or self.gate_tree is None:
@@ -191,8 +198,10 @@ class WalkNetwork(osmium.SimpleHandler):
         normalized = school_key(name)
         if normalized not in self.school_destination_cache:
             campuses = self.school_areas.get(normalized, [])
-            access = PropertyNetwork(self, campuses[0]).accesses if len(campuses) == 1 else []
-            queue = [(gate.external, gate.outside, not gate.registered) for gate in access]
+            campus = max(campuses, key=lambda geometry: geometry.area, default=None)
+            access = (access_routes(self, campus, PropertyNetwork) if campus is not None
+                      and all(other.intersection(campus).area >= 0.8 * other.area for other in campuses) else [])
+            queue = [(connector, node, estimated) for node, connector, estimated in access]
             queue.sort()
             result = {}
             while queue:
@@ -274,18 +283,68 @@ def main():
     parser.add_argument("osm", type=Path)
     parser.add_argument("schools", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--complex-routes", action="store_true", help="Calculate one route per destination from grouped complex boundaries")
+    parser.add_argument("--outlines-only", action="store_true", help="Write grouped boundaries for review without routing")
+    parser.add_argument("--use-outlines", type=Path, help="Use the previously reviewed grouped boundaries")
     args = parser.parse_args()
+    if args.use_outlines and (not args.complex_routes or args.outlines_only):
+        parser.error('--use-outlines requires --complex-routes without --outlines-only')
+    if args.outlines_only and not args.complex_routes:
+        parser.error('--outlines-only requires --complex-routes')
     rows = [row for row in json.loads(args.catalog.read_text(encoding="utf-8"))["complexes"] if row[1] in REGIONS]
-    geo = MapEvidence({key(r[5]) for r in rows}, {key(r[3].split()[-1]) for r in rows}, collect_residential=True)
-    geo.apply_file(str(args.osm), locations=True)
+    reviewed = None
+    if args.use_outlines:
+        reviewed = json.loads(args.use_outlines.read_text(encoding="utf-8"))
+        if not reviewed or set(reviewed) - {row[0] for row in rows}:
+            parser.error('reviewed boundaries must refer to the selected directory')
+    geo = MapEvidence({key(r[5]) for r in rows}, {key(r[3].split()[-1]) for r in rows}, collect_residential=not args.complex_routes,
+                      minimum_complex_area=1000 if args.complex_routes else 5000)
+    if reviewed is None:
+        geo.apply_file(str(args.osm), locations=True)
     roads = WalkNetwork()
     roads.apply_file(str(args.osm), locations=True)
-    roads.prepare()
-    zones, labels = school_zones(args.schools)
+    if not args.outlines_only:
+        roads.prepare()
+        zones, labels = school_zones(args.schools)
+    names = Counter((key(row[3].split()[-1]), key(row[5])) for row in rows)
     residential = STRtree([entry[2] for entry in geo.residential_buildings])
     result = {}
     counts = Counter()
     for row in rows:
+        if args.complex_routes:
+            if reviewed is None:
+                district_name = (key(row[3].split()[-1]), key(row[5]))
+                polygon = complex_polygon(row, geo, unique_name=names[district_name] == 1,
+                                          address=address_point(row, geo, roads))
+                outline = public_outline(polygon) if polygon is not None else []
+            else:
+                outline = reviewed.get(row[0], {}).get("outline", [])
+                parts = [[list(LOCAL.itransform((lng, lat) for lat, lng in ring)) for ring in part] for part in outline]
+                polygon = unary_union([make_valid(Polygon(rings[0], rings[1:])) for rings in parts]) if parts else None
+            if polygon is None:
+                counts["boundary_unmatched"] += 1
+                continue
+            item = {"outline": outline}
+            counts["boundary"] += 1
+            if len(outline) > 1:
+                counts["multi_polygon"] += 1
+            if args.outlines_only:
+                result[row[0]] = item
+                continue
+            accesses = access_routes(roads, polygon, PropertyNetwork)
+            station = shortest_walk(accesses, roads.station_destinations, 2650)
+            if station:
+                item["station"] = {**station, "from": "단지 경계 보행 출입구", "source": OSM_SOURCE}
+                counts["station"] += 1
+            school = school_for(polygon.representative_point(), polygon, zones, labels)
+            if school:
+                item["school"] = school
+                school_walk = shortest_walk(accesses, roads.school_destinations(school["name"]), 3000)
+                if school_walk:
+                    item["school"] = {**school, **school_walk}
+                    counts["school"] += 1
+            result[row[0]] = item
+            continue
         polygon = matched_polygon(row, geo)
         point = polygon.representative_point() if polygon is not None else address_point(row, geo, roads)
         if point is None:

@@ -14,7 +14,7 @@ from pyproj import CRS, Transformer
 from scipy.spatial import cKDTree
 import shapefile
 from shapely import from_wkb, make_valid
-from shapely.geometry import Point, Polygon, box, shape
+from shapely.geometry import LineString, Point, Polygon, box, shape
 from shapely.ops import transform, unary_union
 from shapely.strtree import STRtree
 
@@ -29,6 +29,8 @@ PEDESTRIAN_ENTRANCES = {"yes", "main", "secondary", "entrance", "exit"}
 PEDESTRIAN_LINKS = {"footway", "path", "pedestrian", "steps", "living_street"}
 OSM_SOURCE = "https://www.openstreetmap.org/copyright"
 SCHOOL_SOURCE = "https://www.data.go.kr/data/15159265/fileData.do"
+# Public streets verified inside the coarse OSM outline for Mokdong Central I-Park We’ve.
+BOUNDARY_STREETS = {"A10024872": {"남부순환로83길", "남부순환로85길", "신월로16길"}}
 
 
 def school_key(name):
@@ -36,8 +38,10 @@ def school_key(name):
 
 
 class WalkNetwork(osmium.SimpleHandler):
-    def __init__(self):
+    def __init__(self, boundary_streets=()):
         super().__init__()
+        self.boundary_streets = boundary_streets
+        self.street_lines = defaultdict(list)
         self.coords = {}
         self.edges = defaultdict(list)
         self.exits = {}
@@ -94,6 +98,11 @@ class WalkNetwork(osmium.SimpleHandler):
             return
         if tags.get("access") in DENIED and tags.get("foot") not in {"yes", "designated", "permissive"}:
             return
+        street = tags.get("name")
+        if street in self.boundary_streets and tags.get("highway") == "residential":
+            points = [LOCAL.transform(node.location.lon, node.location.lat) for node in way.nodes if node.location.valid()]
+            if len(points) > 1:
+                self.street_lines[street].append(LineString(points))
         previous = None
         pedestrian = tags.get("highway") in PEDESTRIAN_LINKS or tags.get("foot") in {"yes", "designated"}
         for node in way.nodes:
@@ -301,7 +310,8 @@ def main():
                       minimum_complex_area=1000 if args.complex_routes else 5000)
     if reviewed is None:
         geo.apply_file(str(args.osm), locations=True)
-    roads = WalkNetwork()
+    boundary_streets = set().union(*BOUNDARY_STREETS.values()) if args.complex_routes and reviewed is None else ()
+    roads = WalkNetwork(boundary_streets)
     roads.apply_file(str(args.osm), locations=True)
     if not args.outlines_only:
         roads.prepare()
@@ -316,12 +326,16 @@ def main():
                 district_name = (key(row[3].split()[-1]), key(row[5]))
                 polygon = complex_polygon(row, geo, unique_name=names[district_name] == 1,
                                           address=address_point(row, geo, roads))
+                streets = BOUNDARY_STREETS.get(row[0], ())
+                if polygon is not None and streets and all(roads.street_lines[name] for name in streets):
+                    road_area = unary_union([line for name in sorted(streets) for line in roads.street_lines[name]]).buffer(4)
+                    polygon = polygon.difference(road_area)
                 outline = public_outline(polygon) if polygon is not None else []
             else:
                 outline = reviewed.get(row[0], {}).get("outline", [])
                 parts = [[list(LOCAL.itransform((lng, lat) for lat, lng in ring)) for ring in part] for part in outline]
                 polygon = unary_union([make_valid(Polygon(rings[0], rings[1:])) for rings in parts]) if parts else None
-            if polygon is None:
+            if not outline:
                 counts["boundary_unmatched"] += 1
                 continue
             item = {"outline": outline}

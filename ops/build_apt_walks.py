@@ -18,6 +18,7 @@ from shapely.geometry import Point, box, shape
 from shapely.ops import transform
 from shapely.strtree import STRtree
 
+from apt_building_walks import PropertyNetwork, building_results
 from build_apt_terrain import AREA_BOX, LOCAL, MapEvidence, REGIONS, WGS84, key, matched_polygon
 
 WALKABLE = {"footway", "living_street", "path", "pedestrian", "residential", "service", "steps", "track",
@@ -42,7 +43,10 @@ class WalkNetwork(osmium.SimpleHandler):
         self.stations = {}
         self.addresses = defaultdict(list)
         self.entrances = {}
+        self.denied_nodes = set()
         self.pedestrian_nodes = set()
+        self.pedestrian_edges = set()
+        self.school_destination_cache = {}
         self.school_areas = defaultdict(list)
         self.school_routes = {}
         self.geometry = osmium.geom.WKBFactory()
@@ -54,7 +58,9 @@ class WalkNetwork(osmium.SimpleHandler):
         if not (126.70 <= lon <= 127.35 and 37.29 <= lat <= 37.75):
             return
         tags = node.tags
-        if (tags.get("entrance") in PEDESTRIAN_ENTRANCES or tags.get("barrier") in {"gate", "swing_gate"}) and (
+        if tags.get("foot") in DENIED or (tags.get("access") in DENIED and tags.get("foot") not in {"yes", "designated"}):
+            self.denied_nodes.add(node.id)
+        if (tags.get("entrance") in PEDESTRIAN_ENTRANCES or tags.get("barrier") in {"gate", "swing_gate", "entrance"}) and (
                 tags.get("foot") not in DENIED and tags.get("access") not in DENIED
                 and tags.get("motor_vehicle") != "yes"):
             self.entrances[node.id] = LOCAL.transform(lon, lat)
@@ -88,6 +94,7 @@ class WalkNetwork(osmium.SimpleHandler):
         if tags.get("access") in DENIED and tags.get("foot") not in {"yes", "designated", "permissive"}:
             return
         previous = None
+        pedestrian = tags.get("highway") in PEDESTRIAN_LINKS or tags.get("foot") in {"yes", "designated"}
         for node in way.nodes:
             if not node.location.valid():
                 previous = None
@@ -97,7 +104,7 @@ class WalkNetwork(osmium.SimpleHandler):
                 previous = None
                 continue
             ident = node.ref
-            if tags.get("highway") in PEDESTRIAN_LINKS or tags.get("foot") in {"yes", "designated"}:
+            if pedestrian:
                 self.pedestrian_nodes.add(ident)
             coords = self.coords.get(ident)
             if coords is None:
@@ -107,6 +114,8 @@ class WalkNetwork(osmium.SimpleHandler):
                 if distance:
                     self.edges[previous].append((ident, distance))
                     self.edges[ident].append((previous, distance))
+                    if pedestrian:
+                        self.pedestrian_edges.add(frozenset((previous, ident)))
             previous = ident
 
     def prepare(self):
@@ -137,6 +146,8 @@ class WalkNetwork(osmium.SimpleHandler):
             for neighbor, length in self.edges[node]:
                 if neighbor not in self.routes and distance + length <= 2600:
                     heappush(queue, (distance + length, neighbor, station))
+
+        self.station_destinations = {node: (meters, name, False) for node, (meters, name) in self.routes.items()}
 
     def gates(self, polygon):
         if polygon is None or self.gate_tree is None:
@@ -175,6 +186,25 @@ class WalkNetwork(osmium.SimpleHandler):
         distances = self.school_routes[normalized]
         result = min((distances[gate] for gate in origins if gate in distances), default=None)
         return round(result) if result is not None and result > 0 else None
+
+    def school_destinations(self, name):
+        normalized = school_key(name)
+        if normalized not in self.school_destination_cache:
+            campuses = self.school_areas.get(normalized, [])
+            access = PropertyNetwork(self, campuses[0]).accesses if len(campuses) == 1 else []
+            queue = [(gate.external, gate.outside, not gate.registered) for gate in access]
+            queue.sort()
+            result = {}
+            while queue:
+                meters, node, uncertain = heappop(queue)
+                if node in result or node in self.denied_nodes or meters > 3000:
+                    continue
+                result[node] = (meters, name, uncertain)
+                for neighbor, length in self.edges[node]:
+                    if neighbor not in result and meters + length <= 3000:
+                        heappush(queue, (meters + length, neighbor, uncertain))
+            self.school_destination_cache[normalized] = result
+        return self.school_destination_cache[normalized]
 
     def route(self, point, gates):
         gate_routes = [self.routes[gate] for gate in gates if gate in self.routes]
@@ -246,12 +276,13 @@ def main():
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
     rows = [row for row in json.loads(args.catalog.read_text(encoding="utf-8"))["complexes"] if row[1] in REGIONS]
-    geo = MapEvidence({key(r[5]) for r in rows}, {key(r[3].split()[-1]) for r in rows})
+    geo = MapEvidence({key(r[5]) for r in rows}, {key(r[3].split()[-1]) for r in rows}, collect_residential=True)
     geo.apply_file(str(args.osm), locations=True)
     roads = WalkNetwork()
     roads.apply_file(str(args.osm), locations=True)
     roads.prepare()
     zones, labels = school_zones(args.schools)
+    residential = STRtree([entry[2] for entry in geo.residential_buildings])
     result = {}
     counts = Counter()
     for row in rows:
@@ -272,6 +303,14 @@ def main():
         if school and (meters := roads.school_route(school["name"], gates)) is not None:
             school = {**school, "meters": meters, "method": "osm_entrances"}
             counts["school_gate_routes:" + row[1]] += 1
+        if polygon is not None:
+            buildings = [geo.residential_buildings[index] for index in residential.query(polygon, predicate="covers")]
+            buildings.sort(key=lambda block: (block[1], block[0]))
+            blocks = building_results(roads, polygon, buildings[:150], school["name"] if school else None)
+            if blocks:
+                item["buildingWalks"] = blocks
+                counts["building_route_complexes"] += 1
+                counts["building_routes"] += len(blocks)
         if station:
             item["station"] = station
         if school:

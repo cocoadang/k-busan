@@ -10,6 +10,7 @@ import kaptDetails from './aptKaptDetails.json';
 import rankings from './aptContractorRanks2026.json';
 import seedSales from './aptOfficialSales.json';
 import recommendations from './songApartmentCatalog.json';
+import { buildingWalkRanges, type BuildingWalk } from './aptBuildingWalks';
 import { applyAptLocationEvidence } from './aptLocationEvidence';
 import { getApartmentLocationGrades } from '../components/ApartmentRadar';
 
@@ -17,7 +18,7 @@ type Sale = [date: string, area: number, price: number, floor: number];
 type Grade = { grade: number | null; label?: string | null; source?: string; pending?: string; summary?: string };
 type Grades = Grade[];
 type Complex = { id: string; region: string; lawd: string; name: string; dong: string; district: string;
-  homes: number; parcel: string; address: string; approvalDate: string | null; grades: Grades; seedSalesJson: string };
+  homes: number; parcel: string; address: string; approvalDate: string | null; grades: Grades; seedSalesJson: string; buildingWalks?: BuildingWalk[] };
 type Month = { lawd: string; month: string; salesJson: string; cancelledJson?: string; fetchedAt: string; unresolved: string[] };
 type Manifest = { asOf: string; through: string; count: number; revision: string };
 const targets = new Set(['서울', '과천', '분당', '구성남', '하남']);
@@ -458,7 +459,8 @@ export function createAptSearchHandler(): RequestHandler {
               fresh, report?.cancelled[complex.id] ?? [], report?.unresolved).rows;
           });
           if (sales.length) prices[complex.id] = sales;
-          return aptPublicComplex(complex);
+          const { buildingWalks, ...display } = aptPublicComplex(complex);
+          return { ...display, buildingWalkRanges: buildingWalkRanges(buildingWalks) };
         });
         const confirmed = [...live.values()].filter(report => recent.includes(report.month)).length;
         const latestContractDate = Object.values(prices).reduce((latest, rows) => rows.reduce((date, row) => row[0] > date ? row[0] : date, latest), '');

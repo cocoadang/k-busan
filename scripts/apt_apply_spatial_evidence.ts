@@ -1,13 +1,14 @@
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { Firestore } from '@google-cloud/firestore';
+import { validBuildingWalks, type BuildingWalk } from '../src/housing/aptBuildingWalks';
 
 type Grade = { grade: number | null; label?: string | null; source?: string; pending?: string };
-type Complex = { id: string; region: string; grades: Grade[]; approvalDate?: string; routeEntrances?: [number, number][] };
+type Complex = { id: string; region: string; grades: Grade[]; approvalDate?: string; routeEntrances?: [number, number][]; buildingWalks?: BuildingWalk[] };
 type Terrain = { relief: number; samples: number; source: string };
 type Walk = { station?: { name: string; meters: number; from: string; method: string; source: string };
   school?: { name: string; source: string; meters?: number; method?: string };
-  routeEntrances?: [number, number][] };
+  routeEntrances?: [number, number][]; buildingWalks?: BuildingWalk[] };
 const osm = 'https://www.openstreetmap.org/copyright';
 const dem = 'https://registry.opendata.aws/copernicus-dem/';
 const schoolSource = 'https://www.data.go.kr/data/15159265/fileData.do';
@@ -43,7 +44,7 @@ if (process.env.APT_EXPECTED_DIRECTORY_REVISION && active.revision !== process.e
 const verified = new Set(snapshot.docs.map(doc => doc.id));
 if ([...Object.keys(terrain), ...Object.keys(walks)].some(id => !verified.has(id))) throw Error('Evidence references an unknown complex');
 
-const changes = { terrain: 0, station: 0, school: 0, entrances: 0 };
+const changes = { terrain: 0, station: 0, school: 0, entrances: 0, buildingWalks: 0 };
 const regions: Record<string, { terrain: number; station: number; school: number }> = {};
 const rows = snapshot.docs.map(doc => {
   const row = doc.data() as Complex;
@@ -83,14 +84,22 @@ const rows = snapshot.docs.map(doc => {
       changes.school++; local.school++;
     }
   }
+  const updated = { ...row, grades };
+  if (walk?.buildingWalks !== undefined) {
+    if (!validBuildingWalks(walk.buildingWalks)) throw Error('Invalid building walk data for ' + row.id);
+    if (JSON.stringify(walk.buildingWalks) !== JSON.stringify(row.buildingWalks)) {
+      updated.buildingWalks = walk.buildingWalks;
+      changes.buildingWalks++;
+    }
+  }
   const entrances = walk?.routeEntrances;
   if (entrances?.length && entrances.every(point => point.length === 2 && point.every(valid)
       && point[0] >= 33 && point[0] <= 39 && point[1] >= 124 && point[1] <= 132)
       && JSON.stringify(entrances) !== JSON.stringify(row.routeEntrances)) {
     changes.entrances++;
-    return { ...row, grades, routeEntrances: entrances };
+    updated.routeEntrances = entrances;
   }
-  return { ...row, grades };
+  return updated;
 });
 const counts = Array.from({ length: 6 }, (_, i) => rows.filter(row =>
   i === 3 ? !!row.approvalDate : row.grades[i].grade !== null).length);

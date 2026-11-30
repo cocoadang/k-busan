@@ -29,7 +29,7 @@ def key(value):
 
 
 class MapEvidence(osmium.SimpleHandler):
-    def __init__(self, names, district_names):
+    def __init__(self, names, district_names, *, collect_residential=False):
         super().__init__()
         self.factory = osmium.geom.WKBFactory()
         self.names = names
@@ -37,6 +37,8 @@ class MapEvidence(osmium.SimpleHandler):
         self.districts = defaultdict(list)
         self.complexes = defaultdict(list)
         self.buildings = []
+        self.collect_residential = collect_residential
+        self.residential_buildings = []
 
     def area(self, area):
         tags = area.tags
@@ -60,6 +62,9 @@ class MapEvidence(osmium.SimpleHandler):
             return
         if building:
             self.buildings.append(geom)
+            if self.collect_residential and (tags.get('building') == 'apartments' or tags.get('building:use') == 'apartments'):
+                label = tags.get('name:ko') or tags.get('name') or tags.get('ref') or ''
+                self.residential_buildings.append((area.id, label[:80], geom))
         if boundary:
             for name in places:
                 self.districts[name].append(geom)

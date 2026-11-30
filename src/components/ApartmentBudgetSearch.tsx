@@ -1,4 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react';
+import { formatWalkRange, type BuildingWalk, type BuildingWalkRanges } from '../housing/aptBuildingWalks';
 import { locationGradeAxes, getApartmentLocationGrades } from './ApartmentRadar';
 import type { Sale } from '../housing/aptBudgetSales';
 import { WorkplaceField, type WorkplaceInput } from './AptWorkplaceField';
@@ -8,7 +9,7 @@ import apartmentDetails from '../housing/aptCardDetails.json';
 import { aptDisplayName } from '../housing/aptComplexNames';
 
 type Grades = ReturnType<typeof getApartmentLocationGrades>;
-export type Complex = { id: string; name: string; dong: string; district: string; region: string; homes: number; address: string; approvalDate?: string | null; coordinates?: [number, number]; routeEntrances?: [number, number][]; unitTypes?: { area: number; rooms: number }[]; details?: CardDetails; grades: Grades };
+export type Complex = { id: string; name: string; dong: string; district: string; region: string; homes: number; address: string; approvalDate?: string | null; coordinates?: [number, number]; routeEntrances?: [number, number][]; buildingWalks?: BuildingWalk[]; buildingWalkRanges?: BuildingWalkRanges; unitTypes?: { area: number; rooms: number }[]; details?: CardDetails; grades: Grades };
 export type SearchFeed = { directory: Complex[]; prices: Record<string, Sale[]>; latestContractDate?: string; retainedMonths?: string[] };
 const pageSize = 24;
 const commuteMode = { rail: '지하철', walk: '도보', bus: '버스', mixed: '지하철·버스' };
@@ -264,6 +265,12 @@ export default function ApartmentBudgetSearch() {
                     </div>)}
                   </dl>}
                   <ApartmentFacts complex={complex} />
+                  {complex.buildingWalkRanges && <dl className="mt-2 space-y-1 text-xs text-slate-600" aria-label="동별 보행 거리 범위">
+                    {complex.buildingWalkRanges.station && <div className="flex flex-wrap gap-x-2"><dt>동별 역 도보</dt>
+                      <dd>{formatWalkRange(complex.buildingWalkRanges.station)}</dd></div>}
+                    {complex.buildingWalkRanges.school && <div className="flex flex-wrap gap-x-2"><dt>동별 학교 도보</dt>
+                      <dd>{formatWalkRange(complex.buildingWalkRanges.school)}</dd></div>}
+                  </dl>}
                   {listings.length ? <ul className="mt-3 divide-y divide-slate-100 text-sm">
                     {listings.map(([date, area, price]) => {
                       const knownRooms = complex.unitTypes?.filter(type => type.area === area).map(type => type.rooms);

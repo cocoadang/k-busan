@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
+import { AptBuildingWalkPanel } from './AptBuildingWalkPanel';
+import { buildingLabel, highlightGates, type BuildingWalk } from '../housing/aptBuildingWalks';
 import { AptKakaoMap, loadAptKakaoMaps } from './AptKakaoMap';
 import { loadAptComplexOutline } from '../housing/aptComplexOutline';
 import { aptDisplayName, aptComplexGroup } from '../housing/aptComplexNames';
@@ -28,8 +30,9 @@ const projectStyle = L.divIcon({
 });
 const padding: L.FitBoundsOptions = { padding: [30, 30], maxZoom: 14 };
 
-function ComplexMap({ complexes, selected, onSelect }: {
+function ComplexMap({ complexes, selected, onSelect, activeBuilding, onSelectBuilding }: {
   complexes: Complex[]; selected: Complex | undefined; onSelect: (id: string) => void;
+  activeBuilding?: BuildingWalk; onSelectBuilding: (id: string) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
@@ -108,12 +111,36 @@ function ComplexMap({ complexes, selected, onSelect }: {
     return () => { controller.abort(); outline?.remove(); };
   }, [complexes, selected]);
 
+  useEffect(() => {
+    const instance = map.current;
+    if (!instance || !selected?.buildingWalks?.length) return;
+    const layer = L.layerGroup().addTo(instance);
+    selected.buildingWalks.forEach((block, index) => {
+      const label = buildingLabel(block, index);
+      const icon = L.divIcon({ className: '', iconSize: [18, 18], iconAnchor: [9, 9],
+        html: '<span class="block size-4 rounded border-2 border-white shadow ' + (block.id === activeBuilding?.id ? 'bg-orange-600' : 'bg-teal-700') + '"></span>' });
+      const tooltip = document.createElement('span');
+      tooltip.textContent = label;
+      L.marker([block.point.lat, block.point.lng], { icon, title: label, alt: label })
+        .bindTooltip(tooltip).on('click', () => onSelectBuilding(block.id)).addTo(layer);
+    });
+    highlightGates(activeBuilding).forEach(gate => {
+      const label = document.createElement('span');
+      label.textContent = gate.label + (gate.registered ? '' : ' (추정)');
+      L.circleMarker([gate.point.lat, gate.point.lng], { radius: 5, weight: 2, color: 'white',
+        fillColor: gate.registered ? '#166534' : '#b45309', fillOpacity: 1 }).bindTooltip(label).addTo(layer);
+    });
+    return () => { layer.remove(); };
+  }, [complexes, selected, activeBuilding, onSelectBuilding]);
+
   return <div className="relative min-w-0">
     <div ref={host} aria-label="아파트와 정비사업 지도" className="relative z-0 h-[48vh] min-h-[330px] rounded-xl border border-slate-200 bg-slate-100 lg:h-[72vh]" />
   </div>;
 }
 
-function MarketDetails({ complex, preferredArea }: { complex: Complex; preferredArea: number | null }) {
+function MarketDetails({ complex, preferredArea, activeBuilding, onSelectBuilding }: {
+  complex: Complex; preferredArea: number | null; activeBuilding?: BuildingWalk; onSelectBuilding: (id: string) => void;
+}) {
   const group = aptComplexGroup(complex.id);
   return <article className="rounded-xl border border-slate-200 bg-white p-4" aria-labelledby="market-complex">
     <h2 id="market-complex" className="text-lg font-bold">{aptDisplayName(complex)}</h2>
@@ -122,6 +149,7 @@ function MarketDetails({ complex, preferredArea }: { complex: Complex; preferred
     {!usablePoint(complex) && <p className="mt-1 text-xs text-slate-600">지도 위치 확인 중</p>}
     <ApartmentFacts complex={complex} />
     <LocationRadar grades={complex.grades} />
+    {complex.buildingWalks && <AptBuildingWalkPanel buildings={complex.buildingWalks} active={activeBuilding} onSelect={onSelectBuilding} />}
     {floorPlanNames.has(complex.name) && <RaemianSurFloorPlans name={complex.name}
       preferredArea={preferredArea === null ? undefined : String(Math.floor(preferredArea))} />}
     <AptMarketPrices id={complex.id}  preferredArea={preferredArea} />
@@ -142,12 +170,14 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [selectedId, setSelectedId] = useState(initialComplex);
+  const [buildingId, setBuildingId] = useState('');
   const [preferredArea, setPreferredArea] = useState(() => {
     const value = Number(new URLSearchParams(window.location.search).get('area'));
     return value > 0 && Number.isFinite(value) ? value : null;
   });
   const select = useRef((id: string) => {
     setSelectedId(id);
+    setBuildingId('');
     setPreferredArea(null);
     const url = new URL(window.location.href);
     url.searchParams.set('complex', id);
@@ -165,6 +195,7 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
   }, [attempt]);
 
   const selected = feed?.directory.find(complex => complex.id === selectedId);
+  const activeBuilding = selected?.buildingWalks?.find(block => block.id === buildingId);
   return <section aria-labelledby="market-title">
     <h1 id="market-title" className="text-2xl font-bold">지도·시세</h1>
     <div className="mb-3 mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-700">
@@ -176,8 +207,9 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
     {feed && selectedId && !selected && <p className="mb-2 text-sm text-slate-600">요청한 단지를 찾을 수 없습니다. 지도에서 단지를 선택해 주세요.</p>}
     {feed && <div className={selected ? 'grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,24rem)]' : ''}>
       {sdk ? <AptKakaoMap sdk={sdk} complexes={mapPoints} selected={selected && usablePoint(selected) ? selected : undefined}
-        onSelect={select} onFailure={fallBackToLeaflet} /> : <ComplexMap complexes={feed.directory} selected={selected} onSelect={select} />}
-      {selected && <div key={selected.id}><MarketDetails complex={selected} preferredArea={preferredArea} /></div>}
+        onSelect={select} onFailure={fallBackToLeaflet} activeBuilding={activeBuilding} onSelectBuilding={setBuildingId} /> :
+        <ComplexMap complexes={feed.directory} selected={selected} onSelect={select} activeBuilding={activeBuilding} onSelectBuilding={setBuildingId} />}
+      {selected && <div key={selected.id}><MarketDetails complex={selected} preferredArea={preferredArea} activeBuilding={activeBuilding} onSelectBuilding={setBuildingId} /></div>}
     </div>}
   </section>;
 }

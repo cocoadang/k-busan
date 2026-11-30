@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { buildingLabel, highlightGates, type BuildingWalk } from '../housing/aptBuildingWalks';
 import { loadAptComplexOutline } from '../housing/aptComplexOutline';
 import { aptDisplayName } from '../housing/aptComplexNames';
 import { aptProjectStatusUrl, aptRedevelopmentPlaces } from '../housing/aptRedevelopmentPlaces';
@@ -25,7 +26,7 @@ type KakaoMaps = {
   ZoomControl: new () => object;
   ControlPosition: { TOPLEFT: number };
 };
-type ComplexPoint = { id: string; name: string; coordinates?: Point | null };
+type ComplexPoint = { id: string; name: string; coordinates?: Point | null; buildingWalks?: BuildingWalk[] };
 const getMaps = () => (window as Window & { kakao?: { maps?: KakaoMaps } }).kakao?.maps;
 
 let loading: Promise<KakaoMaps | null> | undefined;
@@ -59,12 +60,14 @@ export function loadAptKakaoMaps() {
   return loading;
 }
 
-export function AptKakaoMap({ sdk, complexes, selected, onSelect, onFailure }: {
+export function AptKakaoMap({ sdk, complexes, selected, onSelect, onFailure, activeBuilding, onSelectBuilding }: {
   sdk: KakaoMaps;
   complexes: Array<ComplexPoint & { coordinates: Point }>;
   selected?: (ComplexPoint & { coordinates: Point }) | undefined;
   onSelect: (id: string) => void;
   onFailure: () => void;
+  activeBuilding?: BuildingWalk;
+  onSelectBuilding: (id: string) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const activeMap = useRef<KakaoMap | null>(null);
@@ -159,6 +162,35 @@ export function AptKakaoMap({ sdk, complexes, selected, onSelect, onFailure }: {
       shapes.forEach(shape => shape.setMap(null));
     };
   }, [sdk, selected, complexes]);
+
+  useEffect(() => {
+    const map = activeMap.current;
+    if (!map || !selected?.buildingWalks?.length) return;
+    const overlays: Overlay[] = [];
+    for (const [index, block] of selected.buildingWalks.entries()) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.title = buildingLabel(block, index);
+      button.setAttribute('aria-label', button.title);
+      button.setAttribute('aria-pressed', String(block.id === activeBuilding?.id));
+      button.className = 'block size-4 rounded border-2 border-white bg-teal-700 shadow aria-pressed:bg-orange-600';
+      button.addEventListener('click', () => onSelectBuilding(block.id));
+      const marker = new sdk.CustomOverlay({ position: new sdk.LatLng(block.point.lat, block.point.lng),
+        content: button, clickable: true, zIndex: 8 });
+      marker.setMap(map);
+      overlays.push(marker);
+    }
+    for (const gate of highlightGates(activeBuilding)) {
+      const pin = document.createElement('span');
+      pin.title = gate.label + (gate.registered ? '' : ' (추정)');
+      pin.className = 'block size-3 rounded-full border-2 border-white shadow ' + (gate.registered ? 'bg-green-700' : 'bg-amber-700');
+      const marker = new sdk.CustomOverlay({ position: new sdk.LatLng(gate.point.lat, gate.point.lng),
+        content: pin, clickable: false, zIndex: 9 });
+      marker.setMap(map);
+      overlays.push(marker);
+    }
+    return () => overlays.forEach(marker => marker.setMap(null));
+  }, [sdk, selected, complexes, activeBuilding, onSelectBuilding]);
 
   return <div className="relative min-w-0">
     <div ref={host} aria-label="카카오맵 아파트와 정비사업 지도" className="relative z-0 h-[48vh] min-h-[330px] overflow-hidden rounded-xl border border-slate-200 bg-slate-100 lg:h-[72vh]" />

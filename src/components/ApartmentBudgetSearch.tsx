@@ -174,7 +174,7 @@ export default function ApartmentBudgetSearch() {
     }
     await Promise.all(requests);
     if (sales && selectedWorkplaces.length) {
-      const candidates = findAptMatches(nextQuery, sales, transit)
+      const candidates = findAptMatches<Complex>(nextQuery, sales, transit)
         .filter(({ complex }) => Array.isArray(complex.coordinates)).slice(0, 8);
       if (candidates.length) {
         try {

@@ -81,6 +81,35 @@
         "meters": 2332,
         "method": "osm_boundary_walk"
       }
+    },
+    "A10023503": {
+      "station": {
+        "name": "단대오거리",
+        "meters": 680,
+        "method": "osm_boundary_walk"
+      }
+    },
+    "A46392206": {
+      "station": {
+        "name": "정자",
+        "meters": 1072,
+        "method": "osm_boundary_walk"
+      }
+    },
+    "A46381114": {
+      "station": {
+        "name": "정자",
+        "meters": 385,
+        "method": "osm_boundary_walk"
+      }
+    },
+    "A10027691": {
+      "station": {
+        "name": "미사",
+        "meters": 947,
+        "method": "osm_boundary_walk"
+      },
+      "assignedSchool": "미사초"
     }
   }
 }

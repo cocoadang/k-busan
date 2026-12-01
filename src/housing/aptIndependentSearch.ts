@@ -24,7 +24,8 @@ type Complex = { id: string; region: string; lawd: string; name: string; dong: s
   homes: number; parcel: string; address: string; approvalDate: string | null; grades: Grades; seedSalesJson: string; outlineJson?: string; buildingWalks?: BuildingWalk[] };
 type Month = { lawd: string; month: string; salesJson: string; cancelledJson?: string; fetchedAt: string; unresolved: string[] };
 type Manifest = { asOf: string; through: string; count: number; revision: string };
-const cadastralOutlines: Readonly<Partial<Record<string, { outline: number[][][][] }>>> = cadastral.complexes;
+type CadastralOutline = { outline: number[][][][]; address?: string; coordinates?: number[] };
+const cadastralOutlines: Readonly<Partial<Record<string, CadastralOutline>>> = cadastral.complexes;
 const targets = new Set(['서울', '과천', '분당', '구성남', '하남']);
 const catalogRows = directory.complexes.filter(row => targets.has(String(row[1])));
 const collection = 'apt_complexes_v1';
@@ -383,7 +384,13 @@ function aptPublicComplex(complex: Omit<Complex, 'seedSalesJson'>) {
     const brand = builderGrade(details[complex.id]?.[1] ?? null);
     if (brand) grades[0] = brand;
   }
-  return { ...complex, grades: complex.outlineJson ? grades : applyAptCadastralWalks(complex.id, grades) };
+  const parcel = complex.outlineJson ? undefined : cadastralOutlines[complex.id];
+  return {
+    ...complex,
+    ...(parcel?.address ? { address: parcel.address } : {}),
+    ...(parcel?.coordinates ? { coordinates: parcel.coordinates } : {}),
+    grades: complex.outlineJson ? grades : applyAptCadastralWalks(complex.id, grades),
+  };
 }
 
 export function createAptDirectoryHandler(makeDb = firestore): RequestHandler {
@@ -392,8 +399,8 @@ export function createAptDirectoryHandler(makeDb = firestore): RequestHandler {
   return async (_req, res) => {
     if (!cached || cached.expiresAt <= Date.now()) {
       const data = readDirectory(db ??= makeDb()).then(({ manifest, complexes }) => ({
-        ...manifest, directory: complexes.map(({ seedSalesJson: _seed, outlineJson, buildingWalks: _walks, ...complex }) => {
-          const display = aptPublicComplex(complex);
+        ...manifest, directory: complexes.map(({ seedSalesJson: _seed, buildingWalks: _walks, ...complex }) => {
+          const { outlineJson, ...display } = aptPublicComplex(complex);
           if (outlineJson) return { ...display, outline: JSON.parse(outlineJson) };
           const parcel = cadastralOutlines[complex.id];
           return parcel ? { ...display, outline: parcel.outline, outlineSource: 'vworld' } : display;

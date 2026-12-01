@@ -1,6 +1,6 @@
-import { ProjectSelector } from './ProjectSelector.tsx';
+import { ProjectDropdown } from './ProjectSelector.tsx';
 import { REDEVELOPMENT_SEED_PROJECTS } from '../registry/redevelopmentRegistry.ts';
-import React, { useState } from 'react';
+import React from 'react';
 import {
   Calendar,
   ExternalLink,
@@ -8,8 +8,6 @@ import {
   ShieldCheck,
   Building2,
   Info,
-  ArrowDown,
-  ArrowUpDown,
 } from 'lucide-react';
 import { ExtractedEvent } from '../types/redevelopment.ts';
 import { getDisplaySourceTier } from '../utils/sourceFormatter.ts';
@@ -26,38 +24,19 @@ export const ProjectTimelineView: React.FC<ProjectTimelineViewProps> = ({
   onSelectProject,
   events,
 }) => {
-  const [sortOrder, setSortOrder] = useState<'chronological' | 'reverse'>('chronological');
-
-  const filteredEvents = events.filter((e) => e.projectId === selectedProjectId);
-
-  // Sort events
-  const sortedEvents = [...filteredEvents].sort((a, b) => {
-    const timeA = new Date(a.eventDate || a.publishedAt || a.firstSeenAt || 0).getTime();
-    const timeB = new Date(b.eventDate || b.publishedAt || b.firstSeenAt || 0).getTime();
-    return sortOrder === 'chronological' ? timeA - timeB : timeB - timeA;
-  });
+  const filteredEvents = events.filter(event => event.projectId === selectedProjectId);
+  const sortedEvents = filteredEvents.map(event => {
+    const date = [event.eventDate, event.publishedAt].find(value => value && Number.isFinite(Date.parse(value)));
+    return { event, date, timestamp: date ? Date.parse(date) : -Infinity };
+  }).sort((a, b) => b.timestamp - a.timestamp);
 
   const project = REDEVELOPMENT_SEED_PROJECTS.find(p => p.id === selectedProjectId);
   const projectName = project?.name || '사업지 확인 필요';
-  const projectType = project?.type || '정비사업';
 
   return (
     <div id="project-timeline-view" className="space-y-4 sm:space-y-6 min-w-0">
-      {/* 1. Project Selector Tabs */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-slate-200 min-w-0">
-        <ProjectSelector selectedId={selectedProjectId} onSelect={onSelectProject} idPrefix="tab-select" />
-
-        <div className="flex items-center gap-2 self-end sm:self-auto shrink-0">
-          <button
-            id="btn-toggle-sort-order"
-            onClick={() => setSortOrder(sortOrder === 'chronological' ? 'reverse' : 'chronological')}
-            className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-600 text-xs font-medium hover:bg-slate-50 transition-colors cursor-pointer"
-            title="정렬 순서 전환"
-          >
-            <ArrowUpDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-            <span className="break-keep">{sortOrder === 'chronological' ? '과거 → 현재순' : '최신순 (역순)'}</span>
-          </button>
-        </div>
+      <div className="border-b border-slate-200 pb-3">
+        <ProjectDropdown id="timeline-project-select" selectedId={selectedProjectId} onSelect={onSelectProject} />
       </div>
 
       {/* 2. Standard Redevelopment Process Reference Bar */}
@@ -149,7 +128,7 @@ export const ProjectTimelineView: React.FC<ProjectTimelineViewProps> = ({
           </div>
         ) : (
           <div className="relative pl-6 sm:pl-8 space-y-8 before:absolute before:left-2.5 sm:before:left-3.5 before:top-2.5 before:bottom-2.5 before:w-0.5 before:bg-slate-200">
-            {sortedEvents.map((event, idx) => {
+            {sortedEvents.map(({ event, date }, idx) => {
               const primarySource =
                 event.primarySourceUrl
                   ? event.sources?.find((s) => s.url === event.primarySourceUrl) || event.sources?.[0]
@@ -230,7 +209,7 @@ export const ProjectTimelineView: React.FC<ProjectTimelineViewProps> = ({
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="text-xs font-bold text-slate-900 font-mono flex items-center gap-1">
                           <Calendar className="w-3.5 h-3.5 text-blue-600" />
-                          {event.eventDate || event.publishedAt?.slice(0, 10) || '일자 미상'}
+                          {date ? <time dateTime={date}>{date.slice(0, 10)}</time> : '일자 미상'}
                         </span>
                         <span
                           className={`px-2 py-0.5 rounded text-[11px] font-semibold ${

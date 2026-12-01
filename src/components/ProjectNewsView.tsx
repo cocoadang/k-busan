@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Newspaper, Calendar, Search } from 'lucide-react';
 import { RawCollectedItem } from '../types/redevelopment.ts';
+import { ProjectDropdown } from './ProjectSelector.tsx';
 
 interface ProjectNewsViewProps {
   documents: (RawCollectedItem & { url?: string })[];
@@ -68,58 +69,7 @@ export const ProjectNewsView: React.FC<ProjectNewsViewProps> = ({ documents }) =
     <div id="project-news-view" className="space-y-4 sm:space-y-6 min-w-0">
       {/* Zone Filters & Search */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-slate-200 min-w-0">
-        <div className="grid grid-cols-4 gap-1 sm:flex sm:items-center sm:gap-2 w-full sm:w-auto min-w-0">
-          <button
-            id="news-filter-all"
-            onClick={() => setSelectedFilter('all')}
-            className={`min-h-[44px] px-1.5 sm:px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer text-center flex items-center justify-center break-keep ${
-              selectedFilter === 'all'
-                ? 'bg-blue-600 text-white shadow-xs'
-                : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50'
-            }`}
-          >
-            전체
-          </button>
-          <button
-            id="news-filter-chokjin-3"
-            onClick={() => setSelectedFilter('chokjin-3')}
-            className={`min-h-[44px] px-1 sm:px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer text-center flex items-center justify-center break-keep ${
-              selectedFilter === 'chokjin-3'
-                ? 'bg-blue-600 text-white shadow-xs'
-                : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50'
-            }`}
-          >
-            촉진3
-          </button>
-          <button
-            id="news-filter-udong-3"
-            onClick={() => setSelectedFilter('udong-3')}
-            className={`min-h-[44px] px-1 sm:px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer text-center flex items-center justify-center break-keep ${
-              selectedFilter === 'udong-3'
-                ? 'bg-blue-600 text-white shadow-xs'
-                : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50'
-            }`}
-          >
-            우동3
-          </button>
-          <button
-            id="news-filter-samik-beach"
-            onClick={() => setSelectedFilter('samik-beach')}
-            className={`min-h-[44px] px-1 sm:px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer text-center flex items-center justify-center break-keep ${
-              selectedFilter === 'samik-beach'
-                ? 'bg-blue-600 text-white shadow-xs'
-                : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50'
-            }`}
-          >
-            삼익비치
-          </button>
-          {([['gwacheon-5','과천 5단지'],['gwacheon-89','과천 8·9단지'],['gwacheon-10','과천 10단지']] as const).map(([id,label]) => (
-            <button key={id} id={`news-filter-${id}`} onClick={() => setSelectedFilter(id)}
-              className={`min-h-[44px] px-2 sm:px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer text-center ${selectedFilter === id ? 'bg-blue-600 text-white' : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50'}`}>
-              {label}
-            </button>
-          ))}
-        </div>
+        <ProjectDropdown id="news-project-select" selectedId={selectedFilter} onSelect={setSelectedFilter} includeAll />
 
         {/* Keyword Search */}
         <div className="relative w-full sm:w-64 min-w-0">
@@ -129,6 +79,7 @@ export const ProjectNewsView: React.FC<ProjectNewsViewProps> = ({ documents }) =
             type="text"
             value={searchKeyword}
             onChange={(e) => setSearchKeyword(e.target.value)}
+            aria-label="기사 제목·키워드 검색"
             placeholder="기사 제목·키워드 검색..."
             className="w-full pl-9 pr-3.5 min-h-[44px] bg-white border border-slate-200 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-hidden focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all"
           />

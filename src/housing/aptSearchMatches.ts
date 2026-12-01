@@ -20,7 +20,8 @@ function budgetCandidates(query: SearchQuery, complex: SearchableComplex, sales:
   for (const { area, rooms } of complex.unitTypes ?? []) {
     // A trade identifies the area, so every known layout at that area must qualify.
     const count = Number.isSafeInteger(rooms) && rooms > 0 ? rooms : 0;
-    roomsByArea.set(area, Math.min(roomsByArea.get(area) ?? count, count));
+    const prior = roomsByArea.get(area);
+    roomsByArea.set(area, prior === 1 || count === 1 ? 1 : Math.min(prior ?? count, count));
   }
   const byArea = new Map<number, Sale>();
   for (const sale of excludeUnusuallyLowSales(complex.id, sales)) {

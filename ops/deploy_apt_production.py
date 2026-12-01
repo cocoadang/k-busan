@@ -180,6 +180,9 @@ def verify(origin, expected_entry=None):
                     and row["grades"][3].get("grade") in (1, 2, 3, 4, 5) for row in directory),
             "Apt complex IDs, household counts, or location grades are invalid")
     by_id = {row["id"]: row for row in directory}
+    hansol_rooms = [layout.get("rooms", 0) for layout in by_id["A46374428"].get("unitTypes", [])
+                    if layout.get("area") == 37.67]
+    require(hansol_rooms and min(hansol_rooms) == 2, "Apt search is missing the verified 37.67 m² two-bedroom layout")
     station = by_id["A10023043"]["grades"][1]
     require(station.get("grade") in (1, 2, 3, 4, 5) and bool(station.get("source"))
             and by_id["A10023043"]["grades"][4].get("grade") in (1, 2, 3, 4, 5)

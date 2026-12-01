@@ -6,7 +6,10 @@ import { aptProjectStatusUrl, aptRedevelopmentPlaces } from '../housing/aptRedev
 import { REDEVELOPMENT_SEED_PROJECTS } from '../registry/redevelopmentRegistry';
 
 const grades = Array.from({ length: 6 }, () => ({ grade: 3 }));
-const directory = [{ id: 'candidate', name: '평형 비교', grades }, { id: 'no-sale', name: '거래 없음', grades }];
+const directory = [{
+  id: 'candidate', name: '평형 비교', grades,
+  unitTypes: [49.9, 59.99, 60, 71.5, 84.9].map(area => ({ area, rooms: 2 })),
+}, { id: 'no-sale', name: '거래 없음', grades }];
 const prices: Record<string, Sale[]> = {
   candidate: [['2026-10-01', 49.9, 65_000, 12], ['2026-11-01', 49.9, 75_000, 12], ['2026-11-03', 84.9, 90_000, 8], ['2026-11-03', 71.5, 85_000, 10], ['2026-11-02', 59.99, 80_000, 9], ['2026-11-02', 60, 88_000, 9]],
 };
@@ -14,15 +17,39 @@ const feed = { directory, prices };
 
 test('budget search uses the highest qualifying sale below 60㎡ and the latest sale per area', () => {
   const results = findAptMatches({ minimum: 70_000, maximum: 100_000, workplaces: [] }, feed);
-  assert.deepEqual(results.map(({ complex, listings }) => [complex.id, listings.map(row => row[1])]),
-    [['candidate', [59.99]]]);
-  assert.deepEqual(findAptMatches({ minimum: 70_000, maximum: 79_000, workplaces: [] }, feed)[0].listings.map(row => row[1]), [49.9]);
+  assert.deepEqual(results.map(({ complex, listing }) => [complex.id, listing[1]]), [['candidate', 59.99]]);
+  assert.equal(findAptMatches({ minimum: 70_000, maximum: 79_000, workplaces: [] }, feed)[0].listing[1], 49.9);
   assert.equal(findAptMatches({ minimum: 60_000, maximum: 70_000, workplaces: [] }, feed).length, 0);
 });
 
 test('an unbounded search excludes complexes without an eligible sale', () => {
   const results = findAptMatches({ minimum: 0, maximum: Infinity, workplaces: [] }, feed);
   assert.deepEqual(results.map(row => [row.complex.id, row.price]), [['candidate', 80_000]]);
+});
+
+test('budget search requires confirmed rooms at the exact traded area, including small two-bedroom layouts', () => {
+  const sales: Sale[] = [
+    ['2026-11-10', 37.67, 111_800, 2],
+    ['2026-11-10', 36, 114_000, 2],
+    ['2026-11-10', 37.671, 115_000, 2],
+    ['2026-11-10', 49, 116_000, 2],
+    ['2026-11-10', 55, 117_000, 2],
+    ['2026-11-10', 59, 118_000, 2],
+  ];
+  const directory = [
+    { id: 'verified', name: '방 수 확인', grades, unitTypes: [
+      { area: 37.67, rooms: 2 },
+      { area: 36, rooms: 1 },
+      { area: 49, rooms: 2 },
+      { area: 49, rooms: 1 },
+      { area: 55, rooms: 0 },
+    ] },
+    { id: 'unknown', name: '방 수 미확인', grades },
+  ];
+  const results = findAptMatches({ minimum: 110_000, maximum: 120_000, workplaces: [] }, {
+    directory, prices: { verified: sales, unknown: sales },
+  });
+  assert.deepEqual(results.map(({ complex, listing, rooms }) => [complex.id, listing, rooms]), [['verified', sales[0], 2]]);
 });
 
 test('each Apt redevelopment marker has its own registered project and status route', () => {

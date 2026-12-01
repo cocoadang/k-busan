@@ -13,9 +13,44 @@ type SearchableComplex = {
   unitTypes?: AptUnitType[];
 };
 
+type SearchFeed<T> = { directory: T[]; prices: Record<string, Sale[]> };
+
+function budgetCandidates(query: SearchQuery, complex: SearchableComplex, sales: Sale[] = []) {
+  const roomsByArea = new Map<number, number>();
+  for (const { area, rooms } of complex.unitTypes ?? []) {
+    // A trade identifies the area, so every known layout at that area must qualify.
+    const count = Number.isSafeInteger(rooms) && rooms > 0 ? rooms : 0;
+    roomsByArea.set(area, Math.min(roomsByArea.get(area) ?? count, count));
+  }
+  const byArea = new Map<number, Sale>();
+  for (const sale of excludeUnusuallyLowSales(complex.id, sales)) {
+    const area = sale[1];
+    if (area <= 0 || area >= 60) continue;
+    const prior = byArea.get(area);
+    if (!prior || sale[0] > prior[0] || (sale[0] === prior[0] && sale[2] > prior[2])) byArea.set(area, sale);
+  }
+  const inBudget = [...byArea.values()]
+    .filter(sale => sale[2] >= query.minimum && sale[2] <= query.maximum)
+    .sort((a, b) => b[2] - a[2] || a[1] - b[1]);
+  const confirmed = inBudget.find(sale => (roomsByArea.get(sale[1]) ?? 0) >= 2);
+  const unverified = inBudget.find(sale => !roomsByArea.get(sale[1]));
+  return { confirmed, unverified, roomsByArea };
+}
+
+export function findUnverifiedAptMatches<T extends SearchableComplex>(
+  query: SearchQuery,
+  feed: SearchFeed<T> | null,
+) {
+  if (!feed) return [];
+  return feed.directory.flatMap(complex => {
+    const { confirmed, unverified } = budgetCandidates(query, complex, feed.prices[complex.id]);
+    return unverified && !confirmed ? [{ complex, listing: unverified }] : [];
+  }).sort((a, b) => b.listing[2] - a.listing[2] || a.complex.name.localeCompare(b.complex.name, 'ko'));
+}
+
 export function findAptMatches<T extends SearchableComplex>(
   query: SearchQuery,
-  feed: { directory: T[]; prices: Record<string, Sale[]> } | null,
+  feed: SearchFeed<T> | null,
   network?: AptTransitNetwork | null,
   measured?: ReadonlyMap<string, (AptCommute | null)[]>,
 ) {
@@ -23,27 +58,14 @@ export function findAptMatches<T extends SearchableComplex>(
   const offices = query.workplaces.map(({ place }) => place.coordinates);
   const plan = offices.length && network ? aptCommutePlanner(network, offices) : null;
   const candidates = feed.directory.flatMap(complex => {
-    const roomsByArea = new Map<number, number>();
-    for (const { area, rooms } of complex.unitTypes ?? []) {
-      // A trade identifies the area, so every known layout at that area must qualify.
-      const count = Number.isSafeInteger(rooms) && rooms > 0 ? rooms : 0;
-      roomsByArea.set(area, Math.min(roomsByArea.get(area) ?? count, count));
-    }
-    const byArea = new Map<number, Sale>();
-    for (const sale of excludeUnusuallyLowSales(complex.id, feed.prices[complex.id] ?? [])) {
-      const area = sale[1];
-      if (area <= 0 || area >= 60 || (roomsByArea.get(area) ?? 0) < 2) continue;
-      const prior = byArea.get(area);
-      if (!prior || sale[0] > prior[0] || (sale[0] === prior[0] && sale[2] > prior[2])) byArea.set(area, sale);
-    }
-    const [listing] = [...byArea.values()].filter(sale => sale[2] >= query.minimum && sale[2] <= query.maximum)
-      .sort((a, b) => b[2] - a[2] || a[1] - b[1]);
+    const match = budgetCandidates(query, complex, feed.prices[complex.id]);
+    const listing = match.confirmed;
     if (!listing) return [];
     const point = complex.coordinates;
     const estimates = plan && isKoreanPoint(point) ? plan(point) : offices.map(() => null);
     const actual = measured?.get(complex.id);
     const commutes = estimates.map((estimate, index) => actual?.[index] ?? estimate);
-    return [{ complex, listing, rooms: roomsByArea.get(listing[1])!, commutes, price: listing[2] }];
+    return [{ complex, listing, rooms: match.roomsByArea.get(listing[1])!, commutes, price: listing[2] }];
   });
   const prices = candidates.map(candidate => candidate.price);
   const range: [number, number] = prices.length ? [Math.min(...prices), Math.max(...prices)] : [0, 0];

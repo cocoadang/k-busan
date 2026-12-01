@@ -66,12 +66,18 @@ export function WorkplaceField({ number, value, onChange }: {
     </div>
     {error && <p role="alert" className="mt-1 text-xs text-red-700">{error}</p>}
     {candidates.length > 0 && <ul aria-label={'회사 ' + number + ' 위치 후보'} className="mt-1 max-h-44 divide-y divide-slate-100 overflow-auto rounded-lg border border-slate-200">
-      {candidates.map(candidate => <li key={candidate.label + candidate.coordinates.join(',')}>
-        <button type="button" onClick={() => choose(candidate)} className="block w-full break-words px-3 py-2 text-left text-sm hover:bg-blue-50">
-          <span className="font-semibold">{candidate.label}</span>
-          {candidate.address && candidate.address !== candidate.label && <span className="ml-2 text-slate-600">{candidate.address}</span>}
-        </button>
-      </li>)}
+      {candidates.map(candidate => {
+        const suffix = ' ' + candidate.label;
+        const context = candidate.address.endsWith(suffix)
+          ? candidate.address.slice(0, -suffix.length)
+          : candidate.address;
+        return <li key={candidate.label + candidate.coordinates.join(',')}>
+          <button type="button" onClick={() => choose(candidate)} className="block w-full break-words px-3 py-2 text-left text-sm hover:bg-blue-50">
+            <span className="font-semibold">{candidate.label}</span>
+            {context && context !== candidate.label && <span className="ml-2 text-slate-600">{context}</span>}
+          </button>
+        </li>;
+      })}
     </ul>}
   </div>;
 }

@@ -4,14 +4,14 @@
     "A10024891": {},
     "A13551103": {
       "station": {
-        "name": "�б���",
+        "name": "압구정",
         "meters": 928,
         "method": "osm_boundary_walk"
       }
     },
     "A13606004": {
       "station": {
-        "name": "���ſ����Ա�",
+        "name": "성신여대입구",
         "meters": 786,
         "method": "osm_boundary_walk"
       }
@@ -28,40 +28,40 @@
     "A14272305": {},
     "A13403101": {
       "station": {
-        "name": "������û",
+        "name": "강동구청",
         "meters": 359,
         "method": "osm_boundary_walk"
       }
     },
     "A13204104": {
       "station": {
-        "name": "��õ",
+        "name": "녹천",
         "meters": 485,
         "method": "osm_boundary_walk"
       }
     },
     "A15288814": {
       "station": {
-        "name": "����õ",
+        "name": "도림천",
         "meters": 1184,
         "method": "osm_boundary_walk"
       },
       "school": {
-        "name": "����Ź̸���",
+        "name": "서울신미림초",
         "meters": 234,
         "method": "osm_boundary_walk"
       }
     },
     "A13824005": {
       "station": {
-        "name": "��ǳ���",
+        "name": "잠실나루",
         "meters": 92,
         "method": "osm_boundary_walk"
       }
     },
     "A13982604": {
       "station": {
-        "name": "���",
+        "name": "노원",
         "meters": 620,
         "method": "osm_boundary_walk"
       }
@@ -70,14 +70,14 @@
     "A14272311": {},
     "A15105503": {
       "station": {
-        "name": "���Ǵ��Ա�",
+        "name": "숭실대입구",
         "meters": 1059,
         "method": "osm_boundary_walk"
       }
     },
     "A15101504": {
       "station": {
-        "name": "��õ��û",
+        "name": "금천구청",
         "meters": 2332,
         "method": "osm_boundary_walk"
       }

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import { AptKakaoMap, loadAptKakaoMaps } from './AptKakaoMap';
 import { loadAptComplexOutline, type AptOutline } from '../housing/aptComplexOutline';
-import { aptDisplayName } from '../housing/aptComplexNames';
+import { aptComplexGroup, aptDisplayName } from '../housing/aptComplexNames';
 import 'leaflet/dist/leaflet.css';
 import { ApartmentFacts, LocationRadar, type Complex } from './ApartmentBudgetSearch';
 import { aptOfficialComplexFacts } from '../housing/aptOfficialComplexFacts';
@@ -118,10 +118,12 @@ function ComplexMap({ complexes, selected, onSelect }: {
 function MarketDetails({ complex, preferredArea }: {
   complex: Complex; preferredArea: number | null;
 }) {
+  const groupName = aptComplexGroup(complex.id);
   const rentalOnly = aptOfficialComplexFacts(complex.id)?.rentalShare === 100;
   return <article className="rounded-xl border border-slate-200 bg-white p-4" aria-labelledby="market-complex">
     <h2 id="market-complex" className="text-lg font-bold">{aptDisplayName(complex)}</h2>
     <p className="mt-1 text-sm text-slate-600">{complex.address || complex.district + ' ' + complex.dong} · {complex.homes.toLocaleString('ko-KR')}세대</p>
+    {groupName && <p className="mt-1 text-xs text-slate-600">세대수는 {complex.name} 통합 관리 기준입니다.</p>}
     {!usablePoint(complex) && <p className="mt-1 text-xs text-slate-600">지도 위치 확인 중</p>}
     <ApartmentFacts complex={complex} />
     <LocationRadar grades={complex.grades} />

@@ -138,5 +138,68 @@
     "types": [
       { "area": 50.1, "rooms": 2 }
     ]
+  },
+  "A12004001": {
+    "name": "서대문천연뜨란채아파트",
+    "source": "https://town.aipartner.com/memul/T1157443381",
+    "types": [
+      { "area": 30.17, "rooms": 2 }
+    ]
+  },
+  "A12204004": {
+    "name": "북한산힐스테이트3차아파트",
+    "source": "https://town.aipartner.com/realtor/26879",
+    "types": [
+      { "area": 59.99, "rooms": 3 }
+    ]
+  },
+  "A13187702": {
+    "name": "중화한신아파트",
+    "source": "https://town.aipartner.com/realtor/38241",
+    "types": [
+      { "area": 50.37, "rooms": 3 }
+    ]
+  },
+  "A13204104": {
+    "name": "창동주공4단지",
+    "source": "https://town.aipartner.com/memul/T1157406913",
+    "types": [
+      { "area": 49.94, "rooms": 2 }
+    ]
+  },
+  "A13204406": {
+    "name": "창동쌍용",
+    "source": "https://realty.daangn.com/articles/4963608",
+    "types": [
+      { "area": 59.88, "rooms": 3 }
+    ]
+  },
+  "A13606004": {
+    "name": "돈암한신한진아파트",
+    "source": "https://www.peterpanz.com/house/20083860",
+    "types": [
+      { "area": 59.58, "rooms": 2 }
+    ]
+  },
+  "A13610007": {
+    "name": "정릉풍림아이원",
+    "source": "https://realty.daangn.com/articles/5167321",
+    "types": [
+      { "area": 59.88, "rooms": 3 }
+    ]
+  },
+  "A13922114": {
+    "name": "중계주공5단지",
+    "source": "https://town.aipartner.com/realtor/39435",
+    "types": [
+      { "area": 58.46, "rooms": 2 }
+    ]
+  },
+  "A13982604": {
+    "name": "상계보람",
+    "source": "https://town.aipartner.com/memul/T1156231985",
+    "types": [
+      { "area": 54.59, "rooms": 2 }
+    ]
   }
 }

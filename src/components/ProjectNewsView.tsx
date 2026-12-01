@@ -88,12 +88,6 @@ export const ProjectNewsView: React.FC<ProjectNewsViewProps> = ({ documents }) =
 
       {/* News Article List */}
       <div className="space-y-3 sm:space-y-4 min-w-0">
-        <div className="flex items-center justify-between text-xs text-slate-500">
-          <span>
-            총 <strong className="text-slate-900 font-bold">{filteredDocs.length}</strong>건의 기사 묶음
-          </span>
-        </div>
-
         {filteredDocs.length === 0 ? (
           <div className="bg-white rounded-2xl border border-slate-200 p-8 sm:p-12 text-center shadow-xs w-full min-w-0">
             <Newspaper className="w-8 h-8 text-slate-300 mx-auto mb-2" />

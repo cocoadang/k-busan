@@ -59,6 +59,7 @@ export interface BaseTimelineEvent {
 
 export interface ProjectStatutoryStageResult {
   currentStage: string;
+  currentStandardStep: number | null;
   nextStage: string;
   lastVerifiedLegalEvent: BaseTimelineEvent | null;
   subsequentPlanChangeEvidence?: BaseTimelineEvent | null;
@@ -137,6 +138,7 @@ export function resolveProjectStatutoryStage(
   if (completionEvt) {
     return {
       currentStage: '준공 및 입주 완료',
+      currentStandardStep: 10,
       nextStage: '사업 완료 (이전고시 및 청산)',
       lastVerifiedLegalEvent: completionEvt,
       allVerifiedEvents: verifiedEvents,
@@ -156,6 +158,7 @@ export function resolveProjectStatutoryStage(
   if (saleEvt) {
     return {
       currentStage: '일반분양 진행 (청약 접수)',
+      currentStandardStep: 9,
       nextStage: '준공 및 입주',
       lastVerifiedLegalEvent: saleEvt,
       allVerifiedEvents: verifiedEvents,
@@ -176,6 +179,7 @@ export function resolveProjectStatutoryStage(
   if (constructionEvt) {
     return {
       currentStage: '착공 완료 (본공사 진행)',
+      currentStandardStep: 8,
       nextStage: '일반분양',
       lastVerifiedLegalEvent: constructionEvt,
       allVerifiedEvents: verifiedEvents,
@@ -195,6 +199,7 @@ export function resolveProjectStatutoryStage(
   if (demolitionEvt) {
     return {
       currentStage: '철거 진행 (기존 건축물 철거)',
+      currentStandardStep: 7,
       nextStage: '착공',
       lastVerifiedLegalEvent: demolitionEvt,
       allVerifiedEvents: verifiedEvents,
@@ -217,6 +222,7 @@ export function resolveProjectStatutoryStage(
   if (relocationEvt) {
     return {
       currentStage: '이주 진행',
+      currentStandardStep: 6,
       nextStage: '철거',
       lastVerifiedLegalEvent: relocationEvt,
       allVerifiedEvents: verifiedEvents,
@@ -247,6 +253,7 @@ export function resolveProjectStatutoryStage(
 
     return {
       currentStage,
+      currentStandardStep: 5,
       nextStage: '이주',
       lastVerifiedLegalEvent: latestMgmtEvent,
       allVerifiedEvents: verifiedEvents,
@@ -289,6 +296,7 @@ export function resolveProjectStatutoryStage(
 
     return {
       currentStage,
+      currentStandardStep: 4,
       nextStage: '관리처분계획인가',
       lastVerifiedLegalEvent: primaryLegalEvent,
       subsequentPlanChangeEvidence: subsequentZoneChange || null,
@@ -311,6 +319,7 @@ export function resolveProjectStatutoryStage(
   if (archEvent) {
     return {
       currentStage: /통합심의/.test(archEvent.eventType || '') ? '통합심의 조건부 의결 (사업시행인가 준비)' : '건축심의 통과 (사업시행인가 준비)',
+      currentStandardStep: null,
       nextStage: '사업시행인가',
       lastVerifiedLegalEvent: archEvent,
       allVerifiedEvents: verifiedEvents,
@@ -328,6 +337,7 @@ export function resolveProjectStatutoryStage(
     const lastBuilderEvent = builderEvents[builderEvents.length - 1];
     return {
       currentStage: '시공사 선정 완료',
+      currentStandardStep: 3,
       nextStage: '건축심의 및 사업시행인가 준비',
       lastVerifiedLegalEvent: lastBuilderEvent,
       allVerifiedEvents: verifiedEvents,
@@ -344,6 +354,7 @@ export function resolveProjectStatutoryStage(
   if (assocEvent) {
     return {
       currentStage: '조합설립인가 완료',
+      currentStandardStep: 2,
       nextStage: '시공사 선정',
       lastVerifiedLegalEvent: assocEvent,
       allVerifiedEvents: verifiedEvents,
@@ -360,6 +371,7 @@ export function resolveProjectStatutoryStage(
   if (prepEvent) {
     return {
       currentStage: '추진위원회 승인',
+      currentStandardStep: null,
       nextStage: '조합설립인가',
       lastVerifiedLegalEvent: prepEvent,
       allVerifiedEvents: verifiedEvents,
@@ -379,6 +391,7 @@ export function resolveProjectStatutoryStage(
   if (zoneEvent) {
     return {
       currentStage: '정비구역 지정 완료',
+      currentStandardStep: 1,
       nextStage: '조합설립추진위원회 승인 및 조합설립인가',
       lastVerifiedLegalEvent: zoneEvent,
       allVerifiedEvents: verifiedEvents,
@@ -407,6 +420,7 @@ export function resolveProjectStatutoryStage(
 
   return {
     currentStage: fallbackCurrentStage,
+    currentStandardStep: projectId === 'samik-beach' ? 4 : projectId === 'chokjin-3' || projectId === 'udong-3' ? 5 : null,
     nextStage: fallbackNextStage,
     lastVerifiedLegalEvent: null,
     allVerifiedEvents: verifiedEvents,

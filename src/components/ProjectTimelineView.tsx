@@ -7,7 +7,6 @@ import {
   ChevronRight,
   ShieldCheck,
   Building2,
-  Info,
 } from 'lucide-react';
 import { ExtractedEvent } from '../types/redevelopment.ts';
 import { getDisplaySourceTier } from '../utils/sourceFormatter.ts';
@@ -33,71 +32,58 @@ export const ProjectTimelineView: React.FC<ProjectTimelineViewProps> = ({
   const project = REDEVELOPMENT_SEED_PROJECTS.find(p => p.id === selectedProjectId);
   const projectName = project?.name || '사업지 확인 필요';
 
+  const { currentStage, currentStandardStep, nextStage, subsequentPlanChangeEvidence } =
+    resolveProjectStatutoryStage(selectedProjectId, filteredEvents);
+  const stages = STANDARD_REDEVELOPMENT_STAGES.flatMap(({ step, name }) => {
+    if (step === currentStandardStep) return [{ key: step, name: currentStage, current: true }];
+    const stage = { key: step, name, current: false };
+    // An intermediate approval belongs before the next formal milestone.
+    if (currentStandardStep === null && name === nextStage) {
+      return [{ key: 'current', name: currentStage, current: true }, stage];
+    }
+    return [stage];
+  });
+
   return (
     <div id="project-timeline-view" className="space-y-4 sm:space-y-6 min-w-0">
       <div className="border-b border-slate-200 pb-3">
         <ProjectDropdown id="timeline-project-select" selectedId={selectedProjectId} onSelect={onSelectProject} />
       </div>
 
-      {/* 2. Standard Redevelopment Process Reference Bar */}
-      <div className="rounded-xl border border-slate-200/80 bg-slate-50 p-4 text-xs text-slate-600">
-        <div className="flex items-center gap-1.5 font-semibold text-slate-800 mb-2">
-          <Info className="w-4 h-4 text-blue-600" />
-          <span>정비사업 표준 진행 절차 안내 (참고용)</span>
+      <section aria-labelledby="redevelopment-progress-title" className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <h3 id="redevelopment-progress-title" className="text-sm font-bold text-slate-900">정비사업 표준 진행 절차</h3>
+          <p className="text-xs text-slate-600">
+            다음 단계 <strong className="ml-1 text-slate-800">{nextStage}</strong>
+          </p>
         </div>
-        <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500 overflow-x-auto pb-1">
-          {STANDARD_REDEVELOPMENT_STAGES.map((st, idx) => (
-            <React.Fragment key={st.step}>
-              <span className="px-2 py-0.5 rounded bg-white border border-slate-200 font-medium text-slate-700 whitespace-nowrap">
-                {st.name}
-              </span>
-              {idx < STANDARD_REDEVELOPMENT_STAGES.length - 1 && (
-                <ChevronRight className="w-3 h-3 text-slate-300 shrink-0" />
+        <ol role="list" className="flex flex-wrap items-center gap-x-1.5 gap-y-2 text-xs">
+          {stages.map(({ key, name, current }, index) => (
+            <li key={key} aria-current={current ? 'step' : undefined} className="flex min-w-0 items-center gap-1.5">
+              {index > 0 && <ChevronRight className="size-3 shrink-0 text-slate-400" aria-hidden="true" />}
+              {current ? (
+                <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-md bg-blue-700 px-2.5 py-1.5 font-semibold text-white">
+                  <span className="rounded bg-blue-800 px-1 py-0.5 text-[10px]">현재 법정단계</span>
+                  {name}
+                </span>
+              ) : (
+                <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-slate-600">{name}</span>
               )}
-            </React.Fragment>
+            </li>
           ))}
-        </div>
-        <p className="text-[10px] text-slate-400 mt-2">
-          ※ 표준 진행 절차 안내입니다. 실제 사업장의 개별 사건과 날짜는 아래 공인·확인된 기록만을 표시합니다.
-        </p>
-      </div>
-
-      {/* 3. Statutory Stage SSOT Status Card */}
-      {(() => {
-        const stageRes = resolveProjectStatutoryStage(selectedProjectId, filteredEvents);
-        return (
-          <div className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-2xs space-y-2">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold text-slate-500">현재 법정단계:</span>
-                <span className="px-2.5 py-0.5 rounded-md text-xs font-bold bg-blue-50 text-blue-700 border border-blue-100">
-                  {stageRes.currentStage}
-                </span>
-                <span className="text-slate-300">→</span>
-                <span className="text-xs font-semibold text-slate-500">다음 단계:</span>
-                <span className="px-2.5 py-0.5 rounded-md text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-100">
-                  {stageRes.nextStage}
-                </span>
-              </div>
-              {stageRes.lastVerifiedLegalEvent && (
-                <div className="text-[11px] text-slate-400">
-                  기준: {stageRes.lastVerifiedLegalEvent.eventDate} ({stageRes.lastVerifiedLegalEvent.noticeNumber || stageRes.lastVerifiedLegalEvent.title})
-                </div>
-              )}
-            </div>
-            {stageRes.subsequentPlanChangeEvidence && (
-              <div className="text-[11px] text-slate-500 flex items-center gap-1.5 pt-0.5">
-                <span className="font-medium text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200 text-[10px]">
-                  후속 변경고시
-                </span>
-                <span>
-                  {stageRes.subsequentPlanChangeEvidence.eventDate} {stageRes.subsequentPlanChangeEvidence.title} ({stageRes.subsequentPlanChangeEvidence.noticeNumber})
-                </span>
-              </div>
-            )}
+        </ol>
+        {!stages.some(stage => stage.current) && (
+          <p className="text-xs font-semibold text-slate-600">현재 법정단계 · {currentStage}</p>
+        )}
+        {subsequentPlanChangeEvidence && (
+          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 border-t border-slate-100 pt-2 text-xs text-slate-600">
+            <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-800">후속 변경고시</span>
+            <span>
+              {subsequentPlanChangeEvidence.eventDate} {subsequentPlanChangeEvidence.title} ({subsequentPlanChangeEvidence.noticeNumber})
+            </span>
           </div>
-        );
-      })()}
+        )}
+      </section>
 
       {/* 4. Timeline Items */}
       <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">

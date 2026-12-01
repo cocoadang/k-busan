@@ -7,7 +7,7 @@ import { findAptMatches, type SearchQuery } from '../housing/aptSearchMatches';
 import type { AptCommute, AptTransitNetwork } from '../housing/aptTransitRouting';
 import apartmentDetails from '../housing/aptCardDetails.json';
 import { aptOfficialComplexFacts } from '../housing/aptOfficialComplexFacts';
-import { aptDisplayName } from '../housing/aptComplexNames';
+import { aptComplexGroup, aptDisplayName } from '../housing/aptComplexNames';
 
 type Grades = ReturnType<typeof getApartmentLocationGrades>;
 export type Complex = { id: string; name: string; dong: string; district: string; region: string; homes: number; address: string; approvalDate?: string | null; coordinates?: [number, number]; routeEntrances?: [number, number][]; outline?: AptOutline; unitTypes?: { area: number; rooms: number }[]; details?: CardDetails; grades: Grades };
@@ -259,7 +259,7 @@ export default function ApartmentBudgetSearch() {
               {shown.map(({ complex, listings, commutes }) => (
                 <li key={complex.id} className="min-w-0 rounded-lg border border-slate-200 p-4">
                   <h3 className="font-semibold"><a className="text-blue-800 hover:underline" href={`/?view=map&complex=${encodeURIComponent(complex.id)}&area=${listings[0][1]}`}>{aptDisplayName(complex)}</a></h3>
-                  <p className="mt-1 text-sm text-slate-600">{complex.district} {complex.dong} · {complex.homes.toLocaleString('ko-KR')}세대</p>
+                  <p className="mt-1 text-sm text-slate-600">{complex.district} {complex.dong} · {complex.homes.toLocaleString('ko-KR')}세대{aptComplexGroup(complex.id) ? ' (통합 관리)' : ''}</p>
                   {query.workplaces.length > 0 && <dl className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-700">
                     {query.workplaces.map(({ number, place }, index) => <div key={number} className="flex gap-1">
                       <dt title={place.address || place.label}>회사 {number}</dt>

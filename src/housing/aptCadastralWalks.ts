@@ -11,7 +11,7 @@ function walkGrade(walk: Walk, thresholds: number[], school = false): Grade {
   const score = 5 - thresholds.filter(limit => walk.meters > limit).length;
   return {
     grade: school ? Math.min(4, score) : score,
-    label: [basis, walk.name, '공개 보행망 추정 ' + distance, school && '횡단 미확인', '© OpenStreetMap contributors'].filter(Boolean).join(' · '),
+    label: [basis, walk.name, '공개 보행망 ' + distance, '거리 기준 추정', school && '횡단 미확인', '© OpenStreetMap contributors'].filter(Boolean).join(' · '),
     source: data.source,
     ...(school && { pending: '통학로 차도 횡단 횟수·차선 수 확인 필요' }),
   };

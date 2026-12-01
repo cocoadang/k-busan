@@ -4,6 +4,8 @@ import { aptPriority, isKoreanPoint, type AptWorkplace } from './aptWorkplaceRan
 import { aptCommutePlanner, type AptTransitNetwork, type AptCommute } from './aptTransitRouting';
 
 export type SearchQuery = { minimum: number; maximum: number; workplaces: { number: number; place: AptWorkplace }[] };
+export const aptSearchArea = { minimum: 40, maximum: 60 } as const;
+
 export type AptUnitType = { area: number; rooms: number };
 type SearchableComplex = {
   id: string;
@@ -26,7 +28,7 @@ function budgetCandidates(query: SearchQuery, complex: SearchableComplex, sales:
   const byArea = new Map<number, Sale>();
   for (const sale of excludeUnusuallyLowSales(complex.id, sales)) {
     const area = sale[1];
-    if (area <= 0 || area >= 60) continue;
+    if (area < aptSearchArea.minimum || area > aptSearchArea.maximum) continue;
     const prior = byArea.get(area);
     if (!prior || sale[0] > prior[0] || (sale[0] === prior[0] && sale[2] > prior[2])) byArea.set(area, sale);
   }

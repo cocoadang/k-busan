@@ -1,5 +1,14 @@
 export const aptCadastralSource = 'https://www.vworld.kr/dtmk/dtmk_ntads_s002.do?svcCde=NA&dsId=23';
 
+export type AptOutlineSource = 'vworld' | 'osm' | 'plan' | 'building_layout';
+
+export function outlineAttribution(source?: AptOutlineSource, reference?: string) {
+  if (source === 'vworld') return { href: aptCadastralSource, label: '단지 경계 · 국토교통부 브이월드' };
+  if (source === 'plan' && reference) return { href: reference, label: '공동주택 획지 · 고시 도면 기준 추정' };
+  const label = source === 'building_layout' ? '동 배치 외곽 추정 © OpenStreetMap' : '단지 경계 © OpenStreetMap';
+  return { href: 'https://www.openstreetmap.org/copyright', label };
+}
+
 type Coordinate = [number, number];
 export type AptOutline = Coordinate[][][];
 type Element = {

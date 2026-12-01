@@ -110,6 +110,28 @@
         "method": "osm_boundary_walk"
       },
       "assignedSchool": "미사초"
+    },
+    "A13589802": {
+      "station": {
+        "name": "압구정",
+        "meters": 176,
+        "method": "osm_boundary_walk"
+      }
+    },
+    "A15807707": {
+      "station": {
+        "name": "양천구청",
+        "meters": 660,
+        "method": "osm_boundary_walk"
+      },
+      "assignedSchool": "서울은정초"
+    },
+    "A10019865": {
+      "assignedSchool": "서울대은초"
+    },
+    "A13611202": {
+      "assignedSchool": "서울미아초",
+      "stationPending": true
     }
   }
 }

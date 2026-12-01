@@ -3,7 +3,7 @@ import type { AptOutline, AptOutlineSource } from '../housing/aptComplexOutline'
 import { locationGradeAxes, getApartmentLocationGrades } from './ApartmentRadar';
 import type { Sale } from '../housing/aptBudgetSales';
 import { WorkplaceField, type WorkplaceInput } from './AptWorkplaceField';
-import { aptSearchArea, findAptMatches, findUnverifiedAptMatches, type AptUnitType, type SearchQuery } from '../housing/aptSearchMatches';
+import { aptSearchArea, findAptMatches, type AptUnitType, type SearchQuery } from '../housing/aptSearchMatches';
 import type { AptCommute, AptTransitNetwork } from '../housing/aptTransitRouting';
 import apartmentDetails from '../housing/aptCardDetails.json';
 import { aptOfficialComplexFacts } from '../housing/aptOfficialComplexFacts';
@@ -128,7 +128,6 @@ export default function ApartmentBudgetSearch() {
   const [loading, setLoading] = useState(false);
   const [rangeError, setRangeError] = useState(false);
   const matches = useMemo(() => query ? findAptMatches<Complex>(query, feed, network, measured) : [], [query, feed, network, measured]);
-  const unverified = useMemo(() => query ? findUnverifiedAptMatches<Complex>(query, feed) : [], [query, feed]);
   const pageCount = Math.ceil(matches.length / pageSize);
   const firstRank = (page - 1) * pageSize + 1;
   const shown = matches.slice(firstRank - 1, page * pageSize);
@@ -235,12 +234,12 @@ export default function ApartmentBudgetSearch() {
       {query && <div aria-live="polite">
         {loading ? <p role="status">저장된 단지와 실거래를 불러오고 있습니다.</p> : (
           <section aria-labelledby="apartment-search-results" className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
-            <h2 id="apartment-search-results" className="text-lg font-bold">검색 결과 <span className="text-sm font-normal text-slate-600">{matches.length}개 단지 · 전용 {aptSearchArea.minimum}~{aptSearchArea.maximum}㎡ · 방 2개 이상 확인</span></h2>
+            <h2 id="apartment-search-results" className="text-lg font-bold">검색 결과 <span className="text-sm font-normal text-slate-600">{matches.length}개 단지 · 전용 {aptSearchArea.minimum}~{aptSearchArea.maximum}㎡</span></h2>
             {salesError && feed && <p role="status" className="mt-1 text-sm text-amber-800">실거래 갱신에 실패해 직전에 불러온 자료를 표시합니다.</p>}
             {query.workplaces.length > 0 && networkError && !measured?.size && <p role="status" className="mt-1 text-sm text-amber-800">지하철 노선망을 불러오지 못해 매매가와 6각형 점수로 정렬했습니다. 다시 검색하면 재시도합니다.</p>}
             {!feed && <p role="alert" className="mt-2 text-sm text-red-700">Apt 검색 데이터를 불러오지 못했습니다. 잠시 후 다시 검색해 주세요.</p>}
             {matches.length ? <ol start={firstRank} className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {shown.map(({ complex, listing: [, area, price], rooms, commutes }, index) => {
+              {shown.map(({ complex, listing: [, area, price], commutes }, index) => {
                 const rank = firstRank + index;
                 const isTopThree = rank <= 3;
                 const name = aptDisplayName(complex);
@@ -261,13 +260,13 @@ export default function ApartmentBudgetSearch() {
                     </div>)}
                   </dl>}
                   <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-2 py-1.5 text-sm tabular-nums">
-                    <span>{area}㎡ <span className="text-xs text-slate-600">· 방 {rooms}개</span></span>
+                    <span>{area}㎡</span>
                     <strong>{formatPrice(price)}</strong>
                   </div>
                   <LocationRadar grades={complex.grades} />
                 </li>;
               })}
-            </ol> : feed && <p className="mt-4 text-sm text-slate-700">가격 범위에 맞고 방 2개 이상으로 확인된 거래가 없습니다.</p>}
+            </ol> : feed && <p className="mt-4 text-sm text-slate-700">가격과 전용면적 조건에 맞는 거래가 없습니다.</p>}
             {pageCount > 1 && <nav className="mt-5 flex items-center justify-center gap-4 text-sm" aria-label="검색 결과 페이지">
               <button type="button" disabled={page === 1} onClick={() => setPage(page - 1)}
                 className="rounded border border-slate-300 px-3 py-1.5 disabled:opacity-40">이전</button>
@@ -275,19 +274,6 @@ export default function ApartmentBudgetSearch() {
               <button type="button" disabled={page === pageCount} onClick={() => setPage(page + 1)}
                 className="rounded border border-slate-300 px-3 py-1.5 disabled:opacity-40">다음</button>
             </nav>}
-            {unverified.length > 0 && <details className="mt-5 rounded-lg border border-slate-200">
-              <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-slate-800">
-                방 수 미확인 · {unverified.length}개 단지
-              </summary>
-              <ul className="divide-y divide-slate-200 border-t border-slate-200">
-                {unverified.map(({ complex, listing: [date, area, price] }) => <li key={complex.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-4 py-2.5 text-sm">
-                  <a className="font-medium text-blue-800 hover:underline" href={`/?view=map&complex=${encodeURIComponent(complex.id)}&area=${area}`}>{aptDisplayName(complex)}</a>
-                  <span className="flex flex-wrap gap-x-2 tabular-nums text-slate-600">
-                    <span>{area}㎡</span><strong className="text-slate-900">{formatPrice(price)}</strong><time dateTime={date}>{date}</time>
-                  </span>
-                </li>)}
-              </ul>
-            </details>}
           </section>
         )}
       </div>}

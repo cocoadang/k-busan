@@ -6,9 +6,10 @@ import { tradeHistoryComplexes, type TradeHistoryRow } from './apartmentTradeHis
 import { XMLParser } from 'fast-xml-parser';
 import { classifyMolitTransport, confirmMolitReachability, molitErrorCode, retryTransientMolit } from './molitTransport.ts';
 import directory from './kaptLargeApartmentCatalog.json';
-import { aptOfficialComplexFacts } from './aptOfficialComplexFacts';
+import { aptOfficialComplexFacts, aptVerifiedComplexIdentity } from './aptOfficialComplexFacts';
 import { applyAptCadastralWalks } from './aptCadastralWalks';
 import cadastral from './aptSeoulCadastralOutlines.json';
+import type { AptOutlineSource } from './aptComplexOutline';
 import kaptDetails from './aptKaptDetails.json';
 import rankings from './aptContractorRanks2026.json';
 import seedSales from './aptOfficialSales.json';
@@ -23,14 +24,19 @@ type Sale = [date: string, area: number, price: number, floor: number];
 type Grade = { grade: number | null; label?: string | null; source?: string; pending?: string; summary?: string };
 type Grades = Grade[];
 type Complex = { id: string; region: string; lawd: string; name: string; dong: string; district: string;
-  homes: number; parcel: string; address: string; approvalDate: string | null; grades: Grades; seedSalesJson: string; outlineJson?: string; buildingWalks?: BuildingWalk[]; unitTypes?: AptUnitType[] };
+  homes: number; parcel: string; address: string; approvalDate: string | null; grades: Grades; seedSalesJson: string; outlineJson?: string;
+  details?: { coverageRatio?: number; floorAreaRatio?: number; parkingPerHome?: number; source?: string }; buildingWalks?: BuildingWalk[]; unitTypes?: AptUnitType[] };
 type Month = { lawd: string; month: string; salesJson: string; cancelledJson?: string; fetchedAt: string; unresolved: string[] };
 type Manifest = { asOf: string; through: string; count: number; revision: string };
-type CadastralOutline = { outline: number[][][][]; address?: string; coordinates?: number[] };
-const cadastralOutlines: Readonly<Partial<Record<string, CadastralOutline>>> = cadastral.complexes;
+type CadastralOutline = {
+  outline: number[][][][]; address?: string; coordinates?: number[];
+  outlineSource?: AptOutlineSource; reference?: string; replaceExisting?: boolean;
+};
+const cadastralOutlines = cadastral.complexes as Readonly<Partial<Record<string, CadastralOutline>>>;
 const verifiedLayouts: Readonly<Partial<Record<string, { types: AptUnitType[] }>>> = reviewedUnitTypes;
 const targets = new Set(['서울', '과천', '분당', '구성남', '하남']);
-const catalogRows = directory.complexes.filter(row => targets.has(String(row[1])));
+const catalogRows = directory.complexes.filter(([id, region, , , , , homes]) =>
+  targets.has(String(region)) && (aptVerifiedComplexIdentity(String(id))?.homes ?? Number(homes)) >= 1000);
 const collection = 'apt_complexes_v1';
 const batches = 'apt_sales_district_month_v1';
 const meta = 'apt_search_v1';
@@ -134,7 +140,8 @@ function profileName(name: string, dong: string, lawd: string) {
 
 export async function seedAptSearch(db = firestore()) {
   const complexes = catalogRows.map((row): Complex => {
-    const [id, region, lawd, district, dong, name, homes, parcel, address] = row;
+    const [id, region, lawd, district, dong, name, seedHomes, parcel, address] = row;
+    const homes = aptVerifiedComplexIdentity(String(id))?.homes ?? Number(seedHomes);
     const profile = profileName(String(name), String(dong), String(lawd));
     const [approvalDate = null, builder = null] = details[String(id)] ?? [];
     const grades: Grades = applyAptLocationEvidence(String(id), getApartmentLocationGrades(profile ?? String(name)));
@@ -170,7 +177,9 @@ async function readDirectory(db: Firestore) {
   if (!manifest || !/^kapt-\d{8}-[a-f0-9]{12}$/.test(manifest.revision)) throw Error('APT_DIRECTORY_NOT_READY');
   const snapshot = await db.collection('apt_search_seeds_v1').doc(manifest.revision).collection(collection).get();
   if (snapshot.size !== manifest.count) throw Error('APT_DIRECTORY_COUNT_MISMATCH');
-  return { manifest, complexes: snapshot.docs.map(doc => doc.data() as Complex) };
+  const complexes = snapshot.docs.map(doc => doc.data() as Complex).filter(complex =>
+    (aptVerifiedComplexIdentity(complex.id)?.homes ?? complex.homes) >= 1000);
+  return { manifest: { ...manifest, count: complexes.length }, complexes };
 }
 
 async function loadMonth(key: string, lawd: string, month: string) {
@@ -381,18 +390,35 @@ export function selectAptSearchMonths(recent: string[], available: string[]) {
   return [...new Set([...recent, ...available.slice(-recent.length)])].sort();
 }
 
+function reviewedOutline(complex: Pick<Complex, 'id' | 'outlineJson'>) {
+  const parcel = cadastralOutlines[complex.id];
+  return complex.outlineJson && !parcel?.replaceExisting ? undefined : parcel;
+}
+
 function aptPublicComplex(complex: Omit<Complex, 'seedSalesJson'>) {
   const grades = gradesAsOf(applyAptLocationEvidence(complex.id, complex.grades), complex.approvalDate);
   if (grades[0].grade === null) {
     const brand = builderGrade(details[complex.id]?.[1] ?? null);
     if (brand) grades[0] = brand;
   }
-  const parcel = complex.outlineJson ? undefined : cadastralOutlines[complex.id];
+  const reviewed = aptVerifiedComplexIdentity(complex.id);
+  const parcel = reviewedOutline(complex);
+  const homes = reviewed?.homes ?? complex.homes;
+  const address = reviewed?.address ?? parcel?.address ?? complex.address;
+  const coordinates = reviewed?.coordinates ?? parcel?.coordinates;
+  if (reviewed?.homes !== undefined) {
+    grades[2] = {
+      grade: 1 + [500, 1000, 1500, 2000].filter(limit => homes >= limit).length,
+      label: homes.toLocaleString('ko-KR') + '세대',
+      source: reviewed.source,
+    };
+  }
+  const official = aptOfficialComplexFacts(complex.id);
   return {
-    ...complex,
-    ...(parcel?.address ? { address: parcel.address } : {}),
-    ...(parcel?.coordinates ? { coordinates: parcel.coordinates } : {}),
-    grades: complex.outlineJson ? grades : applyAptCadastralWalks(complex.id, grades),
+    ...complex, homes, address,
+    ...(coordinates ? { coordinates } : {}),
+    details: { ...complex.details, ...official },
+    grades: complex.outlineJson && !parcel ? grades : applyAptCadastralWalks(complex.id, grades),
   };
 }
 
@@ -404,9 +430,12 @@ export function createAptDirectoryHandler(makeDb = firestore): RequestHandler {
       const data = readDirectory(db ??= makeDb()).then(({ manifest, complexes }) => ({
         ...manifest, directory: complexes.map(({ seedSalesJson: _seed, buildingWalks: _walks, ...complex }) => {
           const { outlineJson, ...display } = aptPublicComplex(complex);
-          if (outlineJson) return { ...display, outline: JSON.parse(outlineJson) };
-          const parcel = cadastralOutlines[complex.id];
-          return parcel ? { ...display, outline: parcel.outline, outlineSource: 'vworld' } : display;
+          const parcel = reviewedOutline(complex);
+          if (parcel) return {
+            ...display, outline: parcel.outline, outlineSource: parcel.outlineSource ?? 'vworld',
+            ...(parcel.outlineSource === 'plan' && parcel.reference ? { outlineReference: parcel.reference } : {}),
+          };
+          return outlineJson ? { ...display, outline: JSON.parse(outlineJson) } : display;
         }),
       }));
       cached = { expiresAt: Date.now() + 300_000, data };

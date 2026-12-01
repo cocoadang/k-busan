@@ -22,18 +22,10 @@ interface UnitPlanViewProps {
   onSelectProject: (projectId: string) => void;
 }
 
-/**
- * Helper to dynamically determine initial/default group and type from project plan config
- */
-function getDefaultGroupAndType(config: ProjectPlanConfig | null): { groupCode: string; typeCode: string } {
-  if (!config || !config.capabilities?.hasUnitPlans || !config.areaGroups || config.areaGroups.length === 0) {
-    return { groupCode: '', typeCode: '' };
-  }
-  // Select group with highest totalUnits (or first group)
-  const sorted = [...config.areaGroups].sort((a, b) => (b.totalUnits || 0) - (a.totalUnits || 0));
-  const primaryGroup = sorted[0] || config.areaGroups[0];
-  const primaryType = primaryGroup.types?.[0] || config.unitTypes?.[0]?.typeCode || '';
-  return { groupCode: primaryGroup.groupCode, typeCode: primaryType };
+function getDefaultType(config: ProjectPlanConfig | null): string {
+  if (!config?.capabilities.hasUnitPlans) return '';
+  const groups = [...(config.areaGroups ?? [])].sort((a, b) => (b.totalUnits || 0) - (a.totalUnits || 0));
+  return groups.find(group => group.types.length)?.types[0] ?? '';
 }
 
 export const UnitPlanView: React.FC<UnitPlanViewProps> = ({
@@ -56,13 +48,7 @@ export const UnitPlanView: React.FC<UnitPlanViewProps> = ({
   const sitePlan = planConfig?.sitePlan || null;
   const planVersion = planConfig?.planVersion || null;
 
-  // 2. Initial state determination
-  const initialDefaults = getDefaultGroupAndType(planConfig);
-
-  // Area Group selection
-  const [selectedGroupCode, setSelectedGroupCode] = useState<string>(initialDefaults.groupCode);
-  // Selected Unit Type
-  const [selectedTypeCode, setSelectedTypeCode] = useState<string>(initialDefaults.typeCode);
+  const [selectedTypeCode, setSelectedTypeCode] = useState(() => getDefaultType(planConfig));
   // Duplex / Multi-level floor selection: '1F' | '2F' | 'B1' | 'both'
   const [duplexFloorView, setDuplexFloorView] = useState<string>('1F');
   // Zoom level for floor plan & site plan
@@ -99,10 +85,7 @@ export const UnitPlanView: React.FC<UnitPlanViewProps> = ({
   // Reset ALL project-dependent selections and state when selectedProjectId changes (Phase 4E-6 State Isolation)
   useEffect(() => {
     const cfg = getProjectPlanConfig(selectedProjectId);
-    const defaults = getDefaultGroupAndType(cfg);
-
-    setSelectedGroupCode(defaults.groupCode);
-    setSelectedTypeCode(defaults.typeCode);
+    setSelectedTypeCode(getDefaultType(cfg));
     setSelectedDong(
       (cfg?.capabilities?.hasBuildingMappings && cfg?.buildings?.[0]?.buildingNumber) || ''
     );
@@ -153,20 +136,7 @@ export const UnitPlanView: React.FC<UnitPlanViewProps> = ({
     }
   }, [selectedTypeCode, duplexFloorView, viewMode]);
 
-  // Available groups & current active group
-  const currentGroup =
-    areaGroups.find((g) => g.groupCode === selectedGroupCode) ||
-    areaGroups[0] ||
-    null;
-
-  // Types in current group
-  const typesInGroup = currentGroup?.types || [];
-
-  // Selected Unit Type doc
-  const currentUnitDoc: FirestoreUnitTypeDoc | undefined =
-    unitTypes.find((u) => u.typeCode === selectedTypeCode) ||
-    (typesInGroup.length > 0 ? unitTypes.find((u) => u.typeCode === typesInGroup[0]) : undefined) ||
-    unitTypes[0];
+  const currentUnitDoc = unitTypes.find(unit => unit.typeCode === selectedTypeCode);
 
   // Check if type-level unit counts are verified or unverified placeholders (e.g. samik-beach supply allocation is unverified)
   const isTypeUnitsUnverified =
@@ -189,24 +159,6 @@ export const UnitPlanView: React.FC<UnitPlanViewProps> = ({
       return '세대수 미확인';
     }
     return `${units.toLocaleString()}세대`;
-  };
-
-  const formatGroupUnitsOrTypes = (grp: { types?: string[]; totalUnits?: number }): string => {
-    if (isTypeUnitsUnverified) {
-      const typeCount = grp.types?.length || grp.totalUnits || 0;
-      return `${typeCount}개 타입`;
-    }
-    return `${(grp.totalUnits || 0).toLocaleString()}세대`;
-  };
-
-  const handleGroupSelect = (groupCode: string) => {
-    setSelectedGroupCode(groupCode);
-    const grp = areaGroups.find((g) => g.groupCode === groupCode);
-    if (grp && grp.types.length > 0) {
-      setSelectedTypeCode(grp.types[0]);
-    }
-    setZoomLevel(1);
-    setDuplexFloorView('1F');
   };
 
   const handleTypeSelect = (typeCode: string) => {
@@ -258,11 +210,8 @@ export const UnitPlanView: React.FC<UnitPlanViewProps> = ({
   const handleSelectTypeFromDong = (typeCode: string) => {
     const matchedUnit = unitTypes.find((u) => u.typeCode === typeCode);
     if (matchedUnit) {
-      setSelectedGroupCode(matchedUnit.areaGroup);
-      setSelectedTypeCode(matchedUnit.typeCode);
+      handleTypeSelect(matchedUnit.typeCode);
       setViewMode('unit_plan');
-      setZoomLevel(1);
-      setDuplexFloorView('1F');
     }
   };
 
@@ -453,7 +402,7 @@ export const UnitPlanView: React.FC<UnitPlanViewProps> = ({
 
   // Capability checks
   const canShowSitePlan = !!(capabilities?.hasSitePlan && sitePlan?.assetPath);
-  const canShowUnitPlans = !!(capabilities?.hasUnitPlans && unitTypes.length > 0 && currentGroup);
+  const canShowUnitPlans = !!(capabilities?.hasUnitPlans && areaGroups.length > 0 && currentUnitDoc);
   const canShowComparison = !!(capabilities?.hasUnitComparison && unitTypes.length > 0);
 
   const totalUnits = planVersion?.totalSupplySummary?.totalUnits || planVersion?.totalUnitsInPlanSet;
@@ -604,162 +553,28 @@ export const UnitPlanView: React.FC<UnitPlanViewProps> = ({
           <div className="space-y-4 sm:space-y-6">
             {canShowUnitPlans ? (
               <>
-                {/* Step 1: 면적군 선택 */}
-                <div className="bg-white rounded-xl border border-slate-200 p-3.5 sm:p-4 shadow-xs">
-                  <div className="flex items-center justify-between mb-2 sm:mb-3">
-                    <div className="flex items-center gap-2">
-                      <span className="w-2 h-2 rounded-full bg-blue-600"></span>
-                      <h4 className="text-xs sm:text-sm font-bold text-slate-900">
-                        면적군 선택
-                      </h4>
-                    </div>
-                    {currentGroup && (
-                      <span className="text-[11px] text-slate-500">
-                        선택: <strong className="text-blue-600 font-bold">{currentGroup.name}</strong> ({formatGroupUnitsOrTypes(currentGroup)})
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Mobile: Horizontal scrollable track */}
-                  <div className="sm:hidden -mx-3.5 px-3.5 overflow-x-auto pb-1.5 flex gap-1.5 scrollbar-none snap-x">
-                    {areaGroups.map((grp) => {
-                      const isSelected = selectedGroupCode === grp.groupCode;
-                      return (
-                        <button
-                          key={grp.groupCode}
-                          id={`area-group-mobile-btn-${grp.groupCode}`}
-                          onClick={() => handleGroupSelect(grp.groupCode)}
-                          className={`min-h-[44px] min-w-[76px] px-2.5 py-1.5 rounded-xl text-center transition-all cursor-pointer border shrink-0 snap-start flex flex-col justify-center ${
-                            isSelected
-                              ? 'bg-blue-600 border-blue-600 text-white shadow-xs'
-                              : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
-                          }`}
-                        >
-                          <div className="text-xs font-bold leading-tight">{grp.name}</div>
-                          <div
-                            className={`text-[10px] font-semibold mt-0.5 ${
-                              isSelected ? 'text-blue-100' : 'text-blue-600'
-                            }`}
-                          >
-                            {formatGroupUnitsOrTypes(grp)}
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  {/* Desktop & Tablet: Responsive Grid */}
-                  <div className="hidden sm:grid sm:grid-cols-7 lg:grid-cols-13 gap-1.5" id="area-group-selector">
-                    {areaGroups.map((grp) => {
-                      const isSelected = selectedGroupCode === grp.groupCode;
-                      return (
-                        <button
-                          key={grp.groupCode}
-                          id={`area-group-btn-${grp.groupCode}`}
-                          onClick={() => handleGroupSelect(grp.groupCode)}
-                          className={`min-h-[48px] p-1.5 rounded-lg text-center transition-all cursor-pointer border flex flex-col justify-center ${
-                            isSelected
-                              ? 'bg-blue-600 border-blue-600 text-white shadow-xs'
-                              : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
-                          }`}
-                        >
-                          <div className="text-xs font-bold">{grp.name}</div>
-                          <div
-                            className={`text-[10px] font-semibold mt-0.5 ${
-                              isSelected ? 'text-blue-100' : 'text-blue-600'
-                            }`}
-                          >
-                            {formatGroupUnitsOrTypes(grp)}
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Step 2: Unit Type Selector */}
-                <div className="bg-white rounded-xl border border-slate-200 p-3.5 sm:p-4 shadow-xs">
-                  <div className="flex items-center justify-between mb-2 sm:mb-3">
-                    <div className="flex items-center gap-2">
-                      <span className="w-2 h-2 rounded-full bg-blue-600"></span>
-                      <h4 className="text-xs sm:text-sm font-bold text-slate-900">
-                        {currentGroup?.name} 타입 선택
-                      </h4>
-                    </div>
-                    <span className="text-[11px] text-slate-500">
-                      선택: <strong className="text-blue-600 font-bold">{selectedTypeCode}</strong> {isTypeUnitsUnverified ? '· 세대수 미확인' : `(${currentUnitDoc?.units ?? 0}세대)`}
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2" id="type-selector-pills">
-                    {typesInGroup.map((type) => {
-                      const isSelected = selectedTypeCode === type;
-                      const doc = unitTypes.find((u) => u.typeCode === type);
-                      const isUnverified = isDocUnitsUnverified(doc);
-                      const unitsCount = doc?.units ?? 0;
-                      const features = doc?.specialFeatures || [];
-
-                      return (
-                        <button
-                          key={type}
-                          id={`type-btn-${type}`}
-                          onClick={() => handleTypeSelect(type)}
-                          className={`min-h-[42px] px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border flex items-center justify-between sm:justify-start gap-1.5 min-w-0 ${
-                            isSelected
-                              ? 'bg-slate-900 border-slate-900 text-white shadow-xs'
-                              : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-50'
-                          }`}
-                          title={`${type} ${isUnverified ? '세대수 미확인' : `${unitsCount}세대`}`}
-                        >
-                          <div className="flex items-center gap-1.5 min-w-0">
-                            <span className="text-sm font-bold">{type}</span>
-                            {features.map((feat) => (
-                              <span
-                                key={feat}
-                                className={`px-1.5 py-0.5 rounded text-[9px] font-bold shrink-0 ${
-                                  isSelected ? 'bg-amber-400 text-slate-950' : 'bg-amber-100 text-amber-900'
-                                }`}
-                              >
-                                {feat}
-                              </span>
-                            ))}
-                          </div>
-                          <span
-                            className={`text-[10px] font-semibold px-1.5 py-0.5 rounded shrink-0 ${
-                              isSelected
-                                ? 'bg-slate-700 text-slate-200'
-                                : 'bg-slate-100 text-slate-600'
-                            }`}
-                          >
-                            {isUnverified ? '세대수 미확인' : `${unitsCount}세대`}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Step 3: Floor Plan Display */}
-                <div className="bg-white rounded-xl border border-slate-200 p-3 sm:p-5 shadow-xs space-y-3 min-w-0">
-                  {/* Header Directly Above Image */}
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-slate-100 pb-3 min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-base font-bold text-slate-900">
-                        {displayName} {selectedTypeCode}
-                      </h3>
-                      <span
-                        className={`px-2 py-0.5 rounded text-xs font-bold shrink-0 ${
-                          isTypeUnitsUnverified
-                            ? 'bg-slate-100 text-slate-600 border border-slate-200'
-                            : 'bg-blue-100 text-blue-800'
-                        }`}
-                      >
-                        {formatUnitCount(currentUnitDoc?.units, currentUnitDoc)}
-                      </span>
-                    </div>
+                <div className="min-w-0 space-y-3 rounded-xl border border-slate-200 bg-white p-3 shadow-xs sm:p-5">
+                  <div className="flex min-w-0 flex-wrap items-center justify-between gap-2.5">
+                    <select
+                      id="unit-plan-type-select"
+                      aria-label="평면 타입 선택"
+                      value={selectedTypeCode}
+                      onChange={event => handleTypeSelect(event.target.value)}
+                      className="min-h-11 w-full min-w-0 cursor-pointer rounded-lg border border-slate-300 bg-white px-2.5 text-sm font-semibold text-slate-800 sm:w-auto sm:min-w-56"
+                    >
+                      {areaGroups.map(group => (
+                        <optgroup key={group.groupCode} label={group.name}>
+                          {group.types.map(typeCode => {
+                            const unit = unitTypes.find(doc => doc.typeCode === typeCode);
+                            const details = [group.name, typeCode, ...(unit?.specialFeatures ?? []), formatUnitCount(unit?.units, unit)];
+                            return <option key={typeCode} value={typeCode}>{details.join(' · ')}</option>;
+                          })}
+                        </optgroup>
+                      ))}
+                    </select>
 
                     {isDuplex && unitFloors.length > 1 && (
-                      <div className="flex items-center gap-0.5 bg-blue-50 border border-blue-200 rounded-lg p-0.5 self-end sm:self-auto" id="duplex-floor-tabs">
+                      <div className="ml-auto flex items-center gap-0.5 rounded-lg border border-blue-200 bg-blue-50 p-0.5" id="duplex-floor-tabs">
                         {unitFloors.map((fl) => (
                           <button
                             key={fl.floorId}

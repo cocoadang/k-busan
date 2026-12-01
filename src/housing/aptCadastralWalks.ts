@@ -2,7 +2,7 @@ import data from './aptCadastralWalks.json';
 
 type Grade = { grade: number | null; label?: string | null; source?: string; pending?: string; summary?: string };
 type Walk = { name: string; meters: number; method: string };
-type ComplexWalks = { station?: Walk; school?: Walk; assignedSchool?: string };
+type ComplexWalks = { station?: Walk; school?: Walk; assignedSchool?: string; stationPending?: boolean };
 const walks: Readonly<Partial<Record<string, ComplexWalks>>> = data.complexes;
 
 function walkGrade(walk: Walk, thresholds: number[], school = false): Grade {
@@ -22,6 +22,7 @@ export function applyAptCadastralWalks(id: string, grades: Grade[]) {
   if (!item) return grades;
   const updated = [...grades];
   if (item.station) updated[1] = walkGrade(item.station, [300, 500, 750, 1000]);
+  else if (item.stationPending) updated[1] = { grade: null, label: '단지 기준 지하철 도보 거리 미확인' };
   if (item.school) updated[5] = walkGrade(item.school, [200, 350, 500, 750], true);
   else if (item.assignedSchool) updated[5] = {
     grade: null,

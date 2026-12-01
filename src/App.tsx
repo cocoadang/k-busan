@@ -44,6 +44,8 @@ export default function App() {
     { href: '/?view=map', label: '지도·시세', icon: MapPinned, active: map },
     { href: '?view=redevelopment', label: '정비사업 분석', icon: Building2, active: redevelopment },
   ];
+  const activePage = menu.find(item => item.active);
+  const PageIcon = activePage?.icon;
   return (
     <div className="flex min-h-screen w-full min-w-0 max-w-full flex-col overflow-x-hidden bg-slate-100 pb-[var(--main-nav-space)] font-sans text-slate-900 selection:bg-blue-100 selection:text-blue-900 [--main-nav-space:calc(60px_+_env(safe-area-inset-bottom,0px))]">
       <nav aria-label="서비스 메뉴" className="fixed inset-x-0 bottom-0 z-40 h-[var(--main-nav-space)] border-t border-slate-200 bg-white">
@@ -58,10 +60,20 @@ export default function App() {
         </div>
       </nav>
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 min-w-0">
-        {plans ? <FloorPlanCatalog /> : history ? <ApartmentTradeHistory initialComplex={params.get('complex')} /> : map ? <Suspense fallback={<p role="status">지도를 불러오는 중입니다.</p>}><ApartmentMarketMap initialComplex={params.get('complex')} /></Suspense> : redevelopment ? <section aria-label="정비사업 분석">
-          <Phase3Dashboard />
-        </section> : <ApartmentBudgetSearch />}
+      <main className="mx-auto w-full min-w-0 max-w-7xl flex-1 space-y-4 px-4 py-4 sm:px-6 sm:py-6 lg:px-8" aria-labelledby={activePage ? 'apt-page-title' : undefined}>
+        {activePage && PageIcon && (
+          <header className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+            <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-blue-50 text-blue-700">
+              <PageIcon className="size-5" aria-hidden="true" />
+            </span>
+            <h1 id="apt-page-title" className="text-xl font-bold tracking-tight sm:text-2xl">{activePage.label}</h1>
+          </header>
+        )}
+        {plans ? <FloorPlanCatalog /> : history ? <ApartmentTradeHistory initialComplex={params.get('complex')} /> : map ? (
+          <Suspense fallback={<p role="status" className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">지도를 불러오는 중입니다.</p>}>
+            <ApartmentMarketMap initialComplex={params.get('complex')} />
+          </Suspense>
+        ) : redevelopment ? <Phase3Dashboard /> : <ApartmentBudgetSearch />}
       </main>
     </div>
   );

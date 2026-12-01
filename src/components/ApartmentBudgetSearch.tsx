@@ -11,7 +11,7 @@ import { aptComplexGroup, aptDisplayName } from '../housing/aptComplexNames';
 
 type Grades = ReturnType<typeof getApartmentLocationGrades>;
 export type Complex = { id: string; name: string; dong: string; district: string; region: string; homes: number; address: string; approvalDate?: string | null; coordinates?: [number, number]; routeEntrances?: [number, number][]; outline?: AptOutline; outlineSource?: 'vworld'; unitTypes?: { area: number; rooms: number }[]; details?: CardDetails; grades: Grades };
-export type SearchFeed = { directory: Complex[]; prices: Record<string, Sale[]>; latestContractDate?: string; retainedMonths?: string[] };
+export type SearchFeed = { directory: Complex[]; prices: Record<string, Sale[]> };
 const pageSize = 24;
 const commuteMode = { rail: '지하철', walk: '도보', bus: '버스', mixed: '지하철·버스' };
 const formatCommute = (trip: AptCommute | null) => trip
@@ -213,51 +213,36 @@ export default function ApartmentBudgetSearch() {
   }
 
   return (
-    <section aria-labelledby="budget-title">
-      <div className="rounded-3xl bg-slate-900 px-5 py-10 text-white sm:px-12 sm:py-14">
-        <h1 id="budget-title" className="text-3xl font-bold tracking-tight sm:text-5xl">아파트 검색</h1>
-        <form onSubmit={search} className="mt-8 grid gap-3 rounded-2xl bg-white p-4 text-slate-900 sm:grid-cols-2 sm:items-end">
-          <label className="grid gap-1 text-sm font-semibold">최소 매매가 (억 원)
-            <input className="min-w-0 rounded-lg border border-slate-300 p-2.5 text-base" type="number" min="0" step="0.0001"
-              placeholder="선택" value={minimum} onChange={event => { setMinimum(event.target.value); setRangeError(false); }} />
-          </label>
-          <label className="grid gap-1 text-sm font-semibold">최대 매매가 (억 원)
-            <input className="min-w-0 rounded-lg border border-slate-300 p-2.5 text-base" type="number" min="0.0001" step="0.0001"
-              placeholder="선택" value={budget} onChange={event => { setBudget(event.target.value); setRangeError(false); }} />
-          </label>
-          {workplaces.map((value, index) => <div key={index} className="min-w-0 self-start"><WorkplaceField number={index + 1} value={value} onChange={next => {
-            setWorkplaces(values => values.map((current, i) => i === index ? next : current));
-            setWorkplaceError(false);
-          }} /></div>)}
-          {workplaceError && <p role="alert" className="text-sm text-red-700 sm:col-span-full">입력한 회사의 위치를 찾아 선택해 주세요.</p>}
-          <PriceRange minimum={minimum} budget={budget} onMinimum={value => { setMinimum(value); setRangeError(false); }}
-            onBudget={value => { setBudget(value); setRangeError(false); }} />
-          {rangeError && <p role="alert" className="text-sm text-red-700 sm:col-span-full">최소 매매가를 최대 매매가 이하로 입력하세요.</p>}
-          <p className="text-sm text-slate-600 md:col-span-full">전용 59㎡형 이하 · 입력한 예산 내 최고 실거래가</p>
-          <button type="submit" disabled={loading} className="rounded-lg bg-blue-700 px-5 py-3 font-semibold text-white hover:bg-blue-800">아파트 찾기</button>
-        </form>
-      </div>
-      {query && <div className="mt-6" aria-live="polite">
+    <div className="space-y-4">
+      <form onSubmit={search} className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-2 sm:items-end sm:p-5">
+        <label className="grid gap-1 text-sm font-semibold">최소 매매가 (억 원)
+          <input className="min-w-0 rounded-lg border border-slate-300 p-2.5 text-base" type="number" min="0" step="0.0001"
+            placeholder="선택" value={minimum} onChange={event => { setMinimum(event.target.value); setRangeError(false); }} />
+        </label>
+        <label className="grid gap-1 text-sm font-semibold">최대 매매가 (억 원)
+          <input className="min-w-0 rounded-lg border border-slate-300 p-2.5 text-base" type="number" min="0.0001" step="0.0001"
+            placeholder="선택" value={budget} onChange={event => { setBudget(event.target.value); setRangeError(false); }} />
+        </label>
+        {workplaces.map((value, index) => <div key={index} className="min-w-0 self-start"><WorkplaceField number={index + 1} value={value} onChange={next => {
+          setWorkplaces(values => values.map((current, i) => i === index ? next : current));
+          setWorkplaceError(false);
+        }} /></div>)}
+        {workplaceError && <p role="alert" className="text-sm text-red-700 sm:col-span-full">입력한 회사의 위치를 찾아 선택해 주세요.</p>}
+        <PriceRange minimum={minimum} budget={budget} onMinimum={value => { setMinimum(value); setRangeError(false); }}
+          onBudget={value => { setBudget(value); setRangeError(false); }} />
+        {rangeError && <p role="alert" className="text-sm text-red-700 sm:col-span-full">최소 매매가를 최대 매매가 이하로 입력하세요.</p>}
+        <button type="submit" disabled={loading} className="col-span-full min-h-11 rounded-lg bg-blue-700 px-6 py-3 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-60 sm:justify-self-start">아파트 찾기</button>
+      </form>
+      {query && <div aria-live="polite">
         {loading ? <p role="status">저장된 단지와 실거래를 불러오고 있습니다.</p> : (
-          <section aria-labelledby="apartment-search-results" className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6">
+          <section aria-labelledby="apartment-search-results" className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
             <h2 id="apartment-search-results" className="text-lg font-bold">검색 결과 <span className="text-sm font-normal text-slate-600">{matches.length}개 단지</span></h2>
-            {feed?.latestContractDate && <p className="mt-1 text-xs text-slate-600">최근 반영 계약일 {feed.latestContractDate}{Boolean(feed.retainedMonths?.length) && ' · 이전 달 저장 거래 포함'}</p>}
             {salesError && feed && <p role="status" className="mt-1 text-sm text-amber-800">실거래 갱신에 실패해 직전에 불러온 자료를 표시합니다.</p>}
-            {matches.length > 0 && <p className="mt-1 text-sm text-slate-600">
-              {query.workplaces.length && (network || measured?.size)
-                ? query.workplaces.length === 1 ? '편도 통근시간 60% · 매매가 25% · 6각형 15%'
-                  : '매매가 60% · 6각형 20% · 편도 통근시간 20%'
-                : '매매가 75% · 6각형 25%'}
-            </p>}
-            {query.workplaces.length > 0 && (network || measured?.size) && <p className="mt-1 text-sm text-slate-600">
-              {measured?.size ? '초기 상위 8곳까지 카카오맵 편도 경로 조회 · 나머지는 추정값' : '편도 추정 · 도보·지하철·환승·대기 포함'}
-              {' · 90분 이상은 통근 원점수 1점'}
-            </p>}
             {query.workplaces.length > 0 && networkError && !measured?.size && <p role="status" className="mt-1 text-sm text-amber-800">지하철 노선망을 불러오지 못해 매매가와 6각형 점수로 정렬했습니다. 다시 검색하면 재시도합니다.</p>}
             {!feed && <p role="alert" className="mt-2 text-sm text-red-700">Apt 검색 데이터를 불러오지 못했습니다. 잠시 후 다시 검색해 주세요.</p>}
             {matches.length ? <ul className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {shown.map(({ complex, listings, commutes }) => (
-                <li key={complex.id} className="min-w-0 rounded-lg border border-slate-200 p-4">
+                <li key={complex.id} className="min-w-0 rounded-xl border border-slate-200 bg-white p-4">
                   <h3 className="font-semibold"><a className="text-blue-800 hover:underline" href={`/?view=map&complex=${encodeURIComponent(complex.id)}&area=${listings[0][1]}`}>{aptDisplayName(complex)}</a></h3>
                   <p className="mt-1 text-sm text-slate-600">{complex.district} {complex.dong} · {complex.homes.toLocaleString('ko-KR')}세대{aptComplexGroup(complex.id) ? ' (통합 관리)' : ''}</p>
                   {query.workplaces.length > 0 && <dl className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-700">
@@ -267,7 +252,6 @@ export default function ApartmentBudgetSearch() {
                         {commuteDetails(commutes[index]) && <small className="block text-xs">{commuteDetails(commutes[index])}</small>}</dd>
                     </div>)}
                   </dl>}
-                  <ApartmentFacts complex={complex} />
                   {listings.length ? <ul className="mt-3 divide-y divide-slate-100 text-sm">
                     {listings.map(([date, area, price]) => {
                       const knownRooms = complex.unitTypes?.filter(type => type.area === area).map(type => type.rooms);
@@ -292,6 +276,6 @@ export default function ApartmentBudgetSearch() {
           </section>
         )}
       </div>}
-    </section>
+    </div>
   );
 }

@@ -164,12 +164,12 @@ export const Phase3Dashboard: React.FC = () => {
   return (
     <div id="main-dashboard-container" className="space-y-4">
       {/* Main Navigation Tabs: [단지계획] [사업현황] [진행이력] [뉴스] [청약전략] */}
-      <div className="w-full border-b border-slate-200 min-w-0">
+      <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-1.5 sm:p-2">
         <div className="flex items-center justify-between min-w-0">
           <nav
             id="main-navigation-tabs"
-            className="flex items-center space-x-1 sm:space-x-2 -mb-px overflow-x-auto scrollbar-none flex-nowrap min-w-0 flex-1 py-0.5"
-            aria-label="주요 메뉴"
+            className="flex min-w-0 flex-1 items-center overflow-x-auto scrollbar-none sm:gap-1"
+            aria-label="정비사업 분석 메뉴"
             role="tablist"
           >
             {MAIN_TABS.map(({ id, label, Icon }) => (
@@ -181,10 +181,10 @@ export const Phase3Dashboard: React.FC = () => {
                 aria-selected={activeTab === id}
                 aria-controls="tab-content-panel"
                 onClick={() => setActiveTab(id)}
-                className={`min-h-[52px] sm:min-h-[56px] min-w-max shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 text-xs sm:text-sm font-bold border-b-2 transition-colors cursor-pointer select-none break-keep ${
+                className={`inline-flex min-h-11 min-w-max flex-1 flex-col items-center justify-center gap-0.5 whitespace-nowrap rounded-lg px-0.5 text-[11px] font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 sm:flex-initial sm:flex-row sm:gap-2 sm:px-4 sm:text-sm ${
                   activeTab === id
-                    ? 'border-blue-600 text-blue-600'
-                    : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'
+                    ? 'bg-blue-50 text-blue-800'
+                    : 'text-slate-600 hover:bg-slate-100'
                 }`}
               >
                 <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -199,7 +199,7 @@ export const Phase3Dashboard: React.FC = () => {
           </nav>
 
           {/* Subtle quick refresh */}
-          <div className="flex items-center gap-1.5 pl-2 shrink-0">
+          <div className="flex shrink-0 items-center gap-1.5 pl-1 sm:pl-2">
             {lastUpdated && (
               <span className="hidden md:inline-block text-[11px] text-slate-400 font-mono">
                 {lastUpdated.toLocaleTimeString('ko-KR')} 기준
@@ -220,7 +220,7 @@ export const Phase3Dashboard: React.FC = () => {
       </div>
 
       {/* Main Tab Content Panels */}
-      <div id="tab-content-panel" role="tabpanel">
+      <div id="tab-content-panel" role="tabpanel" aria-labelledby={activeTab === 'housing' ? undefined : `tab-btn-${activeTab}`}>
         {loadError && activeTab !== 'housing' && activeTab !== 'news' && activeTab !== 'strategy' && (
           <div role="status" className="mb-4 rounded-xl bg-amber-50 px-4 py-3 text-xs sm:text-sm text-amber-800">
             최신 데이터를 불러오지 못해 기본 수록 자료로 표시 중입니다.

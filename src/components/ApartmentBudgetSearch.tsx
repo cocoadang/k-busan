@@ -15,7 +15,7 @@ export type SearchFeed = { directory: Complex[]; prices: Record<string, Sale[]> 
 const pageSize = 24;
 const commuteMode = { rail: '지하철', walk: '도보', bus: '버스', mixed: '지하철·버스' };
 const formatCommute = (trip: AptCommute | null) => trip
-  ? commuteMode[trip.mode] + ' 약 ' + Math.round(trip.minutes) + '분 · ' + trip.km.toFixed(1) + 'km' + (trip.source === 'kakao' ? ' · 카카오맵' : ' · 추정')
+  ? commuteMode[trip.mode] + ' 약 ' + Math.round(trip.minutes) + '분 · ' + trip.km.toFixed(1) + 'km' + (trip.source === 'kakao' ? '' : ' · 추정')
     + (trip.comparedEntrances && trip.comparedEntrances > 1 ? ' · 출입구 ' + trip.comparedEntrances + '곳 비교' : '')
   : '경로 미확인';
 const commuteDetails = (trip?: AptCommute | null) => trip?.duration && [
@@ -132,7 +132,8 @@ export default function ApartmentBudgetSearch() {
   const [rangeError, setRangeError] = useState(false);
   const matches = useMemo(() => query ? findAptMatches<Complex>(query, feed, network, measured) : [], [query, feed, network, measured]);
   const pageCount = Math.ceil(matches.length / pageSize);
-  const shown = matches.slice((page - 1) * pageSize, page * pageSize);
+  const firstRank = (page - 1) * pageSize + 1;
+  const shown = matches.slice(firstRank - 1, page * pageSize);
 
   async function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -240,11 +241,16 @@ export default function ApartmentBudgetSearch() {
             {salesError && feed && <p role="status" className="mt-1 text-sm text-amber-800">실거래 갱신에 실패해 직전에 불러온 자료를 표시합니다.</p>}
             {query.workplaces.length > 0 && networkError && !measured?.size && <p role="status" className="mt-1 text-sm text-amber-800">지하철 노선망을 불러오지 못해 매매가와 6각형 점수로 정렬했습니다. 다시 검색하면 재시도합니다.</p>}
             {!feed && <p role="alert" className="mt-2 text-sm text-red-700">Apt 검색 데이터를 불러오지 못했습니다. 잠시 후 다시 검색해 주세요.</p>}
-            {matches.length ? <ul className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {shown.map(({ complex, listings, commutes }) => (
-                <li key={complex.id} className="min-w-0 rounded-xl border border-slate-200 bg-white p-4">
-                  <h3 className="font-semibold"><a className="text-blue-800 hover:underline" href={`/?view=map&complex=${encodeURIComponent(complex.id)}&area=${listings[0][1]}`}>{aptDisplayName(complex)}</a></h3>
-                  <p className="mt-1 text-sm text-slate-600">{complex.district} {complex.dong} · {complex.homes.toLocaleString('ko-KR')}세대{aptComplexGroup(complex.id) ? ' (통합 관리)' : ''}</p>
+            {matches.length ? <ol start={firstRank} className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {shown.map(({ complex, listings, commutes }, index) => {
+                const rank = firstRank + index;
+                const isTopThree = rank <= 3;
+                return <li key={complex.id} className={`min-w-0 rounded-xl border p-4 ${isTopThree ? 'border-blue-300 bg-blue-50/50' : 'border-slate-200 bg-white'}`}>
+                  <h3 className="flex items-center gap-2 font-semibold">
+                    <span className={`shrink-0 rounded-md px-2 py-1 text-xs font-bold tabular-nums ${isTopThree ? 'bg-blue-700 text-white' : 'bg-slate-100 text-slate-700'}`}>{rank}위</span>
+                    <a className="min-w-0 break-words text-blue-800 hover:underline" href={`/?view=map&complex=${encodeURIComponent(complex.id)}&area=${listings[0][1]}`}>{aptDisplayName(complex)}</a>
+                  </h3>
+                  <p className="mt-1 text-sm text-slate-600">{complex.homes.toLocaleString('ko-KR')}세대{aptComplexGroup(complex.id) ? ' (통합 관리)' : ''}</p>
                   {query.workplaces.length > 0 && <dl className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-700">
                     {query.workplaces.map(({ number, place }, index) => <div key={number} className="flex gap-1">
                       <dt title={place.address || place.label}>회사 {number}</dt>
@@ -253,19 +259,19 @@ export default function ApartmentBudgetSearch() {
                     </div>)}
                   </dl>}
                   {listings.length ? <ul className="mt-3 divide-y divide-slate-100 text-sm">
-                    {listings.map(([date, area, price]) => {
+                    {listings.map(([, area, price]) => {
                       const knownRooms = complex.unitTypes?.filter(type => type.area === area).map(type => type.rooms);
                       const rooms = knownRooms?.length ? Math.min(...knownRooms) : null;
                       return <li key={area} className="flex flex-wrap items-baseline justify-between gap-x-2 py-1.5 tabular-nums">
                         <span>{area}㎡ {rooms !== null && <span className="text-xs text-slate-600">· 방 {rooms}개</span>}</span>
-                        <span><strong>{formatPrice(price)}</strong> <time dateTime={date} className="ml-1 text-xs text-slate-600">{date}</time></span>
+                        <strong>{formatPrice(price)}</strong>
                       </li>;
                     })}
                   </ul> : <p className="mt-3 text-sm text-slate-600">표시할 최근 저장 거래가 없습니다.</p>}
                   <LocationRadar grades={complex.grades} />
-                </li>
-              ))}
-            </ul> : feed && <p className="mt-4 text-sm text-slate-700">가격 범위에 맞는 저장 거래가 없습니다.</p>}
+                </li>;
+              })}
+            </ol> : feed && <p className="mt-4 text-sm text-slate-700">가격 범위에 맞는 저장 거래가 없습니다.</p>}
             {pageCount > 1 && <nav className="mt-5 flex items-center justify-center gap-4 text-sm" aria-label="검색 결과 페이지">
               <button type="button" disabled={page === 1} onClick={() => setPage(page - 1)}
                 className="rounded border border-slate-300 px-3 py-1.5 disabled:opacity-40">이전</button>

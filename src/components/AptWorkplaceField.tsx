@@ -59,7 +59,7 @@ export function WorkplaceField({ number, value, onChange }: {
           }
         }} />
       <button type="button" onClick={lookup} disabled={pending || !!value.selected || value.text.trim().length < 2}
-        aria-label={'회사 ' + number + ' 위치 찾기'}
+        aria-label={`회사 ${number} 위치 ${value.selected ? '선택됨' : '찾기'}`}
         className="shrink-0 rounded-lg border border-blue-200 px-3 text-sm font-semibold text-blue-800 hover:bg-blue-50 disabled:opacity-50">
         {pending ? '찾는 중' : value.selected ? '선택됨' : '위치 찾기'}
       </button>
@@ -73,6 +73,5 @@ export function WorkplaceField({ number, value, onChange }: {
         </button>
       </li>)}
     </ul>}
-    {value.selected && <p role="status" className="mt-1 text-xs text-slate-600">{value.selected.label} 위치를 선택했습니다.</p>}
   </div>;
 }

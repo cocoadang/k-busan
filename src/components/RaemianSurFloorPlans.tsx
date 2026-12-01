@@ -21,7 +21,6 @@ export function RaemianSurFloorPlans({ area, name = '래미안슈르', preferred
   const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
   const options = plans.filter(plan => !area || plan.area === area);
   const plan = options[selected] ?? options[0];
-  const gap = floorPlanGaps[catalogName];
 
   useEffect(() => {
     const controller = new AbortController();
@@ -41,14 +40,12 @@ export function RaemianSurFloorPlans({ area, name = '래미안슈르', preferred
     return () => controller.abort();
   }, [area, catalogName, preferredArea, attempt]);
 
+  if (!plan && status !== 'error') return null;
+
   return <section aria-label="평면도" className="mt-3 w-full rounded-lg bg-slate-50 p-3">
     <h3 className="font-semibold text-slate-900">평면도</h3>
     {status === 'loading' && <p role="status" className="mt-2 text-sm">평면도 불러오는 중</p>}
     {status === 'error' && <p role="status" className="mt-2 text-sm">평면도를 불러오지 못했습니다. <button type="button" onClick={() => setAttempt(attempt + 1)} className="font-semibold text-blue-800 underline">다시 시도</button></p>}
-    {status === 'ready' && !plan && <div className="mt-2 space-y-1 text-sm" role="status">
-      <p>{area && plans.length ? '해당 전용면적에 저장된 도면이 없습니다.' : '저장된 도면이 없습니다.'}</p>
-      {!plans.length && gap && <p className="text-slate-600">{gap.reason}</p>}
-    </div>}
     {plan && <figure className="mt-3 space-y-2">
       {options.length > 1 ? <div role="group" aria-label="평면도 타입" className="flex flex-wrap gap-1.5">
         {options.map((option, index) => <button type="button" key={option.image} aria-pressed={index === selected}

@@ -7,6 +7,7 @@ import { XMLParser } from 'fast-xml-parser';
 import { classifyMolitTransport, confirmMolitReachability, molitErrorCode, retryTransientMolit } from './molitTransport.ts';
 import directory from './kaptLargeApartmentCatalog.json';
 import { aptOfficialComplexFacts } from './aptOfficialComplexFacts';
+import cadastral from './aptSeoulCadastralOutlines.json';
 import kaptDetails from './aptKaptDetails.json';
 import rankings from './aptContractorRanks2026.json';
 import seedSales from './aptOfficialSales.json';
@@ -22,6 +23,7 @@ type Complex = { id: string; region: string; lawd: string; name: string; dong: s
   homes: number; parcel: string; address: string; approvalDate: string | null; grades: Grades; seedSalesJson: string; outlineJson?: string; buildingWalks?: BuildingWalk[] };
 type Month = { lawd: string; month: string; salesJson: string; cancelledJson?: string; fetchedAt: string; unresolved: string[] };
 type Manifest = { asOf: string; through: string; count: number; revision: string };
+const cadastralOutlines: Readonly<Partial<Record<string, { outline: number[][][][] }>>> = cadastral.complexes;
 const targets = new Set(['서울', '과천', '분당', '구성남', '하남']);
 const catalogRows = directory.complexes.filter(row => targets.has(String(row[1])));
 const collection = 'apt_complexes_v1';
@@ -389,10 +391,12 @@ export function createAptDirectoryHandler(makeDb = firestore): RequestHandler {
   return async (_req, res) => {
     if (!cached || cached.expiresAt <= Date.now()) {
       const data = readDirectory(db ??= makeDb()).then(({ manifest, complexes }) => ({
-        ...manifest, directory: complexes.map(({ seedSalesJson: _seed, outlineJson, buildingWalks: _walks, ...complex }) => ({
-          ...aptPublicComplex(complex),
-          ...(outlineJson && { outline: JSON.parse(outlineJson) }),
-        })),
+        ...manifest, directory: complexes.map(({ seedSalesJson: _seed, outlineJson, buildingWalks: _walks, ...complex }) => {
+          const display = aptPublicComplex(complex);
+          if (outlineJson) return { ...display, outline: JSON.parse(outlineJson) };
+          const parcel = cadastralOutlines[complex.id];
+          return parcel ? { ...display, outline: parcel.outline, outlineSource: 'vworld' } : display;
+        }),
       }));
       cached = { expiresAt: Date.now() + 300_000, data };
       void data.catch(() => { if (cached?.data === data) cached = undefined; });

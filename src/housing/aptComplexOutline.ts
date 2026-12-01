@@ -1,3 +1,5 @@
+export const aptCadastralSource = 'https://www.vworld.kr/dtmk/dtmk_ntads_s002.do?svcCde=NA&dsId=23';
+
 type Coordinate = [number, number];
 export type AptOutline = Coordinate[][][];
 type Element = {

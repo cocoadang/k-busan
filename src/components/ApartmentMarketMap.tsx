@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import { AptKakaoMap, loadAptKakaoMaps } from './AptKakaoMap';
-import { loadAptComplexOutline, type AptOutline } from '../housing/aptComplexOutline';
+import { aptCadastralSource, loadAptComplexOutline, type AptOutline } from '../housing/aptComplexOutline';
 import { aptComplexGroup, aptDisplayName } from '../housing/aptComplexNames';
 import 'leaflet/dist/leaflet.css';
 import { ApartmentFacts, LocationRadar, type Complex } from './ApartmentBudgetSearch';
@@ -112,6 +112,7 @@ function ComplexMap({ complexes, selected, onSelect }: {
 
   return <div className="relative min-w-0">
     <div ref={host} aria-label="아파트와 정비사업 지도" className="relative z-0 h-[48vh] min-h-[330px] rounded-xl border border-slate-200 bg-slate-100 lg:h-[72vh]" />
+    {selected?.outlineSource === 'vworld' && <a className="absolute bottom-1 left-1 z-10 rounded bg-white/90 px-1 text-[10px] text-slate-700" href={aptCadastralSource}>단지 경계 · 국토교통부 브이월드</a>}
   </div>;
 }
 

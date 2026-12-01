@@ -171,20 +171,19 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
   }, [attempt]);
 
   const selected = feed?.directory.find(complex => complex.id === selectedId);
-  return <section aria-labelledby="market-title">
-    <h1 id="market-title" className="text-2xl font-bold">지도·시세</h1>
-    <div className="mb-3 mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-700">
+  return <div className="space-y-4">
+    <div role="group" aria-label="지도 범례" className="flex flex-wrap gap-x-4 gap-y-1 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700">
       <span><span aria-hidden="true" className="mr-1.5 inline-block size-2 rounded-full bg-blue-700" />아파트</span>
       <span><span aria-hidden="true" className="mr-1.5 inline-block size-2 rotate-45 rounded-sm bg-violet-700" />정비사업</span>
     </div>
     {failed && <div role="alert" className="text-sm">지도·시세 데이터를 불러오지 못했습니다. <button type="button" className="font-semibold text-blue-800 underline" onClick={() => { setFailed(false); setAttempt(attempt + 1); }}>다시 시도</button></div>}
     {!feed && !failed && <p role="status">저장된 단지를 불러오는 중입니다.</p>}
-    {feed && selectedId && !selected && <p className="mb-2 text-sm text-slate-600">요청한 단지를 찾을 수 없습니다. 지도에서 단지를 선택해 주세요.</p>}
+    {feed && selectedId && !selected && <p className="text-sm text-slate-600">요청한 단지를 찾을 수 없습니다. 지도에서 단지를 선택해 주세요.</p>}
     {feed && <div className={selected ? 'grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,24rem)]' : ''}>
       {sdk ? <AptKakaoMap sdk={sdk} complexes={mapPoints} selected={selected && usablePoint(selected) ? selected : undefined}
         onSelect={select} onFailure={fallBackToLeaflet} /> :
         <ComplexMap complexes={feed.directory} selected={selected} onSelect={select} />}
       {selected && <div key={selected.id}><MarketDetails complex={selected} preferredArea={preferredArea} /></div>}
     </div>}
-  </section>;
+  </div>;
 }

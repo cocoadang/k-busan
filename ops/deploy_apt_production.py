@@ -151,7 +151,13 @@ def verify(origin, expected_entry=None):
             entry = frontend_entry(origin)
         require(entry == expected_entry, "Production did not serve the verified Apt bundle")
     bundle = read(origin, entry).decode()
-    require(all(label in bundle for label in ("아파트 찾기", "최소 매매가", "최대 매매가", "회사 위치", "전용 59㎡형 이하")), "Apt search UI is missing")
+    require(all(label in bundle for label in ("아파트 찾기", "최소 매매가", "최대 매매가", "회사 위치", "검색 결과")), "Apt search UI is missing")
+    require(all(text not in bundle for text in (
+        "전용 59㎡형 이하 · 입력한 예산 내 최고 실거래가",
+        "최근 반영 계약일",
+        "매매가 60% · 6각형 20% · 편도 통근시간 20%",
+        "초기 상위 8곳까지 카카오맵 편도 경로 조회",
+    )), "Removed Apt search explanations are still present")
     require("단지명 또는 지역" not in bundle and "1,000세대 이상 지역" not in bundle, "Removed Apt filters are still present")
     require("\uc785\uc9c0 \ub4f1\uae09\ud45c" not in bundle, "Removed location grade table still appears in the Apt bundle")
     require(all(text not in bundle for text in ("일부 최근 거래의 API 갱신 대기 중", "처리 현황 보기",

@@ -6,6 +6,7 @@ import { WorkplaceField, type WorkplaceInput } from './AptWorkplaceField';
 import { findAptMatches, type SearchQuery } from '../housing/aptSearchMatches';
 import type { AptCommute, AptTransitNetwork } from '../housing/aptTransitRouting';
 import apartmentDetails from '../housing/aptCardDetails.json';
+import { aptOfficialComplexFacts } from '../housing/aptOfficialComplexFacts';
 import { aptDisplayName } from '../housing/aptComplexNames';
 
 type Grades = ReturnType<typeof getApartmentLocationGrades>;
@@ -32,7 +33,8 @@ type CardDetails = { floorAreaRatio?: number; coverageRatio?: number; parkingPer
 const detailsById: Record<string, CardDetails> = apartmentDetails;
 
 export function ApartmentFacts({ complex }: { complex: Complex }) {
-  const details = { ...detailsById[complex.id], ...complex.details };
+  const official = aptOfficialComplexFacts(complex.id);
+  const details = { ...detailsById[complex.id], ...complex.details, ...official };
   const approvalYear = complex.approvalDate?.slice(0, 4);
   const percent = (value?: number) => value == null ? '—' : value.toLocaleString('ko-KR', { maximumFractionDigits: 2 }) + '%';
   const facts = [
@@ -40,10 +42,11 @@ export function ApartmentFacts({ complex }: { complex: Complex }) {
     ['용적률', percent(details?.floorAreaRatio)],
     ['건폐율', percent(details?.coverageRatio)],
     ['세대당 주차', details?.parkingPerHome == null ? '—' : details.parkingPerHome.toLocaleString('ko-KR', { maximumFractionDigits: 2 }) + '대'],
+    ['임대 비율', percent(official?.rentalShare)],
   ];
-  return <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs sm:grid-cols-4">
+  return <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs sm:grid-cols-3">
     {facts.map(([name, value]) => <div key={name} className="min-w-0">
-      <dt className="text-slate-600">{name}</dt>
+      <dt className="text-slate-600" title={name === '임대 비율' ? '전체 공급 세대 중 공공·민간 임대주택으로 공급된 세대의 비율' : undefined}>{name}</dt>
       <dd className="font-medium tabular-nums text-slate-900" aria-label={value === '—' ? '미확인' : undefined}>{value}</dd>
     </div>)}
   </dl>;

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { findAptMatches } from '../housing/aptSearchMatches';
+import { findAptMatches, findUnverifiedAptMatches } from '../housing/aptSearchMatches';
 import type { Sale } from '../housing/aptBudgetSales';
 import { aptProjectStatusUrl, aptRedevelopmentPlaces } from '../housing/aptRedevelopmentPlaces';
 import { REDEVELOPMENT_SEED_PROJECTS } from '../registry/redevelopmentRegistry';
@@ -55,4 +55,19 @@ test('budget search requires confirmed rooms at the exact traded area, including
 test('each Apt redevelopment marker has its own registered project and status route', () => {
   assert.deepEqual(aptRedevelopmentPlaces.map(p => p.id).sort(), REDEVELOPMENT_SEED_PROJECTS.map(p => p.id).sort());
   assert.equal(aptProjectStatusUrl('gwacheon-89'), '/?view=redevelopment#/status/gwacheon-89');
+});
+
+test('affordable layouts pending verification remain visible without counting as confirmed matches', () => {
+  const sale: Sale = ['2026-11-02', 49.9, 80_000, 9];
+  const records = [
+    { id: 'unverified', name: '방 미확인', grades },
+    { id: 'one', name: '방 한 개', grades, unitTypes: [{ area: 49.9, rooms: 1 }, { area: 49.9, rooms: 0 }] },
+    { id: 'confirmed', name: '방 두 개', grades, unitTypes: [{ area: 49.9, rooms: 2 }] },
+  ];
+  const current = { directory: records, prices: {
+    unverified: [sale], one: [sale], confirmed: [sale, ['2026-11-03', 59.9, 85_000, 9] as Sale],
+  } };
+  const query = { minimum: 60_000, maximum: 100_000, workplaces: [] };
+  assert.deepEqual(findAptMatches(query, current).map(row => row.complex.id), ['confirmed']);
+  assert.deepEqual(findUnverifiedAptMatches(query, current).map(row => [row.complex.id, row.listing]), [['unverified', sale]]);
 });

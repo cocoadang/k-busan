@@ -2,9 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import { AptKakaoMap, loadAptKakaoMaps } from './AptKakaoMap';
 import { loadAptComplexOutline, type AptOutline } from '../housing/aptComplexOutline';
-import { aptDisplayName, aptComplexGroup } from '../housing/aptComplexNames';
+import { aptDisplayName } from '../housing/aptComplexNames';
 import 'leaflet/dist/leaflet.css';
 import { ApartmentFacts, LocationRadar, type Complex } from './ApartmentBudgetSearch';
+import { aptOfficialComplexFacts } from '../housing/aptOfficialComplexFacts';
 import AptMarketPrices from './AptMarketPrices';
 import { RaemianSurFloorPlans } from './RaemianSurFloorPlans';
 import floorPlanCatalog from '../housing/largeApartmentCatalog.json';
@@ -117,17 +118,16 @@ function ComplexMap({ complexes, selected, onSelect }: {
 function MarketDetails({ complex, preferredArea }: {
   complex: Complex; preferredArea: number | null;
 }) {
-  const group = aptComplexGroup(complex.id);
+  const rentalOnly = aptOfficialComplexFacts(complex.id)?.rentalShare === 100;
   return <article className="rounded-xl border border-slate-200 bg-white p-4" aria-labelledby="market-complex">
     <h2 id="market-complex" className="text-lg font-bold">{aptDisplayName(complex)}</h2>
     <p className="mt-1 text-sm text-slate-600">{complex.address || complex.district + ' ' + complex.dong} · {complex.homes.toLocaleString('ko-KR')}세대</p>
-    {group && <p className="mt-1 text-xs text-slate-600">관리명 {complex.name} · 세 단지 합산 · 표시 주소는 월계미성</p>}
     {!usablePoint(complex) && <p className="mt-1 text-xs text-slate-600">지도 위치 확인 중</p>}
     <ApartmentFacts complex={complex} />
     <LocationRadar grades={complex.grades} />
     {floorPlanNames.has(complex.name) && <RaemianSurFloorPlans name={complex.name}
       preferredArea={preferredArea === null ? undefined : String(Math.floor(preferredArea))} />}
-    <AptMarketPrices id={complex.id}  preferredArea={preferredArea} />
+    {!rentalOnly && <AptMarketPrices id={complex.id} preferredArea={preferredArea} />}
   </article>;
 }
 

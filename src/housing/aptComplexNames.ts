@@ -1,6 +1,6 @@
 // Public complex names can differ from the management names used for matching and floor plans.
 const groupNames: Readonly<Partial<Record<string, string>>> = {
-  A13984005: '월계 미륭·미성·삼호3차',
+  A13984005: '월계시영고층',
 };
 
 const displayNames: Readonly<Partial<Record<string, string>>> = {

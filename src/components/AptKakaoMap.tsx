@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { aptCadastralSource, loadAptComplexOutline, type AptOutline } from '../housing/aptComplexOutline';
+import { outlineAttribution, loadAptComplexOutline, type AptOutline, type AptOutlineSource } from '../housing/aptComplexOutline';
 import { aptDisplayName } from '../housing/aptComplexNames';
 import { aptProjectStatusUrl, aptRedevelopmentPlaces } from '../housing/aptRedevelopmentPlaces';
 
@@ -25,7 +25,7 @@ type KakaoMaps = {
   ZoomControl: new () => object;
   ControlPosition: { TOPLEFT: number };
 };
-type ComplexPoint = { id: string; name: string; coordinates?: Point | null; outline?: AptOutline; outlineSource?: 'vworld' };
+type ComplexPoint = { id: string; name: string; coordinates?: Point | null; outline?: AptOutline; outlineSource?: AptOutlineSource; outlineReference?: string };
 const getMaps = () => (window as Window & { kakao?: { maps?: KakaoMaps } }).kakao?.maps;
 
 let loading: Promise<KakaoMaps | null> | undefined;
@@ -162,10 +162,9 @@ export function AptKakaoMap({ sdk, complexes, selected, onSelect, onFailure }: {
   }, [sdk, selected, complexes]);
 
 
+  const attribution = outlineAttribution(selected?.outlineSource, selected?.outlineReference);
   return <div className="relative min-w-0">
     <div ref={host} aria-label="카카오맵 아파트와 정비사업 지도" className="relative z-0 h-[48vh] min-h-[330px] overflow-hidden rounded-xl border border-slate-200 bg-slate-100 lg:h-[72vh]" />
-    {hasOutline && (selected?.outlineSource === 'vworld'
-      ? <a className="absolute bottom-1 left-12 z-10 rounded bg-white/90 px-1 text-[10px] text-slate-700" href={aptCadastralSource}>단지 경계 · 국토교통부 브이월드</a>
-      : <a className="absolute bottom-1 left-12 z-10 rounded bg-white/90 px-1 text-[10px] text-slate-700" href="https://www.openstreetmap.org/copyright">단지 경계 © OpenStreetMap</a>)}
+    {hasOutline && <a className="absolute bottom-1 left-12 z-10 rounded bg-white/90 px-1 text-[10px] text-slate-700" href={attribution.href}>{attribution.label}</a>}
   </div>;
 }

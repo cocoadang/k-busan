@@ -37,10 +37,12 @@ export function ApartmentFacts({ complex }: { complex: Complex }) {
   const details = { ...detailsById[complex.id], ...complex.details, ...official };
   const approvalYear = complex.approvalDate?.slice(0, 4);
   const percent = (value?: number) => value == null ? '—' : value.toLocaleString('ko-KR', { maximumFractionDigits: 2 }) + '%';
+  const ratio = (value?: number) =>
+    value != null && details.ratioBasis ? percent(value) + ' · ' + details.ratioBasis : percent(value);
   const facts = [
     ['연식', approvalYear ? approvalYear + '년 준공' : '—'],
-    ['용적률', percent(details?.floorAreaRatio)],
-    ['건폐율', percent(details?.coverageRatio)],
+    ['용적률', ratio(details.floorAreaRatio)],
+    ['건폐율', ratio(details.coverageRatio)],
     ['세대당 주차', details?.parkingPerHome == null ? '—' : details.parkingPerHome.toLocaleString('ko-KR', { maximumFractionDigits: 2 }) + '대'],
     ['임대 비율', percent(official?.rentalShare)],
   ];

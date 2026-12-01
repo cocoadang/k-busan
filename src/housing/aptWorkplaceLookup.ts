@@ -6,7 +6,7 @@ const endpoint = 'https://photon.komoot.io/api/';
 const resultTtlMs = 15 * 60_000;
 const minRequestIntervalMs = 1_250;
 
-function unpackCandidates(body: unknown): AptWorkplace[] {
+export function unpackCandidates(body: unknown): AptWorkplace[] {
   const features = (body as { features?: unknown[] })?.features;
   if (!Array.isArray(features)) throw Error('INVALID_GEOCODER_RESPONSE');
   const candidates: AptWorkplace[] = [];
@@ -19,13 +19,17 @@ function unpackCandidates(body: unknown): AptWorkplace[] {
     const coordinates = [raw[1], raw[0]];
     if (!isKoreanPoint(coordinates)) continue;
     const value = (key: string) => typeof props[key] === 'string' ? props[key].trim().slice(0, 120) : '';
-    const road = [value('street'), value('housenumber')].filter(Boolean).join(' ');
+    const name = value('name');
+    const houseNumber = value('housenumber');
+    const street = value('street') || (props.type === 'street' ? name : '');
+    const road = [street, houseNumber].filter(Boolean).join(' ');
     const area = [...new Set(['state', 'city', 'district', 'locality'].map(value).filter(Boolean))].join(' ');
     const address = [area, road].filter(Boolean).join(' ');
-    const label = value('name') || road || area;
+    const label = name || road || area;
     if (!label) continue;
-    // Several points of interest can carry the same street address.
-    const key = address && value('housenumber') ? address : label + ':' + coordinates.map(n => n.toFixed(4)).join(',');
+    // Different road segments can have different coordinates yet look identical in the result list.
+    const identity = houseNumber && street ? address : label + '|' + address;
+    const key = identity.replace(/\s+/g, ' ').toLocaleLowerCase('ko-KR');
     if (seen.has(key)) continue;
     seen.add(key);
     candidates.push({ label, address, coordinates });

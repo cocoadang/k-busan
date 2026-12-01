@@ -120,17 +120,20 @@ function MarketDetails({ complex, preferredArea }: {
   complex: Complex; preferredArea: number | null;
 }) {
   const groupName = aptComplexGroup(complex.id);
-  const rentalOnly = aptOfficialComplexFacts(complex.id)?.rentalShare === 100;
+  const name = aptDisplayName(complex);
   return <article className="rounded-xl border border-slate-200 bg-white p-4" aria-labelledby="market-complex">
-    <h2 id="market-complex" className="text-lg font-bold">{aptDisplayName(complex)}</h2>
-    <p className="mt-1 text-sm text-slate-600">{complex.address || complex.district + ' ' + complex.dong} · {complex.homes.toLocaleString('ko-KR')}세대</p>
+    <h2 id="market-complex" className="flex items-baseline gap-2 text-lg font-bold">
+      <span className="min-w-0 truncate" title={name}>{name}</span>
+      <span className="shrink-0 whitespace-nowrap text-xs font-normal text-slate-600">· {complex.homes.toLocaleString('ko-KR')}세대</span>
+    </h2>
+    <p className="mt-1 text-sm text-slate-600">{complex.address || complex.district + ' ' + complex.dong}</p>
     {groupName && <p className="mt-1 text-xs text-slate-600">세대수는 {complex.name} 통합 관리 기준입니다.</p>}
     {!usablePoint(complex) && <p className="mt-1 text-xs text-slate-600">지도 위치 확인 중</p>}
     <ApartmentFacts complex={complex} />
     <LocationRadar grades={complex.grades} />
     {floorPlanNames.has(complex.name) && <RaemianSurFloorPlans name={complex.name}
       preferredArea={preferredArea === null ? undefined : String(Math.floor(preferredArea))} />}
-    {!rentalOnly && <AptMarketPrices id={complex.id} preferredArea={preferredArea} />}
+    <AptMarketPrices id={complex.id} preferredArea={preferredArea} />
   </article>;
 }
 
@@ -165,7 +168,10 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
     const stop = new AbortController();
     fetch('/api/apt/directory', { signal: AbortSignal.any([stop.signal, AbortSignal.timeout(20_000)]) })
       .then(response => { if (!response.ok) throw Error('APT_MAP_UNAVAILABLE'); return response.json(); })
-      .then(data => { if (!stop.signal.aborted) setFeed(data); })
+      .then((data: { directory: Complex[] }) => {
+        if (stop.signal.aborted) return;
+        setFeed({ directory: data.directory.filter(complex => aptOfficialComplexFacts(complex.id).rentalShare !== 100) });
+      })
       .catch(() => { if (!stop.signal.aborted) setFailed(true); });
     return () => stop.abort();
   }, [attempt]);

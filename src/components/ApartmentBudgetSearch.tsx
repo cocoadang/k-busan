@@ -74,19 +74,14 @@ export function LocationRadar({ grades }: { grades: Grades }) {
         })}
       </svg>
       <dl className="min-w-0 flex-1 space-y-1 text-xs">
-        {grades.map(({ grade, label }, index) => {
-          const estimate = (index === 1 || index === 5) && label?.includes('거리 기준 추정');
-          const distance = (index === 1 || index === 5) ? label?.match(/(?:도보(?:망)?|보행망|직선거리) ([0-9,]+m)/)?.[1] : null;
-          return <div key={locationGradeAxes[index][0]} className="flex flex-wrap items-baseline justify-between gap-x-2">
+        {grades.map(({ grade }, index) => (
+          <div key={locationGradeAxes[index][0]} className="flex items-baseline justify-between gap-x-2">
             <dt className="font-semibold">{locationGradeAxes[index][1]}</dt>
-            <dd className="flex flex-wrap gap-x-1 text-slate-700">
-              {grade === null ? '미확인' : grade + '/5'}
-              {distance && <span className="text-slate-600">{label?.includes('직선거리') ? '직선 ' : ''}{distance}</span>}
-              {index === 5 && label?.includes('배정 미확인') && <span className="text-slate-600">배정 미확인</span>}
-              {estimate && <span className="text-slate-600" title={label ?? undefined}>추정</span>}
+            <dd className="tabular-nums text-slate-700" aria-label={grade === null ? '미확인' : undefined}>
+              {grade === null ? '—' : grade + '/5'}
             </dd>
-          </div>;
-        })}
+          </div>
+        ))}
       </dl>
   </div>;
 }
@@ -245,12 +240,16 @@ export default function ApartmentBudgetSearch() {
               {shown.map(({ complex, listings, commutes }, index) => {
                 const rank = firstRank + index;
                 const isTopThree = rank <= 3;
+                const name = aptDisplayName(complex);
                 return <li key={complex.id} className={`min-w-0 rounded-xl border p-4 ${isTopThree ? 'border-blue-300 bg-blue-50/50' : 'border-slate-200 bg-white'}`}>
                   <h3 className="flex items-center gap-2 font-semibold">
                     <span className={`shrink-0 rounded-md px-2 py-1 text-xs font-bold tabular-nums ${isTopThree ? 'bg-blue-700 text-white' : 'bg-slate-100 text-slate-700'}`}>{rank}위</span>
-                    <a className="min-w-0 break-words text-blue-800 hover:underline" href={`/?view=map&complex=${encodeURIComponent(complex.id)}&area=${listings[0][1]}`}>{aptDisplayName(complex)}</a>
+                    <a className="min-w-0 truncate text-blue-800 hover:underline" title={name} href={`/?view=map&complex=${encodeURIComponent(complex.id)}&area=${listings[0][1]}`}>{name}</a>
+                    <span className="shrink-0 whitespace-nowrap text-xs font-normal text-slate-600">
+                      · {complex.homes.toLocaleString('ko-KR')}세대
+                      {aptComplexGroup(complex.id) && <span className="sr-only sm:not-sr-only"> (통합 관리)</span>}
+                    </span>
                   </h3>
-                  <p className="mt-1 text-sm text-slate-600">{complex.homes.toLocaleString('ko-KR')}세대{aptComplexGroup(complex.id) ? ' (통합 관리)' : ''}</p>
                   {query.workplaces.length > 0 && <dl className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-700">
                     {query.workplaces.map(({ number, place }, index) => <div key={number} className="flex gap-1">
                       <dt title={place.address || place.label}>회사 {number}</dt>

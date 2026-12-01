@@ -4597,7 +4597,7 @@
     },
     "A10027691": {
       "parcelId": "4145010900109490000",
-      "reference": "https://heyzip.kr/building/4145010900109490000",
+      "reference": "https://www.hanam.go.kr/sotong/contents.do?key=9413",
       "outline": [
         [
           [
@@ -4731,6 +4731,11 @@
             ]
           ]
         ]
+      ],
+      "address": "경기도 하남시 아리수로 565",
+      "coordinates": [
+        37.5686719,
+        127.1886574
       ]
     }
   }

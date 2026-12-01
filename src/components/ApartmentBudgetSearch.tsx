@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react';
-import type { AptOutline } from '../housing/aptComplexOutline';
+import type { AptOutline, AptOutlineSource } from '../housing/aptComplexOutline';
 import { locationGradeAxes, getApartmentLocationGrades } from './ApartmentRadar';
 import type { Sale } from '../housing/aptBudgetSales';
 import { WorkplaceField, type WorkplaceInput } from './AptWorkplaceField';
@@ -10,7 +10,7 @@ import { aptOfficialComplexFacts } from '../housing/aptOfficialComplexFacts';
 import { aptComplexGroup, aptDisplayName } from '../housing/aptComplexNames';
 
 type Grades = ReturnType<typeof getApartmentLocationGrades>;
-export type Complex = { id: string; name: string; dong: string; district: string; region: string; homes: number; address: string; approvalDate?: string | null; coordinates?: [number, number]; routeEntrances?: [number, number][]; outline?: AptOutline; outlineSource?: 'vworld'; unitTypes?: AptUnitType[]; details?: CardDetails; grades: Grades };
+export type Complex = { id: string; name: string; dong: string; district: string; region: string; homes: number; address: string; approvalDate?: string | null; coordinates?: [number, number]; routeEntrances?: [number, number][]; outline?: AptOutline; outlineSource?: AptOutlineSource; outlineReference?: string; unitTypes?: AptUnitType[]; details?: CardDetails; grades: Grades };
 export type SearchFeed = { directory: Complex[]; prices: Record<string, Sale[]> };
 const pageSize = 24;
 const commuteMode = { rail: '지하철', walk: '도보', bus: '버스', mixed: '지하철·버스' };

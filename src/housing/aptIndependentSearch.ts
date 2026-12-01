@@ -6,6 +6,7 @@ import { tradeHistoryComplexes, type TradeHistoryRow } from './apartmentTradeHis
 import { XMLParser } from 'fast-xml-parser';
 import { classifyMolitTransport, confirmMolitReachability, molitErrorCode, retryTransientMolit } from './molitTransport.ts';
 import directory from './kaptLargeApartmentCatalog.json';
+import { aptOfficialComplexFacts } from './aptOfficialComplexFacts';
 import kaptDetails from './aptKaptDetails.json';
 import rankings from './aptContractorRanks2026.json';
 import seedSales from './aptOfficialSales.json';
@@ -242,6 +243,7 @@ const verifiedMolitSequences: Readonly<Partial<Record<string, string[]>>> = {
 type TradeComplex = Pick<Complex, 'id' | 'lawd' | 'dong' | 'name' | 'parcel'>;
 
 export function projectSales(rows: Record<string, string>[], complexes: TradeComplex[], month: string) {
+  complexes = complexes.filter(complex => aptOfficialComplexFacts(complex.id)?.rentalShare !== 100);
   const bySequence = new Map(complexes.flatMap(complex =>
     (verifiedMolitSequences[complex.id] ?? []).map(sequence => [sequence, complex] as const)));
   const byParcel = new Map<string, TradeComplex[]>();
@@ -452,7 +454,7 @@ export function createAptSearchHandler(): RequestHandler {
         const prices: Record<string, Sale[]> = {};
         const directory = complexes.map(({ seedSalesJson, ...complex }) => {
           const seedSales = JSON.parse(seedSalesJson) as Sale[];
-          const sales = months.flatMap(month => {
+          const sales = aptOfficialComplexFacts(complex.id)?.rentalShare === 100 ? [] : months.flatMap(month => {
             const report = live.get(complex.lawd + '_' + month);
             const fresh = report?.sales[complex.id] ?? [];
             const archive = official.get(month);
@@ -534,6 +536,10 @@ export function createAptMarketHistoryHandler(makeDb = firestore): RequestHandle
       const [complexDoc, supplement] = await store.getAll(complexRef, store.collection(marketHistory).doc(id));
       const complex = complexDoc.data() as Complex | undefined;
       if (!complex) { res.status(404).json({ error: 'APT_COMPLEX_NOT_FOUND' }); return; }
+      if (aptOfficialComplexFacts(id)?.rentalShare === 100) {
+        res.json({ rows: [], completeMonths: [], asks: [], historySource: null, officialThrough: null });
+        return;
+      }
       const monthAt = (offset: number) => {
         const kst = new Date(Date.now() + 9 * 3600_000);
         return new Date(Date.UTC(kst.getUTCFullYear(), kst.getUTCMonth() + offset, 1)).toISOString().slice(0, 7).replace('-', '');

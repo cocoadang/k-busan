@@ -1,14 +1,10 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { usePlanTouchGestures } from '../utils/planTouchGestures.ts';
 import {
-  ZoomIn,
-  ZoomOut,
-  RotateCcw,
   Building2,
   ExternalLink,
   X,
   AlertCircle,
-  Layers,
   Sparkles,
   Info,
 } from 'lucide-react';
@@ -21,6 +17,7 @@ const SITE_PLAN_DEBUG = (import.meta as { env?: { DEV?: boolean } }).env?.DEV ==
 
 export interface InteractiveSitePlanProps {
   sitePlanAsset?: string | null;
+  viewportRef: React.RefObject<HTMLDivElement | null>;
   coordinates?: SitePlanCoordinate[];
   buildings: FirestoreBuildingDoc[];
   unitTypes?: FirestoreUnitTypeDoc[];
@@ -41,13 +38,11 @@ export interface InteractiveSitePlanProps {
   onClearHighlight?: () => void;
   zoomLevel?: number;
   onZoomChange?: (zoom: number) => void;
-  onZoomIn?: () => void;
-  onZoomOut?: () => void;
-  onResetZoom?: () => void;
 }
 
 export const InteractiveSitePlan: React.FC<InteractiveSitePlanProps> = ({
   sitePlanAsset,
+  viewportRef,
   coordinates = [],
   buildings,
   unitTypes = [],
@@ -62,9 +57,6 @@ export const InteractiveSitePlan: React.FC<InteractiveSitePlanProps> = ({
   onClearHighlight,
   zoomLevel = 1,
   onZoomChange,
-  onZoomIn,
-  onZoomOut,
-  onResetZoom,
 }) => {
   const [hoveredBuilding, setHoveredBuilding] = useState<string | null>(null);
 
@@ -80,7 +72,6 @@ export const InteractiveSitePlan: React.FC<InteractiveSitePlanProps> = ({
   const hasTypeSelectionCallback = Boolean(onSelectUnitType || onSelectType);
 
   // Runtime geometry measurement refs and layout dimensions
-  const viewportRef = useRef<HTMLDivElement>(null);
   usePlanTouchGestures(viewportRef, zoomLevel, onZoomChange, sitePlanAsset || "");
   const stageRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
@@ -287,17 +278,6 @@ export const InteractiveSitePlan: React.FC<InteractiveSitePlanProps> = ({
     }
   }, []);
 
-  // Explicit reset handler only for 화면맞춤 button
-  const handleResetZoomClick = () => {
-    if (viewportRef.current) {
-      viewportRef.current.scrollLeft = 0;
-      viewportRef.current.scrollTop = 0;
-    }
-    if (onResetZoom) {
-      onResetZoom();
-    }
-  };
-
   // Find currently selected building metadata (fallback to first building if available)
   const currentBuilding =
     buildings.find((b) => b.buildingNumber === selectedBuilding) ||
@@ -345,53 +325,8 @@ export const InteractiveSitePlan: React.FC<InteractiveSitePlanProps> = ({
     }
   }, [selectedBuilding]);
 
-  // Building count summaries
-  const totalBuildingsCount = buildings.length;
-
   return (
     <div id="interactive-site-plan-wrapper" className="space-y-3 sm:space-y-4">
-      {/* Top Controls & Status Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-slate-100">
-        <div className="flex items-center gap-2">
-          <Layers className="w-4 h-4 text-blue-600" />
-          <h3 className="text-sm sm:text-base font-bold text-slate-900">
-            {totalBuildingsCount > 0 ? `주동 배치도 (${totalBuildingsCount}개 주동)` : '단지 배치도'}
-          </h3>
-        </div>
-
-        {/* Zoom Controls: [-] [화면맞춤] [+] */}
-        <div className="flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-lg p-0.5 shrink-0 self-end sm:self-auto">
-          <button
-            id="site-zoom-out-btn"
-            onClick={onZoomOut}
-            disabled={!onZoomOut || zoomLevel <= 1}
-            className="min-h-[40px] min-w-[40px] p-1.5 rounded hover:bg-white text-slate-700 flex items-center justify-center cursor-pointer disabled:opacity-40 transition-colors"
-            title="배치도 축소"
-          >
-            <ZoomOut className="w-3.5 h-3.5" />
-          </button>
-          <button
-            id="site-zoom-reset-btn"
-            onClick={handleResetZoomClick}
-            disabled={!onResetZoom}
-            className="min-h-[40px] px-2.5 rounded hover:bg-white text-slate-700 flex items-center gap-1 cursor-pointer text-xs font-bold transition-colors disabled:opacity-40"
-            title="배치도 화면맞춤 (1.0x)"
-          >
-            <RotateCcw className="w-3 h-3 text-slate-400" />
-            <span>{zoomLevel === 1 ? '화면맞춤' : `${Math.round(zoomLevel * 100)}%`}</span>
-          </button>
-          <button
-            id="site-zoom-in-btn"
-            onClick={onZoomIn}
-            disabled={!onZoomIn || zoomLevel >= 2.5}
-            className="min-h-[40px] min-w-[40px] p-1.5 rounded hover:bg-white text-slate-700 flex items-center justify-center cursor-pointer disabled:opacity-40 transition-colors"
-            title="배치도 확대"
-          >
-            <ZoomIn className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      </div>
-
       {/* Multi-dong Highlight Notice Banner (e.g. from Unit Plan '배치도에서 보기') */}
       {highlightNotice && (
         <div

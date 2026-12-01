@@ -455,13 +455,13 @@ export const UnitPlanView: React.FC<UnitPlanViewProps> = ({
   const canShowComparison = !!(capabilities?.hasUnitComparison && unitTypes.length > 0);
 
   return (
-    <div id="unit-plan-view-container" className="space-y-3 sm:space-y-5 w-full max-w-full overflow-hidden">
+    <section id="unit-plan-view-container" aria-labelledby="unit-plan-title" className="min-w-0 space-y-3 rounded-xl border border-slate-200 bg-white p-3 sm:space-y-4 sm:p-4">
       {/* 1. Project Selector Tabs */}
-      <div className="bg-white rounded-xl border border-slate-200 p-2.5 sm:p-4 shadow-xs">
+      <header className="border-b border-slate-100 pb-3 sm:pb-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div className="flex items-center gap-2">
             <Building2 className="w-5 h-5 text-blue-600 shrink-0" />
-            <h2 className="text-sm sm:text-base font-bold text-slate-900">단지계획 및 단위세대 평면</h2>
+            <h2 id="unit-plan-title" className="text-sm font-bold text-slate-900 sm:text-base">단지계획 및 단위세대 평면</h2>
           </div>
           <div className="grid grid-cols-3 gap-1.5 w-full sm:w-auto min-w-0" id="project-filter-buttons">
             {projects.map((p) => {
@@ -474,6 +474,8 @@ export const UnitPlanView: React.FC<UnitPlanViewProps> = ({
                 <button
                   key={p.id}
                   id={`plan-project-btn-${p.id}`}
+                  type="button"
+                  aria-pressed={isSelected}
                   onClick={() => onSelectProject(p.id)}
                   className={`min-h-[40px] sm:min-h-[36px] px-2 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center justify-center text-center whitespace-nowrap overflow-hidden ${
                     isSelected
@@ -492,13 +494,13 @@ export const UnitPlanView: React.FC<UnitPlanViewProps> = ({
             })}
           </div>
         </div>
-      </div>
+      </header>
 
       {/* 2. Unified Plan Content Area */}
-      <div className="space-y-3 sm:space-y-5">
-        {/* Top Header & Sub-tabs */}
-        <div className="bg-white rounded-xl border border-slate-200 p-3 sm:p-4 shadow-xs space-y-2.5">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+      <div className="space-y-3 sm:space-y-4">
+        {/* Project summary and plan views */}
+        <div className="border-b border-slate-100 pb-3 sm:pb-4">
+          <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
             <div>
               <div className="flex flex-wrap items-center gap-2 mb-1">
                 <h3 className="text-base sm:text-lg font-bold text-slate-900">
@@ -568,11 +570,12 @@ export const UnitPlanView: React.FC<UnitPlanViewProps> = ({
 
             {/* Three Core Sub-Tabs */}
             <div
-              className="grid grid-cols-3 gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200 w-full sm:w-auto"
-              style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}
+              className="grid w-full shrink-0 grid-cols-3 gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1 lg:w-auto"
             >
               <button
                 id="tab-btn-site-layout"
+                type="button"
+                aria-pressed={viewMode === 'site_layout'}
                 onClick={() => {
                   setViewMode('site_layout');
                   setZoomLevel(1);
@@ -589,6 +592,8 @@ export const UnitPlanView: React.FC<UnitPlanViewProps> = ({
               </button>
               <button
                 id="tab-btn-unit-plan"
+                type="button"
+                aria-pressed={viewMode === 'unit_plan'}
                 onClick={() => {
                   setViewMode('unit_plan');
                   setZoomLevel(1);
@@ -605,6 +610,8 @@ export const UnitPlanView: React.FC<UnitPlanViewProps> = ({
               </button>
               <button
                 id="tab-btn-type-compare"
+                type="button"
+                aria-pressed={viewMode === 'type_compare'}
                 onClick={() => {
                   setViewMode('type_compare');
                   setZoomLevel(1);
@@ -636,7 +643,7 @@ export const UnitPlanView: React.FC<UnitPlanViewProps> = ({
 
         {/* 1. Master Site Layout Mode */}
         {viewMode === 'site_layout' && (
-          <div id="master-site-layout-panel" className="bg-white rounded-xl border border-slate-200 p-3 sm:p-5 shadow-xs">
+          <div id="master-site-layout-panel" className="min-w-0">
             {canShowSitePlan ? (
               <InteractiveSitePlan
                 sitePlanAsset={sitePlan?.assetPath || null}
@@ -1200,6 +1207,6 @@ export const UnitPlanView: React.FC<UnitPlanViewProps> = ({
         )}
 
       </div>
-    </div>
+    </section>
   );
 };

@@ -329,13 +329,19 @@ export const InteractiveSitePlan: React.FC<InteractiveSitePlanProps> = ({
     alignViewportToBuilding(bldgNum);
   };
 
-  // Keep selected dong button visible in the horizontal scroll list
+  // Keep the selected building in view without scrolling the page to the button list.
   useEffect(() => {
-    if (selectedBuilding) {
-      const btn = document.getElementById(`site-dong-btn-${selectedBuilding}`);
-      if (btn && dongListRef.current) {
-        btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
-      }
+    const list = dongListRef.current;
+    if (!selectedBuilding || !list || list.scrollWidth <= list.clientWidth) return;
+    const button = document.getElementById(`site-dong-btn-${selectedBuilding}`);
+    if (!button || !list.contains(button)) return;
+
+    const listBounds = list.getBoundingClientRect();
+    const buttonBounds = button.getBoundingClientRect();
+    if (buttonBounds.left < listBounds.left || buttonBounds.right > listBounds.right) {
+      const left = list.scrollLeft + buttonBounds.left - listBounds.left
+        - (list.clientWidth - buttonBounds.width) / 2;
+      list.scrollLeft = left;
     }
   }, [selectedBuilding]);
 

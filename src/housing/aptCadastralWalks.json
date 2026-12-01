@@ -1,0 +1,86 @@
+{
+  "source": "https://www.openstreetmap.org/copyright",
+  "complexes": {
+    "A10024891": {},
+    "A13551103": {
+      "station": {
+        "name": "�б���",
+        "meters": 928,
+        "method": "osm_boundary_walk"
+      }
+    },
+    "A13606004": {
+      "station": {
+        "name": "���ſ����Ա�",
+        "meters": 786,
+        "method": "osm_boundary_walk"
+      }
+    },
+    "A14272308": {},
+    "A15205513": {},
+    "A15209305": {},
+    "A15288813": {},
+    "A15785612": {},
+    "A10024333": {},
+    "A10022391": {},
+    "A14272309": {},
+    "A14272314": {},
+    "A14272305": {},
+    "A13403101": {
+      "station": {
+        "name": "������û",
+        "meters": 359,
+        "method": "osm_boundary_walk"
+      }
+    },
+    "A13204104": {
+      "station": {
+        "name": "��õ",
+        "meters": 485,
+        "method": "osm_boundary_walk"
+      }
+    },
+    "A15288814": {
+      "station": {
+        "name": "����õ",
+        "meters": 1184,
+        "method": "osm_boundary_walk"
+      },
+      "school": {
+        "name": "����Ź̸���",
+        "meters": 234,
+        "method": "osm_boundary_walk"
+      }
+    },
+    "A13824005": {
+      "station": {
+        "name": "��ǳ���",
+        "meters": 92,
+        "method": "osm_boundary_walk"
+      }
+    },
+    "A13982604": {
+      "station": {
+        "name": "���",
+        "meters": 620,
+        "method": "osm_boundary_walk"
+      }
+    },
+    "A13309103": {},
+    "A14272311": {},
+    "A15105503": {
+      "station": {
+        "name": "���Ǵ��Ա�",
+        "meters": 1059,
+        "method": "osm_boundary_walk"
+      }
+    },
+    "A15101504": {
+      "station": {
+        "name": "��õ��û",
+        "meters": 2332,
+        "method": "osm_boundary_walk"
+      }
+    }
+  }
+}

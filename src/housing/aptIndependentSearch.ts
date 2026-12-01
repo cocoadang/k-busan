@@ -7,6 +7,7 @@ import { XMLParser } from 'fast-xml-parser';
 import { classifyMolitTransport, confirmMolitReachability, molitErrorCode, retryTransientMolit } from './molitTransport.ts';
 import directory from './kaptLargeApartmentCatalog.json';
 import { aptOfficialComplexFacts } from './aptOfficialComplexFacts';
+import { applyAptCadastralWalks } from './aptCadastralWalks';
 import cadastral from './aptSeoulCadastralOutlines.json';
 import kaptDetails from './aptKaptDetails.json';
 import rankings from './aptContractorRanks2026.json';
@@ -382,7 +383,7 @@ function aptPublicComplex(complex: Omit<Complex, 'seedSalesJson'>) {
     const brand = builderGrade(details[complex.id]?.[1] ?? null);
     if (brand) grades[0] = brand;
   }
-  return { ...complex, grades };
+  return { ...complex, grades: complex.outlineJson ? grades : applyAptCadastralWalks(complex.id, grades) };
 }
 
 export function createAptDirectoryHandler(makeDb = firestore): RequestHandler {

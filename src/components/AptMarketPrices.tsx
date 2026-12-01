@@ -43,7 +43,7 @@ function PriceChart({ rows, asks }: { rows: Sale[]; asks: Ask[] }) {
       <text x="38" y="135" fontSize="10" fill="#475569">{new Date(first).toISOString().slice(0, 7)}</text>
       <text x="308" y="135" textAnchor="end" fontSize="10" fill="#475569">{new Date(last).toISOString().slice(0, 7)}</text>
     </svg>
-    <figcaption className="flex flex-wrap gap-x-3 px-2 pb-2 text-xs"><span className="text-blue-800">● 실거래 · 월별 중앙값</span>{askPrice !== null && <span className="text-orange-800">┄ 확인 호가 중앙값</span>}</figcaption>
+    {askPrice !== null && <figcaption className="px-2 pb-2 text-xs text-orange-800">┄ 확인 호가 중앙값</figcaption>}
   </figure>;
 }
 
@@ -112,7 +112,6 @@ export default function AptMarketPrices({ id, preferredArea }: { id: string; pre
     </div>
     {error && <p role="status" className="mt-2 text-xs text-amber-800">실거래 이력을 불러오지 못했습니다.</p>}
     {!error && !history && <p role="status" className="mt-2 text-xs text-slate-600">실거래 이력을 불러오는 중입니다.</p>}
-    {history?.officialThrough && <p className="mt-2 text-xs text-slate-600">국토부 신고 거래 · {history.officialThrough} 수집</p>}
     {history && !history.officialThrough && history.completeMonths.filter(month => month >= start.slice(0, 7).replace('-', '')).length < period &&
       <p className="mt-2 text-xs text-slate-600">확보한 신고 거래만 표시합니다.</p>}
     <PriceChart rows={filtered} asks={listings} />

@@ -1056,7 +1056,9 @@
   },
   "A13987304": {
     "parkingPerHome": 0.34,
-    "source": "https://www.aptfit.co.kr/complex/A13987304"
+    "source": "https://www.aptfit.co.kr/complex/A13987304",
+    "coverageRatio": 18,
+    "coverageRatioSource": "https://kbland.kr/se/c/1062"
   },
   "A13987305": {
     "parkingPerHome": 1.15,

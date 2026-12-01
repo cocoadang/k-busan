@@ -1,6 +1,23 @@
 import inventory from './aptRentalInventory.json';
 
-type BuildingRatios = { coverageRatio?: number; floorAreaRatio?: number };
+type BuildingRatios = {
+  coverageRatio?: number; floorAreaRatio?: number; source?: string; ratioBasis?: string;
+};
+type ComplexIdentity = { homes?: number; address?: string; coordinates?: [number, number]; source: string };
+
+const verifiedIdentities: Readonly<Partial<Record<string, ComplexIdentity>>> = {
+  A13580002: { homes: 261, source: "https://openapt.seoul.go.kr/openApt/index.do?aptCode=A13580002" },
+  A10024891: { homes: 913, source: "https://soco.seoul.go.kr/youth/pgm/home/yohome/view.do?homeCode=20000353&menuNo=400002" },
+  A13879102: { homes: 3930, source: "https://openapt.seoul.go.kr/openApt/index.do?aptCode=A13879102" },
+  A14319012: { homes: 1177, source: "https://www.kbland.kr/se/c/16424" },
+  A13822002: { coordinates: [37.5083905,127.0895562], source: "https://openapt.seoul.go.kr/openApt/index.do?aptCode=A13822002" },
+  A14007002: { coordinates: [37.5380983,126.9554472], source: "https://openapt.seoul.go.kr/openApt/index.do?aptCode=A14007002" },
+  A15286809: { coordinates: [37.4935926,126.8755006], address: "서울특별시 구로구 구일로4길 65", source: "https://openapt.seoul.go.kr/openApt/index.do?aptCode=A15286809" },
+};
+
+export function aptVerifiedComplexIdentity(id: string) {
+  return verifiedIdentities[id];
+}
 
 // Ratios from the Korea Housing Management rental inventory, matched by address and household count.
 const rentalHomes: Readonly<Partial<Record<string, number[]>>> = inventory.homes;
@@ -16,6 +33,17 @@ const facts: Readonly<Partial<Record<string, BuildingRatios>>> = {
   A15776916: { coverageRatio: 15, floorAreaRatio: 192 },
   A46372312: { coverageRatio: 10.72, floorAreaRatio: 121.55 },
   A46391330: { coverageRatio: 13.8, floorAreaRatio: 128.31 },
+  A10019865: { coverageRatio: 25.18, floorAreaRatio: 243.73, source: "https://newsstore.co.kr/detail.php?number=106115", ratioBasis: "사업시행인가" },
+  A10020344: { coverageRatio: 25.7, floorAreaRatio: 419.73, source: "https://www.ddm.go.kr/www/contents.do?key=963", ratioBasis: "사업시행인가" },
+  A10020570: { coverageRatio: 18.73, floorAreaRatio: 299.9, source: "https://data.seoul.go.kr/dataList/OA-23051/S/1/datasetView.do" },
+  A10022652: { coverageRatio: 28, floorAreaRatio: 206.36, source: "https://data.seoul.go.kr/dataList/OA-23051/S/1/datasetView.do" },
+  A10023043: { coverageRatio: 19.89, floorAreaRatio: 299.84, source: "https://data.seoul.go.kr/dataList/OA-23051/S/1/datasetView.do" },
+  A10026318: { coverageRatio: 16.21, floorAreaRatio: 211.82, source: "https://aptchu.com/apt/41135-77" },
+  A13509012: { coverageRatio: 19.94, floorAreaRatio: 276.75, source: "https://data.seoul.go.kr/dataList/OA-23051/S/1/datasetView.do" },
+  A13524009: { coverageRatio: 14.86, source: "https://seonsu.ai/complex/32068-개포동-대치2단지" },
+  A13611202: { coverageRatio: 21.08, floorAreaRatio: 269.82, source: "https://data.seoul.go.kr/dataList/OA-23051/S/1/datasetView.do" },
+  A13813010: { coverageRatio: 14, floorAreaRatio: 177, source: "https://seonsu.ai/complex/32342-오금동-현대" },
+  A13981903: { coverageRatio: 14, source: "https://seonsu.ai/complex/30573-상계동-상계주공14단지" },
 };
 
 export function aptOfficialComplexFacts(id: string) {

@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
-  Building2,
   ZoomIn,
   ZoomOut,
   RotateCcw,
@@ -80,6 +79,8 @@ export const UnitPlanView: React.FC<UnitPlanViewProps> = ({
   const [highlightedBuildings, setHighlightedBuildings] = useState<string[]>([]);
   const [candidateHighlightBuildings, setCandidateHighlightBuildings] = useState<string[]>([]);
   const [highlightNotice, setHighlightNotice] = useState<string | null>(null);
+
+  const siteViewportRef = useRef<HTMLDivElement>(null);
 
   // Floor plan viewport ref, image ref, and container & image dimensions
   const floorViewportRef = useRef<HTMLDivElement>(null);
@@ -304,9 +305,10 @@ export const UnitPlanView: React.FC<UnitPlanViewProps> = ({
 
   const handleResetZoom = () => {
     setZoomLevel(1);
-    if (floorViewportRef.current) {
-      floorViewportRef.current.scrollLeft = 0;
-      floorViewportRef.current.scrollTop = 0;
+    const viewport = siteViewportRef.current ?? floorViewportRef.current;
+    if (viewport) {
+      viewport.scrollLeft = 0;
+      viewport.scrollTop = 0;
     }
   };
 
@@ -454,199 +456,110 @@ export const UnitPlanView: React.FC<UnitPlanViewProps> = ({
   const canShowUnitPlans = !!(capabilities?.hasUnitPlans && unitTypes.length > 0 && currentGroup);
   const canShowComparison = !!(capabilities?.hasUnitComparison && unitTypes.length > 0);
 
-  return (
-    <section id="unit-plan-view-container" aria-labelledby="unit-plan-title" className="min-w-0 space-y-3 rounded-xl border border-slate-200 bg-white p-3 sm:space-y-4 sm:p-4">
-      {/* 1. Project Selector Tabs */}
-      <header className="border-b border-slate-100 pb-3 sm:pb-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-          <div className="flex items-center gap-2">
-            <Building2 className="w-5 h-5 text-blue-600 shrink-0" />
-            <h2 id="unit-plan-title" className="text-sm font-bold text-slate-900 sm:text-base">단지계획 및 단위세대 평면</h2>
-          </div>
-          <div className="grid grid-cols-3 gap-1.5 w-full sm:w-auto min-w-0" id="project-filter-buttons">
-            {projects.map((p) => {
-              const isSelected = selectedProjectId === p.id;
-              const pConfig = getProjectPlanConfig(p.id);
-              const pDisplayName = pConfig?.displayName || p.name;
-              const isPrepared = !!(pConfig?.capabilities?.hasSitePlan || pConfig?.capabilities?.hasUnitPlans);
+  const totalUnits = planVersion?.totalSupplySummary?.totalUnits || planVersion?.totalUnitsInPlanSet;
+  const zoomTarget = viewMode === 'site_layout' && canShowSitePlan ? 'site'
+    : viewMode === 'unit_plan' && canShowUnitPlans ? 'plan' : null;
 
-              return (
-                <button
-                  key={p.id}
-                  id={`plan-project-btn-${p.id}`}
-                  type="button"
-                  aria-pressed={isSelected}
-                  onClick={() => onSelectProject(p.id)}
-                  className={`min-h-[40px] sm:min-h-[36px] px-2 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center justify-center text-center whitespace-nowrap overflow-hidden ${
-                    isSelected
-                      ? 'bg-blue-600 text-white shadow-xs'
-                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                  }`}
-                >
-                  <span>{pDisplayName}</span>
-                  {!isPrepared && (
-                    <span className="hidden sm:inline-block ml-1 text-[10px] font-normal opacity-70">
-                      (준비중)
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
+  return (
+    <section id="unit-plan-view-container" aria-label="사업지 도면" className="min-w-0 space-y-3 rounded-xl border border-slate-200 bg-white p-3 sm:space-y-4 sm:p-4">
+      <header id="plan-toolbar" className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 md:flex">
+        <select
+          id="plan-project-select"
+          aria-label="사업지 선택"
+          value={selectedProjectId}
+          onChange={(event) => onSelectProject(event.target.value)}
+          className="col-start-1 row-start-1 min-h-11 w-full min-w-0 cursor-pointer rounded-lg border border-slate-300 bg-white px-2.5 text-sm font-semibold text-slate-800 md:w-auto md:min-w-36"
+        >
+          {projects.map((project) => {
+            const config = getProjectPlanConfig(project.id);
+            const isPrepared = config?.capabilities?.hasSitePlan || config?.capabilities?.hasUnitPlans;
+            return <option key={project.id} value={project.id}>{config?.displayName || project.name}{!isPrepared && ' (준비중)'}</option>;
+          })}
+        </select>
+
+        {totalUnits ? (
+          <span className="col-start-2 row-start-1 whitespace-nowrap text-xs font-medium text-slate-500 md:order-last md:ml-auto">
+            총 {totalUnits.toLocaleString('ko-KR')}세대
+          </span>
+        ) : null}
+
+        <div role="group" aria-label="도면 보기" className={`col-start-1 row-start-2 flex min-w-0 gap-0.5 rounded-lg border border-slate-200 bg-slate-100 p-0.5 md:gap-1 md:p-1 ${zoomTarget ? '' : 'col-span-2'}`}>
+          {([
+            ['site_layout', 'tab-btn-site-layout', '전체 배치도', MapPin],
+            ['unit_plan', 'tab-btn-unit-plan', '단위세대 평면', Layers],
+            ['type_compare', 'tab-btn-type-compare', '타입 비교', Scale],
+          ] as const).map(([mode, id, label, Icon]) => (
+            <button
+              key={mode}
+              id={id}
+              type="button"
+              aria-pressed={viewMode === mode}
+              onClick={() => {
+                setViewMode(mode);
+                setZoomLevel(1);
+              }}
+              className={`flex min-h-10 flex-1 cursor-pointer items-center justify-center gap-1 rounded-md px-0.5 text-center text-[11px] font-bold leading-tight transition-colors md:px-2 md:text-sm lg:px-3 ${viewMode === mode
+                ? 'bg-blue-600 text-white'
+                : 'text-slate-700 hover:bg-white/60'}`}
+            >
+              <Icon className="hidden size-4 shrink-0 md:block" aria-hidden="true" />
+              <span className="break-keep md:whitespace-nowrap">{label}</span>
+              {mode === 'type_compare' && selectedCompareTypes.length > 0 && (
+                <span className={`rounded-full px-1 text-[10px] ${viewMode === mode ? 'bg-blue-800 text-white' : 'bg-blue-100 text-blue-800'}`}>
+                  {selectedCompareTypes.length}
+                </span>
+              )}
+            </button>
+          ))}
         </div>
+
+        {zoomTarget && (
+          <div role="group" aria-label="도면 확대·축소" className="col-start-2 row-start-2 flex items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5">
+            <button
+              id={`${zoomTarget}-zoom-out-btn`}
+              type="button"
+              onClick={handleZoomOut}
+              disabled={zoomLevel <= 1}
+              className="flex min-h-10 min-w-9 cursor-pointer items-center justify-center rounded-md text-slate-700 hover:bg-white disabled:cursor-default disabled:opacity-40 md:min-w-10"
+              aria-label="축소"
+              title="축소"
+            >
+              <ZoomOut className="size-4" aria-hidden="true" />
+            </button>
+            <button
+              id={`${zoomTarget}-zoom-reset-btn`}
+              type="button"
+              onClick={handleResetZoom}
+              className="flex min-h-10 min-w-9 cursor-pointer items-center justify-center gap-1 rounded-md text-xs font-bold text-slate-700 hover:bg-white md:px-2"
+              aria-label="화면맞춤"
+              title="화면맞춤"
+            >
+              <RotateCcw className="size-3.5" aria-hidden="true" />
+              <span aria-hidden="true" className="hidden w-12 tabular-nums md:inline">{zoomLevel === 1 ? '화면맞춤' : `${Math.round(zoomLevel * 100)}%`}</span>
+            </button>
+            <button
+              id={`${zoomTarget}-zoom-in-btn`}
+              type="button"
+              onClick={handleZoomIn}
+              disabled={zoomLevel >= 2.5}
+              className="flex min-h-10 min-w-9 cursor-pointer items-center justify-center rounded-md text-slate-700 hover:bg-white disabled:cursor-default disabled:opacity-40 md:min-w-10"
+              aria-label="확대"
+              title="확대"
+            >
+              <ZoomIn className="size-4" aria-hidden="true" />
+            </button>
+          </div>
+        )}
       </header>
 
-      {/* 2. Unified Plan Content Area */}
       <div className="space-y-3 sm:space-y-4">
-        {/* Project summary and plan views */}
-        <div className="border-b border-slate-100 pb-3 sm:pb-4">
-          <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
-            <div>
-              <div className="flex flex-wrap items-center gap-2 mb-1">
-                <h3 className="text-base sm:text-lg font-bold text-slate-900">
-                  단지계획
-                </h3>
-                <span className="text-xs text-slate-500 font-medium">
-                  {displayName}
-                  {planVersion?.totalSupplySummary?.totalUnits ? (
-                    ` · 총 ${planVersion.totalSupplySummary.totalUnits.toLocaleString()}세대`
-                  ) : planVersion?.totalUnitsInPlanSet ? (
-                    ` · 총 ${planVersion.totalUnitsInPlanSet.toLocaleString()}세대`
-                  ) : isTypeUnitsUnverified ? (
-                    ' · 타입별 공급세대수 공식 미확인'
-                  ) : !capabilities?.hasSitePlan && !capabilities?.hasUnitPlans ? (
-                    ' · 사업계획 자료 준비중'
-                  ) : null}
-                </span>
-              </div>
-              <div className="flex flex-wrap items-center gap-1.5">
-                {(() => {
-                  const status = (planConfig?.documentStatus || planVersion?.confirmationStatus as string) || 'unknown';
-                  const evidenceRef = planVersion?.totalSupplySummary?.evidenceSourceId || planVersion?.evidenceSourceId;
-                  const evidenceSource = evidenceRef
-                    ? planConfig?.evidenceSources?.find((s) => s.sourceId === evidenceRef)
-                    : planConfig?.evidenceSources?.[0];
-
-                  return (
-                    <>
-                      {status === 'proposal' && (
-                        <>
-                          <span className="px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 text-[10px] sm:text-xs font-semibold">
-                            {planVersion?.sourceType === 'association' ? '조합자료 기준' : '제안안 기준'}
-                          </span>
-                          <span className="px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-600 text-[10px] sm:text-xs font-semibold">
-                            최종 확정안 아님
-                          </span>
-                        </>
-                      )}
-                      {status === 'approved' && (
-                        <span className="px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] sm:text-xs font-semibold">
-                          승인된 계획 기준
-                        </span>
-                      )}
-                      {(status === 'final' || status === 'confirmed') && (
-                        <span className="px-2 py-0.5 rounded bg-blue-50 border border-blue-200 text-blue-800 text-[10px] sm:text-xs font-semibold">
-                          최종 확인 자료
-                        </span>
-                      )}
-                      {status === 'unknown' && (
-                        <span className="px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-600 text-[10px] sm:text-xs font-semibold">
-                          {capabilities?.hasSitePlan || capabilities?.hasUnitPlans ? '확인 필요' : '자료 준비중'}
-                        </span>
-                      )}
-                      {evidenceSource && (
-                        <span
-                          className="px-2 py-0.5 rounded bg-slate-50 border border-slate-200 text-slate-600 text-[10px] sm:text-xs font-medium"
-                          title={evidenceSource.evidenceNotes || evidenceSource.issuer}
-                        >
-                          출처: {evidenceSource.issuer || evidenceSource.title}
-                        </span>
-                      )}
-                    </>
-                  );
-                })()}
-              </div>
-            </div>
-
-            {/* Three Core Sub-Tabs */}
-            <div
-              className="grid w-full shrink-0 grid-cols-3 gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1 lg:w-auto"
-            >
-              <button
-                id="tab-btn-site-layout"
-                type="button"
-                aria-pressed={viewMode === 'site_layout'}
-                onClick={() => {
-                  setViewMode('site_layout');
-                  setZoomLevel(1);
-                }}
-                className={`min-h-[40px] px-1 sm:px-4 py-2 rounded-lg font-bold text-xs sm:text-sm flex items-center justify-center gap-1 sm:gap-1.5 transition-all cursor-pointer whitespace-nowrap overflow-visible ${
-                  viewMode === 'site_layout'
-                    ? 'bg-blue-600 text-white shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
-                }`}
-                style={{ textOverflow: 'clip' }}
-              >
-                <MapPin className="w-4 h-4 shrink-0 hidden sm:inline-block" />
-                <span className="whitespace-nowrap overflow-visible">전체 배치도</span>
-              </button>
-              <button
-                id="tab-btn-unit-plan"
-                type="button"
-                aria-pressed={viewMode === 'unit_plan'}
-                onClick={() => {
-                  setViewMode('unit_plan');
-                  setZoomLevel(1);
-                }}
-                className={`min-h-[40px] px-1 sm:px-4 py-2 rounded-lg font-bold text-xs sm:text-sm flex items-center justify-center gap-1 sm:gap-1.5 transition-all cursor-pointer whitespace-nowrap overflow-visible ${
-                  viewMode === 'unit_plan'
-                    ? 'bg-blue-600 text-white shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
-                }`}
-                style={{ textOverflow: 'clip' }}
-              >
-                <Layers className="w-4 h-4 shrink-0 hidden sm:inline-block" />
-                <span className="whitespace-nowrap overflow-visible">단위세대 평면</span>
-              </button>
-              <button
-                id="tab-btn-type-compare"
-                type="button"
-                aria-pressed={viewMode === 'type_compare'}
-                onClick={() => {
-                  setViewMode('type_compare');
-                  setZoomLevel(1);
-                }}
-                className={`min-h-[40px] px-1 sm:px-4 py-2 rounded-lg font-bold text-xs sm:text-sm flex items-center justify-center gap-1 sm:gap-1.5 transition-all cursor-pointer whitespace-nowrap overflow-visible ${
-                  viewMode === 'type_compare'
-                    ? 'bg-blue-600 text-white shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
-                }`}
-                style={{ textOverflow: 'clip' }}
-              >
-                <Scale className="w-4 h-4 shrink-0 hidden sm:inline-block" />
-                <span className="whitespace-nowrap overflow-visible">타입 비교</span>
-                {selectedCompareTypes.length > 0 && (
-                  <span
-                    className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ml-0.5 ${
-                      viewMode === 'type_compare'
-                        ? 'bg-blue-800 text-white'
-                        : 'bg-blue-100 text-blue-800'
-                    }`}
-                  >
-                    {selectedCompareTypes.length}
-                  </span>
-                )}
-              </button>
-            </div>
-          </div>
-        </div>
-
         {/* 1. Master Site Layout Mode */}
         {viewMode === 'site_layout' && (
           <div id="master-site-layout-panel" className="min-w-0">
             {canShowSitePlan ? (
               <InteractiveSitePlan
                 sitePlanAsset={sitePlan?.assetPath || null}
+                viewportRef={siteViewportRef}
                 coordinates={capabilities?.hasInteractiveCoordinates && coordinates ? coordinates : []}
                 buildings={buildings}
                 selectedBuilding={selectedDong}
@@ -659,9 +572,6 @@ export const UnitPlanView: React.FC<UnitPlanViewProps> = ({
                 unitTypes={unitTypes}
                 zoomLevel={zoomLevel}
                 onZoomChange={setZoomLevel}
-                onZoomIn={handleZoomIn}
-                onZoomOut={handleZoomOut}
-                onResetZoom={handleResetZoom}
               />
             ) : (
               <div id="site-plan-empty-state" className="p-8 sm:p-12 text-center">
@@ -848,70 +758,36 @@ export const UnitPlanView: React.FC<UnitPlanViewProps> = ({
                       </span>
                     </div>
 
-                    {/* Floor Switcher & Zoom Controls */}
-                    <div className="flex flex-wrap items-center gap-2 self-end sm:self-auto shrink-0">
-                      {isDuplex && unitFloors.length > 1 && (
-                        <div className="flex items-center gap-0.5 bg-blue-50 border border-blue-200 rounded-lg p-0.5" id="duplex-floor-tabs">
-                          {unitFloors.map((fl) => (
-                            <button
-                              key={fl.floorId}
-                              id={`duplex-floor-${fl.floorId.toLowerCase()}-btn`}
-                              onClick={() => setDuplexFloorView(fl.floorId)}
-                              className={`px-2.5 py-1 rounded text-xs font-bold cursor-pointer transition-all ${
-                                duplexFloorView === fl.floorId
-                                  ? 'bg-blue-600 text-white shadow-xs'
-                                  : 'text-blue-900 hover:bg-blue-100/80'
-                              }`}
-                            >
-                              {fl.floorId}
-                            </button>
-                          ))}
+                    {isDuplex && unitFloors.length > 1 && (
+                      <div className="flex items-center gap-0.5 bg-blue-50 border border-blue-200 rounded-lg p-0.5 self-end sm:self-auto" id="duplex-floor-tabs">
+                        {unitFloors.map((fl) => (
                           <button
-                            id="duplex-floor-both-btn"
-                            onClick={() => setDuplexFloorView('both')}
-                            className={`px-2 py-1 rounded text-xs font-bold cursor-pointer transition-all flex items-center gap-1 ${
-                              duplexFloorView === 'both'
+                            key={fl.floorId}
+                            id={`duplex-floor-${fl.floorId.toLowerCase()}-btn`}
+                            onClick={() => setDuplexFloorView(fl.floorId)}
+                            className={`px-2.5 py-1 rounded text-xs font-bold cursor-pointer transition-all ${
+                              duplexFloorView === fl.floorId
                                 ? 'bg-blue-600 text-white shadow-xs'
                                 : 'text-blue-900 hover:bg-blue-100/80'
                             }`}
                           >
-                            <Split className="w-3 h-3 shrink-0" />
-                            <span>병렬</span>
+                            {fl.floorId}
                           </button>
-                        </div>
-                      )}
-
-                      {/* Compact Zoom Toolbar */}
-                      <div className="flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-lg p-0.5">
+                        ))}
                         <button
-                          id="plan-zoom-out-btn"
-                          onClick={handleZoomOut}
-                          disabled={zoomLevel <= 1}
-                          className="min-h-[40px] min-w-[40px] p-1.5 rounded hover:bg-white text-slate-700 flex items-center justify-center cursor-pointer disabled:opacity-40"
-                          title="축소"
+                          id="duplex-floor-both-btn"
+                          onClick={() => setDuplexFloorView('both')}
+                          className={`px-2 py-1 rounded text-xs font-bold cursor-pointer transition-all flex items-center gap-1 ${
+                            duplexFloorView === 'both'
+                              ? 'bg-blue-600 text-white shadow-xs'
+                              : 'text-blue-900 hover:bg-blue-100/80'
+                          }`}
                         >
-                          <ZoomOut className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          id="plan-zoom-reset-btn"
-                          onClick={handleResetZoom}
-                          className="min-h-[40px] px-2.5 rounded hover:bg-white text-slate-700 flex items-center gap-1 cursor-pointer text-xs font-bold"
-                          title="화면맞춤"
-                        >
-                          <RotateCcw className="w-3 h-3 text-slate-400" />
-                          <span>{zoomLevel === 1 ? '화면맞춤' : `${Math.round(zoomLevel * 100)}%`}</span>
-                        </button>
-                        <button
-                          id="plan-zoom-in-btn"
-                          onClick={handleZoomIn}
-                          disabled={zoomLevel >= 2.5}
-                          className="min-h-[40px] min-w-[40px] p-1.5 rounded hover:bg-white text-slate-700 flex items-center justify-center cursor-pointer disabled:opacity-40"
-                          title="확대"
-                        >
-                          <ZoomIn className="w-3.5 h-3.5" />
+                          <Split className="w-3 h-3 shrink-0" />
+                          <span>병렬</span>
                         </button>
                       </div>
-                    </div>
+                    )}
                   </div>
 
                   {/* Floor Plan Viewport: Fit to width & height, real zoom, overflow-auto panning */}

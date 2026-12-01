@@ -15,31 +15,31 @@ const prices: Record<string, Sale[]> = {
 };
 const feed = { directory, prices };
 
-test('budget search uses the highest qualifying sale below 60㎡ and the latest sale per area', () => {
+test('budget search uses the highest qualifying sale from 40㎡ through 60㎡ and the latest sale per area', () => {
   const results = findAptMatches({ minimum: 70_000, maximum: 100_000, workplaces: [] }, feed);
-  assert.deepEqual(results.map(({ complex, listing }) => [complex.id, listing[1]]), [['candidate', 59.99]]);
+  assert.deepEqual(results.map(({ complex, listing }) => [complex.id, listing[1]]), [['candidate', 60]]);
   assert.equal(findAptMatches({ minimum: 70_000, maximum: 79_000, workplaces: [] }, feed)[0].listing[1], 49.9);
   assert.equal(findAptMatches({ minimum: 60_000, maximum: 70_000, workplaces: [] }, feed).length, 0);
 });
 
 test('an unbounded search excludes complexes without an eligible sale', () => {
   const results = findAptMatches({ minimum: 0, maximum: Infinity, workplaces: [] }, feed);
-  assert.deepEqual(results.map(row => [row.complex.id, row.price]), [['candidate', 80_000]]);
+  assert.deepEqual(results.map(row => [row.complex.id, row.price]), [['candidate', 88_000]]);
 });
 
-test('budget search requires confirmed rooms at the exact traded area, including small two-bedroom layouts', () => {
+test('budget search requires confirmed rooms at the exact traded area, without rounding the area', () => {
   const sales: Sale[] = [
-    ['2026-11-10', 37.67, 111_800, 2],
-    ['2026-11-10', 36, 114_000, 2],
-    ['2026-11-10', 37.671, 115_000, 2],
+    ['2026-11-10', 40.67, 111_800, 2],
+    ['2026-11-10', 39.99, 114_000, 2],
+    ['2026-11-10', 40.671, 115_000, 2],
     ['2026-11-10', 49, 116_000, 2],
     ['2026-11-10', 55, 117_000, 2],
     ['2026-11-10', 59, 118_000, 2],
   ];
   const directory = [
     { id: 'verified', name: '방 수 확인', grades, unitTypes: [
-      { area: 37.67, rooms: 2 },
-      { area: 36, rooms: 1 },
+      { area: 40.67, rooms: 2 },
+      { area: 39.99, rooms: 2 },
       { area: 49, rooms: 2 },
       { area: 49, rooms: 1 },
       { area: 55, rooms: 0 },
@@ -70,4 +70,22 @@ test('affordable layouts pending verification remain visible without counting as
   const query = { minimum: 60_000, maximum: 100_000, workplaces: [] };
   assert.deepEqual(findAptMatches(query, current).map(row => row.complex.id), ['confirmed']);
   assert.deepEqual(findUnverifiedAptMatches(query, current).map(row => [row.complex.id, row.listing]), [['unverified', sale]]);
+});
+
+test('both result lists use inclusive 40㎡ and 60㎡ boundaries', () => {
+  const areas = [39.99, 40, 59.99, 60, 60.01];
+  const directory = areas.flatMap(area => [
+    { id: 'verified-' + area, name: '확인', grades, unitTypes: [{ area, rooms: 2 }] },
+    { id: 'unknown-' + area, name: '미확인', grades },
+  ]);
+  const prices: Record<string, Sale[]> = {};
+  for (const area of areas) {
+    prices['verified-' + area] = [['2026-11-02', area, 80_000, 9]];
+    prices['unknown-' + area] = [['2026-11-02', area, 80_000, 9]];
+  }
+  const query = { minimum: 60_000, maximum: 100_000, workplaces: [] };
+  const results = { directory, prices };
+  for (const list of [findAptMatches(query, results), findUnverifiedAptMatches(query, results)]) {
+    assert.deepEqual(list.map(row => row.listing[1]).sort((a, b) => a - b), [40, 59.99, 60]);
+  }
 });

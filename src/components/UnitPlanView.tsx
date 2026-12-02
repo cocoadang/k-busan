@@ -832,11 +832,11 @@ export const UnitPlanView: React.FC<UnitPlanViewProps> = ({
                       </div>
                     </div>
 
-                    <p className="text-[11px] text-slate-500 leading-normal">
-                      {isTypeUnitsUnverified
-                        ? '※ 관리처분계획인가 전 단계로 타입별 세부 공급 세대수는 공식 미확인 상태입니다.'
-                        : '※ 본 배분은 조합자료 기준 계획안이며 변경될 수 있습니다.'}
-                    </p>
+                    {isTypeUnitsUnverified && (
+                      <p className="text-[11px] text-slate-500 leading-normal">
+                        ※ 관리처분계획인가 전 단계로 타입별 세부 공급 세대수는 공식 미확인 상태입니다.
+                      </p>
+                    )}
                   </div>
                 )}
               </>

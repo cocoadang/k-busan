@@ -51,12 +51,7 @@ export const ProjectTimelineView: React.FC<ProjectTimelineViewProps> = ({
       </div>
 
       <section aria-labelledby="redevelopment-progress-title" className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          <h3 id="redevelopment-progress-title" className="text-sm font-bold text-slate-900">정비사업 표준 진행 절차</h3>
-          <p className="text-xs text-slate-600">
-            다음 단계 <strong className="ml-1 text-slate-800">{nextStage}</strong>
-          </p>
-        </div>
+        <h3 id="redevelopment-progress-title" className="text-sm font-bold text-slate-900">정비사업 표준 진행 절차</h3>
         <ol role="list" className="flex flex-wrap items-center gap-x-1.5 gap-y-2 text-xs">
           {stages.map(({ key, name, current }, index) => (
             <li key={key} aria-current={current ? 'step' : undefined} className="flex min-w-0 items-center gap-1.5">
@@ -87,19 +82,9 @@ export const ProjectTimelineView: React.FC<ProjectTimelineViewProps> = ({
 
       {/* 4. Timeline Items */}
       <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
-        <div className="flex items-center justify-between mb-6 pb-3 border-b border-slate-100">
-          <div>
-            <h3 className="text-base font-bold text-slate-900 tracking-tight flex items-center gap-2">
-              <span>{projectName} 진행이력</span>
-              <span className="text-xs px-2 py-0.5 rounded-full font-semibold bg-slate-100 text-slate-600">
-                {sortedEvents.length}건
-              </span>
-            </h3>
-            <p className="text-xs text-slate-500 mt-0.5">
-              확인된 사건일자 기준 정비사업 주요 이벤트 및 행정 이력
-            </p>
-          </div>
-        </div>
+        <h3 className="mb-6 border-b border-slate-100 pb-3 text-base font-bold tracking-tight text-slate-900">
+          {projectName} 진행이력
+        </h3>
 
         {sortedEvents.length === 0 ? (
           <div className="p-12 text-center rounded-xl border border-dashed border-slate-200 bg-slate-50/50">

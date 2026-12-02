@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { usePlanTouchGestures } from '../utils/planTouchGestures.ts';
+import { usePlanGestures } from '../utils/planTouchGestures.ts';
 import {
   Building2,
   ExternalLink,
@@ -72,7 +72,7 @@ export const InteractiveSitePlan: React.FC<InteractiveSitePlanProps> = ({
   const hasTypeSelectionCallback = Boolean(onSelectUnitType || onSelectType);
 
   // Runtime geometry measurement refs and layout dimensions
-  usePlanTouchGestures(viewportRef, zoomLevel, onZoomChange, sitePlanAsset || "");
+  usePlanGestures(viewportRef, zoomLevel, onZoomChange, sitePlanAsset || "");
   const stageRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
@@ -354,6 +354,11 @@ export const InteractiveSitePlan: React.FC<InteractiveSitePlanProps> = ({
       <div
         id="interactive-site-plan-viewport"
         ref={viewportRef}
+        tabIndex={onZoomChange ? 0 : undefined}
+        role="region"
+        aria-label="단지 배치도"
+        aria-keyshortcuts={onZoomChange ? '= - 0' : undefined}
+        title={onZoomChange ? '위로 드래그하여 확대, 아래로 드래그하여 축소' : undefined}
         data-zoom={zoomLevel}
         data-fit-width={fitWidth}
         data-fit-height={fitHeight}
@@ -362,7 +367,7 @@ export const InteractiveSitePlan: React.FC<InteractiveSitePlanProps> = ({
         data-geometry-status={geometryInfo?.isAligned ? 'aligned' : 'checking'}
         data-overlay-width={geometryInfo?.overlayWidth}
         data-overlay-height={geometryInfo?.overlayHeight}
-        className="relative border border-slate-200 rounded-xl overflow-auto bg-slate-950 h-[50vh] sm:h-[65vh] lg:h-[70vh] min-h-[320px] max-h-[750px] w-full max-w-full select-none"
+        className={`relative border border-slate-200 rounded-xl overflow-auto bg-slate-950 h-[50vh] sm:h-[65vh] lg:h-[70vh] min-h-[320px] max-h-[750px] w-full max-w-full select-none ${onZoomChange ? 'pointer-fine:cursor-ns-resize' : ''}`}
         style={{
           overscrollBehavior: 'contain',
           touchAction: onZoomChange ? 'none' : 'pan-x pan-y',

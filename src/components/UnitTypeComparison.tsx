@@ -5,7 +5,6 @@ import {
   Check,
   AlertCircle,
   Maximize2,
-  Info,
 } from 'lucide-react';
 import { FirestoreUnitTypeDoc } from '../schema/firestoreSchema.ts';
 import type { AreaGroupDefinition, RecommendedComparisonPreset } from '../types/planConfig.ts';
@@ -15,7 +14,6 @@ export type { RecommendedComparisonPreset };
 export interface UnitTypeComparisonProps {
   unitTypes: FirestoreUnitTypeDoc[];
   areaGroups?: AreaGroupDefinition[];
-  recommendedPresets?: RecommendedComparisonPreset[];
   selectedCompareTypes: string[];
   onToggleCompareType: (typeCode: string) => void;
   onRemoveCompareType: (typeCode: string) => void;
@@ -26,7 +24,6 @@ export interface UnitTypeComparisonProps {
 
 export const UnitTypeComparison: React.FC<UnitTypeComparisonProps> = ({
   unitTypes,
-  recommendedPresets,
   selectedCompareTypes,
   onToggleCompareType,
   onRemoveCompareType,
@@ -83,18 +80,13 @@ export const UnitTypeComparison: React.FC<UnitTypeComparisonProps> = ({
       {/* 1. Comparison Header & Type Selector Section */}
       <div className="bg-white rounded-xl border border-slate-200 p-3 sm:p-4 shadow-xs space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
-          <div>
-            <h3 className="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2">
-              <Scale className="w-4 h-4 text-blue-600" />
-              <span>평면 타입 비교</span>
-              <span className="text-xs font-semibold px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200">
-                선택: {selectedCompareTypes.length} / 3개
-              </span>
-            </h3>
-            <p className="text-xs text-slate-500 mt-0.5">
-              비교할 타입을 최대 3개까지 선택하여 원본 평면도를 나란히 비교할 수 있습니다.
-            </p>
-          </div>
+          <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900 sm:text-base">
+            <Scale className="h-4 w-4 text-blue-600" aria-hidden="true" />
+            <span>평면 타입 비교</span>
+            <span className="rounded border border-blue-200 bg-blue-50 px-2 py-0.5 text-xs font-semibold text-blue-700">
+              선택: {selectedCompareTypes.length} / 3개
+            </span>
+          </h3>
 
           {selectedCompareTypes.length > 0 && (
             <button
@@ -119,39 +111,35 @@ export const UnitTypeComparison: React.FC<UnitTypeComparisonProps> = ({
         )}
 
         {/* Unit Type Selection Grid (4-columns on mobile, multi-columns on desktop) */}
-        <div className="space-y-1.5 pt-0.5">
-          <div className="flex items-center justify-between text-xs">
-            <span className="font-bold text-slate-700">비교할 타입 선택 (최대 3개):</span>
-            <span className="text-slate-400 text-[11px]">총 {unitTypes.length}개 타입</span>
-          </div>
+        <div
+          id="compare-type-grid"
+          role="group"
+          aria-label="비교할 평면 타입"
+          className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-1.5 sm:gap-2"
+        >
+          {unitTypes.map((u) => {
+            const isSelected = selectedCompareTypes.includes(u.typeCode);
 
-          <div
-            id="compare-type-grid"
-            className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-1.5 sm:gap-2 pt-1"
-          >
-            {unitTypes.map((u) => {
-              const isSelected = selectedCompareTypes.includes(u.typeCode);
-
-              return (
-                <button
-                  key={u.typeCode}
-                  id={`compare-select-type-${u.typeCode}`}
-                  onClick={() => handleTypeClick(u.typeCode)}
-                  className={`min-h-[40px] px-1 py-2 rounded-xl text-center border transition-all cursor-pointer flex items-center justify-center gap-1 relative ${
-                    isSelected
-                      ? 'bg-blue-600 border-blue-600 text-white shadow-xs font-black ring-2 ring-blue-300 ring-offset-1'
-                      : 'bg-white border-slate-200 hover:border-blue-400 hover:bg-blue-50/40 text-slate-800 font-bold'
-                  }`}
-                  title={`${u.typeCode} 비교 ${isSelected ? '해제' : '선택'}`}
-                >
-                  <span className="text-xs sm:text-sm truncate">{u.typeCode}</span>
-                  {isSelected && (
-                    <Check className="w-3.5 h-3.5 text-white shrink-0" />
-                  )}
-                </button>
-              );
-            })}
-          </div>
+            return (
+              <button
+                key={u.typeCode}
+                id={`compare-select-type-${u.typeCode}`}
+                onClick={() => handleTypeClick(u.typeCode)}
+                aria-pressed={isSelected}
+                className={`min-h-[40px] px-1 py-2 rounded-xl text-center border transition-all cursor-pointer flex items-center justify-center gap-1 relative ${
+                  isSelected
+                    ? 'bg-blue-600 border-blue-600 text-white shadow-xs font-black ring-2 ring-blue-300 ring-offset-1'
+                    : 'bg-white border-slate-200 hover:border-blue-400 hover:bg-blue-50/40 text-slate-800 font-bold'
+                }`}
+                title={`${u.typeCode} 비교 ${isSelected ? '해제' : '선택'}`}
+              >
+                <span className="text-xs sm:text-sm truncate">{u.typeCode}</span>
+                {isSelected && (
+                  <Check className="w-3.5 h-3.5 text-white shrink-0" />
+                )}
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -291,7 +279,7 @@ export const UnitTypeComparison: React.FC<UnitTypeComparisonProps> = ({
         /* Empty state when no types selected */
         <div
           id="compare-empty-state"
-          className="bg-white rounded-xl border border-slate-200 p-8 sm:p-12 text-center shadow-xs space-y-3"
+          className="bg-white rounded-xl border border-slate-200 p-6 sm:p-8 text-center shadow-xs space-y-3"
         >
           <div className="w-12 h-12 mx-auto rounded-full bg-blue-50 flex items-center justify-center text-blue-600">
             <Scale className="w-6 h-6" />
@@ -299,37 +287,6 @@ export const UnitTypeComparison: React.FC<UnitTypeComparisonProps> = ({
           <h4 className="text-base sm:text-lg font-bold text-slate-800">
             비교할 평면 타입을 선택해주세요
           </h4>
-          <p className="text-xs sm:text-sm text-slate-500 max-w-md mx-auto leading-relaxed">
-            상단 그리드에서 비교하고 싶은 타입을 선택하면 (최대 3개),
-            평면도를 한 화면에서 나란히 확인하고 확대하여 볼 수 있습니다.
-          </p>
-
-          {recommendedPresets && recommendedPresets.length > 0 && (
-            <div className="pt-2 flex flex-wrap items-center justify-center gap-2">
-              {recommendedPresets.map((preset, idx) => {
-                const colors = [
-                  'bg-blue-50 hover:bg-blue-100 text-blue-700 border-blue-200',
-                  'bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-200',
-                  'bg-slate-100 hover:bg-slate-200 text-slate-800 border-slate-200',
-                  'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-200',
-                ];
-                const colorClass = colors[idx % colors.length];
-                return (
-                  <button
-                    key={preset.id || preset.label}
-                    onClick={() => {
-                      onClearCompareTypes();
-                      preset.typeCodes.forEach((code) => onToggleCompareType(code));
-                    }}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer border ${colorClass}`}
-                    title={preset.description}
-                  >
-                    {preset.label} 추천 비교
-                  </button>
-                );
-              })}
-            </div>
-          )}
         </div>
       )}
 

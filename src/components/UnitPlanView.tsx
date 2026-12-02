@@ -873,7 +873,6 @@ export const UnitPlanView: React.FC<UnitPlanViewProps> = ({
               <UnitTypeComparison
                 unitTypes={unitTypes}
                 areaGroups={areaGroups}
-                recommendedPresets={planConfig?.recommendedComparisons || []}
                 selectedCompareTypes={selectedCompareTypes}
                 onToggleCompareType={handleToggleCompareType}
                 onRemoveCompareType={handleRemoveCompareType}

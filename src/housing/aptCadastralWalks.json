@@ -109,7 +109,13 @@
         "meters": 947,
         "method": "osm_boundary_walk"
       },
-      "assignedSchool": "미사초"
+      "assignedSchool": "미사초",
+      "school": {
+        "name": "미사초",
+        "meters": 835,
+        "method": "osm_reference_walk",
+        "reference": "https://www.openstreetmap.org/way/533785921"
+      }
     },
     "A13589802": {
       "station": {
@@ -124,14 +130,37 @@
         "meters": 660,
         "method": "osm_boundary_walk"
       },
-      "assignedSchool": "서울은정초"
+      "assignedSchool": "서울은정초",
+      "school": {
+        "name": "서울은정초",
+        "meters": 587,
+        "method": "osm_reference_walk",
+        "reference": "https://www.openstreetmap.org/way/250488572"
+      }
     },
     "A10019865": {
-      "assignedSchool": "서울대은초"
+      "assignedSchool": "서울대은초",
+      "school": {
+        "name": "서울대은초",
+        "meters": 588,
+        "method": "osm_boundary_reference_walk",
+        "reference": "https://www.openstreetmap.org/way/462681419"
+      }
     },
     "A13611202": {
       "assignedSchool": "서울미아초",
-      "stationPending": true
+      "station": {
+        "name": "미아사거리역 4번 출구",
+        "meters": 776,
+        "method": "osm_reference_walk",
+        "reference": "https://www.openstreetmap.org/node/3401490102"
+      },
+      "school": {
+        "name": "서울미아초 정문",
+        "meters": 481,
+        "method": "osm_reference_walk",
+        "reference": "https://www.openstreetmap.org/node/7558362001"
+      }
     }
   }
 }

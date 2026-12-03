@@ -176,7 +176,7 @@ def verify(origin, expected_entry=None):
     for region, count in expected.items():
         require(sum(row.get("region") == region for row in directory) >= count, f"Missing Apt complexes in {region}")
     require(len({row.get("id") for row in directory}) == len(directory)
-            and all(row.get("homes", 0) >= 1000 and len(row.get("grades", [])) == 6
+            and all(row.get("region") in expected and row.get("homes", 0) >= 1000 and len(row.get("grades", [])) == 6
                     and row["grades"][2].get("grade") in (3, 4, 5)
                     and row["grades"][3].get("grade") in (1, 2, 3, 4, 5) for row in directory),
             "Apt complex IDs, household counts, or location grades are invalid")
@@ -185,6 +185,11 @@ def verify(origin, expected_entry=None):
                 for row in directory for metric in row["grades"]),
             "Apt location scores must be in the 0–10 range or missing")
     by_id = {row["id"]: row for row in directory}
+    recovered_walks = {"A13611202": [1, 5], "A10019865": [5], "A10027691": [5], "A15807707": [5]}
+    require(all(isinstance(by_id[apt_id]["grades"][axis]["score"], int)
+                and bool(by_id[apt_id]["grades"][axis].get("source"))
+                for apt_id, axes in recovered_walks.items() for axis in axes),
+            "Recovered Apt walking scores are missing")
     hansol_rooms = [layout.get("rooms", 0) for layout in by_id["A46374428"].get("unitTypes", [])
                     if layout.get("area") == 37.67]
     require(hansol_rooms and min(hansol_rooms) == 2, "Apt search is missing the verified 37.67 m² two-bedroom layout")

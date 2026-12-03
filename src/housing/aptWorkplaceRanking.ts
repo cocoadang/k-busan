@@ -1,3 +1,5 @@
+import { maxAptLocationScore } from './aptLocationScores';
+
 export type AptCoordinates = [latitude: number, longitude: number];
 export type AptWorkplace = { label: string; address: string; coordinates: AptCoordinates };
 
@@ -35,11 +37,12 @@ export function aptPriority(
   routeMinutes: (number | null)[],
   price: number,
   priceRange: readonly [number, number],
-  grades: (number | null)[],
+  locationScores: (number | null)[],
 ) {
   const [lowest, highest] = priceRange;
   const priceScore = highest > lowest ? (price - lowest) / (highest - lowest) : 1;
-  const locationScore = grades.reduce<number>((sum, grade) => sum + ((grade ?? 3) - 1) / 4, 0) / 6;
+  const locationScore = locationScores.reduce<number>((sum, score) => sum + (score ?? maxAptLocationScore / 2), 0)
+    / (6 * maxAptLocationScore);
   if (!routeMinutes.length) return 100 * (0.75 * priceScore + 0.25 * locationScore);
   const commuteScore = routeMinutes.reduce<number>((sum, minutes) => sum + aptCommutePoints(minutes), 0)
     / (100 * routeMinutes.length);

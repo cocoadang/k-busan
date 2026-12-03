@@ -180,6 +180,10 @@ def verify(origin, expected_entry=None):
                     and row["grades"][2].get("grade") in (3, 4, 5)
                     and row["grades"][3].get("grade") in (1, 2, 3, 4, 5) for row in directory),
             "Apt complex IDs, household counts, or location grades are invalid")
+    require(all("score" in metric and (metric["score"] is None or
+                type(metric["score"]) is int and 0 <= metric["score"] <= 10)
+                for row in directory for metric in row["grades"]),
+            "Apt location scores must be in the 0–10 range or missing")
     by_id = {row["id"]: row for row in directory}
     hansol_rooms = [layout.get("rooms", 0) for layout in by_id["A46374428"].get("unitTypes", [])
                     if layout.get("area") == 37.67]

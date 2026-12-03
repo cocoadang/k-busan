@@ -2,22 +2,22 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { aptCommutePoints, aptPriority, parseWorkplaceCoordinates, straightLineKm } from '../housing/aptWorkplaceRanking';
 
-const sixThrees = [3, 3, 3, 3, 3, 3];
+const sixFives = [5, 5, 5, 5, 5, 5];
 const range = [60_000, 80_000] as const;
 
 test('two workplaces are weighted equally and both influence priority', () => {
-  const nearBoth = aptPriority([2, 3], 70_000, range, sixThrees);
-  assert.equal(nearBoth, aptPriority([3, 2], 70_000, range, sixThrees));
-  assert.ok(nearBoth > aptPriority([2, 25], 70_000, range, sixThrees));
-  assert.ok(nearBoth > aptPriority([2, null], 70_000, range, sixThrees));
+  const nearBoth = aptPriority([2, 3], 70_000, range, sixFives);
+  assert.equal(nearBoth, aptPriority([3, 2], 70_000, range, sixFives));
+  assert.ok(nearBoth > aptPriority([2, 25], 70_000, range, sixFives));
+  assert.ok(nearBoth > aptPriority([2, null], 70_000, range, sixFives));
 });
 
 test('higher prices and higher location scores increase priority with or without a workplace', () => {
   for (const distances of [[], [3]]) {
-    assert.ok(aptPriority(distances, 80_000, range, sixThrees) > aptPriority(distances, 60_000, range, sixThrees));
-    assert.ok(aptPriority(distances, 70_000, range, [5, 5, 5, 5, 5, 5]) > aptPriority(distances, 70_000, range, sixThrees));
+    assert.ok(aptPriority(distances, 80_000, range, sixFives) > aptPriority(distances, 60_000, range, sixFives));
+    assert.ok(aptPriority(distances, 70_000, range, [10, 10, 10, 10, 10, 10]) > aptPriority(distances, 70_000, range, sixFives));
   }
-  assert.equal(aptPriority([0], 70_000, [70_000, 70_000], [5, 5, 5, 5, 5, 5]), 100);
+  assert.equal(aptPriority([0], 70_000, [70_000, 70_000], [10, 10, 10, 10, 10, 10]), 100);
 });
 
 test('Korean coordinates use latitude first and return straight-line kilometres', () => {
@@ -31,21 +31,21 @@ test('Korean coordinates use latitude first and return straight-line kilometres'
 test('a full price-score increase is worth 25 points with one office, 60 with two and 75 without', () => {
   for (const [routes, expected] of [[[10], 25], [[10, 10], 60], [[], 75]] as const) {
     const distances = [...routes];
-    const gap = aptPriority(distances, 80_000, range, sixThrees) - aptPriority(distances, 60_000, range, sixThrees);
+    const gap = aptPriority(distances, 80_000, range, sixFives) - aptPriority(distances, 60_000, range, sixFives);
     assert.ok(Math.abs(gap - expected) < 1e-9);
   }
 });
 
 test('a four-minute commute beats an hour-long commute even with the lowest price and location grades', () => {
-  const near = aptPriority([4], 60_000, range, [1, 1, 1, 1, 1, 1]);
-  const far = aptPriority([61], 80_000, range, [5, 5, 5, 5, 5, 5]);
+  const near = aptPriority([4], 60_000, range, [0, 0, 0, 0, 0, 0]);
+  const far = aptPriority([61], 80_000, range, [10, 10, 10, 10, 10, 10]);
   assert.ok(near > far);
-  assert.ok(far > aptPriority([null], 80_000, range, [5, 5, 5, 5, 5, 5]));
+  assert.ok(far > aptPriority([null], 80_000, range, [10, 10, 10, 10, 10, 10]));
 });
 
 test('each door-to-door commute scores one point from ninety minutes onward', () => {
   assert.deepEqual([5, 25, 45, 65, 75, 90, 120].map(aptCommutePoints), [100, 70, 40, 10, 6.4, 1, 1]);
   assert.ok(aptCommutePoints(89.9) > 1);
   assert.equal(aptCommutePoints(null), 0);
-  assert.ok(Math.abs(aptPriority([5, 90], 60_000, range, [1, 1, 1, 1, 1, 1]) - 10.1) < 1e-9);
+  assert.ok(Math.abs(aptPriority([5, 90], 60_000, range, [0, 0, 0, 0, 0, 0]) - 10.1) < 1e-9);
 });

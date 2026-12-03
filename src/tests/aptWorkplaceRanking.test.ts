@@ -28,8 +28,8 @@ test('Korean coordinates use latitude first and return straight-line kilometres'
   assert.ok(km > 11 && km < 11.2);
 });
 
-test('a full price-score increase is worth 25 points with one office, 60 with two and 75 without', () => {
-  for (const [routes, expected] of [[[10], 25], [[10, 10], 60], [[], 75]] as const) {
+test('a full price-score increase is worth 25 points with one office, 40 with two and 75 without', () => {
+  for (const [routes, expected] of [[[10], 25], [[10, 10], 40], [[], 75]] as const) {
     const distances = [...routes];
     const gap = aptPriority(distances, 80_000, range, sixFives) - aptPriority(distances, 60_000, range, sixFives);
     assert.ok(Math.abs(gap - expected) < 1e-9);
@@ -47,5 +47,14 @@ test('each door-to-door commute scores one point from ninety minutes onward', ()
   assert.deepEqual([5, 25, 45, 65, 75, 90, 120].map(aptCommutePoints), [100, 70, 40, 10, 6.4, 1, 1]);
   assert.ok(aptCommutePoints(89.9) > 1);
   assert.equal(aptCommutePoints(null), 0);
-  assert.ok(Math.abs(aptPriority([5, 90], 60_000, range, [0, 0, 0, 0, 0, 0]) - 10.1) < 1e-9);
+  assert.ok(Math.abs(aptPriority([5, 90], 60_000, range, [0, 0, 0, 0, 0, 0]) - 15.15) < 1e-9);
+});
+
+test('with two offices, location and the average of both commute scores contribute 30 points each', () => {
+  const low = [0, 0, 0, 0, 0, 0];
+  const high = [10, 10, 10, 10, 10, 10];
+  assert.equal(aptPriority([null, null], range[0], range, high), 30);
+  assert.equal(aptPriority([5, 5], range[0], range, low), 30);
+  assert.equal(aptPriority([5, null], range[0], range, low), 15);
+  assert.equal(aptPriority([5, 5], range[1], range, high), 100);
 });

@@ -47,5 +47,5 @@ export function aptPriority(
   const commuteScore = routeMinutes.reduce<number>((sum, minutes) => sum + aptCommutePoints(minutes), 0)
     / (100 * routeMinutes.length);
   if (routeMinutes.length === 1) return 100 * (0.6 * commuteScore + 0.25 * priceScore + 0.15 * locationScore);
-  return 100 * (0.2 * commuteScore + 0.6 * priceScore + 0.2 * locationScore);
+  return 100 * (0.4 * priceScore + 0.3 * locationScore + 0.3 * commuteScore);
 }

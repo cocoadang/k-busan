@@ -385,9 +385,12 @@ export async function publishAptMarketSearchSnapshot(db = firestore()) {
   return { months: groups.size, count };
 }
 
-export function selectAptSearchMonths(recent: string[], available: string[]) {
-  // Keep the last three complete periods alongside any newer incomplete month.
-  return [...new Set([...recent, ...available.slice(-recent.length)])].sort();
+export function selectAptSearchMonths(now: number, available: string[]) {
+  const recent = monthsInKorea(now, 4);
+  const currentMonth = recent[recent.length - 1];
+  // A successful collection for the current month does not make it a full contract month.
+  const previousAvailable = available.filter(month => month < currentMonth).sort().slice(-3);
+  return [...new Set([...recent, ...previousAvailable])].sort();
 }
 
 function reviewedOutline(complex: Pick<Complex, 'id' | 'outlineJson'>) {
@@ -472,12 +475,13 @@ export function createAptSearchHandler(): RequestHandler {
   let db: Firestore | undefined;
   let cache: { key: string; until: number; value: Promise<unknown> } | undefined;
   return async (_req, res) => {
-    const recent = monthsInKorea();
+    const now = Date.now();
+    const recent = monthsInKorea(now);
     const key = recent.join(',');
     const store = db ??= firestore();
     if (!cache || cache.key !== key || cache.until <= Date.now()) {
       const value = (async () => {
-        const scan = monthsInKorea(Date.now(), 6);
+        const scan = monthsInKorea(now, 6);
         const [{ manifest, complexes }, snapshots, csv] = await Promise.all([
           readDirectory(store), store.collection(batches).where('month', 'in', scan).get(),
           store.getAll(...scan.map(month => store.collection(marketMonths).doc(month))),
@@ -494,7 +498,7 @@ export function createAptSearchHandler(): RequestHandler {
         const snapshotMonths = csv.filter(doc => doc.exists).map(doc => doc.id);
         const districts = new Set(complexes.map(complex => complex.lawd));
         const complete = scan.filter(month => snapshotMonths.includes(month) || [...districts].every(district => live.has(district + '_' + month)));
-        const months = selectAptSearchMonths(recent, complete);
+        const months = selectAptSearchMonths(now, complete);
         const prices: Record<string, Sale[]> = {};
         const directory = complexes.map(({ seedSalesJson, ...complex }) => {
           const seedSales = JSON.parse(seedSalesJson) as Sale[];

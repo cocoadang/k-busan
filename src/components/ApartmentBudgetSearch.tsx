@@ -1,6 +1,7 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import type { AptOutline, AptOutlineSource } from '../housing/aptComplexOutline';
-import { locationGradeAxes, getApartmentLocationGrades } from './ApartmentRadar';
+import { locationGradeAxes } from './ApartmentRadar';
+import { maxAptLocationScore, readAptLocationScore, type AptLocationGrade } from '../housing/aptLocationScores';
 import { aptSearchArea } from '../housing/aptBudgetSales';
 import { WorkplaceField, type WorkplaceInput } from './AptWorkplaceField';
 import { findAptMatches, type AptSearchFeed, type AptUnitType, type SearchQuery } from '../housing/aptSearchMatches';
@@ -9,7 +10,7 @@ import apartmentDetails from '../housing/aptCardDetails.json';
 import { aptOfficialComplexFacts } from '../housing/aptOfficialComplexFacts';
 import { aptComplexGroup, aptDisplayName } from '../housing/aptComplexNames';
 
-type Grades = ReturnType<typeof getApartmentLocationGrades>;
+type Grades = AptLocationGrade[];
 export type Complex = { id: string; name: string; dong: string; district: string; region: string; homes: number; address: string; approvalDate?: string | null; coordinates?: [number, number]; routeEntrances?: [number, number][]; outline?: AptOutline; outlineSource?: AptOutlineSource; outlineReference?: string; unitTypes?: AptUnitType[]; details?: CardDetails; grades: Grades };
 export type SearchFeed = AptSearchFeed<Complex>;
 const pageSize = 24;
@@ -57,16 +58,18 @@ export function ApartmentFacts({ complex }: { complex: Complex }) {
 export function LocationRadar({ grades }: { grades: Grades }) {
   const point = (index: number, value: number) => {
     const radians = index * Math.PI / 3 - Math.PI / 2;
-    return [70 + Math.cos(radians) * value * 10, 70 + Math.sin(radians) * value * 10];
+    const radius = 50 * value / maxAptLocationScore;
+    return [70 + Math.cos(radians) * radius, 70 + Math.sin(radians) * radius];
   };
   const polygon = (value: number) => grades.map((_, index) => point(index, value).join(',')).join(' ');
-  const measured = grades.map((metric, index) => metric.grade === null ? null : point(index, metric.grade));
+  const scores = grades.map(readAptLocationScore);
+  const measured = scores.map((score, index) => score === null ? null : point(index, score));
   return <div className="mt-3 flex items-center gap-2 border-t border-slate-200 pt-2" role="group" aria-label="브역대신평초 6각형">
       <svg viewBox="0 0 140 140" className="w-28 shrink-0 text-blue-700" aria-hidden="true">
-        {[1, 2, 3, 4, 5].map(value => <polygon key={value} points={polygon(value)} fill="none" stroke="#cbd5e1" />)}
+        {[2, 4, 6, 8, 10].map(value => <polygon key={value} points={polygon(value)} fill="none" stroke="#cbd5e1" />)}
         {measured.every(Boolean) && <polygon points={measured.map(p => p?.join(',')).join(' ')} fill="#bfdbfe" fillOpacity="0.7" />}
         {measured.map((p, index) => {
-          const [x, y] = point(index, 6);
+          const [x, y] = point(index, 12);
           const next = measured[(index + 1) % measured.length];
           return <g key={locationGradeAxes[index][0]}>
             <text x={x} y={y} dominantBaseline="middle" textAnchor="middle" fontSize="10" fill="currentColor">{locationGradeAxes[index][0]}</text>
@@ -76,11 +79,11 @@ export function LocationRadar({ grades }: { grades: Grades }) {
         })}
       </svg>
       <dl className="min-w-0 flex-1 space-y-1 text-xs">
-        {grades.map(({ grade }, index) => (
+        {scores.map((score, index) => (
           <div key={locationGradeAxes[index][0]} className="flex items-baseline justify-between gap-x-2">
             <dt className="font-semibold">{locationGradeAxes[index][1]}</dt>
-            <dd className="tabular-nums text-slate-700" aria-label={grade === null ? '미확인' : undefined}>
-              {grade === null ? '—' : grade + '/5'}
+            <dd className="tabular-nums text-slate-700" aria-label={score === null ? '미확인' : undefined}>
+              {score === null ? '—' : score + '/' + maxAptLocationScore}
             </dd>
           </div>
         ))}

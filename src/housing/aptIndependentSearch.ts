@@ -20,8 +20,9 @@ import { getApartmentLocationGrades } from '../components/ApartmentRadar';
 import reviewedUnitTypes from './aptReviewedUnitTypes.json';
 import type { AptUnitType } from './aptSearchMatches';
 import { aptSearchSales, isNewerAptSale, type Sale } from './aptBudgetSales';
+import { scoreAptLocation, type AptLocationGrade } from './aptLocationScores';
 
-type Grade = { grade: number | null; label?: string | null; source?: string; pending?: string; summary?: string };
+type Grade = AptLocationGrade;
 type Grades = Grade[];
 type Complex = { id: string; region: string; lawd: string; name: string; dong: string; district: string;
   homes: number; parcel: string; address: string; approvalDate: string | null; grades: Grades; seedSalesJson: string; outlineJson?: string;
@@ -446,11 +447,13 @@ function aptPublicComplex(complex: Omit<Complex, 'seedSalesJson'>) {
     };
   }
   const official = aptOfficialComplexFacts(complex.id);
+  const age = complex.approvalDate ? kstYear() - Number(complex.approvalDate.slice(0, 4)) : null;
+  const locationEvidence = complex.outlineJson && !parcel ? grades : applyAptCadastralWalks(complex.id, grades);
   return {
     ...complex, homes, address,
     ...(coordinates ? { coordinates } : {}),
     details: { ...complex.details, ...official },
-    grades: complex.outlineJson && !parcel ? grades : applyAptCadastralWalks(complex.id, grades),
+    grades: scoreAptLocation(locationEvidence, homes, age),
   };
 }
 

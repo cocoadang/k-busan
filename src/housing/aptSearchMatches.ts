@@ -1,5 +1,6 @@
 import { aptSearchSales, isNewerAptSale, type Sale } from './aptBudgetSales';
 import { aptPriority, isKoreanPoint, type AptWorkplace } from './aptWorkplaceRanking';
+import { readAptLocationScore, type AptLocationGrade } from './aptLocationScores';
 
 import { aptCommutePlanner, type AptTransitNetwork, type AptCommute } from './aptTransitRouting';
 
@@ -10,7 +11,7 @@ type SearchableComplex = {
   id: string;
   name: string;
   coordinates?: [number, number];
-  grades: { grade: number | null }[];
+  grades: Pick<AptLocationGrade, 'grade' | 'score'>[];
 };
 
 export type AptSearchFeed<T> = { directory: T[]; prices: Record<string, Sale[]>; fallbackPrices?: Record<string, Sale> };
@@ -47,6 +48,6 @@ export function findAptMatches<T extends SearchableComplex>(
   const range: [number, number] = prices.length ? [Math.min(...prices), Math.max(...prices)] : [0, 0];
   return candidates.map(candidate => ({
     ...candidate,
-    priority: aptPriority(network || measured?.size ? candidate.commutes.map(trip => trip?.minutes ?? null) : [], candidate.price, range, candidate.complex.grades.map(metric => metric.grade)),
+    priority: aptPriority(network || measured?.size ? candidate.commutes.map(trip => trip?.minutes ?? null) : [], candidate.price, range, candidate.complex.grades.map(readAptLocationScore)),
   })).sort((a, b) => b.priority - a.priority || b.price - a.price || a.complex.name.localeCompare(b.complex.name, 'ko'));
 }

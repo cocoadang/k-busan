@@ -13,6 +13,8 @@ const verifiedIdentities: Readonly<Partial<Record<string, ComplexIdentity>>> = {
   A13822002: { coordinates: [37.5083905,127.0895562], source: "https://openapt.seoul.go.kr/openApt/index.do?aptCode=A13822002" },
   A14007002: { coordinates: [37.5380983,126.9554472], source: "https://openapt.seoul.go.kr/openApt/index.do?aptCode=A14007002" },
   A15286809: { coordinates: [37.4935926,126.8755006], address: "서울특별시 구로구 구일로4길 65", source: "https://openapt.seoul.go.kr/openApt/index.do?aptCode=A15286809" },
+  A10027691: { address: "경기도 하남시 아리수로 530", source: "https://www.codil.or.kr/filebank/original/RK/OTKCRK170390/OTKCRK170390.pdf#page=97" },
+  A15807707: { address: "서울특별시 양천구 목동로3길 41", source: "https://openapt.seoul.go.kr/openApt/index.do?aptCode=A15807707" },
 };
 
 export function aptVerifiedComplexIdentity(id: string) {

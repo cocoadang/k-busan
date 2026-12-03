@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { Firestore } from '@google-cloud/firestore';
+import { Firestore, type DocumentSnapshot } from '@google-cloud/firestore';
 import type { RequestHandler } from 'express';
 import { parseTradeHistoryQuery } from './aptTradeHistoryQuery';
 import { tradeHistoryComplexes, type TradeHistoryRow } from './apartmentTradeHistory';
@@ -19,8 +19,8 @@ import { applyAptLocationEvidence } from './aptLocationEvidence';
 import { getApartmentLocationGrades } from '../components/ApartmentRadar';
 import reviewedUnitTypes from './aptReviewedUnitTypes.json';
 import type { AptUnitType } from './aptSearchMatches';
+import { aptSearchSales, isNewerAptSale, type Sale } from './aptBudgetSales';
 
-type Sale = [date: string, area: number, price: number, floor: number];
 type Grade = { grade: number | null; label?: string | null; source?: string; pending?: string; summary?: string };
 type Grades = Grade[];
 type Complex = { id: string; region: string; lawd: string; name: string; dong: string; district: string;
@@ -393,6 +393,35 @@ export function selectAptSearchMonths(now: number, available: string[]) {
   return [...new Set([...recent, ...previousAvailable])].sort();
 }
 
+function savedSalesByMonth(documents: DocumentSnapshot[]) {
+  return new Map(documents.map(doc => [doc.id, {
+    sales: JSON.parse(doc.get('salesJson') ?? '{}') as Record<string, Sale[]>,
+    cancelled: JSON.parse(doc.get('cancelledJson') ?? '{}') as Record<string, string[]>,
+  }]));
+}
+
+function collectedSalesByDistrictMonth(documents: DocumentSnapshot[]) {
+  return new Map(documents.map(doc => {
+    const report = doc.data() as Month;
+    return [doc.id, { ...report, sales: JSON.parse(report.salesJson) as Record<string, Sale[]>,
+      cancelled: JSON.parse(report.cancelledJson ?? '{}') as Record<string, string[]> }] as const;
+  }));
+}
+
+async function readOlderAptSearchMonths(db: Firestore, before: string) {
+  const [archive, collected] = await Promise.all([
+    db.collection(marketMonths).where('month', '<', before).get(),
+    db.collection(batches).where('month', '<', before).get(),
+  ]);
+  return { official: savedSalesByMonth(archive.docs), live: collectedSalesByDistrictMonth(collected.docs) };
+}
+
+export function latestOlderAptSearchSale(id: string, recent: Sale[], older: () => Sale[]) {
+  if (aptSearchSales(id, recent).length) return undefined;
+  return aptSearchSales(id, older()).reduce<Sale | undefined>(
+    (latest, sale) => !latest || isNewerAptSale(sale, latest) ? sale : latest, undefined);
+}
+
 function reviewedOutline(complex: Pick<Complex, 'id' | 'outlineJson'>) {
   const parcel = cadastralOutlines[complex.id];
   return complex.outlineJson && !parcel?.replaceExisting ? undefined : parcel;
@@ -474,54 +503,75 @@ export async function collectAptSalesForOperation(db = firestore()) {
 export function createAptSearchHandler(): RequestHandler {
   let db: Firestore | undefined;
   let cache: { key: string; until: number; value: Promise<unknown> } | undefined;
+  let olderCache: { before: string; until: number; value: ReturnType<typeof readOlderAptSearchMonths> } | undefined;
   return async (_req, res) => {
     const now = Date.now();
     const recent = monthsInKorea(now);
+    const currentMonth = recent[recent.length - 1];
     const key = recent.join(',');
     const store = db ??= firestore();
     if (!cache || cache.key !== key || cache.until <= Date.now()) {
       const value = (async () => {
         const scan = monthsInKorea(now, 6);
-        const [{ manifest, complexes }, snapshots, csv] = await Promise.all([
+        const before = scan[0];
+        if (!olderCache || olderCache.before !== before || olderCache.until <= now) {
+          const older = readOlderAptSearchMonths(store, before);
+          olderCache = { before, until: now + 30 * 60_000, value: older };
+          void older.catch(() => { if (olderCache?.value === older) olderCache = undefined; });
+        }
+        const [{ manifest, complexes }, snapshots, csv, older] = await Promise.all([
           readDirectory(store), store.collection(batches).where('month', 'in', scan).get(),
-          store.getAll(...scan.map(month => store.collection(marketMonths).doc(month))),
+          store.getAll(...scan.map(month => store.collection(marketMonths).doc(month))), olderCache.value,
         ]);
-        const official = new Map(csv.map(doc => [doc.id, {
-          sales: JSON.parse(doc.get('salesJson') ?? '{}') as Record<string, Sale[]>,
-          cancelled: JSON.parse(doc.get('cancelledJson') ?? '{}') as Record<string, string[]>,
-        }]));
-        const live = new Map(snapshots.docs.map(doc => {
-          const report = doc.data() as Month;
-          return [doc.id, { ...report, sales: JSON.parse(report.salesJson) as Record<string, Sale[]>,
-            cancelled: JSON.parse(report.cancelledJson ?? '{}') as Record<string, string[]> }] as const;
-        }));
+        const official = new Map([...older.official, ...savedSalesByMonth(csv)]);
+        const collected = collectedSalesByDistrictMonth(snapshots.docs);
+        const live = new Map([...older.live, ...collected]);
         const snapshotMonths = csv.filter(doc => doc.exists).map(doc => doc.id);
         const districts = new Set(complexes.map(complex => complex.lawd));
         const complete = scan.filter(month => snapshotMonths.includes(month) || [...districts].every(district => live.has(district + '_' + month)));
         const months = selectAptSearchMonths(now, complete);
+        const searchMonths = new Set(months);
+        const savedMonths = new Set([...official.keys(), ...Array.from(live.values(), report => report.month)]);
+        const historicalMonths = [...savedMonths].filter(month => month <= currentMonth && !searchMonths.has(month));
         const prices: Record<string, Sale[]> = {};
+        const fallbackPrices: Record<string, Sale> = {};
         const directory = complexes.map(({ seedSalesJson, ...complex }) => {
-          const seedSales = JSON.parse(seedSalesJson) as Sale[];
-          const sales = aptOfficialComplexFacts(complex.id)?.rentalShare === 100 ? [] : months.flatMap(month => {
-            const report = live.get(complex.lawd + '_' + month);
-            const fresh = report?.sales[complex.id] ?? [];
-            const archive = official.get(month);
-            const cancelled = new Set(archive?.cancelled[complex.id]);
-            const saved = seedSales.filter(sale => sale[0].slice(0, 7).replace('-', '') === month && !cancelled.has(sale.join('|')));
-            return reconcileAptMonth(complex.id, complex.parcel, [...saved, ...(archive?.sales[complex.id] ?? [])],
-              fresh, report?.cancelled[complex.id] ?? [], report?.unresolved).rows;
-          });
-          if (sales.length) prices[complex.id] = sales;
+          if (aptOfficialComplexFacts(complex.id)?.rentalShare !== 100) {
+            const seed = new Map<string, Sale[]>();
+            for (const sale of JSON.parse(seedSalesJson) as Sale[]) {
+              const month = sale[0].slice(0, 7).replace('-', '');
+              const rows = seed.get(month) ?? [];
+              rows.push(sale);
+              seed.set(month, rows);
+            }
+            const monthSales = (month: string) => {
+              const report = live.get(complex.lawd + '_' + month);
+              const archive = official.get(month);
+              const cancelled = new Set(archive?.cancelled[complex.id]);
+              const saved = [...(seed.get(month) ?? []), ...(archive?.sales[complex.id] ?? [])]
+                .filter(sale => !cancelled.has(sale.join('|')));
+              return reconcileAptMonth(complex.id, complex.parcel, saved, report?.sales[complex.id] ?? [],
+                report?.cancelled[complex.id] ?? [], report?.unresolved).rows;
+            };
+            const sales = months.flatMap(monthSales);
+            if (sales.length) prices[complex.id] = sales;
+            const fallback = latestOlderAptSearchSale(complex.id, sales, () => {
+              const olderMonths = new Set([...historicalMonths, ...[...seed.keys()]
+                .filter(month => month <= currentMonth && !searchMonths.has(month))]);
+              return [...olderMonths].flatMap(monthSales);
+            });
+            if (fallback) fallbackPrices[complex.id] = fallback;
+          }
           const { buildingWalks: _walks, outlineJson: _outline, ...display } = aptPublicComplex(complex);
           const reviewed = verifiedLayouts[complex.id];
           return reviewed ? { ...display, unitTypes: [...(display.unitTypes ?? []), ...reviewed.types] } : display;
         });
-        const confirmed = [...live.values()].filter(report => recent.includes(report.month)).length;
+        const confirmed = [...collected.values()].filter(report => recent.includes(report.month)).length;
         const latestContractDate = Object.values(prices).reduce((latest, rows) => rows.reduce((date, row) => row[0] > date ? row[0] : date, latest), '');
-        const latestApiSyncAt = [...live.values()].reduce((latest, report) => report.fetchedAt > latest ? report.fetchedAt : latest, '');
+        const latestApiSyncAt = [...collected.values()].reduce((latest, report) => report.fetchedAt > latest ? report.fetchedAt : latest, '');
         return { source: 'APT_FIRESTORE', ...manifest, months, snapshotMonths: snapshotMonths.filter(month => months.includes(month)), confirmedDistrictMonths: confirmed,
           expectedDistrictMonths: districts.size * recent.length, latestContractDate, latestApiSyncAt,
-          retainedMonths: months.filter(month => !recent.includes(month)), directory, prices };
+          retainedMonths: months.filter(month => !recent.includes(month)), directory, prices, fallbackPrices };
       })();
       cache = { key, until: Date.now() + 60_000, value };
       void value.catch(() => { if (cache?.value === value) cache = undefined; });

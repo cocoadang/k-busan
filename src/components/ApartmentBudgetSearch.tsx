@@ -1,9 +1,9 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import type { AptOutline, AptOutlineSource } from '../housing/aptComplexOutline';
 import { locationGradeAxes, getApartmentLocationGrades } from './ApartmentRadar';
-import type { Sale } from '../housing/aptBudgetSales';
+import { aptSearchArea } from '../housing/aptBudgetSales';
 import { WorkplaceField, type WorkplaceInput } from './AptWorkplaceField';
-import { aptSearchArea, findAptMatches, type AptUnitType, type SearchQuery } from '../housing/aptSearchMatches';
+import { findAptMatches, type AptSearchFeed, type AptUnitType, type SearchQuery } from '../housing/aptSearchMatches';
 import type { AptCommute, AptTransitNetwork } from '../housing/aptTransitRouting';
 import apartmentDetails from '../housing/aptCardDetails.json';
 import { aptOfficialComplexFacts } from '../housing/aptOfficialComplexFacts';
@@ -11,7 +11,7 @@ import { aptComplexGroup, aptDisplayName } from '../housing/aptComplexNames';
 
 type Grades = ReturnType<typeof getApartmentLocationGrades>;
 export type Complex = { id: string; name: string; dong: string; district: string; region: string; homes: number; address: string; approvalDate?: string | null; coordinates?: [number, number]; routeEntrances?: [number, number][]; outline?: AptOutline; outlineSource?: AptOutlineSource; outlineReference?: string; unitTypes?: AptUnitType[]; details?: CardDetails; grades: Grades };
-export type SearchFeed = { directory: Complex[]; prices: Record<string, Sale[]> };
+export type SearchFeed = AptSearchFeed<Complex>;
 const pageSize = 24;
 const commuteMode = { rail: '지하철', walk: '도보', bus: '버스', mixed: '지하철·버스' };
 const formatCommute = (trip: AptCommute | null) => trip
@@ -239,7 +239,7 @@ export default function ApartmentBudgetSearch() {
             {query.workplaces.length > 0 && networkError && !measured?.size && <p role="status" className="mt-1 text-sm text-amber-800">지하철 노선망을 불러오지 못해 매매가와 6각형 점수로 정렬했습니다. 다시 검색하면 재시도합니다.</p>}
             {!feed && <p role="alert" className="mt-2 text-sm text-red-700">Apt 검색 데이터를 불러오지 못했습니다. 잠시 후 다시 검색해 주세요.</p>}
             {matches.length ? <ol start={firstRank} className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {shown.map(({ complex, listing: [, area, price], commutes }, index) => {
+              {shown.map(({ complex, listing: [date, area, price], commutes, usesOlderSale }, index) => {
                 const rank = firstRank + index;
                 const isTopThree = rank <= 3;
                 const name = aptDisplayName(complex);
@@ -260,7 +260,7 @@ export default function ApartmentBudgetSearch() {
                     </div>)}
                   </dl>}
                   <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-2 py-1.5 text-sm tabular-nums">
-                    <span>{area}㎡</span>
+                    <span>{area}㎡{usesOlderSale && <time dateTime={date} className="ml-2 text-xs text-slate-600">{date} 계약</time>}</span>
                     <strong>{formatPrice(price)}</strong>
                   </div>
                   <LocationRadar grades={complex.grades} />

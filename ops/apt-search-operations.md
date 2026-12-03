@@ -6,6 +6,8 @@
 
 ## 검색 오류 확인
 
+회사 위치에 도로명과 건물번호를 붙여 입력하면 검색 전에 띄어쓰기를 보정한다. 건물번호가 있는 검색은 도로명과 번호가 모두 일치하는 후보만 반환한다. 번호가 있는 주소와 회사명은 카카오 주소·장소를 먼저 조회하고, 결과를 얻지 못하면 Photon으로 조회한다.
+
 1. `GET /api/apt/search`의 `source`가 `APT_FIRESTORE`인지 확인하고 `revision`, `months`, `confirmedDistrictMonths`를 기록한다.
 2. 503이면 Cloud Run의 Firestore 접근과 `apt-data`의 `apt_search_v1/active`를 확인한다.
 3. 국토교통부 갱신 실패는 Cloud Run의 `[apt] official trade refresh failed` 로그를 확인한다. 수집 완료 달은 수집본을 읽고, 다른 달은 보유한 공개 파일 자료를 표시한다.

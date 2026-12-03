@@ -1,10 +1,9 @@
-import { excludeUnusuallyLowSales, type Sale } from './aptBudgetSales';
+import { aptSearchSales, isNewerAptSale, type Sale } from './aptBudgetSales';
 import { aptPriority, isKoreanPoint, type AptWorkplace } from './aptWorkplaceRanking';
 
 import { aptCommutePlanner, type AptTransitNetwork, type AptCommute } from './aptTransitRouting';
 
 export type SearchQuery = { minimum: number; maximum: number; workplaces: { number: number; place: AptWorkplace }[] };
-export const aptSearchArea = { minimum: 40, maximum: 60 } as const;
 
 export type AptUnitType = { area: number; rooms: number };
 type SearchableComplex = {
@@ -14,11 +13,11 @@ type SearchableComplex = {
   grades: { grade: number | null }[];
 };
 
-type SearchFeed<T> = { directory: T[]; prices: Record<string, Sale[]> };
+export type AptSearchFeed<T> = { directory: T[]; prices: Record<string, Sale[]>; fallbackPrices?: Record<string, Sale> };
 
 export function findAptMatches<T extends SearchableComplex>(
   query: SearchQuery,
-  feed: SearchFeed<T> | null,
+  feed: AptSearchFeed<T> | null,
   network?: AptTransitNetwork | null,
   measured?: ReadonlyMap<string, (AptCommute | null)[]>,
 ) {
@@ -27,13 +26,14 @@ export function findAptMatches<T extends SearchableComplex>(
   const plan = offices.length && network ? aptCommutePlanner(network, offices) : null;
   const candidates = feed.directory.flatMap(complex => {
     const byArea = new Map<number, Sale>();
-    for (const sale of excludeUnusuallyLowSales(complex.id, feed.prices[complex.id] ?? [])) {
+    for (const sale of aptSearchSales(complex.id, feed.prices[complex.id] ?? [])) {
       const area = sale[1];
-      if (!(area >= aptSearchArea.minimum && area <= aptSearchArea.maximum)) continue;
       const prior = byArea.get(area);
-      if (!prior || sale[0] > prior[0] || (sale[0] === prior[0] && sale[2] > prior[2])) byArea.set(area, sale);
+      if (!prior || isNewerAptSale(sale, prior)) byArea.set(area, sale);
     }
-    const [listing] = [...byArea.values()]
+    const fallback = byArea.size === 0 ? feed.fallbackPrices?.[complex.id] : undefined;
+    const comparable = fallback ? [fallback] : [...byArea.values()];
+    const [listing] = comparable
       .filter(sale => sale[2] >= query.minimum && sale[2] <= query.maximum)
       .sort((a, b) => b[2] - a[2] || a[1] - b[1]);
     if (!listing) return [];
@@ -41,7 +41,7 @@ export function findAptMatches<T extends SearchableComplex>(
     const estimates = plan && isKoreanPoint(point) ? plan(point) : offices.map(() => null);
     const actual = measured?.get(complex.id);
     const commutes = estimates.map((estimate, index) => actual?.[index] ?? estimate);
-    return [{ complex, listing, commutes, price: listing[2] }];
+    return [{ complex, listing, commutes, price: listing[2], usesOlderSale: Boolean(fallback) }];
   });
   const prices = candidates.map(candidate => candidate.price);
   const range: [number, number] = prices.length ? [Math.min(...prices), Math.max(...prices)] : [0, 0];

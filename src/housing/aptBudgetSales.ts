@@ -1,6 +1,16 @@
 import officialAudit from './aptPriceAudit20261129.json';
 
 export type Sale = [date: string, area: number, price: number, floor: number];
+export const aptSearchArea = { minimum: 40, maximum: 60 } as const;
+
+export function aptSearchSales(complexId: string, sales: Sale[]): Sale[] {
+  return excludeUnusuallyLowSales(complexId, sales)
+    .filter(([, area]) => area >= aptSearchArea.minimum && area <= aptSearchArea.maximum);
+}
+
+export function isNewerAptSale(sale: Sale, prior: Sale): boolean {
+  return sale[0] > prior[0] || (sale[0] === prior[0] && sale[2] > prior[2]);
+}
 
 const minimumComparableSales = 3;
 const maximumAreaDifference = 0.5;

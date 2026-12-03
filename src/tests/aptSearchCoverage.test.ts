@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { selectAptSearchMonths } from '../housing/aptIndependentSearch.ts';
+import { latestOlderAptSearchSale, projectAptHistoryMonth, selectAptSearchMonths } from '../housing/aptIndependentSearch.ts';
 import { findAptMatches } from '../housing/aptSearchMatches.ts';
 import type { Sale } from '../housing/aptBudgetSales.ts';
 import { aptCommutePlanner } from '../housing/aptTransitRouting.ts';
@@ -38,4 +38,39 @@ test('the rail commute includes walking, riding, transfers and boarding wait', (
   const duration = trip?.duration;
   assert.ok(duration && duration.walking > 0 && duration.rail > 0 && duration.transfer > 0 && duration.waiting > 0);
   assert.ok(Math.abs(Object.values(duration).reduce((sum, minutes) => sum + minutes, 0) - trip.minutes) < 1e-9);
+});
+
+test('search uses the most recent valid older sale in the area range when there is no recent sale in that range', () => {
+  const id = 'A10024059';
+  const cancelled: Sale = ['2026-08-17', 59.97, 216_000, 5];
+  const latest: Sale = ['2026-08-12', 59.97, 215_000, 5];
+  const recent: Sale[] = [['2026-11-07', 84.93, 261_500, 32]];
+  const older = () => [
+    ['2026-06-19', 59.97, 219_000, 7] satisfies Sale,
+    ...projectAptHistoryMonth(id, '123-1', '202608', [cancelled, latest], {
+      lawd: '41290', month: '202608', fetchedAt: '2026-10-01T00:00:00Z',
+      salesJson: JSON.stringify({ [id]: [latest] }),
+      cancelledJson: JSON.stringify({ [id]: [cancelled.join('|')] }),
+      unresolved: [],
+    }).rows,
+  ];
+  const fallback = latestOlderAptSearchSale(id, recent, older);
+  assert.deepEqual(fallback, latest);
+  const feed = { directory: [{ id, name: '과천자이', grades: [] }],
+    prices: { [id]: recent }, fallbackPrices: { [id]: latest } };
+  const query = { minimum: 180_000, maximum: 230_000, workplaces: [] };
+  const [match] = findAptMatches(query, feed);
+  assert.deepEqual(match?.listing, latest);
+  assert.equal(match?.usesOlderSale, true);
+  assert.deepEqual(findAptMatches({ ...query, minimum: 218_000 }, feed), []);
+});
+
+test('a recent sale in the area range takes precedence even when it exceeds the budget', () => {
+  const id = 'A10024059';
+  const recent: Sale[] = [['2026-11-07', 59.97, 245_000, 8]];
+  assert.equal(latestOlderAptSearchSale(id, recent, () => assert.fail('Older sales are unnecessary')), undefined);
+  assert.deepEqual(findAptMatches({ minimum: 180_000, maximum: 230_000, workplaces: [] }, {
+    directory: [{ id, name: '과천자이', grades: [] }], prices: { [id]: recent },
+    fallbackPrices: { [id]: ['2026-08-12', 59.97, 215_000, 5] },
+  }), []);
 });

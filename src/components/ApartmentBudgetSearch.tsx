@@ -51,7 +51,7 @@ export function ApartmentFacts({ complex }: { complex: Complex }) {
     ['용적률', ratio(details.floorAreaRatio)],
     ['건폐율', ratio(details.coverageRatio)],
     ['세대당 주차', details?.parkingPerHome == null ? '—' : details.parkingPerHome.toLocaleString('ko-KR', { maximumFractionDigits: 2 }) + '대'],
-    ['임대 비율', percent(details.rentalShare)],
+    ['임대 비율', percent(official.rentalShare ?? complex.details?.rentalShare)],
   ];
   return <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs sm:grid-cols-3">
     {facts.map(([name, value]) => <div key={name} className="min-w-0">

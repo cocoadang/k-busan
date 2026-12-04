@@ -189,6 +189,9 @@ def verify(origin, expected_entry=None):
                 for row in directory for metric in row["grades"]),
             "Apt location scores must be in the 0–10 range or missing")
     by_id = {row["id"]: row for row in directory}
+    require(all(by_id[row["id"]].get("details", {}).get("rentalShare") == 100
+                for row in added_catalog["complexes"] if row.get("rental")),
+            "The exclusively rental classification is missing from Apt's published directory")
     recovered_walks = {"A13611202": [1, 5], "A10019865": [5], "A10027691": [5], "A15807707": [5]}
     require(all(isinstance(by_id[apt_id]["grades"][axis]["score"], int)
                 and bool(by_id[apt_id]["grades"][axis].get("source"))

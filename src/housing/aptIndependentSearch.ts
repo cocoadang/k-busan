@@ -518,7 +518,7 @@ function aptPublicComplex(complex: Omit<Complex, 'seedSalesJson'>) {
   return {
     ...complex, homes, address,
     ...(coordinates ? { coordinates } : {}),
-    details: { ...complex.details, ...official },
+    details: { ...complex.details, ...official, rentalShare: official.rentalShare ?? complex.details?.rentalShare },
     grades: scoreAptLocation(locationEvidence, homes, age),
   };
 }

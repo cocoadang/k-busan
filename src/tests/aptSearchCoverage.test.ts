@@ -35,6 +35,7 @@ test('the rail commute includes walking, riding, transfers and boarding wait', (
   const plan = aptCommutePlanner({ updatedOn: '', stations, lines: [], edges: [[0, 1, 0], [1, 2, 1], [2, 3, 0]] }, [[37.601, 127.001]]);
   const [trip] = plan([37.499, 127]);
   assert.equal(trip?.mode, 'rail');
+  assert.equal(trip?.railTransfers, 1);
   const duration = trip?.duration;
   assert.ok(duration && duration.walking > 0 && duration.rail > 0 && duration.transfer > 0 && duration.waiting > 0);
   assert.ok(Math.abs(Object.values(duration).reduce((sum, minutes) => sum + minutes, 0) - trip.minutes) < 1e-9);

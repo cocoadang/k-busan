@@ -25,16 +25,28 @@ export function straightLineKm(a: AptCoordinates, b: AptCoordinates) {
   return 2 * 6371.0088 * Math.asin(Math.sqrt(Math.min(1, arc)));
 }
 
-export function aptCommutePoints(minutes: number | null) {
-  if (minutes === null || !Number.isFinite(minutes) || minutes < 0) return 0;
-  if (minutes <= 5) return 100;
-  if (minutes <= 65) return 100 - (minutes - 5) * 90 / 60;
-  if (minutes < 90) return 10 - (minutes - 65) * 9 / 25;
-  return 1;
+type CommuteTime = { minutes: number; railTransfers?: number };
+
+export function aptRailTransferPenalty(railTransfers = 0) {
+  return Math.max(0, railTransfers - 1) * 10;
+}
+
+export function aptCommutePoints(route: CommuteTime | number | null) {
+  if (route === null) return 0;
+  const minutes = typeof route === 'number' ? route : route.minutes;
+  if (!Number.isFinite(minutes) || minutes < 0) return 0;
+  const points = minutes <= 5 ? 100
+    : minutes <= 65 ? 100 - (minutes - 5) * 90 / 60
+    : minutes < 90 ? 10 - (minutes - 65) * 9 / 25 : 1;
+  return typeof route === 'number' ? points : Math.max(1, points - aptRailTransferPenalty(route.railTransfers));
+}
+
+export function compareAptCommutes(a: CommuteTime & { km: number }, b: CommuteTime & { km: number }) {
+  return aptCommutePoints(b) - aptCommutePoints(a) || a.minutes - b.minutes || a.km - b.km;
 }
 
 export function aptPriority(
-  routeMinutes: (number | null)[],
+  routes: (CommuteTime | number | null)[],
   price: number,
   priceRange: readonly [number, number],
   locationScores: (number | null)[],
@@ -43,9 +55,9 @@ export function aptPriority(
   const priceScore = highest > lowest ? (price - lowest) / (highest - lowest) : 1;
   const locationScore = locationScores.reduce<number>((sum, score) => sum + (score ?? maxAptLocationScore / 2), 0)
     / (6 * maxAptLocationScore);
-  if (!routeMinutes.length) return 100 * (0.75 * priceScore + 0.25 * locationScore);
-  const commuteScore = routeMinutes.reduce<number>((sum, minutes) => sum + aptCommutePoints(minutes), 0)
-    / (100 * routeMinutes.length);
-  if (routeMinutes.length === 1) return 100 * (0.6 * commuteScore + 0.25 * priceScore + 0.15 * locationScore);
+  if (!routes.length) return 100 * (0.75 * priceScore + 0.25 * locationScore);
+  const commuteScore = routes.reduce<number>((sum, route) => sum + aptCommutePoints(route), 0)
+    / (100 * routes.length);
+  if (routes.length === 1) return 100 * (0.6 * commuteScore + 0.25 * priceScore + 0.15 * locationScore);
   return 100 * (0.4 * priceScore + 0.3 * locationScore + 0.3 * commuteScore);
 }

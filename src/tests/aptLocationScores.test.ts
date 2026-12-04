@@ -62,8 +62,8 @@ test('reviewed school walks replace representative-point penalties and retain sp
   assert.match(geumho.summary ?? '', /동산초는 인근 사립초/);
 
   const gracium = score('A10025263');
-  assert.equal(gracium.score, 5);
-  assert.match(gracium.label ?? '', /서울강덕초등학교.*서울고덕초등학교.*359m/);
-  assert.match(gracium.summary ?? '', /서울고덕초등학교 .*66m/);
+  assert.equal(gracium.score, 8);
+  assert.match(gracium.label ?? '', /서울강덕초등학교.*서울고덕초등학교.*66m/);
+  assert.match(gracium.summary ?? '', /서울강덕초등학교 .*359m.*서울고덕초등학교 .*66m/);
   assert.equal(reviewedAptSchoolGrade('A10025010'), undefined);
 });

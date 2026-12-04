@@ -38,9 +38,11 @@ def school_key(name):
 
 
 class WalkNetwork(osmium.SimpleHandler):
-    def __init__(self, boundary_streets=()):
+    def __init__(self, boundary_streets=(), bounds=AREA_BOX):
         super().__init__()
         self.boundary_streets = boundary_streets
+        self.bounds = bounds
+        self.extent = box(*bounds)
         self.street_lines = defaultdict(list)
         self.coords = {}
         self.edges = defaultdict(list)
@@ -56,11 +58,15 @@ class WalkNetwork(osmium.SimpleHandler):
         self.school_routes = {}
         self.geometry = osmium.geom.WKBFactory()
 
+    def in_bounds(self, lon, lat):
+        west, south, east, north = self.bounds
+        return west <= lon <= east and south <= lat <= north
+
     def node(self, node):
         if not node.location.valid():
             return
         lon, lat = node.location.lon, node.location.lat
-        if not (126.70 <= lon <= 127.35 and 37.29 <= lat <= 37.75):
+        if not self.in_bounds(lon, lat):
             return
         tags = node.tags
         if tags.get("locked") == "yes" or tags.get("foot") in DENIED or (
@@ -90,7 +96,7 @@ class WalkNetwork(osmium.SimpleHandler):
                 geometry = from_wkb(bytes.fromhex(self.geometry.create_multipolygon(area)))
             except (RuntimeError, ValueError):
                 return
-            if geometry.intersects(box(*AREA_BOX)):
+            if geometry.intersects(self.extent):
                 self.school_areas[school_key(name)].append(make_valid(transform(LOCAL.transform, geometry)))
 
     def way(self, way):
@@ -111,7 +117,7 @@ class WalkNetwork(osmium.SimpleHandler):
                 previous = None
                 continue
             lon, lat = node.location.lon, node.location.lat
-            if not (126.70 <= lon <= 127.35 and 37.29 <= lat <= 37.75):
+            if not self.in_bounds(lon, lat):
                 previous = None
                 continue
             ident = node.ref
@@ -242,7 +248,7 @@ class WalkNetwork(osmium.SimpleHandler):
                 "source": OSM_SOURCE, "method": "osm_network"}
 
 
-def school_zones(path):
+def school_zones(path, bounds=AREA_BOX, include_shared=False):
     with zipfile.ZipFile(path) as bundle:
         filename, = [name for name in bundle.namelist() if name.endswith(".shp")]
         basename = filename[:-4]
@@ -252,14 +258,18 @@ def school_zones(path):
                                   dbf=io.BytesIO(member(".dbf")), encoding=member(".cpg").decode().strip())
         labels = []
         polys = []
-        extent = transform(LOCAL.transform, box(*AREA_BOX))
+        extent = transform(LOCAL.transform, box(*bounds))
         for row in reader.iterShapeRecords():
             data = row.record.as_dict()
-            if data["SD_CD"] not in {"11", "41"} or data["HAKGUDO_GB"] != "0":
+            if data["SD_CD"] not in ({"11", "28", "41"} if include_shared else {"11", "41"}):
+                continue
+            kind = data["HAKGUDO_GB"]
+            if kind != "0" and (not include_shared or not data["HAKGUDO_NM"].endswith("공동통학구역")):
                 continue
             polygon = make_valid(transform(coord.transform, shape(row.shape.__geo_interface__)))
             if polygon.intersects(extent):
-                labels.append(data["HAKGUDO_NM"].removesuffix("통학구역").strip())
+                label = data["HAKGUDO_NM"].removesuffix("통학구역").strip()
+                labels.append((label, kind == "1") if include_shared else label)
                 polys.append(polygon)
     return STRtree(polys), labels
 

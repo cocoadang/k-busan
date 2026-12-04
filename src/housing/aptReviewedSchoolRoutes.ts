@@ -8,9 +8,8 @@ const reviews: Readonly<Partial<Record<string, Review>>> = evidence.complexes;
 export function reviewedAptSchoolGrade(id: string): AptLocationGrade | undefined {
   const review = reviews[id];
   if (!review?.routes.length) return undefined;
-  // All reviewed routes have unverified lane counts. The applicable route with the greatest
-  // distance gives the lower location score when a complex spans more than one school zone.
-  const distance = Math.max(...review.routes.map(route => route.meters));
+  // All reviewed routes have unverified crossings. The shortest eligible walk earns the highest score.
+  const distance = Math.min(...review.routes.map(route => route.meters));
   const grade = Math.min(4, 5 - [200, 350, 500, 750].filter(limit => distance > limit).length);
   const schools = review.routes.map(route => route.name).join(' / ');
   return {

@@ -58,3 +58,16 @@ test('with two offices, location and the average of both commute scores contribu
   assert.equal(aptPriority([5, null], range[0], range, low), 15);
   assert.equal(aptPriority([5, 5], range[1], range, high), 100);
 });
+
+
+test('the second and subsequent subway interchanges lower route and overall priority', () => {
+  const minutes = 40;
+  const scores = [0, 1, 2, 3].map(railTransfers => aptCommutePoints({ minutes, railTransfers }));
+  assert.deepEqual(scores, [47.5, 47.5, 37.5, 27.5]);
+  assert.equal(aptCommutePoints({ minutes: 75, railTransfers: 3 }), 1);
+  assert.equal(aptCommutePoints({ minutes }), 47.5);
+  const commute = [{ minutes, railTransfers: 1 }, { minutes, railTransfers: 1 }];
+  const penalized = [{ minutes, railTransfers: 2 }, commute[1]];
+  assert.ok(Math.abs(aptPriority(commute, 70_000, range, sixFives)
+    - aptPriority(penalized, 70_000, range, sixFives) - 1.5) < 1e-9);
+});

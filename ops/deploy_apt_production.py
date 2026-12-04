@@ -195,8 +195,13 @@ def verify(origin, expected_entry=None):
     require(all(all(isinstance(metric["score"], int) for metric in by_id[apt_id]["grades"])
                 for apt_id in added_ids), "Gyeonggi catalog location scores are incomplete")
     require(by_id["A10027602"]["grades"][5]["score"] == 8
-            and by_id["A10025263"]["grades"][5]["score"] == 5,
+            and by_id["A10025263"]["grades"][5]["score"] == 8
+            and "66m" in by_id["A10025263"]["grades"][5].get("label", ""),
             "Reviewed school route scores are missing")
+    walks = json.loads((Path(__file__).resolve().parents[1] / "src/housing/aptShortestWalks.json").read_text(encoding="utf-8"))
+    for field, axis in (("station", 1), ("school", 5)):
+        require(sum("최단 보행망" in (row["grades"][axis].get("label") or "") for row in directory)
+                >= walks["audit"][field] - 12, f"Updated Apt {field} walks were not applied")
     recovered_walks = {"A13611202": [1, 5], "A10019865": [5], "A10027691": [5], "A15807707": [5]}
     require(all(isinstance(by_id[apt_id]["grades"][axis]["score"], int)
                 and bool(by_id[apt_id]["grades"][axis].get("source"))

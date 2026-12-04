@@ -1,6 +1,6 @@
 import { Firestore } from '@google-cloud/firestore';
 import type { RequestHandler } from 'express';
-import { isKoreanPoint, straightLineKm, type AptCoordinates } from './aptWorkplaceRanking';
+import { compareAptCommutes, isKoreanPoint, straightLineKm, type AptCoordinates } from './aptWorkplaceRanking';
 import type { AptCommute } from './aptTransitRouting';
 
 const maxCandidates = 8;
@@ -9,7 +9,8 @@ const maxOrigins = 24;
 const dateInSeoul = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' });
 const noRoute = new Set(['NO_RESULTS', 'STARTNODES_NULL', 'ENDNODES_NULL', 'SAME_POINT', 'START_LINK_NOT_FOUND', 'END_LINK_NOT_FOUND', 'TOO_FAR_AWAY', 'TOO_MANY_SEARCH_LINK', 'ROUTE_RESULT_NOT_FOUND']);
 type RouteProperties = { totalDistance?: number; totalTime?: number; type?: string; transfers?: number };
-type TransitRoute = { properties?: RouteProperties; steps?: { properties?: { type?: string; time?: number } }[] };
+type Leg = { type?: string; time?: number; vehicles?: { name?: string }[] };
+type TransitRoute = { properties?: RouteProperties; steps?: { properties?: Leg }[] };
 type RouteBody = { status?: string; route?: { properties?: RouteProperties }; routes?: TransitRoute[] };
 
 function fromProperties(value: RouteProperties | undefined, mode: AptCommute['mode']): AptCommute | null {
@@ -28,7 +29,21 @@ export function fromKakaoTransitRoute(route: TransitRoute): AptCommute | null {
   const transfers = route.properties?.transfers;
   if (typeof transfers === 'number' && Number.isSafeInteger(transfers) && transfers >= 0) trip.transfers = transfers;
   const steps = Array.isArray(route.steps) ? route.steps.map(step => step?.properties) : [];
-  if (!steps?.length) return trip;
+  if (mode === 'rail' && trip.transfers !== undefined) trip.railTransfers = trip.transfers;
+  else if (mode !== 'bus' && steps.length && steps.every(step => step && ['BUS', 'SUBWAY', 'WALKING'].includes(step.type ?? ''))) {
+    let previousRail: Leg | undefined;
+    let railTransfers = 0;
+    for (const step of steps) {
+      if (step?.type === 'BUS') previousRail = undefined;
+      if (step?.type !== 'SUBWAY') continue;
+      const priorLines = previousRail?.vehicles?.map(vehicle => vehicle.name).filter(Boolean);
+      const lines = step.vehicles?.map(vehicle => vehicle.name).filter(Boolean);
+      if (previousRail && !priorLines?.some(line => lines?.includes(line))) railTransfers++;
+      previousRail = step;
+    }
+    trip.railTransfers = railTransfers;
+  }
+  if (!steps.length) return trip;
   const duration = { walking: 0, rail: 0, transfer: 0, waiting: 0 };
   const isRide = (step?: { type?: string }) => step?.type === 'BUS' || step?.type === 'SUBWAY';
   const firstRide = steps.findIndex(isRide);
@@ -63,7 +78,7 @@ async function fetchRoute(key: string, from: AptCoordinates, to: AptCoordinates,
     const trip = fromKakaoTransitRoute(route);
     return trip ? [trip] : [];
   });
-  return trips.sort((a, b) => a.minutes - b.minutes || a.km - b.km)[0] ?? null;
+  return trips.sort(compareAptCommutes)[0] ?? null;
 }
 
 export function createAptKakaoCommuteHandler(): RequestHandler {
@@ -115,7 +130,7 @@ export function createAptKakaoCommuteHandler(): RequestHandler {
         ]);
         if (results[0].status === 'fulfilled' || (walk && results[1].status === 'fulfilled')) upstreamAnswered = true;
         const trips = results.flatMap(result => result.status === 'fulfilled' && result.value ? [result.value] : []);
-        return trips.sort((a, b) => a.minutes - b.minutes || a.km - b.km)[0] ?? null;
+        return trips.sort(compareAptCommutes)[0] ?? null;
       }));
       if (transitCalls && !upstreamAnswered && routes.every(route => route?.minutes !== 0)) {
         res.status(503).json({ error: 'APT_KAKAO_ROUTES_UNAVAILABLE' });
@@ -130,8 +145,8 @@ export function createAptKakaoCommuteHandler(): RequestHandler {
             const route = routes[first + origin * offices.length + office];
             return route ? [route] : [];
           });
-          const shortest = measured.sort((a, b) => a.minutes - b.minutes || a.km - b.km)[0];
-          return shortest && group.length > 1 ? { ...shortest, comparedEntrances: measured.length } : shortest ?? null;
+          const preferred = measured.sort(compareAptCommutes)[0];
+          return preferred && group.length > 1 ? { ...preferred, comparedEntrances: measured.length } : preferred ?? null;
         });
       });
       res.json({ routes: byComplex });

@@ -19,10 +19,15 @@ const formatCommute = (trip: AptCommute | null) => trip
   ? commuteMode[trip.mode] + ' 약 ' + Math.round(trip.minutes) + '분 · ' + trip.km.toFixed(1) + 'km' + (trip.source === 'kakao' ? '' : ' · 추정')
     + (trip.comparedEntrances && trip.comparedEntrances > 1 ? ' · 출입구 ' + trip.comparedEntrances + '곳 비교' : '')
   : '경로 미확인';
-const commuteDetails = (trip?: AptCommute | null) => trip?.duration && [
-  ['도보', trip.duration.walking], ['승차', trip.duration.rail],
-  ['환승', trip.duration.transfer], ['대기', trip.duration.waiting],
-].filter(([, minutes]) => Number(minutes) > 0).map(([label, minutes]) => `${label} ${Math.round(Number(minutes))}분`).join(' · ');
+function commuteDetails(trip?: AptCommute | null) {
+  if (!trip) return '';
+  const times = trip.duration ? [
+    ['도보', trip.duration.walking], ['승차', trip.duration.rail],
+    [trip.source === 'kakao' ? '환승 도보' : '환승', trip.duration.transfer], ['대기', trip.duration.waiting],
+  ].filter(([, minutes]) => Number(minutes) > 0).map(([label, minutes]) => `${label} ${Math.round(Number(minutes))}분`) : [];
+  if (trip.transfers !== undefined) times.push(trip.transfers ? `환승 ${trip.transfers}회` : '환승 없음');
+  return times.join(' · ');
+}
 
 export const formatPrice = (price: number) => {
   const eok = Math.floor(price / 10000);

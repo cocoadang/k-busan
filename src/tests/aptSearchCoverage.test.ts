@@ -75,3 +75,18 @@ test('a recent sale in the area range takes precedence even when it exceeds the 
     fallbackPrices: { [id]: ['2026-08-12', 59.97, 215_000, 5] },
   }), []);
 });
+
+
+test('a scored direct rail option can outrank the supplied bus alternative', () => {
+  const stations: [number, number][] = [[37.428, 126.997], [37.390, 126.951]];
+  const place = { coordinates: stations[1], label: '범계역', address: '범계역' };
+  const id = 'A10024059';
+  const feed = { directory: [{ id, name: '과천자이', coordinates: stations[0], grades: [] }], prices: {
+    [id]: [['2026-11-25', 59.97, 215_000, 8] satisfies Sale],
+  } };
+  const [match] = findAptMatches({ minimum: 200_000, maximum: 230_000, workplaces: [{ number: 1, place }] }, feed,
+    { updatedOn: '', stations, lines: [], edges: [[0, 1, 0]] },
+    new Map([[id, [{ mode: 'mixed', source: 'kakao', minutes: 20, km: 8, transfers: 1 }]]]));
+  assert.equal(match.commutes[0]?.mode, 'rail');
+  assert.equal(match.commutes[0]?.railTransfers, 0);
+});

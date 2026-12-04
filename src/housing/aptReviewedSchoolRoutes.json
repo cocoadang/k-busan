@@ -1,0 +1,34 @@
+{
+  "schoolZones": "https://schoolzone.emac.kr/publicData/publicDataList.do",
+  "walkNetwork": "https://www.openstreetmap.org/copyright",
+  "complexes": {
+    "A10027602": {
+      "routes": [
+        {
+          "name": "서울금호초등학교",
+          "meters": 146,
+          "approach": "단지 남측 경계에서 정문 쪽 공공 보행로",
+          "reference": "https://statnorth.kr/emergency-bells/서울/성동구/금호초-정문-안전비상벨-4db498a24c8c"
+        }
+      ],
+      "note": "2026년 9월 공식 학구도상 101~110동은 서울금호초 통학구역. 동산초는 인근 사립초. 실제 이용 출입구와 횡단 차로 미확인"
+    },
+    "A10025263": {
+      "routes": [
+        {
+          "name": "서울강덕초등학교",
+          "meters": 359,
+          "approach": "해당 통학구역 단지 경계에서 정문 쪽 공공 보행로",
+          "reference": "https://statnorth.kr/emergency-bells/서울/강동구/고덕2동-222-강덕초교-정문-안전비상벨-06d03d9a1c47"
+        },
+        {
+          "name": "서울고덕초등학교",
+          "meters": 66,
+          "approach": "해당 통학구역 단지 경계에서 학교 경계 쪽 공공 보행로",
+          "reference": "https://www.openstreetmap.org/way/419370107"
+        }
+      ],
+      "note": "2026년 9월 공식 학구도와 건물 위치 대조. 강덕초 32개 동, 고덕초 21개 동. 단지 점수는 두 통학구역 중 낮은 기준을 적용. 고덕초 정문까지의 거리와 횡단 차로 미확인"
+    }
+  }
+}

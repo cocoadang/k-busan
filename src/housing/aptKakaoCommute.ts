@@ -8,8 +8,9 @@ const dailyLimit = 800;
 const maxOrigins = 24;
 const dateInSeoul = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' });
 const noRoute = new Set(['NO_RESULTS', 'STARTNODES_NULL', 'ENDNODES_NULL', 'SAME_POINT', 'START_LINK_NOT_FOUND', 'END_LINK_NOT_FOUND', 'TOO_FAR_AWAY', 'TOO_MANY_SEARCH_LINK', 'ROUTE_RESULT_NOT_FOUND']);
-type RouteProperties = { totalDistance?: number; totalTime?: number; type?: string };
-type RouteBody = { status?: string; route?: { properties?: RouteProperties }; routes?: { properties?: RouteProperties }[] };
+type RouteProperties = { totalDistance?: number; totalTime?: number; type?: string; transfers?: number };
+type TransitRoute = { properties?: RouteProperties; steps?: { properties?: { type?: string; time?: number } }[] };
+type RouteBody = { status?: string; route?: { properties?: RouteProperties }; routes?: TransitRoute[] };
 
 function fromProperties(value: RouteProperties | undefined, mode: AptCommute['mode']): AptCommute | null {
   const distance = value?.totalDistance;
@@ -17,6 +18,31 @@ function fromProperties(value: RouteProperties | undefined, mode: AptCommute['mo
   if (typeof distance !== 'number' || !Number.isFinite(distance) || distance < 0 ||
       typeof seconds !== 'number' || !Number.isFinite(seconds) || seconds < 0) return null;
   return { km: distance / 1000, minutes: seconds / 60, mode, source: 'kakao' };
+}
+
+export function fromKakaoTransitRoute(route: TransitRoute): AptCommute | null {
+  const type = route.properties?.type;
+  const mode = type === 'SUBWAY' ? 'rail' : type === 'BUS' ? 'bus' : type === 'BUS_AND_SUBWAY' ? 'mixed' : null;
+  const trip = mode ? fromProperties(route.properties, mode) : null;
+  if (!trip) return null;
+  const transfers = route.properties?.transfers;
+  if (typeof transfers === 'number' && Number.isSafeInteger(transfers) && transfers >= 0) trip.transfers = transfers;
+  const steps = Array.isArray(route.steps) ? route.steps.map(step => step?.properties) : [];
+  if (!steps?.length) return trip;
+  const duration = { walking: 0, rail: 0, transfer: 0, waiting: 0 };
+  const isRide = (step?: { type?: string }) => step?.type === 'BUS' || step?.type === 'SUBWAY';
+  const firstRide = steps.findIndex(isRide);
+  const lastRide = steps.reduce((last, step, index) => isRide(step) ? index : last, -1);
+  if (firstRide < 0) return trip;
+  for (const [index, step] of steps.entries()) {
+    const seconds = step?.time;
+    if (typeof seconds !== 'number' || !Number.isFinite(seconds) || seconds < 0) return trip;
+    if (isRide(step)) duration.rail += seconds / 60;
+    else if (step?.type !== 'WALKING') return trip;
+    else if (index > firstRide && index < lastRide) duration.transfer += seconds / 60;
+    else duration.walking += seconds / 60;
+  }
+  return { ...trip, duration };
 }
 
 async function fetchRoute(key: string, from: AptCoordinates, to: AptCoordinates, kind: 'walk' | 'publictraffic', signal: AbortSignal) {
@@ -28,12 +54,13 @@ async function fetchRoute(key: string, from: AptCoordinates, to: AptCoordinates,
   const body = await response.json() as RouteBody;
   if (noRoute.has(body.status ?? '')) return null;
   if (body.status !== 'OK') throw Error('KAKAO_ROUTE_UNAVAILABLE');
-  if (kind === 'walk') return fromProperties(body.route?.properties, 'walk');
+  if (kind === 'walk') {
+    const trip = fromProperties(body.route?.properties, 'walk');
+    return trip ? { ...trip, duration: { walking: trip.minutes, rail: 0, transfer: 0, waiting: 0 } } : null;
+  }
   const routes = Array.isArray(body.routes) ? body.routes : [];
   const trips = routes.flatMap(route => {
-    const type = route.properties?.type;
-    const mode = type === 'SUBWAY' ? 'rail' : type === 'BUS' ? 'bus' : type === 'BUS_AND_SUBWAY' ? 'mixed' : null;
-    const trip = mode ? fromProperties(route.properties, mode) : null;
+    const trip = fromKakaoTransitRoute(route);
     return trip ? [trip] : [];
   });
   return trips.sort((a, b) => a.minutes - b.minutes || a.km - b.km)[0] ?? null;

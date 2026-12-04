@@ -10,6 +10,7 @@ import expansion from './aptGyeonggiCatalog.json';
 import { aptOfficialComplexFacts, aptVerifiedComplexIdentity } from './aptOfficialComplexFacts';
 import { applyAptCadastralWalks } from './aptCadastralWalks';
 import { reviewedAptSchoolGrade } from './aptReviewedSchoolRoutes';
+import { applyAptShortestWalks } from './aptShortestWalks';
 import cadastral from './aptSeoulCadastralOutlines.json';
 import type { AptOutlineSource } from './aptComplexOutline';
 import kaptDetails from './aptKaptDetails.json';
@@ -516,7 +517,8 @@ function aptPublicComplex(complex: Omit<Complex, 'seedSalesJson'>) {
   }
   const official = aptOfficialComplexFacts(complex.id);
   const age = complex.approvalDate ? kstYear() - Number(complex.approvalDate.slice(0, 4)) : null;
-  const locationEvidence = complex.outlineJson && !parcel ? grades : applyAptCadastralWalks(complex.id, grades);
+  const existingWalks = complex.outlineJson && !parcel ? grades : applyAptCadastralWalks(complex.id, grades);
+  const locationEvidence = applyAptShortestWalks(complex.id, existingWalks);
   const reviewedSchool = reviewedAptSchoolGrade(complex.id);
   if (reviewedSchool) locationEvidence[5] = reviewedSchool;
   return {

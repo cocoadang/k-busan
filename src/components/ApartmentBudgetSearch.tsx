@@ -6,6 +6,7 @@ import { aptSearchArea } from '../housing/aptBudgetSales';
 import { WorkplaceField, type WorkplaceInput } from './AptWorkplaceField';
 import { findAptMatches, type AptSearchFeed, type AptUnitType, type SearchQuery } from '../housing/aptSearchMatches';
 import type { AptCommute, AptTransitNetwork } from '../housing/aptTransitRouting';
+import { aptCommutePoints } from '../housing/aptWorkplaceRanking';
 import apartmentDetails from '../housing/aptCardDetails.json';
 import { aptOfficialComplexFacts } from '../housing/aptOfficialComplexFacts';
 import { aptComplexGroup, aptDisplayName } from '../housing/aptComplexNames';
@@ -26,7 +27,14 @@ function commuteDetails(trip?: AptCommute | null) {
     [trip.source === 'kakao' ? '환승 도보' : '환승', trip.duration.transfer], ['대기', trip.duration.waiting],
   ].filter(([, minutes]) => Number(minutes) > 0).map(([label, minutes]) => `${label} ${Math.round(Number(minutes))}분`) : [];
   if (trip.source === 'kakao' && trip.mode !== 'walk' && !trip.duration?.walking) times.unshift('도보 정보 미제공');
-  if (trip.transfers !== undefined) times.push(trip.transfers ? `환승 ${trip.transfers}회` : '환승 없음');
+  const railTransfers = trip.railTransfers ?? 0;
+  if (trip.transfers !== undefined && (trip.mode !== 'rail' || railTransfers < 2)) {
+    times.push(trip.transfers ? `환승 ${trip.transfers}회` : '환승 없음');
+  }
+  if (railTransfers >= 2) {
+    const penalty = Math.round((aptCommutePoints(trip.minutes) - aptCommutePoints(trip)) * 10) / 10;
+    times.push(`지하철 환승 ${railTransfers}회` + (penalty ? ` (−${penalty}점)` : ''));
+  }
   return times.join(' · ');
 }
 
@@ -87,7 +95,7 @@ export function LocationRadar({ grades }: { grades: Grades }) {
       <dl className="min-w-0 flex-1 space-y-1 text-xs">
         {scores.map((score, index) => (
           <div key={locationGradeAxes[index][0]} className="flex items-baseline justify-between gap-x-2">
-            <dt className="font-semibold" title={index === 5 ? [grades[index].label, grades[index].summary].filter(Boolean).join(' · ') || undefined : undefined}>
+            <dt className="font-semibold" title={index === 1 || index === 5 ? [grades[index].label, grades[index].summary].filter(Boolean).join(' · ') || undefined : undefined}>
               {locationGradeAxes[index][1]}
             </dt>
             <dd className="tabular-nums text-slate-700" aria-label={score === null ? '미확인' : undefined}>

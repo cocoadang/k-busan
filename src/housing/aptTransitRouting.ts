@@ -1,4 +1,4 @@
-import { straightLineKm, type AptCoordinates } from './aptWorkplaceRanking';
+import { compareAptCommutes, straightLineKm, type AptCoordinates } from './aptWorkplaceRanking';
 
 export type AptTransitNetwork = {
   updatedOn: string;
@@ -7,9 +7,9 @@ export type AptTransitNetwork = {
   lines: string[];
 };
 type Duration = { walking: number; rail: number; transfer: number; waiting: number };
-export type AptCommute = { minutes: number; km: number; mode: 'rail' | 'walk' | 'bus' | 'mixed'; source?: 'kakao'; comparedEntrances?: number; duration?: Duration; transfers?: number };
+export type AptCommute = { minutes: number; km: number; mode: 'rail' | 'walk' | 'bus' | 'mixed'; source?: 'kakao'; comparedEntrances?: number; duration?: Duration; transfers?: number; railTransfers?: number };
 
-type Trip = { minutes: number; km: number; duration: Duration };
+type Trip = { minutes: number; km: number; duration: Duration; railTransfers: number; boardsAtStart: boolean };
 type Connection = { from: number; km: number; minutes: number; rail: boolean };
 
 const accessLimitKm = 3;
@@ -34,7 +34,7 @@ export function aptCommutePlanner(network: AptTransitNetwork, offices: AptCoordi
   const networksToOffices = offices.map(office => {
     const best: (Trip | undefined)[] = [];
     const settled = new Set<number>();
-    for (const { index, km } of closeStations(office)) best[index] = { minutes: walkMinutes(km), km, duration: { walking: walkMinutes(km), rail: 0, transfer: 0, waiting: 0 } };
+    for (const { index, km } of closeStations(office)) best[index] = { minutes: walkMinutes(km), km, railTransfers: 0, boardsAtStart: false, duration: { walking: walkMinutes(km), rail: 0, transfer: 0, waiting: 0 } };
     for (;;) {
       let next = -1;
       let shortest = Infinity;
@@ -49,10 +49,12 @@ export function aptCommutePlanner(network: AptTransitNetwork, offices: AptCoordi
       settled.add(next);
       const path = best[next]!;
       for (const edge of incoming[next]) {
+        if (!edge.rail && path.duration.rail === 0) continue;
         const minutes = edge.minutes + path.minutes;
         if (minutes >= (best[edge.from]?.minutes ?? Infinity)) continue;
         const leg = edge.rail ? 'rail' : 'transfer';
-        best[edge.from] = { minutes, km: edge.km + path.km,
+        best[edge.from] = { minutes, km: edge.km + path.km, railTransfers: path.railTransfers + Number(!edge.rail),
+          boardsAtStart: edge.rail,
           duration: { ...path.duration, [leg]: path.duration[leg] + edge.minutes } };
       }
     }
@@ -66,11 +68,13 @@ export function aptCommutePlanner(network: AptTransitNetwork, offices: AptCoordi
       let best: AptCommute | null = walkKm <= 2 ? { km: walkKm, minutes: walkMinutes(walkKm), mode: 'walk' } : null;
       for (const { index: stop, km } of candidates) {
         const route = networksToOffices[index][stop];
-        if (!route?.duration.rail) continue;
+        if (!route?.boardsAtStart) continue;
         const accessMinutes = walkMinutes(km);
         const minutes = accessMinutes + initialWaitMinutes + route.minutes;
-        if (!best || minutes < best.minutes) best = { minutes, km: km + route.km, mode: 'rail',
+        const trip: AptCommute = { minutes, km: km + route.km, mode: 'rail',
+          railTransfers: route.railTransfers,
           duration: { ...route.duration, walking: accessMinutes + route.duration.walking, waiting: initialWaitMinutes } };
+        if (!best || compareAptCommutes(trip, best) < 0) best = trip;
       }
       return best;
     });

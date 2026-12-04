@@ -175,8 +175,12 @@ def verify(origin, expected_entry=None):
             "Apt Firestore directory is missing")
     for region, count in expected.items():
         require(sum(row.get("region") == region for row in directory) >= count, f"Missing Apt complexes in {region}")
+    added_catalog = json.loads((Path(__file__).resolve().parents[1] / "src/housing/aptGyeonggiCatalog.json").read_text(encoding="utf-8"))
+    added_ids = {row["id"] for row in added_catalog["complexes"]}
+    require(added_ids.issubset({row["id"] for row in directory}), "Gyeonggi catalog expansion is missing")
     require(len({row.get("id") for row in directory}) == len(directory)
-            and all(row.get("region") in expected and row.get("homes", 0) >= 1000 and len(row.get("grades", [])) == 6
+            and all(re.fullmatch(r"(11|41)\d{3}", row.get("lawd", ""))
+                    and row.get("homes", 0) >= 1000 and len(row.get("grades", [])) == 6
                     and row["grades"][2].get("grade") in (3, 4, 5)
                     and row["grades"][3].get("grade") in (1, 2, 3, 4, 5) for row in directory),
             "Apt complex IDs, household counts, or location grades are invalid")

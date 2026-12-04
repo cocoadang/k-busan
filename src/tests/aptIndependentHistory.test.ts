@@ -34,3 +34,16 @@ test('an explicit cancellation removes saved history but an active re-report rem
     assert.deepEqual(projectAptHistoryMonth(id, '271-5', '202609', saved, report).rows, expected);
   }
 });
+
+test('a new Gyeonggi complex without a lot number can match its exact named road address', () => {
+  const id = 'A10024952';
+  const catalog = [{ id, lawd: '41281', dong: '지축동', name: '지축역 한림풀에버',
+    parcel: '', address: '경기도 고양시 덕양구 오부자로 15' }];
+  const row = { aptNm: '지축역한림풀에버', umdNm: '지축동', roadNm: '오부자로',
+    roadNmBonbun: '00015', roadNmBubun: '00000', dealYear: '2026', dealMonth: '10',
+    dealDay: '30', excluUseAr: '59.94', dealAmount: '90,000', floor: '9' };
+  assert.deepEqual(projectSales([row], catalog, '202610').sales[id], [['2026-10-30', 59.94, 90000, 9]]);
+  assert.equal(projectSales([{ ...row, roadNmBubun: '00001' }], catalog, '202610').sales[id], undefined);
+  assert.equal(projectSales([{ ...row, aptNm: '다른 아파트' }], catalog, '202610').sales[id], undefined);
+  assert.equal(projectSales([row], [{ ...catalog[0], details: { rentalShare: 100 } }], '202610').sales[id], undefined);
+});

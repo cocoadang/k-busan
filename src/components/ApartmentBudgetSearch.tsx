@@ -25,6 +25,7 @@ function commuteDetails(trip?: AptCommute | null) {
     ['도보', trip.duration.walking], ['승차', trip.duration.rail],
     [trip.source === 'kakao' ? '환승 도보' : '환승', trip.duration.transfer], ['대기', trip.duration.waiting],
   ].filter(([, minutes]) => Number(minutes) > 0).map(([label, minutes]) => `${label} ${Math.round(Number(minutes))}분`) : [];
+  if (trip.source === 'kakao' && trip.mode !== 'walk' && !trip.duration?.walking) times.unshift('도보 정보 미제공');
   if (trip.transfers !== undefined) times.push(trip.transfers ? `환승 ${trip.transfers}회` : '환승 없음');
   return times.join(' · ');
 }
@@ -35,7 +36,7 @@ export const formatPrice = (price: number) => {
   return [eok ? `${eok}억` : '', remainder ? `${remainder.toLocaleString('ko-KR')}만` : ''].filter(Boolean).join(' ') + ' 원';
 };
 
-type CardDetails = { floorAreaRatio?: number; coverageRatio?: number; parkingPerHome?: number };
+type CardDetails = { floorAreaRatio?: number; coverageRatio?: number; parkingPerHome?: number; rentalShare?: number };
 const detailsById: Record<string, CardDetails> = apartmentDetails;
 
 export function ApartmentFacts({ complex }: { complex: Complex }) {
@@ -50,7 +51,7 @@ export function ApartmentFacts({ complex }: { complex: Complex }) {
     ['용적률', ratio(details.floorAreaRatio)],
     ['건폐율', ratio(details.coverageRatio)],
     ['세대당 주차', details?.parkingPerHome == null ? '—' : details.parkingPerHome.toLocaleString('ko-KR', { maximumFractionDigits: 2 }) + '대'],
-    ['임대 비율', percent(official?.rentalShare)],
+    ['임대 비율', percent(details.rentalShare)],
   ];
   return <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs sm:grid-cols-3">
     {facts.map(([name, value]) => <div key={name} className="min-w-0">

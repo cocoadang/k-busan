@@ -6,6 +6,7 @@ import { tradeHistoryComplexes, type TradeHistoryRow } from './apartmentTradeHis
 import { XMLParser } from 'fast-xml-parser';
 import { classifyMolitTransport, confirmMolitReachability, molitErrorCode, retryTransientMolit } from './molitTransport.ts';
 import directory from './kaptLargeApartmentCatalog.json';
+import expansion from './aptGyeonggiCatalog.json';
 import { aptOfficialComplexFacts, aptVerifiedComplexIdentity } from './aptOfficialComplexFacts';
 import { applyAptCadastralWalks } from './aptCadastralWalks';
 import cadastral from './aptSeoulCadastralOutlines.json';
@@ -26,7 +27,8 @@ type Grade = AptLocationGrade;
 type Grades = Grade[];
 type Complex = { id: string; region: string; lawd: string; name: string; dong: string; district: string;
   homes: number; parcel: string; address: string; approvalDate: string | null; grades: Grades; seedSalesJson: string; outlineJson?: string;
-  details?: { coverageRatio?: number; floorAreaRatio?: number; parkingPerHome?: number; source?: string }; buildingWalks?: BuildingWalk[]; unitTypes?: AptUnitType[] };
+  coordinates?: number[];
+  details?: { coverageRatio?: number; floorAreaRatio?: number; parkingPerHome?: number; rentalShare?: number; source?: string }; buildingWalks?: BuildingWalk[]; unitTypes?: AptUnitType[] };
 type Month = { lawd: string; month: string; salesJson: string; cancelledJson?: string; fetchedAt: string; unresolved: string[] };
 type Manifest = { asOf: string; through: string; count: number; revision: string };
 type CadastralOutline = {
@@ -122,14 +124,51 @@ function builderGrade(builder: string | null): Grade | null {
     source: rankings.source };
 }
 
-function gradesAsOf(grades: Grades, approvalDate: string | null) {
+function gradesAsOf(grades: Grades, approvalDate: string | null, source = directory.source) {
   if (!approvalDate) return grades;
   const age = kstYear() - Number(approvalDate.slice(0, 4));
   const copy = [...grades];
   copy[3] = { label: approvalDate + ' 사용승인 · ' + age + '년 경과',
-    grade: 5 - [5, 10, 15, 25].filter(limit => age > limit).length, source: directory.source };
+    grade: 5 - [5, 10, 15, 25].filter(limit => age > limit).length, source };
   return copy;
 }
+
+type ExpansionRow = {
+  id: string; region: string; lawd: string; district: string; dong: string; name: string; homes: number;
+  address: string; parcel: string; approvalDate: string; builder: string | null; rental?: boolean;
+  coordinates?: number[]; station?: [number, string]; school?: [number, string]; relief?: number;
+};
+
+const osmSource = 'https://www.openstreetmap.org/copyright';
+const terrainSource = 'https://registry.opendata.aws/copernicus-dem/';
+
+function expandedComplex(row: ExpansionRow): Complex {
+  const { builder, rental, station, school, relief, ...identity } = row;
+  const assessed = builderGrade(builder);
+  const brand = assessed?.grade != null ? assessed : {
+    grade: 1, label: [builder, '시공능력평가 순위 미확인'].filter(Boolean).join(' · '), source: expansion.source,
+  };
+  const locationPending = { grade: null, pending: '위치 근거 확인 필요' };
+  const grades: Grades = [
+    brand,
+    station ? { grade: 1, label: station[1] + ' · 직선거리 ' + station[0] + 'm 추정', source: osmSource } : locationPending,
+    { grade: 1 + [500, 1000, 1500, 2000].filter(limit => row.homes >= limit).length,
+      label: row.homes.toLocaleString('ko-KR') + '세대', source: expansion.source },
+    { grade: null },
+    relief === undefined ? { grade: null, pending: '고도 표본 확인 필요' } :
+      { grade: 1, label: '주변 표본 추정 고도차 ' + relief + 'm', source: terrainSource },
+    school ? { grade: 1, label: '인근 ' + school[1] + ' · 배정 미확인 · 직선거리 ' + school[0] + 'm 추정 · 횡단 미확인',
+      source: osmSource } : locationPending,
+  ];
+  return {
+    ...identity, grades: gradesAsOf(grades, row.approvalDate, expansion.source), seedSalesJson: '[]',
+    details: { source: expansion.source, ...(rental ? { rentalShare: 100 } : {}) },
+  };
+}
+
+const expandedComplexes = new Map<string, Complex>((expansion.complexes as ExpansionRow[]).map(row => [row.id, expandedComplex(row)]));
+const entirelyRental = (complex: Pick<Complex, 'id' | 'details'>) =>
+  (aptOfficialComplexFacts(complex.id)?.rentalShare ?? complex.details?.rentalShare) === 100;
 
 function profileName(name: string, dong: string, lawd: string) {
   const aliases = [normalized(name)];
@@ -178,7 +217,9 @@ async function readDirectory(db: Firestore) {
   if (!manifest || !/^kapt-\d{8}-[a-f0-9]{12}$/.test(manifest.revision)) throw Error('APT_DIRECTORY_NOT_READY');
   const snapshot = await db.collection('apt_search_seeds_v1').doc(manifest.revision).collection(collection).get();
   if (snapshot.size !== manifest.count) throw Error('APT_DIRECTORY_COUNT_MISMATCH');
-  const complexes = snapshot.docs.map(doc => doc.data() as Complex).filter(complex =>
+  const existingIds = new Set(snapshot.docs.map(doc => doc.id));
+  const complexes = [...snapshot.docs.map(doc => doc.data() as Complex),
+    ...Array.from(expandedComplexes.values()).filter(complex => !existingIds.has(complex.id))].filter(complex =>
     (aptVerifiedComplexIdentity(complex.id)?.homes ?? complex.homes) >= 1000);
   return { manifest: { ...manifest, count: complexes.length }, complexes };
 }
@@ -257,16 +298,35 @@ const verifiedMolitSequences: Readonly<Partial<Record<string, string[]>>> = {
   'A46381114': ['41135-240']
 };
 
-type TradeComplex = Pick<Complex, 'id' | 'lawd' | 'dong' | 'name' | 'parcel'>;
+type TradeComplex = Pick<Complex, 'id' | 'lawd' | 'dong' | 'name' | 'parcel' | 'details'> & { address?: string };
+
+function tradeRoadKey(road: unknown, number: unknown, subNumber: unknown) {
+  const street = normalized(road);
+  const main = Number(number);
+  const sub = Number(subNumber || 0);
+  return street && Number.isSafeInteger(main) && main > 0 && Number.isSafeInteger(sub) && sub >= 0
+    ? street + '/' + main + '-' + sub : '';
+}
+
+function complexRoadKeys(address?: string) {
+  return (address ?? '').split(',').flatMap(part => {
+    const match = part.trim().match(/([^\s]+(?:로|길))\s+(\d+)(?:-(\d+))?(?=\s|\(|$)/);
+    return match ? [tradeRoadKey(match[1], match[2], match[3])] : [];
+  }).filter(Boolean);
+}
 
 export function projectSales(rows: Record<string, string>[], complexes: TradeComplex[], month: string) {
-  complexes = complexes.filter(complex => aptOfficialComplexFacts(complex.id)?.rentalShare !== 100);
+  complexes = complexes.filter(complex => !entirelyRental(complex));
   const bySequence = new Map(complexes.flatMap(complex =>
     (verifiedMolitSequences[complex.id] ?? []).map(sequence => [sequence, complex] as const)));
   const byParcel = new Map<string, TradeComplex[]>();
+  const byRoad = new Map<string, TradeComplex[]>();
   for (const complex of complexes) {
     const key = normalized(complex.dong) + '/' + parcelKey(complex.parcel);
     if (complex.parcel) byParcel.set(key, [...(byParcel.get(key) ?? []), complex]);
+    if (expandedComplexes.has(complex.id)) {
+      for (const road of complexRoadKeys(complex.address)) byRoad.set(road, [...(byRoad.get(road) ?? []), complex]);
+    }
   }
   const sales: Record<string, Sale[]> = {};
   const cancelled: Record<string, string[]> = {};
@@ -277,12 +337,18 @@ export function projectSales(rows: Record<string, string>[], complexes: TradeCom
     const name = normalized(row.aptNm);
     const sequence = String(row.aptSeq ?? '').trim();
     const verified = bySequence.get(sequence);
+    const named = (complex: TradeComplex) => normalized(complex.name) === name ||
+      (Object.hasOwn(molitNames, complex.id) && normalized(molitNames[complex.id]) === name);
+    const parcelMatches = candidates.filter(named);
+    const road = tradeRoadKey(row.roadNm, row.roadNmBonbun, row.roadNmBubun);
+    const roadMatches = (byRoad.get(road) ?? []).filter(complex =>
+      normalized(complex.dong) === normalized(row.umdNm) && named(complex));
     const matches = verified
       ? (sequence.startsWith(verified.lawd + '-') && normalized(verified.dong) === normalized(row.umdNm) ? [verified] : [])
-      : candidates.filter(complex => normalized(complex.name) === name || (Object.hasOwn(molitNames, complex.id) && normalized(molitNames[complex.id]) === name));
+      : [...new Set([...parcelMatches, ...roadMatches])];
     if (matches.length !== 1) {
       for (const candidate of complexes) {
-        if (candidates.includes(candidate) || (normalized(candidate.dong) === normalized(row.umdNm) &&
+        if (candidates.includes(candidate) || roadMatches.includes(candidate) || (normalized(candidate.dong) === normalized(row.umdNm) &&
           normalized(candidate.name) === name)) unresolved.add(candidate.id);
       }
       continue;
@@ -429,7 +495,7 @@ function reviewedOutline(complex: Pick<Complex, 'id' | 'outlineJson'>) {
 }
 
 function aptPublicComplex(complex: Omit<Complex, 'seedSalesJson'>) {
-  const grades = gradesAsOf(applyAptLocationEvidence(complex.id, complex.grades), complex.approvalDate);
+  const grades = gradesAsOf(applyAptLocationEvidence(complex.id, complex.grades), complex.approvalDate, complex.grades[3].source);
   if (grades[0].grade === null) {
     const brand = builderGrade(details[complex.id]?.[1] ?? null);
     if (brand) grades[0] = brand;
@@ -438,7 +504,7 @@ function aptPublicComplex(complex: Omit<Complex, 'seedSalesJson'>) {
   const parcel = reviewedOutline(complex);
   const homes = reviewed?.homes ?? complex.homes;
   const address = reviewed?.address ?? parcel?.address ?? complex.address;
-  const coordinates = reviewed?.coordinates ?? parcel?.coordinates;
+  const coordinates = reviewed?.coordinates ?? parcel?.coordinates ?? complex.coordinates;
   if (reviewed?.homes !== undefined) {
     grades[2] = {
       grade: 1 + [500, 1000, 1500, 2000].filter(limit => homes >= limit).length,
@@ -539,7 +605,7 @@ export function createAptSearchHandler(): RequestHandler {
         const prices: Record<string, Sale[]> = {};
         const fallbackPrices: Record<string, Sale> = {};
         const directory = complexes.map(({ seedSalesJson, ...complex }) => {
-          if (aptOfficialComplexFacts(complex.id)?.rentalShare !== 100) {
+          if (!entirelyRental(complex)) {
             const seed = new Map<string, Sale[]>();
             for (const sale of JSON.parse(seedSalesJson) as Sale[]) {
               const month = sale[0].slice(0, 7).replace('-', '');
@@ -636,9 +702,9 @@ export function createAptMarketHistoryHandler(makeDb = firestore): RequestHandle
       if (!manifest || !/^kapt-\d{8}-[a-f0-9]{12}$/.test(manifest.revision)) throw Error('APT_DIRECTORY_NOT_READY');
       const complexRef = store.collection('apt_search_seeds_v1').doc(manifest.revision).collection(collection).doc(id);
       const [complexDoc, supplement] = await store.getAll(complexRef, store.collection(marketHistory).doc(id));
-      const complex = complexDoc.data() as Complex | undefined;
+      const complex = (complexDoc.data() as Complex | undefined) ?? expandedComplexes.get(id);
       if (!complex) { res.status(404).json({ error: 'APT_COMPLEX_NOT_FOUND' }); return; }
-      if (aptOfficialComplexFacts(id)?.rentalShare === 100) {
+      if (entirelyRental(complex)) {
         res.json({ rows: [], completeMonths: [], asks: [], historySource: null, officialThrough: null });
         return;
       }

@@ -171,7 +171,7 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
       .then(response => { if (!response.ok) throw Error('APT_MAP_UNAVAILABLE'); return response.json(); })
       .then((data: { directory: Complex[] }) => {
         if (stop.signal.aborted) return;
-        setFeed({ directory: data.directory.filter(complex => aptOfficialComplexFacts(complex.id).rentalShare !== 100) });
+        setFeed({ directory: data.directory.filter(complex => (aptOfficialComplexFacts(complex.id).rentalShare ?? complex.details?.rentalShare) !== 100) });
       })
       .catch(() => { if (!stop.signal.aborted) setFailed(true); });
     return () => stop.abort();

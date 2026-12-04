@@ -175,8 +175,12 @@ def verify(origin, expected_entry=None):
             "Apt Firestore directory is missing")
     for region, count in expected.items():
         require(sum(row.get("region") == region for row in directory) >= count, f"Missing Apt complexes in {region}")
+    added_catalog = json.loads((Path(__file__).resolve().parents[1] / "src/housing/aptGyeonggiCatalog.json").read_text(encoding="utf-8"))
+    added_ids = {row["id"] for row in added_catalog["complexes"]}
+    require(added_ids.issubset({row["id"] for row in directory}), "Gyeonggi catalog expansion is missing")
     require(len({row.get("id") for row in directory}) == len(directory)
-            and all(row.get("region") in expected and row.get("homes", 0) >= 1000 and len(row.get("grades", [])) == 6
+            and all(re.fullmatch(r"(11|41)\d{3}", row.get("lawd", ""))
+                    and row.get("homes", 0) >= 1000 and len(row.get("grades", [])) == 6
                     and row["grades"][2].get("grade") in (3, 4, 5)
                     and row["grades"][3].get("grade") in (1, 2, 3, 4, 5) for row in directory),
             "Apt complex IDs, household counts, or location grades are invalid")
@@ -185,6 +189,9 @@ def verify(origin, expected_entry=None):
                 for row in directory for metric in row["grades"]),
             "Apt location scores must be in the 0–10 range or missing")
     by_id = {row["id"]: row for row in directory}
+    require(all(by_id[row["id"]].get("details", {}).get("rentalShare") == 100
+                for row in added_catalog["complexes"] if row.get("rental")),
+            "The exclusively rental classification is missing from Apt's published directory")
     recovered_walks = {"A13611202": [1, 5], "A10019865": [5], "A10027691": [5], "A15807707": [5]}
     require(all(isinstance(by_id[apt_id]["grades"][axis]["score"], int)
                 and bool(by_id[apt_id]["grades"][axis].get("source"))

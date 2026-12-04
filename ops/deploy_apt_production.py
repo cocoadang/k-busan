@@ -192,6 +192,11 @@ def verify(origin, expected_entry=None):
     require(all(by_id[row["id"]].get("details", {}).get("rentalShare") == 100
                 for row in added_catalog["complexes"] if row.get("rental")),
             "The exclusively rental classification is missing from Apt's published directory")
+    require(all(all(isinstance(metric["score"], int) for metric in by_id[apt_id]["grades"])
+                for apt_id in added_ids), "Gyeonggi catalog location scores are incomplete")
+    require(by_id["A10027602"]["grades"][5]["score"] == 8
+            and by_id["A10025263"]["grades"][5]["score"] == 5,
+            "Reviewed school route scores are missing")
     recovered_walks = {"A13611202": [1, 5], "A10019865": [5], "A10027691": [5], "A15807707": [5]}
     require(all(isinstance(by_id[apt_id]["grades"][axis]["score"], int)
                 and bool(by_id[apt_id]["grades"][axis].get("source"))

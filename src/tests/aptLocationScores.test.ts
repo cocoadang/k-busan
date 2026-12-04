@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readAptLocationScore, scoreAptLocation, type AptLocationGrade } from '../housing/aptLocationScores';
+import { reviewedAptSchoolGrade } from '../housing/aptReviewedSchoolRoutes';
 import { findAptMatches } from '../housing/aptSearchMatches';
 import type { Sale } from '../housing/aptBudgetSales';
 
@@ -47,4 +48,22 @@ test('search ranks tied complexes by the new scores even when their saved grades
   const results = findAptMatches({ minimum: 90_000, maximum: 110_000, workplaces: [] },
     { directory, prices: { low: [sale], high: [sale] } });
   assert.deepEqual(results.map(result => result.complex.id), ['high', 'low']);
+});
+
+test('reviewed school walks replace representative-point penalties and retain split assignments', () => {
+  const score = (id: string) => {
+    const grade = reviewedAptSchoolGrade(id);
+    assert.ok(grade);
+    return scoreAptLocation([...Array.from({ length: 5 }, () => ({ grade: null })), grade], 1100, 10)[5];
+  };
+  const geumho = score('A10027602');
+  assert.equal(geumho.score, 8);
+  assert.match(geumho.label ?? '', /서울금호초등학교.*146m/);
+  assert.match(geumho.summary ?? '', /동산초는 인근 사립초/);
+
+  const gracium = score('A10025263');
+  assert.equal(gracium.score, 5);
+  assert.match(gracium.label ?? '', /서울강덕초등학교.*서울고덕초등학교.*359m/);
+  assert.match(gracium.summary ?? '', /서울고덕초등학교 .*66m/);
+  assert.equal(reviewedAptSchoolGrade('A10025010'), undefined);
 });

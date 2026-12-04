@@ -87,7 +87,9 @@ export function LocationRadar({ grades }: { grades: Grades }) {
       <dl className="min-w-0 flex-1 space-y-1 text-xs">
         {scores.map((score, index) => (
           <div key={locationGradeAxes[index][0]} className="flex items-baseline justify-between gap-x-2">
-            <dt className="font-semibold">{locationGradeAxes[index][1]}</dt>
+            <dt className="font-semibold" title={index === 5 ? [grades[index].label, grades[index].summary].filter(Boolean).join(' · ') || undefined : undefined}>
+              {locationGradeAxes[index][1]}
+            </dt>
             <dd className="tabular-nums text-slate-700" aria-label={score === null ? '미확인' : undefined}>
               {score === null ? '—' : score + '/' + maxAptLocationScore}
             </dd>

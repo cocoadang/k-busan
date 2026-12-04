@@ -29,26 +29,44 @@ export function fromKakaoTransitRoute(route: TransitRoute): AptCommute | null {
   const transfers = route.properties?.transfers;
   if (typeof transfers === 'number' && Number.isSafeInteger(transfers) && transfers >= 0) trip.transfers = transfers;
   const steps = Array.isArray(route.steps) ? route.steps.map(step => step?.properties) : [];
-  if (mode === 'rail' && trip.transfers !== undefined) trip.railTransfers = trip.transfers;
-  else if (mode !== 'bus' && steps.length && steps.every(step => step && ['BUS', 'SUBWAY', 'WALKING'].includes(step.type ?? ''))) {
-    let previousRail: Leg | undefined;
-    let railTransfers = 0;
-    for (const step of steps) {
-      if (step?.type === 'BUS') previousRail = undefined;
-      if (step?.type !== 'SUBWAY') continue;
-      const priorLines = previousRail?.vehicles?.map(vehicle => vehicle.name).filter(Boolean);
-      const lines = step.vehicles?.map(vehicle => vehicle.name).filter(Boolean);
-      if (previousRail && !priorLines?.some(line => lines?.includes(line))) railTransfers++;
-      previousRail = step;
-    }
-    trip.railTransfers = railTransfers;
-  }
-  if (!steps.length) return trip;
   const duration = { walking: 0, rail: 0, transfer: 0, waiting: 0 };
-  const isRide = (step?: { type?: string }) => step?.type === 'BUS' || step?.type === 'SUBWAY';
+  const isRide = (step?: Leg) => step?.type === 'BUS' || step?.type === 'SUBWAY';
   const firstRide = steps.findIndex(isRide);
   const lastRide = steps.reduce((last, step, index) => isRide(step) ? index : last, -1);
-  if (firstRide < 0) return trip;
+  if (firstRide < 0) {
+    if (mode === 'rail') trip.railTransfers = trip.transfers;
+    return trip;
+  }
+  const typed = steps.every(step => step && (isRide(step) || step.type === 'WALKING'));
+  const hasRail = steps.some(step => step?.type === 'SUBWAY');
+  const hasBus = steps.some(step => step?.type === 'BUS');
+  if (typed && hasRail === (mode !== 'bus') && hasBus === (mode !== 'rail')) {
+    let previous: Leg | undefined;
+    let walkedBetween = false;
+    let changes = 0;
+    let railChanges = 0;
+    for (const step of steps) {
+      if (!step || step.type === 'WALKING') {
+        walkedBetween = true;
+        continue;
+      }
+      if (previous) {
+        const sameVehicle = previous.type === step.type && !walkedBetween
+          && previous.vehicles?.some(vehicle => vehicle.name
+            && step.vehicles?.some(current => current.name === vehicle.name));
+        if (!sameVehicle) {
+          changes++;
+          if (previous.type === 'SUBWAY' && step.type === 'SUBWAY') railChanges++;
+        }
+      }
+      previous = step;
+      walkedBetween = false;
+    }
+    trip.transfers = changes;
+    if (hasRail) trip.railTransfers = railChanges;
+  } else if (mode === 'rail') {
+    trip.railTransfers = trip.transfers;
+  }
   for (const [index, step] of steps.entries()) {
     const seconds = step?.time;
     if (typeof seconds !== 'number' || !Number.isFinite(seconds) || seconds < 0) return trip;

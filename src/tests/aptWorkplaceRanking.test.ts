@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { aptCommutePoints, aptPriority, parseWorkplaceCoordinates, straightLineKm } from '../housing/aptWorkplaceRanking';
+import { aptCommutePoints, aptCommuteScore, compareAptCommutes, aptPriority, parseWorkplaceCoordinates, straightLineKm } from '../housing/aptWorkplaceRanking';
 
 const sixFives = [5, 5, 5, 5, 5, 5];
 const range = [60_000, 80_000] as const;
@@ -60,14 +60,26 @@ test('with two offices, location and the average of both commute scores contribu
 });
 
 
-test('the second and subsequent subway interchanges lower route and overall priority', () => {
+test('each transfer starting with the first lowers route and overall priority', () => {
   const minutes = 40;
   const scores = [0, 1, 2, 3].map(railTransfers => aptCommutePoints({ minutes, railTransfers }));
-  assert.deepEqual(scores, [47.5, 47.5, 37.5, 27.5]);
+  assert.deepEqual(scores, [47.5, 37.5, 27.5, 17.5]);
   assert.equal(aptCommutePoints({ minutes: 75, railTransfers: 3 }), 1);
   assert.equal(aptCommutePoints({ minutes }), 47.5);
   const commute = [{ minutes, railTransfers: 1 }, { minutes, railTransfers: 1 }];
   const penalized = [{ minutes, railTransfers: 2 }, commute[1]];
   assert.ok(Math.abs(aptPriority(commute, 70_000, range, sixFives)
     - aptPriority(penalized, 70_000, range, sixFives) - 1.5) < 1e-9);
+});
+
+
+test('using a bus applies an additional fifteen-point deduction once and keeps the one-point floor', () => {
+  assert.equal(aptCommutePoints({ mode: 'walk', minutes: 40 }), 47.5);
+  assert.equal(aptCommutePoints({ mode: 'bus', minutes: 40, transfers: 0 }), 32.5);
+  assert.equal(aptCommutePoints({ mode: 'mixed', minutes: 40, transfers: 2, railTransfers: 0 }), 12.5);
+  assert.deepEqual(aptCommuteScore({ mode: 'mixed', minutes: 65, transfers: 1 }), {
+    points: 1, transferPenalty: 10, busPenalty: 15, deducted: 9,
+  });
+  assert.ok(compareAptCommutes({ mode: 'rail', minutes: 32, km: 12, transfers: 0 },
+    { mode: 'mixed', minutes: 25, km: 11, transfers: 1 }) < 0);
 });

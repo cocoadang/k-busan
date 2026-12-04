@@ -6,7 +6,7 @@ import { aptSearchArea } from '../housing/aptBudgetSales';
 import { WorkplaceField, type WorkplaceInput } from './AptWorkplaceField';
 import { findAptMatches, type AptSearchFeed, type AptUnitType, type SearchQuery } from '../housing/aptSearchMatches';
 import type { AptCommute, AptTransitNetwork } from '../housing/aptTransitRouting';
-import { aptCommutePoints } from '../housing/aptWorkplaceRanking';
+import { aptCommuteScore } from '../housing/aptWorkplaceRanking';
 import apartmentDetails from '../housing/aptCardDetails.json';
 import { aptOfficialComplexFacts } from '../housing/aptOfficialComplexFacts';
 import { aptComplexGroup, aptDisplayName } from '../housing/aptComplexNames';
@@ -26,17 +26,22 @@ function commuteDetails(trip?: AptCommute | null) {
     ['도보', trip.duration.walking], ['승차', trip.duration.rail],
     [trip.source === 'kakao' ? '환승 도보' : '환승', trip.duration.transfer], ['대기', trip.duration.waiting],
   ].filter(([, minutes]) => Number(minutes) > 0).map(([label, minutes]) => `${label} ${Math.round(Number(minutes))}분`) : [];
-  if (trip.source === 'kakao' && trip.mode !== 'walk' && !trip.duration?.walking) times.unshift('도보 정보 미제공');
-  const railTransfers = trip.railTransfers ?? 0;
-  if (trip.transfers !== undefined && (trip.mode !== 'rail' || railTransfers < 2)) {
-    times.push(trip.transfers ? `환승 ${trip.transfers}회` : '환승 없음');
+  const transfers = trip.transfers ?? trip.railTransfers;
+  if (transfers !== undefined) {
+    if (trip.mode === 'mixed' && trip.railTransfers === 0 && transfers) {
+      times.push(`환승 ${transfers}회 (지하철끼리 환승 없음)`);
+    } else if (trip.mode === 'rail') {
+      times.push(transfers ? `지하철 환승 ${transfers}회` : '지하철 환승 없음');
+    } else {
+      times.push(transfers ? `환승 ${transfers}회` : '환승 없음');
+    }
   }
-  if (railTransfers >= 2) {
-    const penalty = Math.round((aptCommutePoints(trip.minutes) - aptCommutePoints(trip)) * 10) / 10;
-    times.push(`지하철 환승 ${railTransfers}회` + (penalty ? ` (−${penalty}점)` : ''));
-  }
+  const { points, deducted } = aptCommuteScore(trip);
+  times.push(`통근 ${formatScore(points)}점` + (deducted > 0 ? ` (−${formatScore(deducted)}점)` : ''));
   return times.join(' · ');
 }
+
+const formatScore = (points: number) => points.toLocaleString('ko-KR', { maximumFractionDigits: 1 });
 
 export const formatPrice = (price: number) => {
   const eok = Math.floor(price / 10000);
@@ -258,7 +263,7 @@ export default function ApartmentBudgetSearch() {
             {query.workplaces.length > 0 && networkError && !measured?.size && <p role="status" className="mt-1 text-sm text-amber-800">지하철 노선망을 불러오지 못해 매매가와 6각형 점수로 정렬했습니다. 다시 검색하면 재시도합니다.</p>}
             {!feed && <p role="alert" className="mt-2 text-sm text-red-700">Apt 검색 데이터를 불러오지 못했습니다. 잠시 후 다시 검색해 주세요.</p>}
             {matches.length ? <ol start={firstRank} className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {shown.map(({ complex, listing: [date, area, price], commutes, usesOlderSale }, index) => {
+              {shown.map(({ complex, listing: [date, area, price], commutes, points, priority, usesOlderSale }, index) => {
                 const rank = firstRank + index;
                 const isTopThree = rank <= 3;
                 const name = aptDisplayName(complex);
@@ -272,12 +277,25 @@ export default function ApartmentBudgetSearch() {
                     </span>
                   </h3>
                   {query.workplaces.length > 0 && <dl className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-700">
-                    {query.workplaces.map(({ number, place }, index) => <div key={number} className="flex gap-1">
-                      <dt title={place.address || place.label}>회사 {number}</dt>
-                      <dd className="tabular-nums"><span className="font-semibold text-blue-800">{formatCommute(commutes[index])}</span>
-                        {commuteDetails(commutes[index]) && <small className="block text-xs">{commuteDetails(commutes[index])}</small>}</dd>
-                    </div>)}
+                    {query.workplaces.map(({ number, place }, index) => {
+                      const trip = commutes[index];
+                      const details = commuteDetails(trip);
+                      const { transferPenalty, busPenalty } = aptCommuteScore(trip);
+                      const deductions = [
+                        transferPenalty && `환승 −${transferPenalty}점`,
+                        busPenalty && `버스 이용 −${busPenalty}점`,
+                      ].filter(Boolean).join(' · ');
+                      return <div key={number} className="flex gap-1">
+                        <dt title={place.address || place.label}>회사 {number}</dt>
+                        <dd className="tabular-nums"><span className="font-semibold text-blue-800">{formatCommute(trip)}</span>
+                          {details && <small className="block text-xs" title={deductions || undefined}>{details}</small>}</dd>
+                      </div>;
+                    })}
                   </dl>}
+                  {query.workplaces.length > 0 && <details className="mt-2 text-xs text-slate-700">
+                    <summary className="cursor-pointer font-medium tabular-nums">종합 {formatScore(priority)}점</summary>
+                    <p className="mt-1 tabular-nums">매매가 {formatScore(points.price)}점 · 6각형 {formatScore(points.location)}점 · 통근 {formatScore(points.commute)}점</p>
+                  </details>}
                   <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-2 py-1.5 text-sm tabular-nums">
                     <span>{area}㎡{usesOlderSale && <time dateTime={date} className="ml-2 text-xs text-slate-600">{date} 계약</time>}</span>
                     <strong>{formatPrice(price)}</strong>

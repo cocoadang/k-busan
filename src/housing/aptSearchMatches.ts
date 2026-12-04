@@ -1,5 +1,5 @@
 import { aptSearchSales, isNewerAptSale, type Sale } from './aptBudgetSales';
-import { aptPriority, isKoreanPoint, type AptWorkplace } from './aptWorkplaceRanking';
+import { aptPriorityBreakdown, compareAptCommutes, isKoreanPoint, type AptWorkplace } from './aptWorkplaceRanking';
 import { readAptLocationScore, type AptLocationGrade } from './aptLocationScores';
 
 import { aptCommutePlanner, type AptTransitNetwork, type AptCommute } from './aptTransitRouting';
@@ -41,13 +41,22 @@ export function findAptMatches<T extends SearchableComplex>(
     const point = complex.coordinates;
     const estimates = plan && isKoreanPoint(point) ? plan(point) : offices.map(() => null);
     const actual = measured?.get(complex.id);
-    const commutes = estimates.map((estimate, index) => actual?.[index] ?? estimate);
+    const commutes = estimates.map((estimate, index) => {
+      const route = actual?.[index];
+      if (!route) return estimate;
+      const usesBus = route.mode === 'bus' || route.mode === 'mixed';
+      // A direct train connection can be absent from the provider's returned alternatives.
+      if (usesBus && estimate?.mode === 'rail' && estimate.railTransfers === 0
+          && compareAptCommutes(estimate, route) < 0) return estimate;
+      return route;
+    });
     return [{ complex, listing, commutes, price: listing[2], usesOlderSale: Boolean(fallback) }];
   });
   const prices = candidates.map(candidate => candidate.price);
   const range: [number, number] = prices.length ? [Math.min(...prices), Math.max(...prices)] : [0, 0];
-  return candidates.map(candidate => ({
-    ...candidate,
-    priority: aptPriority(network || measured?.size ? candidate.commutes : [], candidate.price, range, candidate.complex.grades.map(readAptLocationScore)),
-  })).sort((a, b) => b.priority - a.priority || b.price - a.price || a.complex.name.localeCompare(b.complex.name, 'ko'));
+  return candidates.map(candidate => {
+    const points = aptPriorityBreakdown(network || measured?.size ? candidate.commutes : [], candidate.price, range,
+      candidate.complex.grades.map(readAptLocationScore));
+    return { ...candidate, points, priority: points.price + points.location + points.commute };
+  }).sort((a, b) => b.priority - a.priority || b.price - a.price || a.complex.name.localeCompare(b.complex.name, 'ko'));
 }

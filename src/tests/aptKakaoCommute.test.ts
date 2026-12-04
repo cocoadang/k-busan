@@ -26,11 +26,23 @@ test('Kakao transit preserves totals and a reported zero transfer count when tim
 });
 
 
-test('Kakao mixed routes count only subway-to-subway interchanges', () => {
+test('Kakao mixed routes track vehicle changes and subway-to-subway changes separately', () => {
   const trip = fromKakaoTransitRoute({
     properties: { type: 'BUS_AND_SUBWAY', totalDistance: 11000, totalTime: 2460, transfers: 4 },
     steps: ['BUS', 'WALKING', 'SUBWAY', 'WALKING', 'SUBWAY', 'SUBWAY', 'BUS']
       .map(type => ({ properties: { type, time: 120 } })),
   });
   assert.equal(trip?.railTransfers, 2);
+  assert.equal(trip?.transfers, 4);
+});
+
+
+test('a continuous 4호선 ride is direct even when the provider splits its steps or reports a transfer', () => {
+  const trip = fromKakaoTransitRoute({
+    properties: { type: 'SUBWAY', totalDistance: 6600, totalTime: 1200, transfers: 1 },
+    steps: [200, 300].map(time => ({ properties: { type: 'SUBWAY', time, vehicles: [{ name: '4호선' }] } })),
+  });
+  assert.equal(trip?.transfers, 0);
+  assert.equal(trip?.railTransfers, 0);
+  assert.equal(trip?.duration?.walking, 0);
 });

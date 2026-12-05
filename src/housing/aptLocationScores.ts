@@ -17,7 +17,7 @@ const buildingYears = [2, 4, 6, 8, 10, 13, 16, 20, 25, 30];
 const elevationMeters = [2.5, 5, 7.5, 10, 15, 20, 25, 30, 35, 45];
 const schoolMeters = [100, 150, 200, 275, 350, 425, 500, 625, 750, 1000];
 const schoolCrossingCeilings = [0, 2, 4, 6, 9, 10];
-const adjacentSchoolMeters = 200;
+export const adjacentSchoolMeters = 200;
 
 function scoreAtMost(value: number, thresholds: number[]) {
   return maxAptLocationScore - thresholds.filter(limit => value > limit).length;

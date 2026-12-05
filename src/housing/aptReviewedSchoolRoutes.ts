@@ -1,20 +1,24 @@
 import evidence from './aptReviewedSchoolRoutes.json';
-import type { AptLocationGrade } from './aptLocationScores';
+import { adjacentSchoolMeters, type AptLocationGrade } from './aptLocationScores';
 
-type SchoolRoute = { name: string; meters: number; approach: string; reference: string };
+type SchoolRoute = { name: string; meters: number; approach: string; reference: string; crossings?: number };
 type Review = { routes: SchoolRoute[]; note: string };
 const reviews: Readonly<Partial<Record<string, Review>>> = evidence.complexes;
 
 export function reviewedAptSchoolGrade(id: string): AptLocationGrade | undefined {
   const review = reviews[id];
   if (!review?.routes.length) return undefined;
-  // All reviewed routes have unverified crossings. The shortest eligible walk earns the highest score.
-  const distance = Math.min(...review.routes.map(route => route.meters));
+  const byDistance = [...review.routes].sort((a, b) => a.meters - b.meters);
+  const route = byDistance.find(candidate => candidate.crossings === 1 && candidate.meters <= adjacentSchoolMeters)
+    ?? byDistance[0];
+  const distance = route.meters;
+  const oneRoad = route.crossings === 1;
   const grade = Math.min(4, 5 - [200, 350, 500, 750].filter(limit => distance > limit).length);
   const schools = review.routes.map(route => route.name).join(' / ');
   return {
     grade,
-    label: schools + ' · 보행망 ' + distance + 'm 추정 · 횡단 차로 미확인',
+    label: schools + ' · 보행망 ' + distance + 'm 추정 · ' + (oneRoad ? '차도 횡단 1회 확인' : '횡단 차로 미확인'),
+    ...(oneRoad && { crossings: 1 }),
     summary: [...review.routes.map(route => route.name + ' ' + route.approach + ' 약 ' + route.meters + 'm'), review.note].join(' · '),
     source: evidence.schoolZones,
   };

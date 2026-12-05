@@ -152,7 +152,7 @@ export function runUdong3InteractiveSitePlanSuite(): {
   const sitePlanValid =
     udongConfig?.capabilities?.hasInteractiveCoordinates === true &&
     udongConfig?.sitePlan?.totalBuildingsCount === 18 &&
-    udongConfig?.sitePlan?.assetPath === '/assets/plans/udong3/site-plan.jpg';
+    udongConfig?.sitePlan?.assetPath === '/assets/plans/udong3/site-plan.webp';
 
   results.push({
     itemNumber: 10,

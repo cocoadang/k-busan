@@ -1,3 +1,4 @@
+import { planImageName } from '../../../utils/planImageName.ts';
 import { ProjectPlanConfig } from '../../../types/planConfig.ts';
 import { FirestoreUnitTypeDoc } from '../../../schema/firestoreSchema.ts';
 
@@ -10,7 +11,7 @@ const notice = '사용자 제공 자료입니다. 발행일·인허가 확정 �
 const files = [{"fileName": "84a.jpg", "typeCode": "84A", "areaGroup": "84"}, {"fileName": "84b-1.jpg", "typeCode": "84B-1", "areaGroup": "84"}, {"fileName": "84b-2.jpg", "typeCode": "84B-2", "areaGroup": "84"}, {"fileName": "84c.jpg", "typeCode": "84C", "areaGroup": "84"}, {"fileName": "84d.jpg", "typeCode": "84D", "areaGroup": "84"}, {"fileName": "84e.jpg", "typeCode": "84E", "areaGroup": "84"}, {"fileName": "84f-1.jpg", "typeCode": "84F-1", "areaGroup": "84"}, {"fileName": "84f-2.jpg", "typeCode": "84F-2", "areaGroup": "84"}, {"fileName": "84g.jpg", "typeCode": "84G", "areaGroup": "84"}, {"fileName": "99a.jpg", "typeCode": "99A", "areaGroup": "99"}, {"fileName": "99b.jpg", "typeCode": "99B", "areaGroup": "99"}, {"fileName": "99c.jpg", "typeCode": "99C", "areaGroup": "99"}, {"fileName": "99d-1.jpg", "typeCode": "99D-1", "areaGroup": "99"}, {"fileName": "99d-2.jpg", "typeCode": "99D-2", "areaGroup": "99"}, {"fileName": "99e.jpg", "typeCode": "99E", "areaGroup": "99"}, {"fileName": "109a.jpg", "typeCode": "109A", "areaGroup": "109"}, {"fileName": "109c.jpg", "typeCode": "109C", "areaGroup": "109"}, {"fileName": "122.jpg", "typeCode": "122", "areaGroup": "122"}, {"fileName": "125a.jpg", "typeCode": "125A", "areaGroup": "125"}, {"fileName": "125b.jpg", "typeCode": "125B", "areaGroup": "125"}, {"fileName": "125c.jpg", "typeCode": "125C", "areaGroup": "125"}, {"fileName": "135a.jpg", "typeCode": "135A", "areaGroup": "135"}, {"fileName": "135b.jpg", "typeCode": "135B", "areaGroup": "135"}, {"fileName": "142.jpg", "typeCode": "142", "areaGroup": "142"}, {"fileName": "144.jpg", "typeCode": "144", "areaGroup": "144"}, {"fileName": "145.jpg", "typeCode": "145", "areaGroup": "145"}, {"fileName": "148.jpg", "typeCode": "148", "areaGroup": "148"}];
 const unitTypes: FirestoreUnitTypeDoc[] = files.map(({fileName, typeCode, areaGroup}) => {
   const assetId = `asset-gwacheon5-${typeCode}`;
-  const imageUrl = `/assets/plans/gwacheon5/${fileName}`;
+  const imageUrl = `/assets/plans/gwacheon5/${planImageName(fileName)}`;
   return {
     unitTypeId: `gwacheon5-${typeCode}`, typeName: typeCode, typeCode,
     units: 0, projectId, planVersionId, areaGroup, netAreaM2: null,
@@ -38,7 +39,7 @@ export const gwacheon5PlanConfig: ProjectPlanConfig = {
   evidenceSources: [{sourceId, sourceType: 'user-supplied', title: sourceName,
     issuer: '사용자 제공', documentStatus: 'unknown', verificationStatus: 'unverified',
     assetVerificationStatus: 'verified', metadataVerificationStatus: 'unverified',
-    publishedAt: null, evidenceNotes: '과천5단지.zip: 배치도 1장, 평면도 27종. 원본 JPG 유지.'}],
+    publishedAt: null, evidenceNotes: '과천5단지.zip: 배치도 1장, 평면도 27종. WebP로 제공.'}],
   planVersion: {planVersionId, projectId, versionName: sourceName,
     sourceType: 'user-supplied', sourceName, documentTitle: sourceName,
     publishedDate: null, sourceDate: null, confirmationStatus: 'proposal', verificationStatus: 'unverified',
@@ -51,7 +52,7 @@ export const gwacheon5PlanConfig: ProjectPlanConfig = {
     types: files.filter(f => f.areaGroup === groupCode).map(f => f.typeCode)})),
   unitTypes,
   sitePlan: {sitePlanId: 'gwacheon5-site', projectId,
-    assetPath: '/assets/plans/gwacheon5/site-plan.jpg', sourceType: 'user-supplied',
+    assetPath: '/assets/plans/gwacheon5/site-plan.webp', sourceType: 'user-supplied',
     confirmationStatus: 'proposal', verificationStatus: 'verified-from-image',
     isCurrentKnownVersion: true, title: '과천 5단지 배치도 (사용자 제공)',
     versionNotice: notice, totalBuildingsCount: 7, totalUnitTypesMapped: 0,

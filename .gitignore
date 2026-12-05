@@ -16,3 +16,5 @@ evidence/
 # Python operational validation
 __pycache__/
 *.pyc
+
+artifacts/

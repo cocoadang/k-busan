@@ -65,11 +65,11 @@ export interface FactComparisonReport {
 }
 
 /**
- * 84A1 실물 평면도 이미지(/assets/plans/chokjin3/84a1.jfif)로부터 추출된
+ * 84A1 실물 평면도 이미지(/assets/plans/chokjin3/84a1.webp)로부터 추출된
  * 정식 E2E Fact 수명주기 데이터 생성
  */
 function createChokjin3_84A1_Facts(): PlanFactCandidate[] {
-  const assetPath = '/assets/plans/chokjin3/84a1.jfif';
+  const assetPath = '/assets/plans/chokjin3/84a1.webp';
   const fileName = '84a1.jfif';
   const sourceId = 'chokjin-3-assoc-plan-v1';
   const projectId = 'chokjin-3';
@@ -142,7 +142,7 @@ export const REAL_PLAN_EVIDENCE_MANIFEST: RealPlanEvidenceManifestItem[] = [
   {
     projectId: 'chokjin-3',
     sourceId: 'chokjin-3-assoc-plan-v1',
-    assetPath: '/assets/plans/chokjin3/84a1.jfif',
+    assetPath: '/assets/plans/chokjin3/84a1.webp',
     fileName: '84a1.jfif',
     assetVerificationStatus: 'verified', // 실제 파일 크기 508,534 bytes, 2976x2105 JFIF 실재 확인
     metadataVerificationStatus: 'unverified', // 책자 정식 발간번호 및 총회 결의 공문 일자는 unverified

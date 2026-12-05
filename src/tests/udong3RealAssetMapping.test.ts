@@ -1,3 +1,4 @@
+import { planImageName } from '../utils/planImageName.ts';
 /**
  * Phase 4G-1: Udong3 Real Site Plan & Unit Plan Mapping Test Suite
  *
@@ -6,7 +7,7 @@
  * 2. hasSitePlan === true
  * 3. hasUnitPlans === true
  * 4. hasInteractiveCoordinates === false
- * 5. sitePlan.assetPath === '/assets/plans/udong3/site-plan.jpg'
+ * 5. sitePlan.assetPath === '/assets/plans/udong3/site-plan.webp'
  * 6. 24개 타입 평면도가 모두 올바른 assetPath에 매핑되었는지
  * 7. 39㎡가 unit plan selector/types 목록에서 제외되었는지
  * 8. 39㎡ 121세대가 canonical/factual planVersion.excludedHousingTypes 데이터에 정상 보존되었는지
@@ -91,11 +92,11 @@ export function runUdong3RealAssetMappingSuite(): {
     details: `hasInteractiveCoordinates: ${udongConfig?.capabilities.hasInteractiveCoordinates}, coords count: ${coords.length}, bldgs count: ${bldgs.length}`,
   });
 
-  // 5. sitePlan.assetPath === '/assets/plans/udong3/site-plan.jpg'
+  // 5. sitePlan.assetPath === '/assets/plans/udong3/site-plan.webp'
   results.push({
     itemNumber: 5,
-    name: "sitePlan.assetPath === '/assets/plans/udong3/site-plan.jpg'",
-    passed: udongConfig?.sitePlan?.assetPath === '/assets/plans/udong3/site-plan.jpg',
+    name: "sitePlan.assetPath === '/assets/plans/udong3/site-plan.webp'",
+    passed: udongConfig?.sitePlan?.assetPath === '/assets/plans/udong3/site-plan.webp',
     details: `sitePlan.assetPath: "${udongConfig?.sitePlan?.assetPath}"`,
   });
 
@@ -137,7 +138,7 @@ export function runUdong3RealAssetMappingSuite(): {
       return (
         doc !== undefined &&
         doc.sourceAsset?.originalFileName === file &&
-        doc.sourceAsset?.assetPath === `/assets/plans/udong3/${file}`
+        doc.sourceAsset?.assetPath === `/assets/plans/udong3/${planImageName(file)}`
       );
     });
 
@@ -217,7 +218,7 @@ export function runUdong3RealAssetMappingSuite(): {
   results.push({
     itemNumber: 11,
     name: '84A -> 84a.jpg',
-    passed: doc84A?.sourceAsset?.assetPath === '/assets/plans/udong3/84a.jpg',
+    passed: doc84A?.sourceAsset?.assetPath === '/assets/plans/udong3/84a.webp',
     details: `84A assetPath: "${doc84A?.sourceAsset?.assetPath}"`,
   });
 
@@ -226,7 +227,7 @@ export function runUdong3RealAssetMappingSuite(): {
   results.push({
     itemNumber: 12,
     name: '84D1 -> 84d1.jpg',
-    passed: doc84D1?.sourceAsset?.assetPath === '/assets/plans/udong3/84d1.jpg',
+    passed: doc84D1?.sourceAsset?.assetPath === '/assets/plans/udong3/84d1.webp',
     details: `84D1 assetPath: "${doc84D1?.sourceAsset?.assetPath}"`,
   });
 
@@ -235,7 +236,7 @@ export function runUdong3RealAssetMappingSuite(): {
   results.push({
     itemNumber: 13,
     name: '96A1 -> 96a1.jpg',
-    passed: doc96A1?.sourceAsset?.assetPath === '/assets/plans/udong3/96a1.jpg',
+    passed: doc96A1?.sourceAsset?.assetPath === '/assets/plans/udong3/96a1.webp',
     details: `96A1 assetPath: "${doc96A1?.sourceAsset?.assetPath}"`,
   });
 
@@ -245,9 +246,9 @@ export function runUdong3RealAssetMappingSuite(): {
     itemNumber: 14,
     name: '154복A -> 154-1.jpg (1F), 154-2.jpg (2F)',
     passed:
-      doc154?.sourceAsset?.assetPath === '/assets/plans/udong3/154-1.jpg' &&
-      doc154?.sourceAsset?.primaryAssetPath === '/assets/plans/udong3/154-1.jpg' &&
-      doc154?.sourceAsset?.secondaryAssetPath === '/assets/plans/udong3/154-2.jpg' &&
+      doc154?.sourceAsset?.assetPath === '/assets/plans/udong3/154-1.webp' &&
+      doc154?.sourceAsset?.primaryAssetPath === '/assets/plans/udong3/154-1.webp' &&
+      doc154?.sourceAsset?.secondaryAssetPath === '/assets/plans/udong3/154-2.webp' &&
       doc154?.sourceAsset?.isDuplex === true,
     details: `154복A primary: "${doc154?.sourceAsset?.primaryAssetPath}", secondary: "${doc154?.sourceAsset?.secondaryAssetPath}"`,
   });
@@ -258,9 +259,9 @@ export function runUdong3RealAssetMappingSuite(): {
     itemNumber: 15,
     name: '155복B -> 155-1.jpg (1F), 155-2.jpg (2F)',
     passed:
-      doc155?.sourceAsset?.assetPath === '/assets/plans/udong3/155-1.jpg' &&
-      doc155?.sourceAsset?.primaryAssetPath === '/assets/plans/udong3/155-1.jpg' &&
-      doc155?.sourceAsset?.secondaryAssetPath === '/assets/plans/udong3/155-2.jpg' &&
+      doc155?.sourceAsset?.assetPath === '/assets/plans/udong3/155-1.webp' &&
+      doc155?.sourceAsset?.primaryAssetPath === '/assets/plans/udong3/155-1.webp' &&
+      doc155?.sourceAsset?.secondaryAssetPath === '/assets/plans/udong3/155-2.webp' &&
       doc155?.sourceAsset?.isDuplex === true,
     details: `155복B primary: "${doc155?.sourceAsset?.primaryAssetPath}", secondary: "${doc155?.sourceAsset?.secondaryAssetPath}"`,
   });
@@ -271,10 +272,10 @@ export function runUdong3RealAssetMappingSuite(): {
     itemNumber: 16,
     name: '171T -> 171t-1.jpg (1F), 171t-2.jpg (2F), 171t-b1.jpg (B1)',
     passed:
-      doc171T?.sourceAsset?.assetPath === '/assets/plans/udong3/171t-1.jpg' &&
-      doc171T?.sourceAsset?.primaryAssetPath === '/assets/plans/udong3/171t-1.jpg' &&
-      doc171T?.sourceAsset?.secondaryAssetPath === '/assets/plans/udong3/171t-2.jpg' &&
-      doc171T?.sourceAsset?.tertiaryAssetPath === '/assets/plans/udong3/171t-b1.jpg' &&
+      doc171T?.sourceAsset?.assetPath === '/assets/plans/udong3/171t-1.webp' &&
+      doc171T?.sourceAsset?.primaryAssetPath === '/assets/plans/udong3/171t-1.webp' &&
+      doc171T?.sourceAsset?.secondaryAssetPath === '/assets/plans/udong3/171t-2.webp' &&
+      doc171T?.sourceAsset?.tertiaryAssetPath === '/assets/plans/udong3/171t-b1.webp' &&
       doc171T?.sourceAsset?.isDuplex === true,
     details: `171T primary: "${doc171T?.sourceAsset?.primaryAssetPath}", secondary: "${doc171T?.sourceAsset?.secondaryAssetPath}", tertiary: "${doc171T?.sourceAsset?.tertiaryAssetPath}"`,
   });
@@ -284,7 +285,7 @@ export function runUdong3RealAssetMappingSuite(): {
   results.push({
     itemNumber: 17,
     name: '197P -> 197p.jpg',
-    passed: doc197P?.sourceAsset?.assetPath === '/assets/plans/udong3/197p.jpg',
+    passed: doc197P?.sourceAsset?.assetPath === '/assets/plans/udong3/197p.webp',
     details: `197P assetPath: "${doc197P?.sourceAsset?.assetPath}"`,
   });
 
@@ -293,7 +294,7 @@ export function runUdong3RealAssetMappingSuite(): {
   results.push({
     itemNumber: 18,
     name: '200P -> 200p.jpg',
-    passed: doc200P?.sourceAsset?.assetPath === '/assets/plans/udong3/200p.jpg',
+    passed: doc200P?.sourceAsset?.assetPath === '/assets/plans/udong3/200p.webp',
     details: `200P assetPath: "${doc200P?.sourceAsset?.assetPath}"`,
   });
 
@@ -302,13 +303,13 @@ export function runUdong3RealAssetMappingSuite(): {
   results.push({
     itemNumber: 19,
     name: '210 -> 210a.jpg',
-    passed: doc210?.sourceAsset?.assetPath === '/assets/plans/udong3/210a.jpg',
+    passed: doc210?.sourceAsset?.assetPath === '/assets/plans/udong3/210a.webp',
     details: `210 assetPath: "${doc210?.sourceAsset?.assetPath}"`,
   });
 
   // 20. 전체 asset 파일이 실제로 public/assets/plans/udong3/ 아래 존재하는지 (fs.existsSync 검증)
   const requiredFiles = [
-    'site-plan.jpg',
+    'site-plan.webp',
     '59a.jpg',
     '74a.jpg',
     '74p.jpg',
@@ -341,7 +342,7 @@ export function runUdong3RealAssetMappingSuite(): {
 
   const missingFiles: string[] = [];
   for (const f of requiredFiles) {
-    const fullPath = path.resolve(process.cwd(), 'public/assets/plans/udong3', f);
+    const fullPath = path.resolve(process.cwd(), 'public/assets/plans/udong3', planImageName(f));
     if (!fs.existsSync(fullPath)) {
       missingFiles.push(f);
     }

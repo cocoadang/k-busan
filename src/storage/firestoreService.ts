@@ -1,8 +1,7 @@
 import { GWACHEON_HISTORICAL_EVENTS, mergeGwacheonHistory } from '../data/gwacheonHistoricalEvents.ts';
 import { Firestore, Timestamp } from '@google-cloud/firestore';
 import { createHash } from 'crypto';
-import fs from 'fs';
-import path from 'path';
+import { planAssetRoot, resolvePlanAsset } from '../utils/planAssets.ts';
 import {
   FIRESTORE_COLLECTIONS,
   FirestoreCollectionCycleDoc,
@@ -150,17 +149,6 @@ export function sanitizeForFirestore<T>(data: T, seen = new WeakSet()): T {
  * - Telegram send ordering: Event 저장 -> delivery pending 기록 (atomic) -> API 호출 -> 결과 sent/failed 기록.
  * - Memory fallback allowed strictly for development/dashboard viewing.
  */
-/** Plan image files ship inside the image and never change at runtime: check each path once. */
-const assetExistsCache = new Map<string, boolean>();
-function assetFileExists(filePath: string): boolean {
-  let exists = assetExistsCache.get(filePath);
-  if (exists === undefined) {
-    try { exists = fs.existsSync(filePath); } catch { exists = false; }
-    assetExistsCache.set(filePath, exists);
-  }
-  return exists;
-}
-
 /**
  * Retention for Firestore TTL policies on the `expiresAt` field (enable once per collection:
  * see README "데이터 보관 기간"). Events and Telegram delivery records are kept indefinitely
@@ -1527,15 +1515,13 @@ export class FirestoreService {
       unitDocs = unitDocs.filter((d) => d.areaGroup === areaGroup);
     }
 
-    // Dynamic physical file check on static assets path
+    const root = planAssetRoot();
     return unitDocs.map((doc) => {
-      const relPath = doc.sourceAsset?.assetPath || doc.sourceAsset?.imageUrl;
-      let fileExists = false;
-      if (relPath) {
-        const cleanPath = relPath.startsWith('/') ? relPath.slice(1) : relPath;
-        const localFilePath = path.join(process.cwd(), 'public', cleanPath);
-        fileExists = assetFileExists(localFilePath);
-      }
+      const assetPath = doc.sourceAsset?.assetPath || doc.sourceAsset?.imageUrl || '';
+      const prefix = '/assets/plans/';
+      const localPath = assetPath.startsWith('/') ? assetPath : '/' + assetPath;
+      const fileExists = localPath.startsWith(prefix) &&
+        resolvePlanAsset(root, localPath.slice(prefix.length - 1)) !== null;
       return {
         ...doc,
         sourceAsset: {

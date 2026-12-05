@@ -46,6 +46,17 @@
 
 ## 서울·경기 전체 거리 재산정
 
+검색·지도 API는 `src/housing/aptShortestWalks.json`과 `src/housing/aptReviewedSchoolRoutes.json`을 운영 단지 목록에 적용한다. 개별 검증 결과는 검토된 통학로 자료에 넣는다. 전체 거리 갱신에는 아래의 두 명령을 사용한다.
+
+| 스크립트 | 용도 |
+| --- | --- |
+| `build_apt_shortest_walks.py` | 서울·경기 운영 단지의 역·학교 거리 일괄 산정 |
+| `complete_apt_walks.py` | 누락 경로와 짧은 1회 횡단 후보 산정 |
+| `build_apt_walks.py` | 공간자료 기반 단지 경계·동별 경로 산정 및 공유 보행망 모듈 |
+| `apt_building_walks.py`, `apt_complex_walks.py` | 보행망과 단지 경계 계산에 쓰는 라이브러리 |
+
+생성한 경로와 후보 파일은 `artifacts/`에 둘 수 있다. 검증을 마친 거리와 근거만 운영 자료에 반영한다.
+
 운영 단지 목록과 [최신 OpenStreetMap PBF](https://download.geofabrik.de/asia/south-korea.html)를 사용한다. 학교 통학구역 SHP, 학교 위치 CSV, 학교·학구도 연계정보 CSV는 학구도안내서비스에서 제공하는 ZIP 파일을 사용한다. 도시철도 역사 XLSX는 [국가철도공단 역사 위치](https://data.kric.go.kr/rips/M_01_01/detail.do?id=32)에서 내려받는다.
 
 ```sh
@@ -85,3 +96,7 @@ node --import tsx scripts/apt_apply_spatial_evidence.ts terrain.json walks.json 
 - 통학구역이 단지 전체 경계와 충분히 일치하면 학교를 표시한다. 차도 횡단 근거는 별도로 확보해야 한다.
 - 길음동부센트레빌·힐스테이트메디알레·미사강변13단지·신정양천의 누락 경로는 2026-12-04 OpenStreetMap 보행망과 [Valhalla](https://valhalla.openstreetmap.de/) 보행 경로로 보강했다. 길음은 단지 기준점에서 미아사거리역 4번 출구와 서울미아초 정문까지의 경로다. 힐스테이트메디알레는 남측 역말로8길의 단지 경계 인근 도로를 출발점으로 사용했다. 미사강변13단지와 신정양천은 각 단지 기준점에서 배정 학교의 지도 기준점으로 경로를 조회했다. 네 학교 점수에는 기존 횡단 미확인 기준을 적용했다.
 - © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL. Copernicus DEM 2021 공개 자료를 사용한다.
+
+## 검증 결과 보관
+
+문서 벤치마크 요약 스크립트는 `artifacts/benchmarks/`에 결과를 기록한다. 재현을 위한 기존 입력과 운영 검증 기록은 `docs/validation/`에 보관한다. `ops/data/molit-sales-20261128.json`은 과거 수집본이며 운영 검색은 Apt Firestore 자료를 읽는다.

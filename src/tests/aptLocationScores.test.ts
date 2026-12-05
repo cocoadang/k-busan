@@ -85,5 +85,11 @@ test('reviewed school walks replace representative-point penalties and retain sp
   assert.equal(uberfield.crossings, 1);
   assert.match(uberfield.label ?? '', /문원초등학교.*197m.*차도 횡단 1회 확인/);
   assert.match(uberfield.summary ?? '', /221동.*별양로 횡단보도 1회.*정문/);
+  for (const [id, meters] of [['A13876113', 74], ['A10027359', 91], ['A10022811', 94]] as const) {
+    const grade = score(id);
+    assert.equal(grade.score, 9);
+    assert.equal(grade.crossings, 1);
+    assert.ok(grade.label?.includes(meters + 'm'));
+  }
   assert.equal(reviewedAptSchoolGrade('A10025010'), undefined);
 });

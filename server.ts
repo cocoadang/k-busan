@@ -1,4 +1,5 @@
 import { createBusanPriceHandler } from './src/housing/busanPriceApi.ts';
+import { refreshApartmentFloorPlans } from './src/housing/apartmentFloorPlanStore.ts';
 import {costHttpTelemetry} from './src/utils/costTelemetry';
 import {NewsBodyReader,firestoreNewsBodyCache} from './src/news/newsBodyReader';
 import {FirestoreAnalysisQueue} from './src/queue/analysisQueue';

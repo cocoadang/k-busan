@@ -2,6 +2,17 @@
   "schoolZones": "https://schoolzone.emac.kr/publicData/publicDataList.do",
   "walkNetwork": "https://www.openstreetmap.org/copyright",
   "complexes": {
+    "A10024433": {
+      "routes": [
+        {
+          "name": "문원초등학교",
+          "meters": 101,
+          "approach": "별양동 220동 쪽 단지 경계 인근에서 후문까지 카카오 도보 경로",
+          "reference": "https://statnorth.kr/emergency-bells/경기/과천시/문원초-후문-안전비상벨-7875b4ce6c5b"
+        }
+      ],
+      "note": "공식 문원초 통학구역. 과천위버필드 별양동 217~221동 구역 동쪽 보행로에서 후문 안전비상벨을 도착점으로 조회한 최단 경로. 출발점 37.42465, 126.99367 및 도착점 37.42430573, 126.9942465. 단지 출입구의 실제 개방 여부 및 통학로 횡단 차로 미확인"
+    },
     "A10027602": {
       "routes": [
         {

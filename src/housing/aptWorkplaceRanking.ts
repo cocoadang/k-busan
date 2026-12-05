@@ -25,26 +25,41 @@ export function straightLineKm(a: AptCoordinates, b: AptCoordinates) {
   return 2 * 6371.0088 * Math.asin(Math.sqrt(Math.min(1, arc)));
 }
 
+export type AptTransitBoardings = { rail: number; bus: number };
+
 type CommuteTime = {
   minutes: number;
   mode?: 'rail' | 'walk' | 'bus' | 'mixed';
   transfers?: number;
   railTransfers?: number;
+  boardings?: AptTransitBoardings;
 };
+
+function transitBoardings(route: CommuteTime | number | null): AptTransitBoardings {
+  if (!route || typeof route === 'number' || route.mode === 'walk') return { rail: 0, bus: 0 };
+  if (route.boardings) return route.boardings;
+  const changes = route.transfers ?? route.railTransfers;
+  if (route.mode === 'bus') return { rail: 0, bus: (changes ?? 0) + 1 };
+  if (route.mode === 'mixed') {
+    // At least one ride of each mode is known. Charge any unclassified rides at the lower rate.
+    return { rail: Math.max(1, changes ?? 0), bus: 1 };
+  }
+  return { rail: route.mode === 'rail' || changes !== undefined ? (changes ?? 0) + 1 : 0, bus: 0 };
+}
 
 export function aptCommuteScore(route: CommuteTime | number | null) {
   const minutes = typeof route === 'number' ? route : route?.minutes;
   if (minutes === undefined || !Number.isFinite(minutes) || minutes < 0) {
-    return { points: 0, transferPenalty: 0, busPenalty: 0, deducted: 0 };
+    return { points: 0, railPenalty: 0, busPenalty: 0, deducted: 0 };
   }
   const base = minutes <= 5 ? 100
     : minutes <= 65 ? 100 - (minutes - 5) * 90 / 60
     : minutes < 90 ? 10 - (minutes - 65) * 9 / 25 : 1;
-  const trip = typeof route === 'number' ? undefined : route;
-  const transferPenalty = (trip?.transfers ?? trip?.railTransfers ?? 0) * 10;
-  const busPenalty = trip?.mode === 'bus' || trip?.mode === 'mixed' ? 15 : 0;
-  const points = Math.max(1, base - transferPenalty - busPenalty);
-  return { points, transferPenalty, busPenalty, deducted: base - points };
+  const { rail, bus } = transitBoardings(route);
+  const railPenalty = rail * 10;
+  const busPenalty = bus * 20;
+  const points = Math.max(1, base - railPenalty - busPenalty);
+  return { points, railPenalty, busPenalty, deducted: base - points };
 }
 
 export function aptCommutePoints(route: CommuteTime | number | null) {
@@ -55,7 +70,7 @@ export function compareAptCommutes(a: CommuteTime & { km: number }, b: CommuteTi
   const left = aptCommuteScore(a);
   const right = aptCommuteScore(b);
   return right.points - left.points
-    || (left.transferPenalty + left.busPenalty) - (right.transferPenalty + right.busPenalty)
+    || (left.railPenalty + left.busPenalty) - (right.railPenalty + right.busPenalty)
     || a.minutes - b.minutes || a.km - b.km;
 }
 

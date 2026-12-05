@@ -43,26 +43,28 @@ export function fromKakaoTransitRoute(route: TransitRoute): AptCommute | null {
   if (typed && hasRail === (mode !== 'bus') && hasBus === (mode !== 'rail')) {
     let previous: Leg | undefined;
     let walkedBetween = false;
-    let changes = 0;
+    const boardings = { rail: 0, bus: 0 };
     let railChanges = 0;
     for (const step of steps) {
       if (!step || step.type === 'WALKING') {
         walkedBetween = true;
         continue;
       }
-      if (previous) {
-        const sameVehicle = previous.type === step.type && !walkedBetween
-          && previous.vehicles?.some(vehicle => vehicle.name
-            && step.vehicles?.some(current => current.name === vehicle.name));
-        if (!sameVehicle) {
-          changes++;
-          if (previous.type === 'SUBWAY' && step.type === 'SUBWAY') railChanges++;
+      const sameVehicle = previous?.type === step.type && !walkedBetween
+        && previous?.vehicles?.some(vehicle => vehicle.name
+          && step.vehicles?.some(current => current.name === vehicle.name));
+      if (!sameVehicle) {
+        if (step.type === 'BUS') boardings.bus++;
+        else {
+          boardings.rail++;
+          if (previous?.type === 'SUBWAY') railChanges++;
         }
       }
       previous = step;
       walkedBetween = false;
     }
-    trip.transfers = changes;
+    trip.boardings = boardings;
+    trip.transfers = boardings.rail + boardings.bus - 1;
     if (hasRail) trip.railTransfers = railChanges;
   } else if (mode === 'rail') {
     trip.railTransfers = trip.transfers;

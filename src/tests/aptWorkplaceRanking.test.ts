@@ -60,10 +60,10 @@ test('with two offices, location and the average of both commute scores contribu
 });
 
 
-test('each transfer starting with the first lowers route and overall priority', () => {
+test('the first subway boarding and each subsequent train reduce route and overall priority', () => {
   const minutes = 40;
   const scores = [0, 1, 2, 3].map(railTransfers => aptCommutePoints({ minutes, railTransfers }));
-  assert.deepEqual(scores, [47.5, 37.5, 27.5, 17.5]);
+  assert.deepEqual(scores, [37.5, 27.5, 17.5, 7.5]);
   assert.equal(aptCommutePoints({ minutes: 75, railTransfers: 3 }), 1);
   assert.equal(aptCommutePoints({ minutes }), 47.5);
   const commute = [{ minutes, railTransfers: 1 }, { minutes, railTransfers: 1 }];
@@ -73,12 +73,15 @@ test('each transfer starting with the first lowers route and overall priority', 
 });
 
 
-test('using a bus applies an additional fifteen-point deduction once and keeps the one-point floor', () => {
+test('the boarding mode sets the deduction for each leg and preserves the one-point floor', () => {
   assert.equal(aptCommutePoints({ mode: 'walk', minutes: 40 }), 47.5);
-  assert.equal(aptCommutePoints({ mode: 'bus', minutes: 40, transfers: 0 }), 32.5);
-  assert.equal(aptCommutePoints({ mode: 'mixed', minutes: 40, transfers: 2, railTransfers: 0 }), 12.5);
+  assert.equal(aptCommutePoints({ mode: 'rail', minutes: 40, transfers: 0 }), 37.5);
+  assert.equal(aptCommutePoints({ mode: 'bus', minutes: 40, transfers: 0 }), 27.5);
+  assert.equal(aptCommutePoints({ mode: 'bus', minutes: 40, transfers: 1 }), 7.5);
+  assert.equal(aptCommutePoints({ mode: 'mixed', minutes: 40, transfers: 2 }), 7.5);
+  assert.equal(aptCommutePoints({ mode: 'mixed', minutes: 40, boardings: { rail: 1, bus: 2 } }), 1);
   assert.deepEqual(aptCommuteScore({ mode: 'mixed', minutes: 65, transfers: 1 }), {
-    points: 1, transferPenalty: 10, busPenalty: 15, deducted: 9,
+    points: 1, railPenalty: 10, busPenalty: 20, deducted: 9,
   });
   assert.ok(compareAptCommutes({ mode: 'rail', minutes: 32, km: 12, transfers: 0 },
     { mode: 'mixed', minutes: 25, km: 11, transfers: 1 }) < 0);

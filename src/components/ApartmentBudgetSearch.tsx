@@ -280,15 +280,17 @@ export default function ApartmentBudgetSearch() {
                     {query.workplaces.map(({ number, place }, index) => {
                       const trip = commutes[index];
                       const details = commuteDetails(trip);
-                      const { transferPenalty, busPenalty } = aptCommuteScore(trip);
+                      const { railPenalty, busPenalty } = aptCommuteScore(trip);
                       const deductions = [
-                        transferPenalty && `환승 −${transferPenalty}점`,
-                        busPenalty && `버스 이용 −${busPenalty}점`,
+                        railPenalty && `지하철 ${railPenalty / 10}회 탑승 −${railPenalty}점`,
+                        busPenalty && `버스 ${busPenalty / 20}회 탑승 −${busPenalty}점`,
                       ].filter(Boolean).join(' · ');
+                      const penaltyTitle = trip?.mode === 'mixed' && !trip.boardings && deductions
+                        ? '확인 가능한 최소 탑승 감점 · ' + deductions : deductions;
                       return <div key={number} className="flex gap-1">
                         <dt title={place.address || place.label}>회사 {number}</dt>
                         <dd className="tabular-nums"><span className="font-semibold text-blue-800">{formatCommute(trip)}</span>
-                          {details && <small className="block text-xs" title={deductions || undefined}>{details}</small>}</dd>
+                          {details && <small className="block text-xs" title={penaltyTitle || undefined}>{details}</small>}</dd>
                       </div>;
                     })}
                   </dl>}

@@ -201,6 +201,10 @@ def verify(origin, expected_entry=None):
             and "101m" in by_id["A10024433"]["grades"][5].get("label", ""),
             "Reviewed school route scores are missing")
     walks = json.loads((Path(__file__).resolve().parents[1] / "src/housing/aptShortestWalks.json").read_text(encoding="utf-8"))
+    require(walks["audit"]["total"] <= len(directory), "Apt's distance inputs exceed the published catalog")
+    require(sum("번 출구" in (row["grades"][1].get("label") or "") for row in directory)
+            >= walks["audit"]["numberedStationExits"] - 12,
+            "Apt numbered station exit distances are incomplete")
     for field, axis in (("station", 1), ("school", 5)):
         require(sum("최단 보행망" in (row["grades"][axis].get("label") or "") for row in directory)
                 >= walks["audit"][field] - 12, f"Updated Apt {field} walks were not applied")

@@ -248,7 +248,7 @@ class WalkNetwork(osmium.SimpleHandler):
                 "source": OSM_SOURCE, "method": "osm_network"}
 
 
-def school_zones(path, bounds=AREA_BOX, include_shared=False):
+def school_zones(path, bounds=AREA_BOX, include_shared=False, include_codes=False):
     with zipfile.ZipFile(path) as bundle:
         filename, = [name for name in bundle.namelist() if name.endswith(".shp")]
         basename = filename[:-4]
@@ -264,12 +264,12 @@ def school_zones(path, bounds=AREA_BOX, include_shared=False):
             if data["SD_CD"] not in ({"11", "28", "41"} if include_shared else {"11", "41"}):
                 continue
             kind = data["HAKGUDO_GB"]
-            if kind != "0" and (not include_shared or not data["HAKGUDO_NM"].endswith("공동통학구역")):
+            if kind != "0" and not (include_shared and (include_codes or data["HAKGUDO_NM"].endswith("공동통학구역"))):
                 continue
             polygon = make_valid(transform(coord.transform, shape(row.shape.__geo_interface__)))
             if polygon.intersects(extent):
                 label = data["HAKGUDO_NM"].removesuffix("통학구역").strip()
-                labels.append((label, kind == "1") if include_shared else label)
+                labels.append((label, data["HAKGUDO_ID"]) if include_codes else ((label, kind == "1") if include_shared else label))
                 polys.append(polygon)
     return STRtree(polys), labels
 

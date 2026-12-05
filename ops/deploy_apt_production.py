@@ -201,6 +201,10 @@ def verify(origin, expected_entry=None):
             and by_id["A10024433"]["grades"][5].get("crossings") == 1
             and "197m" in by_id["A10024433"]["grades"][5].get("label", ""),
             "Reviewed school route scores are missing")
+    for apt_id, meters in (("A13876113", 74), ("A10027359", 91), ("A10022811", 94)):
+        school = by_id[apt_id]["grades"][5]
+        require(school.get("score") == 9 and school.get("crossings") == 1
+                and f"{meters}m" in (school.get("label") or ""), f"Reviewed school crossing is missing for {apt_id}")
     walks = json.loads((Path(__file__).resolve().parents[1] / "src/housing/aptShortestWalks.json").read_text(encoding="utf-8"))
     require(walks["audit"]["total"] <= len(directory), "Apt's distance inputs exceed the published catalog")
     require(sum("번 출구" in (row["grades"][1].get("label") or "") for row in directory)

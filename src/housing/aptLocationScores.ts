@@ -7,6 +7,7 @@ export type AptLocationGrade = {
   source?: string;
   pending?: string;
   summary?: string;
+  crossings?: number;
 };
 
 const contractorRanks = [1, 3, 5, 10, 15, 20, 30, 50, 75, 100];
@@ -16,6 +17,7 @@ const buildingYears = [2, 4, 6, 8, 10, 13, 16, 20, 25, 30];
 const elevationMeters = [2.5, 5, 7.5, 10, 15, 20, 25, 30, 35, 45];
 const schoolMeters = [100, 150, 200, 275, 350, 425, 500, 625, 750, 1000];
 const schoolCrossingCeilings = [0, 2, 4, 6, 9, 10];
+const adjacentSchoolMeters = 200;
 
 function scoreAtMost(value: number, thresholds: number[]) {
   return maxAptLocationScore - thresholds.filter(limit => value > limit).length;
@@ -26,7 +28,7 @@ function measuredValue(label: string | null | undefined, pattern: RegExp) {
   return value === undefined ? null : Number(value.replace(/,/g, ''));
 }
 
-const walkDistance = /(?:도보망?|보행망|직선거리)\s+([\d,]+)\s*m\b/;
+const walkDistance = /(?:도보망?|보행망)\s+([\d,]+)\s*m\b/;
 const stationDistance = /(?:^|(?:도보망?|보행망|직선거리)\s+)([\d,]+)\s*m\b/;
 
 export function readAptLocationScore(metric: Pick<AptLocationGrade, 'grade' | 'score'>) {
@@ -36,10 +38,14 @@ export function readAptLocationScore(metric: Pick<AptLocationGrade, 'grade' | 's
 
 function schoolScore(metric: AptLocationGrade) {
   if (metric.grade === null) return null;
-  const distance = measuredValue(metric.label, walkDistance);
+  const walk = measuredValue(metric.label, walkDistance);
+  const distance = walk ?? measuredValue(metric.label, /직선거리\s+([\d,]+)\s*m\b/);
   if (distance === null) return readAptLocationScore(metric);
   const score = scoreAtMost(distance, schoolMeters);
   const label = metric.label ?? '';
+  const oneRoad = metric.crossings === 1 || /차도 횡단 1회(?!\d) 확인/.test(label);
+  const walking = walk !== null && !label.includes('단지 기준 경로 미확인');
+  if (oneRoad && distance <= adjacentSchoolMeters) return walking ? 9 : Math.min(score, 8);
   const noCrossing = /차도 (?:횡단|교차) 없음/.test(label);
   if (noCrossing && metric.grade === 5 && distance <= 350) return Math.max(9, score);
   const assessedCrossings = noCrossing || /차도 횡단 \d+회|\d+회 횡단/.test(label);

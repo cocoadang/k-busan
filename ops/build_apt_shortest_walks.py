@@ -222,7 +222,7 @@ class RegionalNetwork(WalkNetwork):
         return routes
 
 
-def station_destinations(roads, workbook_path):
+def station_destinations(roads, workbook_path, limit=STATION_LIMIT):
     book = load_workbook(workbook_path, read_only=True, data_only=True)
     def station_name(name):
         return '서울역' if name in {'서울', '서울역'} else re.split(r'\(', name, maxsplit=1)[0].strip().removesuffix('역')
@@ -278,7 +278,7 @@ def station_destinations(roads, workbook_path):
     for point, name in stations:
         if not any(math.dist(point, center) < 550 for center in served[name]):
             sources.extend((*path, name) for path in roads.snap(point, 65))
-    return roads.distances(sources, STATION_LIMIT), tree
+    return roads.distances(sources, limit), tree
 
 
 @contextmanager

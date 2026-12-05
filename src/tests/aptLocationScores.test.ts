@@ -39,6 +39,21 @@ test('missing evidence, valid zeroes and school crossing conditions remain disti
   assert.equal(scoreAptLocation(grades, 3010, 35)[5].score, 9);
 });
 
+test('one confirmed road crossing to an adjacent school earns 9, while station scoring uses distance', () => {
+  const grades: AptLocationGrade[] = Array.from({ length: 6 }, () => ({ grade: 4 }));
+  grades[1] = { grade: 5, label: '보행망 160m · 차도 횡단 3회' };
+  grades[5] = { grade: 4, label: '학교 · 보행망 160m · 차도 횡단 1회 확인', crossings: 1 };
+  const score = () => scoreAptLocation(grades, 2000, 9);
+  assert.equal(score()[1].score, 9);
+  assert.equal(score()[5].score, 9);
+  grades[5] = { grade: 4, label: '학교 · 보행망 160m · 횡단 미확인' };
+  assert.equal(score()[5].score, 8);
+  grades[5] = { grade: 4, label: '학교 · 직선거리 80m · 차도 횡단 1회 확인', crossings: 1 };
+  assert.equal(score()[5].score, 8);
+  grades[5] = { grade: 4, label: '학교 · 보행망 215m · 차도 횡단 1회 확인', crossings: 1 };
+  assert.equal(score()[5].score, 7);
+});
+
 test('search ranks tied complexes by the new scores even when their saved grades match', () => {
   const sale: Sale = ['2026-12-01', 59, 100_000, 2];
   const directory = [

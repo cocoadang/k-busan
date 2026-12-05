@@ -197,8 +197,9 @@ def verify(origin, expected_entry=None):
     require(by_id["A10027602"]["grades"][5]["score"] == 8
             and by_id["A10025263"]["grades"][5]["score"] == 8
             and "66m" in by_id["A10025263"]["grades"][5].get("label", "")
-            and by_id["A10024433"]["grades"][5]["score"] == 8
-            and "101m" in by_id["A10024433"]["grades"][5].get("label", ""),
+            and by_id["A10024433"]["grades"][5]["score"] == 9
+            and by_id["A10024433"]["grades"][5].get("crossings") == 1
+            and "197m" in by_id["A10024433"]["grades"][5].get("label", ""),
             "Reviewed school route scores are missing")
     walks = json.loads((Path(__file__).resolve().parents[1] / "src/housing/aptShortestWalks.json").read_text(encoding="utf-8"))
     require(walks["audit"]["total"] <= len(directory), "Apt's distance inputs exceed the published catalog")

@@ -3,7 +3,11 @@ import assert from 'node:assert/strict';
 import express from 'express';
 import path from 'node:path';
 import { createApiSecurity, PUBLIC_DATA_CACHE_CONTROL } from '../security/apiSecurity.ts';
-import { resolveWebpSibling } from '../utils/planAssets.ts';
+import { readFileSync, readdirSync } from 'node:fs';
+import { imageSize } from 'image-size';
+import { resolvePlanAsset } from '../utils/planAssets.ts';
+import { registerPlanAssetRoutes } from '../server/planAssetRoutes.ts';
+import { getAllProjectPlanConfigs } from '../data/projects/planRegistry.ts';
 import { mergeDocumentsNewestFirst } from '../storage/firestoreService.ts';
 import { parseDashboardHash, formatDashboardHash } from '../components/Phase3Dashboard.tsx';
 
@@ -40,12 +44,49 @@ test('public data is briefly cacheable; health, status and admin calls are not',
   });
 });
 
-test('WebP siblings resolve only inside the plan folder', () => {
+test('historical plan URLs resolve to WebP and missing assets return 404', async () => {
   const root = path.join(process.cwd(), 'public/assets/plans');
-  assert.equal(resolveWebpSibling(root, '/chokjin3/배치도.jpg'), '/chokjin3/배치도.jpg.webp');
-  assert.equal(resolveWebpSibling(root, encodeURI('/chokjin3/배치도.jpg')), encodeURI('/chokjin3/배치도.jpg') + '.webp');
-  assert.equal(resolveWebpSibling(root, '/nope/missing.jpg'), null);
-  assert.equal(resolveWebpSibling(root, '/../../package.json'), null);
+  assert.equal(resolvePlanAsset(root, '/chokjin3/배치도.jpg'), '/chokjin3/site-plan.webp');
+  assert.equal(resolvePlanAsset(root, '/chokjin3/../chokjin3/site-plan.webp'), null);
+  assert.equal(resolvePlanAsset(root, '/%E0%A4%A'), null);
+
+  const app = express();
+  registerPlanAssetRoutes(app);
+  await withServer(app, async base => {
+    const url = base + encodeURI('/assets/plans/chokjin3/98d-2층.jfif.webp');
+    const redirect = await fetch(url, { redirect: 'manual' });
+    assert.equal(redirect.status, 302);
+    assert.equal(redirect.headers.get('location'), '/assets/plans/chokjin3/98d-2.webp');
+    const image = await fetch(url, { headers: { Accept: 'image/webp' } });
+    assert.equal(image.status, 200);
+    assert.equal(image.headers.get('content-type'), 'image/webp');
+    assert.equal(imageSize(Buffer.from(await image.arrayBuffer())).type, 'webp');
+    assert.equal((await fetch(base + '/assets/plans/chokjin3/missing.jpg')).status, 404);
+  });
+});
+
+test('all registered plans and floors have readable canonical assets', () => {
+  const root = path.join(process.cwd(), 'public/assets/plans');
+  const prefix = '/assets/plans';
+  const files = new Set(readdirSync(root, { recursive: true, withFileTypes: true })
+    .filter(entry => entry.isFile())
+    .map(entry => '/' + path.relative(root, path.join(entry.parentPath, entry.name))));
+  for (const file of files) {
+    assert.match(file, /^\/[A-Za-z0-9]+\/[a-z0-9-]+\.webp$/);
+  }
+  for (const { sitePlan, unitTypes } of getAllProjectPlanConfigs()) {
+    const urls = [sitePlan?.assetPath, ...unitTypes.flatMap(({ sourceAsset }) => [
+      sourceAsset.assetPath, sourceAsset.primaryAssetPath, sourceAsset.secondaryAssetPath,
+      sourceAsset.tertiaryAssetPath, ...(sourceAsset.floors ?? []).map(asset => asset.assetPath),
+    ])];
+    for (const url of new Set(urls.filter(Boolean))) {
+      assert.ok(url?.startsWith(prefix));
+      const file = url.slice(prefix.length);
+      assert.ok(files.has(file), url);
+      const image = imageSize(readFileSync(path.join(root, file)));
+      assert.ok(image.type === 'webp' && image.width > 0 && image.height > 0, url);
+    }
+  }
 });
 
 test('per-project news is merged with the global list without duplicates, newest first', () => {

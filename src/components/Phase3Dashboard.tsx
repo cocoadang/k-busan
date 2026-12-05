@@ -3,11 +3,8 @@ import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { LayoutDashboard, History, Newspaper, Building, Calculator } from 'lucide-react';
 import { ExtractedEvent, RedevelopmentProject } from '../types/redevelopment.ts';
 import { REDEVELOPMENT_SEED_PROJECTS } from '../registry/redevelopmentRegistry.ts';
-import { UnitPlanView } from './UnitPlanView.tsx';
 
-// Only the default tab ([단지계획]) is in the initial bundle. The other tabs are loaded on
-// demand; the subscription strategy tab (calculator + benchmark data) is the largest of them,
-// and the status/timeline tabs carry the verified history data.
+const UnitPlanView = lazy(() => import('./UnitPlanView.tsx').then(m => ({ default: m.UnitPlanView })));
 const HousingMapView = lazy(() => import('./HousingMapView.tsx').then(m => ({ default: m.HousingMapView })));
 
 const loadProjectStatusView = () => import('./ProjectStatusView.tsx');
@@ -222,13 +219,15 @@ export const Phase3Dashboard: React.FC = () => {
         )}
 
         {activeTab === 'plans' && (
-          <UnitPlanView
-            // Remount per project so no state from the previous project renders even for one frame.
-            key={selectedTimelineProject}
-            projects={projects}
-            selectedProjectId={selectedTimelineProject}
-            onSelectProject={(id) => setSelectedTimelineProject(id)}
-          />
+          <Suspense fallback={<TabLoading label="단지계획" />}>
+            <UnitPlanView
+              // Remount per project so no state from the previous project renders even for one frame.
+              key={selectedTimelineProject}
+              projects={projects}
+              selectedProjectId={selectedTimelineProject}
+              onSelectProject={(id) => setSelectedTimelineProject(id)}
+            />
+          </Suspense>
         )}
 
         {activeTab === 'news' && (

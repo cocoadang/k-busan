@@ -1,3 +1,4 @@
+import { planImageName } from '../../../utils/planImageName.ts';
 import { ProjectPlanConfig } from '../../../types/planConfig.ts';
 import { FirestoreUnitTypeDoc } from '../../../schema/firestoreSchema.ts';
 
@@ -10,7 +11,7 @@ const notice = '사용자 제공 자료입니다. 발행일·인허가 확정 �
 const files = [{"fileName": "59a.jpg", "typeCode": "59A", "areaGroup": "59"}, {"fileName": "59b.jpg", "typeCode": "59B", "areaGroup": "59"}, {"fileName": "59c.jpg", "typeCode": "59C", "areaGroup": "59"}, {"fileName": "74a1.jpg", "typeCode": "74A1", "areaGroup": "74"}, {"fileName": "74a2.jpg", "typeCode": "74A2", "areaGroup": "74"}, {"fileName": "74b.jpg", "typeCode": "74B", "areaGroup": "74"}, {"fileName": "84a1.jpg", "typeCode": "84A1", "areaGroup": "84"}, {"fileName": "84a2.jpg", "typeCode": "84A2", "areaGroup": "84"}, {"fileName": "84b.jpg", "typeCode": "84B", "areaGroup": "84"}, {"fileName": "84c.jpg", "typeCode": "84C", "areaGroup": "84"}, {"fileName": "84d1.jpg", "typeCode": "84D1", "areaGroup": "84"}, {"fileName": "84d2w.jpg", "typeCode": "84D2W", "areaGroup": "84"}, {"fileName": "84e.jpg", "typeCode": "84E", "areaGroup": "84"}, {"fileName": "84f.jpg", "typeCode": "84F", "areaGroup": "84"}, {"fileName": "94a.jpg", "typeCode": "94A", "areaGroup": "94"}, {"fileName": "94b.jpg", "typeCode": "94B", "areaGroup": "94"}, {"fileName": "94c.jpg", "typeCode": "94C", "areaGroup": "94"}, {"fileName": "94d.jpg", "typeCode": "94D", "areaGroup": "94"}, {"fileName": "99a.jpg", "typeCode": "99A", "areaGroup": "99"}, {"fileName": "99b.jpg", "typeCode": "99B", "areaGroup": "99"}, {"fileName": "99c.jpg", "typeCode": "99C", "areaGroup": "99"}, {"fileName": "119a.jpg", "typeCode": "119A", "areaGroup": "119"}, {"fileName": "124a.jpg", "typeCode": "124A", "areaGroup": "124"}, {"fileName": "133td.jpg", "typeCode": "133TD", "areaGroup": "133"}, {"fileName": "134a.jpg", "typeCode": "134A", "areaGroup": "134"}, {"fileName": "134tb.jpg", "typeCode": "134TB", "areaGroup": "134"}, {"fileName": "139a.jpg", "typeCode": "139A", "areaGroup": "139"}, {"fileName": "139b.jpg", "typeCode": "139B", "areaGroup": "139"}, {"fileName": "139ta.jpg", "typeCode": "139TA", "areaGroup": "139"}, {"fileName": "142tc.jpg", "typeCode": "142TC", "areaGroup": "142"}, {"fileName": "151pt.jpg", "typeCode": "151PT", "areaGroup": "151"}, {"fileName": "165pt.jpg", "typeCode": "165PT", "areaGroup": "165"}, {"fileName": "168pt.jpg", "typeCode": "168PT", "areaGroup": "168"}, {"fileName": "179pt.jpg", "typeCode": "179PT", "areaGroup": "179"}];
 const unitTypes: FirestoreUnitTypeDoc[] = files.map(({fileName, typeCode, areaGroup}) => {
   const assetId = `asset-gwacheon89-${typeCode}`;
-  const imageUrl = `/assets/plans/gwacheon89/${fileName}`;
+  const imageUrl = `/assets/plans/gwacheon89/${planImageName(fileName)}`;
   return {
     unitTypeId: `gwacheon89-${typeCode}`, typeName: typeCode, typeCode,
     units: 0, projectId, planVersionId, areaGroup, netAreaM2: null,
@@ -38,7 +39,7 @@ export const gwacheon89PlanConfig: ProjectPlanConfig = {
   evidenceSources: [{sourceId, sourceType: 'user-supplied', title: sourceName,
     issuer: '사용자 제공', documentStatus: 'unknown', verificationStatus: 'unverified',
     assetVerificationStatus: 'verified', metadataVerificationStatus: 'unverified',
-    publishedAt: null, evidenceNotes: '과천89단지.zip: 배치도 1장, 평면도 34종. 원본 JPG 유지.'}],
+    publishedAt: null, evidenceNotes: '과천89단지.zip: 배치도 1장, 평면도 34종. WebP로 제공.'}],
   planVersion: {planVersionId, projectId, versionName: sourceName,
     sourceType: 'user-supplied', sourceName, documentTitle: sourceName,
     publishedDate: null, sourceDate: null, confirmationStatus: 'proposal', verificationStatus: 'unverified',
@@ -51,7 +52,7 @@ export const gwacheon89PlanConfig: ProjectPlanConfig = {
     types: files.filter(f => f.areaGroup === groupCode).map(f => f.typeCode)})),
   unitTypes,
   sitePlan: {sitePlanId: 'gwacheon89-site', projectId,
-    assetPath: '/assets/plans/gwacheon89/site-plan.jpg', sourceType: 'user-supplied',
+    assetPath: '/assets/plans/gwacheon89/site-plan.webp', sourceType: 'user-supplied',
     confirmationStatus: 'proposal', verificationStatus: 'verified-from-image',
     isCurrentKnownVersion: true, title: '과천 8·9단지 배치도 (사용자 제공)',
     versionNotice: notice, totalBuildingsCount: 27, totalUnitTypesMapped: 0,

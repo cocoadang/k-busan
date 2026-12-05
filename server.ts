@@ -1,9 +1,5 @@
-import { createAptWorkplaceHandler } from './src/housing/aptWorkplaceLookup.ts';
-import { createAptKakaoCommuteHandler } from './src/housing/aptKakaoCommute.ts';
-import { aptMapConfigHandler } from './src/housing/aptMapConfig.ts';
-import { createAptDirectoryHandler, collectAptSalesForOperation, refreshAptSalesIfDue, createAptSearchHandler, createAptTradeHistoryHandler, createAptTransitNetworkHandler, createAptMarketHistoryHandler } from './src/housing/aptIndependentSearch.ts';
-import { refreshApartmentFloorPlans, readApartmentFloorPlans } from './src/housing/apartmentFloorPlanStore.ts';
 import { createBusanPriceHandler } from './src/housing/busanPriceApi.ts';
+import { refreshApartmentFloorPlans } from './src/housing/apartmentFloorPlanStore.ts';
 import {costHttpTelemetry} from './src/utils/costTelemetry';
 import {NewsBodyReader,firestoreNewsBodyCache} from './src/news/newsBodyReader';
 import {FirestoreAnalysisQueue} from './src/queue/analysisQueue';
@@ -16,7 +12,8 @@ import { ANALYSIS_VERSION, GEMINI_ANALYSIS_SETTINGS, resolveGeminiModel } from '
 import { TtlCache, toPublicOverview, publicErrorBody } from './src/utils/publicApi.ts';
 import { capCollectionCycleDoc } from './src/storage/cycleDocLimits.ts';
 import { recordPollOutcome } from './src/notifier/pollHealthMonitor.ts';
-import { resolveWebpSibling } from './src/utils/planAssets.ts';
+import { registerApartmentRoutes, refreshHousingData } from './src/server/apartmentRoutes.ts';
+import { registerPlanAssetRoutes } from './src/server/planAssetRoutes.ts';
 import compression from 'compression';
 /**
  * Busan Redevelopment News Monitor - Server Entrypoint
@@ -106,44 +103,7 @@ app.get('/api/official/diagnostics', async (req, res) => {
 });
 
 app.get('/api/housing/busan-prices', createBusanPriceHandler());
-app.get('/api/apt/search', createAptSearchHandler());
-app.get('/api/apt/directory', createAptDirectoryHandler());
-app.get('/api/apt/map-config', aptMapConfigHandler);
-let aptCollection: ReturnType<typeof collectAptSalesForOperation> | undefined;
-app.post('/api/jobs/apt-trades', async (_req, res) => {
-  try {
-    aptCollection ??= collectAptSalesForOperation().finally(() => { aptCollection = undefined; });
-    const result = await aptCollection;
-    res.status(result.status === 'ok' ? 200 : 503).json(result);
-  } catch {
-    res.status(503).json({ status: 'failed', error: 'APT_COLLECTION_UNAVAILABLE' });
-  }
-});
-app.get('/api/apt/market-history', createAptMarketHistoryHandler());
-app.get('/api/apt/transit-network', createAptTransitNetworkHandler());
-app.post('/api/apt/commute', createAptKakaoCommuteHandler());
-app.post('/api/apt/workplace-lookup', createAptWorkplaceHandler());
-app.get(['/api/housing/apartment-budget', '/api/housing/collected-apartments'], (_req, res) => {
-  res.setHeader('Cache-Control', 'no-store');
-  res.status(410).json({ error: 'APT_LEGACY_SEARCH_RETIRED', search: '/api/apt/search' });
-});
-app.get('/api/housing/apartment-trade-history', createAptTradeHistoryHandler());
-
-app.get('/api/housing/floor-plans/raemian-sur', readApartmentFloorPlans);
-
-async function refreshHousingData() {
-  const trades = process.env.APT_TRADE_SCHEDULER_ENABLED === 'true'
-    ? Promise.resolve({ skipped: true, reason: 'APT_TRADE_SCHEDULER_ENABLED' })
-    : refreshAptSalesIfDue().catch(error => {
-      const reason = error instanceof Error && /^MOLIT_[A-Z0-9_]+$/.test(error.message) ? error.message : 'APT_REFRESH_FAILED';
-      console.warn('[apt] official trade refresh failed', reason);
-      throw Error(reason);
-    });
-  const floorPlans = process.env.IMPORT_FLOOR_PLANS_ON_POLL === 'true'
-    ? refreshApartmentFloorPlans()
-    : Promise.resolve({ skipped: true, reason: 'FLOOR_PLAN_IMPORT_DISABLED' });
-  return Promise.allSettled([trades, floorPlans]);
-}
+registerApartmentRoutes(app);
 
 // Optional development preview: proxies public reads to PREVIEW_UPSTREAM_ORIGIN, blocks writes.
 // Opt-in via PREVIEW_MODE=true (never active when NODE_ENV=production).
@@ -151,26 +111,7 @@ const previewConfig = resolvePreviewConfig();
 app.use('/api', createPreviewReadOnlyMiddleware(previewConfig.enabled, previewConfig.upstreamOrigin));
 console.log('[PREVIEW] Read-only production proxy:', previewConfig.enabled ? previewConfig.upstreamOrigin || 'NOT CONFIGURED' : 'off');
 
-// Phase 4D-4C: Serve plan assets with JFIF MIME support
-const PLAN_ASSET_ROOT = path.join(process.cwd(), 'public/assets/plans');
-app.use('/assets/plans', (req, res, next) => {
-  const lower = req.path.toLowerCase();
-  if (/\.(jpe?g|jfif|png)$/.test(lower)) {
-    res.setHeader('Vary', 'Accept');
-    // Pre-built WebP sibling (<name>.<ext>.webp), about half the size, for browsers that accept it.
-    if (/\bimage\/webp\b/.test(String(req.headers.accept || ''))) {
-      const webp = resolveWebpSibling(PLAN_ASSET_ROOT, req.path);
-      if (webp) { req.url = webp; next(); return; }
-    }
-  }
-  if (lower.endsWith('.jfif')) {
-    res.setHeader('Content-Type', 'image/jpeg');
-  }
-  next();
-}, express.static(PLAN_ASSET_ROOT, {
-  // Plan images change rarely; one day of browser/CDN caching, revalidated after that.
-  maxAge: '1d',
-}));
+registerPlanAssetRoutes(app);
 
 // Startup Diagnostic Logging (Safe: Zero Secret Leakage)
 console.log('====================================================');

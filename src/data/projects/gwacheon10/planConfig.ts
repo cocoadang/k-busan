@@ -1,3 +1,4 @@
+import { planImageName } from '../../../utils/planImageName.ts';
 import { ProjectPlanConfig } from '../../../types/planConfig.ts';
 import { FirestoreUnitTypeDoc } from '../../../schema/firestoreSchema.ts';
 
@@ -10,7 +11,7 @@ const notice = '사용자 제공 자료입니다. 발행일·인허가 확정 �
 const files = [{"fileName": "59a.jpg", "typeCode": "59A", "areaGroup": "59"}, {"fileName": "84a.jpg", "typeCode": "84A", "areaGroup": "84"}, {"fileName": "102a.jpg", "typeCode": "102A", "areaGroup": "102"}, {"fileName": "112a.jpg", "typeCode": "112A", "areaGroup": "112"}];
 const unitTypes: FirestoreUnitTypeDoc[] = files.map(({fileName, typeCode, areaGroup}) => {
   const assetId = `asset-gwacheon10-${typeCode}`;
-  const imageUrl = `/assets/plans/gwacheon10/${fileName}`;
+  const imageUrl = `/assets/plans/gwacheon10/${planImageName(fileName)}`;
   return {
     unitTypeId: `gwacheon10-${typeCode}`, typeName: typeCode, typeCode,
     units: 0, projectId, planVersionId, areaGroup, netAreaM2: null,
@@ -38,7 +39,7 @@ export const gwacheon10PlanConfig: ProjectPlanConfig = {
   evidenceSources: [{sourceId, sourceType: 'user-supplied', title: sourceName,
     issuer: '사용자 제공', documentStatus: 'unknown', verificationStatus: 'unverified',
     assetVerificationStatus: 'verified', metadataVerificationStatus: 'unverified',
-    publishedAt: null, evidenceNotes: '과천10단지.zip: 배치도 1장, 평면도 4종. 원본 JPG 유지.'}],
+    publishedAt: null, evidenceNotes: '과천10단지.zip: 배치도 1장, 평면도 4종. WebP로 제공.'}],
   planVersion: {planVersionId, projectId, versionName: sourceName,
     sourceType: 'user-supplied', sourceName, documentTitle: sourceName,
     publishedDate: null, sourceDate: null, confirmationStatus: 'proposal', verificationStatus: 'unverified',
@@ -51,7 +52,7 @@ export const gwacheon10PlanConfig: ProjectPlanConfig = {
     types: files.filter(f => f.areaGroup === groupCode).map(f => f.typeCode)})),
   unitTypes,
   sitePlan: {sitePlanId: 'gwacheon10-site', projectId,
-    assetPath: '/assets/plans/gwacheon10/site-plan.jpg', sourceType: 'user-supplied',
+    assetPath: '/assets/plans/gwacheon10/site-plan.webp', sourceType: 'user-supplied',
     confirmationStatus: 'proposal', verificationStatus: 'verified-from-image',
     isCurrentKnownVersion: true, title: '과천 10단지 배치도 (사용자 제공)',
     versionNotice: notice, totalBuildingsCount: 19, totalUnitTypesMapped: 0,

@@ -1,3 +1,4 @@
+import { planImageName } from '../../../utils/planImageName.ts';
 /**
  * 남천2구역(삼익비치) 단지계획 및 단위세대 평면 데이터
  * Phase 4G-2: Samik Beach Real Site Plan & Unit Plan Mapping
@@ -18,7 +19,7 @@
  *    - 208PA (208pa.png, 펜트하우스)
  *    - 219PA (219pa.png, 펜트하우스), 219PB (219pb.png, 펜트하우스)
  *    - 244PA (244pa.png, 펜트하우스)
- * 2. 배치도: site-plan.png 연결 (hasSitePlan: true, hasInteractiveCoordinates: false).
+ * 2. 배치도: site-plan.webp 연결 (hasSitePlan: true, hasInteractiveCoordinates: false).
  * 3. 공급 세대수 추정 금지 (공식 인허가 자료 교차 검증 전까지 units: 0 유지).
  * 4. Evidence: assetVerificationStatus='verified', metadataVerificationStatus='unverified'.
  */
@@ -70,7 +71,7 @@ export const SAMIK_BEACH_PLAN_VERSION: FirestorePlanVersionDoc = {
 export const SAMIK_BEACH_SITE_PLAN: FirestoreSitePlanDoc = {
   sitePlanId: 'samik-beach-site-plan-user-supplied-v1',
   projectId: 'samik-beach',
-  assetPath: '/assets/plans/samikBeach/site-plan.png',
+  assetPath: '/assets/plans/samikBeach/site-plan.webp',
   sourceType: 'user-supplied',
   confirmationStatus: 'proposal',
   verificationStatus: 'unverified',
@@ -143,7 +144,7 @@ const RAW_SAMIK_BEACH_TYPES: SamikBeachRawType[] = [
 ];
 
 /**
- * 삼익비치(남천2구역) 실제 단지배치도(site-plan.png) 표기 기준 동별 주택형 매핑
+ * 삼익비치(남천2구역) 실제 단지배치도(site-plan.webp) 표기 기준 동별 주택형 매핑
  * - 원칙: 배치도에 명확히 확인되는 타입만 등록 (세대수, 방향, 층수 임의 추정 금지)
  * - 101동 ~ 108동 총 8개 주동 전수 매핑
  */
@@ -159,9 +160,9 @@ export const SAMIK_BEACH_BUILDING_TYPES_MAP: Record<string, string[]> = {
 };
 
 export const SAMIK_BEACH_UNIT_TYPES: FirestoreUnitTypeDoc[] = RAW_SAMIK_BEACH_TYPES.map((t) => {
-  const assetPath = `/assets/plans/samikBeach/${t.fileName}`;
-  const secondaryAssetPath = t.secondaryFileName ? `/assets/plans/samikBeach/${t.secondaryFileName}` : undefined;
-  const tertiaryAssetPath = t.tertiaryFileName ? `/assets/plans/samikBeach/${t.tertiaryFileName}` : undefined;
+  const assetPath = `/assets/plans/samikBeach/${planImageName(t.fileName)}`;
+  const secondaryAssetPath = t.secondaryFileName ? `/assets/plans/samikBeach/${planImageName(t.secondaryFileName)}` : undefined;
+  const tertiaryAssetPath = t.tertiaryFileName ? `/assets/plans/samikBeach/${planImageName(t.tertiaryFileName)}` : undefined;
   const floorList = t.floors || [
     {
       floorId: '1F',
@@ -214,7 +215,7 @@ export const SAMIK_BEACH_UNIT_TYPES: FirestoreUnitTypeDoc[] = RAW_SAMIK_BEACH_TY
     sourceAsset: {
       assetId: `asset-samikbeach-plan-${t.typeCode}`,
       originalFileName: t.fileName,
-      servedFileName: t.fileName,
+      servedFileName: planImageName(t.fileName),
       secondaryFileName: t.secondaryFileName || null,
       tertiaryFileName: t.tertiaryFileName || null,
       assetType: 'floor_plan',
@@ -269,7 +270,7 @@ export const SAMIK_BEACH_BUILDINGS: FirestoreBuildingDoc[] = [
 
 /**
  * 삼익비치(남천2구역) 주동 정규화 좌표 목록 (101동 ~ 108동 총 8개 주동)
- * - 원본 이미지: public/assets/plans/samikBeach/site-plan.png (966 x 365 px)
+ * - 제공 이미지: public/assets/plans/samikBeach/site-plan.webp (966 x 365 px)
  * - normalizedX = centerX / 966, normalizedY = centerY / 365
  */
 export const SAMIK_BEACH_SITE_PLAN_COORDINATES: SitePlanCoordinate[] = [

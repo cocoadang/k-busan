@@ -1,9 +1,10 @@
+import { planImageName } from '../utils/planImageName.ts';
 /**
  * 삼익비치(남천2구역) 실물 에셋 매핑 및 기능 검증 테스트 스위트
  * Phase 4G-2: Samik Beach Real Asset Mapping Audit Suite
  *
  * 검증 항목:
- * 1. 삼익비치 배치도 연결 (site-plan.png) 및 hasSitePlan=true, availability.sitePlan='normalized'
+ * 1. 삼익비치 배치도 연결 (site-plan.webp) 및 hasSitePlan=true, availability.sitePlan='normalized'
  * 2. hasInteractiveCoordinates=false, hasBuildingMappings=false (좌표/동배치 미생성 원칙)
  * 3. 업로드된 19개 타입 평면도 실제 assetPath 매핑 및 hasUnitPlans=true, availability.unitPlans='normalized'
  * 4. 복층/단층 에셋 무결성: availableFloors의 모든 층에 실제 에셋 존재 (누락 0건)
@@ -52,11 +53,11 @@ export function runSamikBeachRealAssetMappingSuite(): SamikBeachAuditSuiteReport
   const sitePlan = samikConfig?.sitePlan;
   results.push({
     itemNumber: 2,
-    name: '배치도(site-plan.png) 연결 및 hasSitePlan=true, availability="normalized"',
+    name: '배치도(site-plan.webp) 연결 및 hasSitePlan=true, availability="normalized"',
     passed:
       samikConfig?.capabilities.hasSitePlan === true &&
       samikConfig?.availability?.sitePlan === 'normalized' &&
-      sitePlan?.assetPath === '/assets/plans/samikBeach/site-plan.png',
+      sitePlan?.assetPath === '/assets/plans/samikBeach/site-plan.webp',
     details: `hasSitePlan: ${samikConfig?.capabilities.hasSitePlan}, assetPath: "${sitePlan?.assetPath}"`,
   });
 
@@ -125,8 +126,8 @@ export function runSamikBeachRealAssetMappingSuite(): SamikBeachAuditSuiteReport
       return (
         doc !== undefined &&
         doc.sourceAsset?.originalFileName === file &&
-        doc.sourceAsset?.assetPath === `/assets/plans/samikBeach/${file}` &&
-        doc.sourceAsset?.primaryAssetPath === `/assets/plans/samikBeach/${file}`
+        doc.sourceAsset?.assetPath === `/assets/plans/samikBeach/${planImageName(file)}` &&
+        doc.sourceAsset?.primaryAssetPath === `/assets/plans/samikBeach/${planImageName(file)}`
       );
     });
 
@@ -138,10 +139,10 @@ export function runSamikBeachRealAssetMappingSuite(): SamikBeachAuditSuiteReport
   });
 
   // 7. 실물 에셋 파일 20개(배치도 1 + 평면도 19)가 디스크에 물리적으로 존재하는지 (fs.existsSync)
-  const requiredFiles = ['site-plan.png', ...Object.values(EXPECTED_TYPES)];
+  const requiredFiles = ['site-plan.webp', ...Object.values(EXPECTED_TYPES)];
   const missingFiles: string[] = [];
   for (const f of requiredFiles) {
-    const fullPath = path.resolve(process.cwd(), 'public/assets/plans/samikBeach', f);
+    const fullPath = path.resolve(process.cwd(), 'public/assets/plans/samikBeach', planImageName(f));
     if (!fs.existsSync(fullPath)) {
       missingFiles.push(f);
     }

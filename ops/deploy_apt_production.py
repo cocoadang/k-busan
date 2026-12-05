@@ -163,6 +163,16 @@ def verify(origin, expected_entry=None):
     require(all(text not in bundle for text in ("일부 최근 거래의 API 갱신 대기 중", "처리 현황 보기",
                                                 "미처리 자료는 다음 수집 때 이어서 분석합니다.")),
             "Removed Apt notices are still present")
+    require("84A1형" not in bundle and "/assets/plans/chokjin3/" not in bundle,
+            "Apt search entry still contains redevelopment plans")
+    for plan_path in (
+        "/assets/plans/chokjin3/site-plan.webp",
+        "/assets/plans/chokjin3/98d-2.jfif",
+        "/assets/plans/samikBeach/208pa.webp",
+        "/assets/plans/samikBeach/244pa.webp",
+    ):
+        plan = read(origin, plan_path)
+        require(plan[:4] == b"RIFF" and plan[8:12] == b"WEBP", f"Invalid WebP plan at {plan_path}")
     network = json.loads(read(origin, "/api/apt/transit-network"))
     require(len(network.get("stations", [])) >= 600 and len(network.get("edges", [])) >= 1400
             and {"2", "5", "9", "신분당"}.issubset(network.get("lines", [])),

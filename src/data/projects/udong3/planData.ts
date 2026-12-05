@@ -1,3 +1,4 @@
+import { planImageName } from '../../../utils/planImageName.ts';
 /**
  * 우동3구역(udong-3) 단지계획 및 단위세대 평면 데이터 (Phase 4G-1)
  *
@@ -17,7 +18,7 @@
  * 2. 39㎡ 임대세대(121세대) 제외 원칙:
  *    - 전체 사업계획 factual data에는 포함(planVersion.excludedHousingTypes)하되
  *      사용자용 평면도 UI (selector, viewer, comparison)에서는 제외.
- * 3. 배치도: site-plan.png 연결 (hasSitePlan: true, hasInteractiveCoordinates: false).
+ * 3. 배치도: site-plan.webp 연결 (hasSitePlan: true, hasInteractiveCoordinates: false).
  */
 
 import {
@@ -72,7 +73,7 @@ export const UDONG3_PLAN_VERSION: FirestorePlanVersionDoc = {
 export const UDONG3_SITE_PLAN: FirestoreSitePlanDoc = {
   sitePlanId: 'udong-3-site-plan-user-supplied-v1',
   projectId: 'udong-3',
-  assetPath: '/assets/plans/udong3/site-plan.jpg',
+  assetPath: '/assets/plans/udong3/site-plan.webp',
   sourceType: 'user-supplied',
   confirmationStatus: 'proposal',
   verificationStatus: 'unverified',
@@ -163,8 +164,8 @@ const RAW_UDONG3_TYPES: Udong3RawType[] = [
     specialFeatures: ['복층'],
     isDuplex: true,
     floors: [
-      { floorId: '1F', label: '1F (하층 도면)', fileName: '154-1.jpg', assetPath: '/assets/plans/udong3/154-1.jpg' },
-      { floorId: '2F', label: '2F (상층 도면)', fileName: '154-2.jpg', assetPath: '/assets/plans/udong3/154-2.jpg' },
+      { floorId: '1F', label: '1F (하층 도면)', fileName: '154-1.jpg', assetPath: '/assets/plans/udong3/154-1.webp' },
+      { floorId: '2F', label: '2F (상층 도면)', fileName: '154-2.jpg', assetPath: '/assets/plans/udong3/154-2.webp' },
     ],
   },
   {
@@ -186,8 +187,8 @@ const RAW_UDONG3_TYPES: Udong3RawType[] = [
     statusNotice:
       '공식 관리처분계획 고시상 154B(16세대)에 해당하나, 도면 표제부 미기재 및 기존 코드베이스 식별자(155복B)로 보존(conflict/unresolved). 타입별 조합원/일반분양 세부 배분은 미확인',
     floors: [
-      { floorId: '1F', label: '1F (하층 도면)', fileName: '155-1.jpg', assetPath: '/assets/plans/udong3/155-1.jpg' },
-      { floorId: '2F', label: '2F (상층 도면)', fileName: '155-2.jpg', assetPath: '/assets/plans/udong3/155-2.jpg' },
+      { floorId: '1F', label: '1F (하층 도면)', fileName: '155-1.jpg', assetPath: '/assets/plans/udong3/155-1.webp' },
+      { floorId: '2F', label: '2F (상층 도면)', fileName: '155-2.jpg', assetPath: '/assets/plans/udong3/155-2.webp' },
     ],
   },
   { typeCode: '160', areaGroup: '160', fileName: '160a.jpg', units: 66, memberUnits: 0, reservedUnits: 0, generalSaleUnits: 0, rentalUnits: 0 },
@@ -208,9 +209,9 @@ const RAW_UDONG3_TYPES: Udong3RawType[] = [
     specialFeatures: ['테라스', '다층/복층'],
     isDuplex: true,
     floors: [
-      { floorId: '1F', label: '1F (1층 도면)', fileName: '171t-1.jpg', assetPath: '/assets/plans/udong3/171t-1.jpg' },
-      { floorId: '2F', label: '2F (2층 도면)', fileName: '171t-2.jpg', assetPath: '/assets/plans/udong3/171t-2.jpg' },
-      { floorId: 'B1', label: 'B1 (지하1층 도면)', fileName: '171t-b1.jpg', assetPath: '/assets/plans/udong3/171t-b1.jpg' },
+      { floorId: '1F', label: '1F (1층 도면)', fileName: '171t-1.jpg', assetPath: '/assets/plans/udong3/171t-1.webp' },
+      { floorId: '2F', label: '2F (2층 도면)', fileName: '171t-2.jpg', assetPath: '/assets/plans/udong3/171t-2.webp' },
+      { floorId: 'B1', label: 'B1 (지하1층 도면)', fileName: '171t-b1.jpg', assetPath: '/assets/plans/udong3/171t-b1.webp' },
     ],
   },
   { typeCode: '197P', areaGroup: '197', fileName: '197p.jpg', units: 2, memberUnits: 0, reservedUnits: 0, generalSaleUnits: 0, rentalUnits: 0, specialFeatures: ['펜트하우스'] },
@@ -219,7 +220,7 @@ const RAW_UDONG3_TYPES: Udong3RawType[] = [
 ];
 
 /**
- * 우동3구역 실제 단지배치도(site-plan.jpg) 표기 기준 동별 주택형 매핑
+ * 우동3구역 실제 단지배치도(site-plan.webp) 표기 기준 동별 주택형 매핑
  * - 원칙: 배치도에 명확히 확인되는 타입만 등록 (세대수, 방향, 층수 임의 추정 금지)
  * - 기존 24개 우동3 typeCode만 사용
  * - 101동 ~ 118동 총 18개 주동 전수 매핑
@@ -246,9 +247,9 @@ export const UDONG3_BUILDING_TYPES_MAP: Record<string, string[]> = {
 };
 
 export const UDONG3_UNIT_TYPES: FirestoreUnitTypeDoc[] = RAW_UDONG3_TYPES.map((t) => {
-  const assetPath = `/assets/plans/udong3/${t.fileName}`;
-  const secondaryAssetPath = t.secondaryFileName ? `/assets/plans/udong3/${t.secondaryFileName}` : undefined;
-  const tertiaryAssetPath = t.tertiaryFileName ? `/assets/plans/udong3/${t.tertiaryFileName}` : undefined;
+  const assetPath = `/assets/plans/udong3/${planImageName(t.fileName)}`;
+  const secondaryAssetPath = t.secondaryFileName ? `/assets/plans/udong3/${planImageName(t.secondaryFileName)}` : undefined;
+  const tertiaryAssetPath = t.tertiaryFileName ? `/assets/plans/udong3/${planImageName(t.tertiaryFileName)}` : undefined;
 
   const dongsForType = Object.entries(UDONG3_BUILDING_TYPES_MAP)
     .filter(([_, types]) => types.includes(t.typeCode))
@@ -295,7 +296,7 @@ export const UDONG3_UNIT_TYPES: FirestoreUnitTypeDoc[] = RAW_UDONG3_TYPES.map((t
     sourceAsset: {
       assetId: `asset-udong3-plan-${t.typeCode}`,
       originalFileName: t.fileName,
-      servedFileName: t.fileName,
+      servedFileName: planImageName(t.fileName),
       secondaryFileName: t.secondaryFileName || null,
       tertiaryFileName: t.tertiaryFileName || null,
       assetType: 'floor_plan',
@@ -333,7 +334,7 @@ export const UDONG3_UNIT_TYPES: FirestoreUnitTypeDoc[] = RAW_UDONG3_TYPES.map((t
 
 /**
  * 우동3구역 주동 목록 (101동 ~ 118동 총 18개 주동)
- * - Phase 4G-6: 실제 배치도(site-plan.jpg) 표기 기준 주동별 주택형 매핑
+ * - Phase 4G-6: 실제 배치도(site-plan.webp) 표기 기준 주동별 주택형 매핑
  */
 export const UDONG3_BUILDINGS: FirestoreBuildingDoc[] = [
   '101', '102', '103', '104', '105', '106', '107', '108', '109',
@@ -355,7 +356,7 @@ export const UDONG3_BUILDINGS: FirestoreBuildingDoc[] = [
 
 /**
  * 우동3구역 주동 정규화 좌표 목록 (101동 ~ 118동 총 18개 주동)
- * - 원본 이미지: public/assets/plans/udong3/site-plan.jpg (966 x 596 px)
+ * - 제공 이미지: public/assets/plans/udong3/site-plan.webp (966 x 596 px)
  * - normalizedX = centerX / 966, normalizedY = centerY / 596
  */
 export const UDONG3_SITE_PLAN_COORDINATES: SitePlanCoordinate[] = [

@@ -1,7 +1,7 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import type { AptOutline, AptOutlineSource } from '../../../src/housing/aptComplexOutline';
 import { locationGradeAxes } from '../../../src/components/ApartmentRadar';
-import { isProvisionalAptSchoolScore, maxAptLocationScore, readAptLocationScore, type AptLocationGrade } from '../../../src/housing/aptLocationScores';
+import { maxAptLocationScore, readAptLocationScore, type AptLocationGrade } from '../../../src/housing/aptLocationScores';
 import { aptSearchArea } from '../../../src/housing/aptBudgetSales';
 import { WorkplaceField, type WorkplaceInput } from './AptWorkplaceField';
 import { findAptMatches, type AptSearchFeed, type AptUnitType, type SearchQuery } from '../../../src/housing/aptSearchMatches';
@@ -102,10 +102,9 @@ export function LocationRadar({ grades }: { grades: Grades }) {
       <dl className="min-w-0 flex-1 space-y-1 text-xs">
         {scores.map((score, index) => {
           const review = index === 1 ? stationReview : undefined;
-          const schoolProvisional = index === 5 && isProvisionalAptSchoolScore(grades[index]);
           return (
             <div key={locationGradeAxes[index][0]} className="flex items-baseline justify-between gap-x-2">
-              <dt className="font-semibold" title={review ?? (index === 1 || index === 5
+              <dt className="font-semibold" title={review ?? (index === 1
                 ? [grades[index].label, grades[index].summary].filter(Boolean).join(' · ') || undefined : undefined)}>
                 {locationGradeAxes[index][1]}
               </dt>
@@ -116,16 +115,7 @@ export function LocationRadar({ grades }: { grades: Grades }) {
                     <p className="mt-1 max-w-48 text-left text-slate-700">{review.replace(/^경로 재확인 필요: /, '')}</p>
                   </details>
                 </dd>
-                : schoolProvisional
-                  ? <dd className="min-w-0 text-right text-amber-900">
-                    <details>
-                      <summary className="cursor-pointer tabular-nums">{score}/{maxAptLocationScore} <span className="rounded bg-amber-50 px-1 text-[10px]">임시</span></summary>
-                      <p className="mt-1 max-w-48 text-left text-slate-700">
-                        {[grades[index].label, grades[index].pending, grades[index].summary].filter(Boolean).join(' · ') || '배정 학교 또는 통학로 확인이 필요한 점수입니다.'}
-                      </p>
-                    </details>
-                  </dd>
-                  : <dd className="tabular-nums text-slate-700" aria-label={score === null ? '미확인' : undefined}>
+                : <dd className="tabular-nums text-slate-700" aria-label={score === null ? '미확인' : undefined}>
                     {score === null ? '—' : score + '/' + maxAptLocationScore}
                   </dd>}
             </div>

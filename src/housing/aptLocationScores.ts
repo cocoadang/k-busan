@@ -37,23 +37,20 @@ export function readAptLocationScore(metric: Pick<AptLocationGrade, 'grade' | 's
   return metric.grade === null ? null : Math.round((metric.grade - 1) * maxAptLocationScore / 4);
 }
 
-/** Missing route evidence does not erase the displayed distance-based score. */
-export function isProvisionalAptSchoolScore(metric: AptLocationGrade) {
-  if (readAptLocationScore(metric) === null) return false;
-  if (metric.adjacentSchool && metric.crossings === 0) return false;
-  const label = metric.label ?? '';
-  return Boolean(metric.pending) || /추정|미확인|직선거리/.test(label)
-    || (metric.crossings === undefined && !/차도 (?:횡단|교차) 없음/.test(label));
-}
-
 function schoolScore(metric: AptLocationGrade) {
   if (metric.grade === null) return null;
   if (metric.adjacentSchool && metric.crossings === 0) return maxAptLocationScore;
   const walk = measuredValue(metric.label, walkDistance);
   const distance = walk ?? measuredValue(metric.label, /직선거리\s+([\d,]+)\s*m\b/);
-  if (distance === null) return readAptLocationScore(metric);
-  const score = scoreAtMost(distance, schoolMeters);
   const label = metric.label ?? '';
+  const reportedCrossing = /차도 횡단 \d+회 확인|차도 (?:횡단|교차) 없음/.test(label);
+  const verifiedCrossings = !metric.pending && !label.includes('경로 미확인')
+    && (metric.crossings !== undefined || (reportedCrossing && !/추정|미확인/.test(label)));
+  // Unknown or map-estimated crossing counts must not penalize a distance-only score.
+  // Keep 9–10 available for routes with positive crossing evidence, not inferred proximity.
+  if (distance === null) return verifiedCrossings ? readAptLocationScore(metric) : null;
+  const score = scoreAtMost(distance, schoolMeters);
+  if (!verifiedCrossings) return Math.min(score, 8);
   const oneRoad = metric.crossings === 1 || /차도 횡단 1회(?!\d) 확인/.test(label);
   const walking = walk !== null && !label.includes('단지 기준 경로 미확인');
   if (oneRoad && distance <= adjacentSchoolMeters) return walking ? 9 : Math.min(score, 8);

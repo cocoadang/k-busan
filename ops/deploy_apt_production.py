@@ -265,7 +265,11 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     require(sum("번 출구" in (row["grades"][1].get("label") or "") for row in directory)
             >= walks["audit"]["numberedStationExits"] - 12,
             "Apt numbered station exit distances are incomplete")
-    for apt_id in ("A10024479", "A10027920"):
+    reviewed_routes = json.loads(Path("src/housing/aptReviewedSchoolRoutes.json").read_text())["complexes"]
+    adjacent_schools = {apt_id for apt_id, review in reviewed_routes.items()
+                        if any(route.get("adjacent") and route.get("crossings") == 0 for route in review["routes"])}
+    require({"A10024479", "A10027920"}.issubset(adjacent_schools), "Expected adjacent school evidence is missing")
+    for apt_id in sorted(adjacent_schools):
         school = by_id[apt_id]["grades"][5]
         require(school.get("score") == 10 and school.get("crossings") == 0
                 and school.get("adjacentSchool") is True
@@ -298,6 +302,11 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     map_directory = json.loads(read(origin, "/api/apt/directory"))
     require({row["id"] for row in map_directory["directory"]} == set(by_id) and "prices" not in map_directory,
             "Apt map directory is incomplete or contains transaction history")
+    map_by_id = {row["id"]: row for row in map_directory["directory"]}
+    for apt_id in sorted(adjacent_schools):
+        require(map_by_id[apt_id]["grades"][5] == by_id[apt_id]["grades"][5],
+                f"Apt map and search differ for the school score of {apt_id}")
+    print(f"Verified {len(adjacent_schools)} adjacent school scores in map and search", flush=True)
     market = json.loads(read(origin, "/api/apt/market-history?complex=A13405201"))
     require(len(market.get("rows", [])) >= 100 and market.get("asks"),
             "Apt map history or verified asking prices are missing")

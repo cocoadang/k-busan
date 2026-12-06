@@ -8,6 +8,7 @@ export type AptLocationGrade = {
   pending?: string;
   summary?: string;
   crossings?: number;
+  adjacentSchool?: true;
 };
 
 const contractorRanks = [1, 3, 5, 10, 15, 20, 30, 50, 75, 100];
@@ -45,6 +46,7 @@ function schoolScore(metric: AptLocationGrade) {
   const label = metric.label ?? '';
   const oneRoad = metric.crossings === 1 || /차도 횡단 1회(?!\d) 확인/.test(label);
   const walking = walk !== null && !label.includes('단지 기준 경로 미확인');
+  if (metric.adjacentSchool && metric.crossings === 0 && walking) return maxAptLocationScore;
   if (oneRoad && distance <= adjacentSchoolMeters) return walking ? 9 : Math.min(score, 8);
   const noCrossing = /차도 (?:횡단|교차) 없음/.test(label);
   if (noCrossing && metric.grade === 5 && distance <= 350) return Math.max(9, score);

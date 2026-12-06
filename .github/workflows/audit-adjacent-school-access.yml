@@ -12,10 +12,21 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - name: Fetch public map and live complex directory
+      - name: Fetch live complex directory
         run: |
-          curl -fsSL --retry 4 https://apt.dsoom.com/api/apt/directory -o /tmp/directory.json
-          curl -fsSL --retry 4 https://download.geofabrik.de/asia/south-korea-latest.osm.pbf -o /tmp/korea.pbf
+          curl -fSL --connect-timeout 15 --max-time 70 --retry 2 https://apt.dsoom.com/api/apt/directory -o /tmp/directory.json
+          python -c 'import json; print("Live complexes:", len(json.load(open("/tmp/directory.json"))["directory"]))'
+      - name: Fetch Seoul and Gyeonggi map extracts
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq osmium-tool
+          curl -fSL --connect-timeout 15 --max-time 150 --retry 1 https://tiles.osm.kr/download/seoul-non-military.osm.pbf -o /tmp/seoul.pbf &
+          seoul=$!
+          curl -fSL --connect-timeout 15 --max-time 150 --retry 1 https://tiles.osm.kr/download/gyeonggi-non-military.osm.pbf -o /tmp/gyeonggi.pbf &
+          gyeonggi=$!
+          wait "$seoul"
+          wait "$gyeonggi"
+          osmium merge /tmp/seoul.pbf /tmp/gyeonggi.pbf -o /tmp/korea.pbf
       - name: Audit mapped passages to school
         run: |
           python -m pip install osmium scipy shapely pyproj rasterio openpyxl pyshp

@@ -265,7 +265,7 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     require(sum("번 출구" in (row["grades"][1].get("label") or "") for row in directory)
             >= walks["audit"]["numberedStationExits"] - 12,
             "Apt numbered station exit distances are incomplete")
-    reviewed_routes = json.loads(Path("src/housing/aptReviewedSchoolRoutes.json").read_text())["complexes"]
+    reviewed_routes = json.loads((Path(__file__).resolve().parents[1] / "src/housing/aptReviewedSchoolRoutes.json").read_text(encoding="utf-8"))["complexes"]
     adjacent_schools = {apt_id for apt_id, review in reviewed_routes.items()
                         if any(route.get("adjacent") and route.get("crossings") == 0 for route in review["routes"])}
     require({"A10024479", "A10027920"}.issubset(adjacent_schools), "Expected adjacent school evidence is missing")
@@ -276,8 +276,11 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
                 and "차도 횡단 없음" in (school.get("label") or ""),
                 f"Verified adjacent school crossing score is missing for {apt_id}")
     for field, axis in (("station", 1), ("school", 5)):
-        require(sum("최단 보행망" in (row["grades"][axis].get("label") or "") for row in directory)
-                >= walks["audit"][field] - 12, f"Updated Apt {field} walks were not applied")
+        covered = {row["id"] for row in directory if "최단 보행망" in (row["grades"][axis].get("label") or "")}
+        if field == "school":
+            # A reviewed passage can supersede the saved distance without reporting a measurement.
+            covered.update(apt_id for apt_id in adjacent_schools if walks["complexes"].get(apt_id, {}).get("school"))
+        require(len(covered) >= walks["audit"][field] - 12, f"Updated Apt {field} walks were not applied")
     recovered_walks = {"A13611202": [1, 5], "A10019865": [5], "A10027691": [5], "A15807707": [5]}
     require(all(isinstance(by_id[apt_id]["grades"][axis]["score"], int)
                 and bool(by_id[apt_id]["grades"][axis].get("source"))

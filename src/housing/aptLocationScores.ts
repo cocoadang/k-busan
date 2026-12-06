@@ -37,6 +37,15 @@ export function readAptLocationScore(metric: Pick<AptLocationGrade, 'grade' | 's
   return metric.grade === null ? null : Math.round((metric.grade - 1) * maxAptLocationScore / 4);
 }
 
+/** Missing route evidence does not erase the displayed distance-based score. */
+export function isProvisionalAptSchoolScore(metric: AptLocationGrade) {
+  if (readAptLocationScore(metric) === null) return false;
+  if (metric.adjacentSchool && metric.crossings === 0) return false;
+  const label = metric.label ?? '';
+  return Boolean(metric.pending) || /추정|미확인|직선거리/.test(label)
+    || (metric.crossings === undefined && !/차도 (?:횡단|교차) 없음/.test(label));
+}
+
 function schoolScore(metric: AptLocationGrade) {
   if (metric.grade === null) return null;
   if (metric.adjacentSchool && metric.crossings === 0) return maxAptLocationScore;

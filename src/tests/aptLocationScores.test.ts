@@ -39,6 +39,14 @@ test('missing evidence, valid zeroes and school crossing conditions remain disti
   assert.equal(scoreAptLocation(grades, 3010, 35)[5].score, 9);
 });
 
+test('an adjacent school with a verified car-free walk earns 10 beyond 100 metres', () => {
+  const grades: AptLocationGrade[] = Array.from({ length: 6 }, () => ({ grade: 4 }));
+  grades[5] = { grade: 5, label: '학교 · 보행망 135m · 차도 횡단 없음', crossings: 0, adjacentSchool: true };
+  assert.equal(scoreAptLocation(grades, 2000, 9)[5].score, 10);
+  grades[5] = { grade: 5, label: '학교 · 직선거리 80m · 횡단 미확인', adjacentSchool: true };
+  assert.equal(scoreAptLocation(grades, 2000, 9)[5].score, 8);
+});
+
 test('one confirmed road crossing to an adjacent school earns 9, while station scoring uses distance', () => {
   const grades: AptLocationGrade[] = Array.from({ length: 6 }, () => ({ grade: 4 }));
   grades[1] = { grade: 5, label: '보행망 160m · 차도 횡단 3회' };

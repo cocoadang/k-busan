@@ -2,6 +2,18 @@
   "schoolZones": "https://schoolzone.emac.kr/publicData/publicDataList.do",
   "walkNetwork": "https://www.openstreetmap.org/copyright",
   "complexes": {
+    "A10026232": {
+      "routes": [
+        {
+          "name": "서울전농초등학교",
+          "crossings": 0,
+          "adjacent": true,
+          "approach": "단지 후문 쪽에서 서울전농초 동문으로 이어지는 통학로(입주민·현장 기록)",
+          "reference": "https://realty.daangn.com/complexes/11077946/reviews/6117"
+        }
+      ],
+      "note": "공식 학구도상 배정 학교. 삼성물산 단지 안내와 공개 지도에서 경계 인접 확인(raemian.co.kr/sales/sub/dapshipri18/?menuSeq=6213; © OpenStreetMap contributors, way 604507273·416573912). 입주민은 전농초 동문으로 차도 횡단 없이 등하교한다고 기록했으며, KB부동산 현장 기록(kbland.kr/se/otd/237198)도 단지 후문과 학교의 연결을 확인한다. 해당 통학로 실측 거리와 교문 개방 시간은 미확인."
+    },
     "A10024433": {
       "routes": [
         {

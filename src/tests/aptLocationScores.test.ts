@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { isProvisionalAptSchoolScore, readAptLocationScore, scoreAptLocation, type AptLocationGrade } from '../housing/aptLocationScores';
+import { readAptLocationScore, scoreAptLocation, type AptLocationGrade } from '../housing/aptLocationScores';
 import { reviewedAptSchoolGrade } from '../housing/aptReviewedSchoolRoutes';
 import { findAptMatches } from '../housing/aptSearchMatches';
 import type { Sale } from '../housing/aptBudgetSales';
@@ -34,7 +34,7 @@ test('missing evidence, valid zeroes and school crossing conditions remain disti
   ];
   assert.deepEqual(scoreAptLocation(grades, 3010, 35).map(readAptLocationScore), [1, null, 10, 0, 0, 8]);
   grades[5] = { grade: 2, label: '공개 보행망 80m · 지도상 차도 횡단 3회 · 최대 2차선(추정)' };
-  assert.equal(scoreAptLocation(grades, 3010, 35)[5].score, 4);
+  assert.equal(scoreAptLocation(grades, 3010, 35)[5].score, 8);
   grades[5] = { grade: 5, label: '도보 210m · 차도 횡단 없음' };
   assert.equal(scoreAptLocation(grades, 3010, 35)[5].score, 9);
 });
@@ -110,18 +110,12 @@ test('reviewed school walks replace representative-point penalties and retain sp
   assert.equal(reviewedAptSchoolGrade('A10025010'), undefined);
 });
 
-test('existing school distance scores remain visible but unverified evidence is labeled provisional', () => {
+test('unverified school routes use shortest available distance without assumed crossing penalties', () => {
   const firstFive: AptLocationGrade[] = Array.from({ length: 5 }, () => ({ grade: 4 }));
-  const build = (grade: AptLocationGrade) => scoreAptLocation([...firstFive, grade], 2000, 9)[5];
-  for (const sample of [
-    { school: { grade: 4, label: '서울잠실초 · 보행망 20m · 횡단 미확인' }, score: 8, provisional: true },
-    { school: { grade: 1, label: '학교 · 직선거리 1300m · 배정 미확인' }, score: 0, provisional: true },
-    { school: { grade: 4, label: '학교 · 보행망 160m · 차도 횡단 1회 확인', crossings: 1 }, score: 9, provisional: false },
-    { school: { grade: null, label: '배정 미확인' }, score: null, provisional: false },
-    { school: reviewedAptSchoolGrade('A10026232')!, score: 10, provisional: false },
-  ]) {
-    const scored = build(sample.school);
-    assert.equal(scored.score, sample.score);
-    assert.equal(isProvisionalAptSchoolScore(scored), sample.provisional);
-  }
+  const build = (grade: AptLocationGrade) => scoreAptLocation([...firstFive, grade], 2000, 9)[5].score;
+  assert.equal(build({ grade: 2, label: '학교 · 최단 보행망 325m · 지도상 차도 횡단 3회(추정) · 직선거리 90m' }), 6);
+  assert.equal(build({ grade: 2, label: '학교 · 직선거리 1300m · 배정 미확인' }), 0);
+  assert.equal(build({ grade: 4, label: '학교 · 보행망 160m 추정 · 차도 횡단 1회 확인', crossings: 1 }), 9);
+  assert.equal(build({ grade: 4, label: '학교 · 배정 미확인' }), null);
+  assert.equal(build(reviewedAptSchoolGrade('A10026232')!), 10);
 });

@@ -11,7 +11,7 @@ import osmium
 from shapely.geometry import LineString, Point
 from shapely.strtree import STRtree
 
-from build_apt_shortest_walks import RegionalNetwork, complex_key, complex_outline, school_alias, xy
+from build_apt_shortest_walks import RegionalNetwork, complex_key, complex_outline, school_alias, school_key, xy
 from build_apt_terrain import LOCAL, WGS84
 
 ADJACENCY_METERS = 25
@@ -101,7 +101,8 @@ class SchoolNetwork(RegionalNetwork):
     def portals(self, footprint):
         points = {}
         for gate in self.gates(footprint):
-            points[gate] = [(0, self.coords[gate], gate)]
+            if footprint.boundary.distance(Point(self.coords[gate])) <= 3:
+                points[gate] = [(0, self.coords[gate], gate)]
         xmin, ymin, xmax, ymax = footprint.bounds
         center = ((xmin + xmax) / 2, (ymin + ymax) / 2)
         radius = math.hypot(xmax - xmin, ymax - ymin) / 2 + 1
@@ -117,48 +118,81 @@ class SchoolNetwork(RegionalNetwork):
                 contact = LineString([a, b]).intersection(footprint.boundary)
                 if contact.geom_type == 'Point' and not contact.is_empty:
                     point = (contact.x, contact.y)
-                    record = (math.dist(point, b), point, outside)
+                    record = (math.dist(point, b), point, inside)
                     visited = points.setdefault(outside, [])
                     if record not in visited:
                         visited.append(record)
         return points
 
+    def direct_connections(self, apartment, campus, origins, destinations):
+        for right, choices in origins.items():
+            for _, start, left in choices:
+                if left == right:
+                    continue
+                for _, end, campus_inside in destinations.get(left, ()):
+                    if campus_inside != right:
+                        continue
+                    if (campus.covers(Point(self.coords[left]))
+                            or apartment.covers(Point(self.coords[right]))):
+                        continue
+                    way = self.safe_way(left, right)
+                    if way is not None:
+                        yield math.dist(start, end), start, end, (left, right), (way,)
+        for gate in (origins.keys() & destinations.keys() & self.entrances.keys()):
+            point = self.coords[gate]
+            if (apartment.boundary.distance(Point(point)) > 3
+                    or campus.boundary.distance(Point(point)) > 3):
+                continue
+            inside_apartment, inside_school = [], []
+            for node, _ in self.edges[gate]:
+                neighbor = Point(self.coords[node])
+                way = self.safe_way(gate, node)
+                if way is None:
+                    continue
+                if apartment.contains(neighbor) and not campus.covers(neighbor):
+                    inside_apartment.append(way)
+                if campus.contains(neighbor) and not apartment.covers(neighbor):
+                    inside_school.append(way)
+            if inside_apartment and inside_school:
+                yield 0, point, point, (gate,), (inside_apartment[0], inside_school[0])
+
     def connection(self, apartment, campus, name):
         origins = self.portals(apartment)
         destinations = self.portals(campus)
         for gate, point in self.named_school_gates[school_alias(name)].items():
-            if gate in self.edges and campus.boundary.distance(Point(point)) <= 12:
+            if gate in self.edges and campus.boundary.distance(Point(point)) <= 3:
                 destinations.setdefault(gate, []).append((0, point, gate))
+        best = min(self.direct_connections(apartment, campus, origins, destinations), default=None)
         queue, seen = [], set()
         for node, options in origins.items():
-            for distance, point, _ in options:
-                heappush(queue, (distance, node, point, (node,), ()))
-        best = None
+            for distance, point, inside in options:
+                approach = self.safe_way(node, inside) if inside != node else None
+                heappush(queue, (distance, node, point, (node,), (approach,) if approach else ()))
         while queue:
             distance, node, origin, nodes, ways = heappop(queue)
             if distance > ROUTE_LIMIT or (best and distance > best[0]):
                 break
-            if node in seen or node in self.denied_nodes or node in self.crossing_nodes:
+            state = node, origin
+            if state in seen or node in self.denied_nodes or node in self.crossing_nodes:
                 continue
-            seen.add(node)
-            for partial, end, _ in destinations.get(node, ()):
+            seen.add(state)
+            for partial, end, inside in destinations.get(node, ()):
                 total = distance + partial
-                if total <= ROUTE_LIMIT and (best is None or total < best[0]):
-                    # A single junction can join two boundary approaches without an intermediate edge.
-                    if total > 0 or origin == end:
-                        best = total, origin, end, nodes, ways
+                if math.dist(origin, end) < 1 or total > ROUTE_LIMIT or (best and total >= best[0]):
+                    continue
+                approach = self.safe_way(node, inside) if inside != node else None
+                best = total, origin, end, nodes, ways + ((approach,) if approach else ())
             for next_node, length in self.edges[node]:
                 way = self.safe_way(node, next_node)
-                if way is not None and next_node not in seen and distance + length <= ROUTE_LIMIT:
+                if way is not None and (next_node, origin) not in seen and distance + length <= ROUTE_LIMIT:
                     heappush(queue, (distance + length, next_node, origin, nodes + (next_node,), ways + (way,)))
-        if best is None:
+        if best is None or not best[4]:
             return None
         meters, start, end, nodes, ways = best
-        point_set = [start, *(self.coords[node] for node in nodes), end]
         return {
-            'meters': round(meters), 'crossings': 0, 'adjacent': True,
+            **({'meters': round(meters)} if meters >= 1 else {}),
+            'crossings': 0, 'adjacent': True,
             'nodes': list(nodes), 'ways': list(dict.fromkeys(ways)),
-            'points': [coordinates(point) for point in dict.fromkeys(point_set)],
             'origin': coordinates(start), 'destination': coordinates(end),
         }
 
@@ -180,7 +214,7 @@ def audit(directory, saved, roads):
             continue
         result['savedMeters'] = school['meters']
         polygon = complex_outline(row, roads, point)
-        campuses = campus_labels[school_alias(name)]
+        campuses = roads.school_areas.get(school_key(name)) or campus_labels[school_alias(name)]
         if polygon is None or polygon.is_empty or not campuses:
             result['status'] = 'boundary-missing'
             continue

@@ -288,7 +288,10 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
         if field == "school":
             # A reviewed passage can supersede the saved distance without reporting a measurement.
             covered.update(apt_id for apt_id in adjacent_schools if walks["complexes"].get(apt_id, {}).get("school"))
-        require(len(covered) >= walks["audit"][field] - 12, f"Updated Apt {field} walks were not applied")
+        # The walking artifact still retains the two sites kept for historical reference.
+        excluded_with_walk = {apt_id for apt_id in below_minimum if walks["complexes"].get(apt_id, {}).get(field)}
+        require(len(covered) >= walks["audit"][field] - len(excluded_with_walk) - 12,
+                f"Updated Apt {field} walks were not applied")
     recovered_walks = {"A13611202": [1, 5], "A10019865": [5], "A10027691": [5], "A15807707": [5]}
     require(all(isinstance(by_id[apt_id]["grades"][axis]["score"], int)
                 and bool(by_id[apt_id]["grades"][axis].get("source"))

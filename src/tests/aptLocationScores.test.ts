@@ -43,6 +43,8 @@ test('an adjacent school with a verified car-free walk earns 10 beyond 100 metre
   const grades: AptLocationGrade[] = Array.from({ length: 6 }, () => ({ grade: 4 }));
   grades[5] = { grade: 5, label: '학교 · 보행망 135m · 차도 횡단 없음', crossings: 0, adjacentSchool: true };
   assert.equal(scoreAptLocation(grades, 2000, 9)[5].score, 10);
+  grades[5] = { grade: 5, label: '학교 · 단지 인접 · 차도 횡단 없음', crossings: 0, adjacentSchool: true };
+  assert.equal(scoreAptLocation(grades, 2000, 9)[5].score, 10);
   grades[5] = { grade: 5, label: '학교 · 직선거리 80m · 횡단 미확인', adjacentSchool: true };
   assert.equal(scoreAptLocation(grades, 2000, 9)[5].score, 8);
 });

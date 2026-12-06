@@ -254,8 +254,21 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     require(all(by_id[row["id"]].get("details", {}).get("rentalShare") == 100
                 for row in added_catalog["complexes"] if row.get("rental") and row["id"] in added_ids),
             "The exclusively rental classification is missing from Apt's published directory")
-    require(all(all(isinstance(metric["score"], int) for metric in by_id[apt_id]["grades"])
-                for apt_id in added_ids), "Gyeonggi catalog location scores are incomplete")
+    # A traced graph discontinuity excludes the old Wolgot detour. This exact
+    # review hold is required, not a general exemption for missing scores.
+    wolgot_station = by_id["A42983405"]["grades"][1]
+    require(wolgot_station.get("score") is None and wolgot_station.get("grade") is None
+            and wolgot_station.get("label") == "월곶역 1번 출구 · 경로 재확인 필요"
+            and (wolgot_station.get("pending") or "").startswith("경로 재확인 필요"),
+            "Wolgot disconnected station path must be held for review")
+    gileum_station = by_id["A13611202"]["grades"][1]
+    require(gileum_station.get("score") == 3
+            and (gileum_station.get("pending") or "").startswith("경로 재확인 필요"),
+            "Gileum conflicting station paths must remain labeled for review")
+    require(all(isinstance(metric["score"], int)
+                for apt_id in added_ids for axis, metric in enumerate(by_id[apt_id]["grades"])
+                if (apt_id, axis) != ("A42983405", 1)),
+            "Gyeonggi catalog location scores are incomplete")
     require(by_id["A10027602"]["grades"][5]["score"] == 8
             and by_id["A10025263"]["grades"][5]["score"] == 8
             and "66m" in by_id["A10025263"]["grades"][5].get("label", "")

@@ -38,6 +38,29 @@ function keepCheckedWalk(current: AptLocationGrade, candidate: Walk) {
   return individuallyReviewed || checkedCrossing;
 }
 
+// Known endpoint conflicts are review holds, not replacement distances. Match
+// the stale evidence, so a later verified route is not downgraded by these holds.
+function flagStationRouteForReview(id: string, station: AptLocationGrade): AptLocationGrade {
+  const label = station.label ?? '';
+  if (id === 'A42983405' && label.startsWith('오이도 2번 출구 ·')
+      && label.includes('경계 인근 또는 기준점 연결 추정 · 최단 보행망 4,617m')) {
+    return {
+      grade: null,
+      label: '월곶역 1번 출구 · 경로 재확인 필요',
+      source: 'https://www.openstreetmap.org/node/3408217106',
+      pending: '경로 재확인 필요: 월곶역 1번 출구와 보행망이 연결되지 않아 기존 오이도역 우회 경로를 제외했습니다. 단지 출입구부터의 도보거리는 미확인입니다.',
+    };
+  }
+  if (id === 'A13611202' && station.source === 'https://www.openstreetmap.org/node/3401490102'
+      && label.includes('미아사거리역 4번 출구 · 공개 보행망 776m · 거리 기준 추정')) {
+    return {
+      ...station,
+      pending: '경로 재확인 필요: 길음역 8번 출구와 미아사거리역 4번 출구 후보를 단지의 실제 출입구 기준으로 비교해야 합니다.',
+    };
+  }
+  return station;
+}
+
 export function applyAptShortestWalks(id: string, grades: AptLocationGrade[]) {
   const item = walks[id];
   const updated = [...grades];
@@ -46,6 +69,7 @@ export function applyAptShortestWalks(id: string, grades: AptLocationGrade[]) {
     grade: 1, label: '단지 경계에서 역까지 직선거리 하한 ' + item.stationMin.toLocaleString('ko-KR') + 'm · 보행경로 미확인',
     source: osm,
   };
+  updated[1] = flagStationRouteForReview(id, updated[1]);
   if (item?.school && !keepCheckedWalk(grades[5], item.school)) updated[5] = walkGrade(item.school, item.school.assigned);
   return updated;
 }

@@ -8,6 +8,7 @@ export type AptLocationGrade = {
   pending?: string;
   summary?: string;
   crossings?: number;
+  adjacentSchool?: true;
 };
 
 const contractorRanks = [1, 3, 5, 10, 15, 20, 30, 50, 75, 100];
@@ -38,6 +39,7 @@ export function readAptLocationScore(metric: Pick<AptLocationGrade, 'grade' | 's
 
 function schoolScore(metric: AptLocationGrade) {
   if (metric.grade === null) return null;
+  if (metric.adjacentSchool && metric.crossings === 0) return maxAptLocationScore;
   const walk = measuredValue(metric.label, walkDistance);
   const distance = walk ?? measuredValue(metric.label, /직선거리\s+([\d,]+)\s*m\b/);
   if (distance === null) return readAptLocationScore(metric);

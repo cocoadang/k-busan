@@ -88,7 +88,7 @@ class SchoolNetwork(RegionalNetwork):
 
     @lru_cache(maxsize=250_000)
     def safe_way(self, left, right):
-        if {left, right} & (self.denied_nodes | self.crossing_nodes):
+        if any(node in self.denied_nodes or node in self.crossing_nodes for node in (left, right)):
             return None
         a, b = self.coords[left], self.coords[right]
         segment = LineString([a, b])

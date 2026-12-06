@@ -272,7 +272,7 @@ export function runUnitPlanViewCommonAudit(): { passed: boolean; results: AuditR
 
   // 3. UnitPlanView Production Hardcoding Zero Audit (Prompt [18])
   {
-    const unitPlanViewPath = path.resolve(process.cwd(), 'src/components/UnitPlanView.tsx');
+    const unitPlanViewPath = path.resolve(process.cwd(), 'apps/redevelopment/screens/UnitPlanView.tsx');
     const content = fs.readFileSync(unitPlanViewPath, 'utf-8');
 
     // Forbidden project-specific imports or identifiers

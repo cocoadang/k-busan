@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { usePlanGestures } from '../utils/planTouchGestures.ts';
+import { usePlanGestures } from '../../../src/utils/planTouchGestures.ts';
 import {
   Building2,
   ExternalLink,
@@ -8,8 +8,8 @@ import {
   Sparkles,
   Info,
 } from 'lucide-react';
-import { FirestoreBuildingDoc, FirestoreUnitTypeDoc } from '../schema/firestoreSchema.ts';
-import { PlanConfirmationStatus, SitePlanCoordinate } from '../types/planConfig.ts';
+import { FirestoreBuildingDoc, FirestoreUnitTypeDoc } from '../../../src/schema/firestoreSchema.ts';
+import { PlanConfirmationStatus, SitePlanCoordinate } from '../../../src/types/planConfig.ts';
 
 // Zoom/fit instrumentation for automated UX checks; dev builds only (the history array grows
 // on every zoom, so it must not run for real visitors).

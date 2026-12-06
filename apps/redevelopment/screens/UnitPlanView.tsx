@@ -6,13 +6,13 @@ import {
   Split,
   Scale,
 } from 'lucide-react';
-import { RedevelopmentProject } from '../types/redevelopment.ts';
-import { ProjectPlanConfig } from '../types/planConfig.ts';
-import { getProjectPlanConfig } from '../data/projects/planRegistry.ts';
-import { usePlanGestures } from '../utils/planTouchGestures.ts';
+import { RedevelopmentProject } from '../../../src/types/redevelopment.ts';
+import { ProjectPlanConfig } from '../../../src/types/planConfig.ts';
+import { getProjectPlanConfig } from '../../../src/data/projects/planRegistry.ts';
+import { usePlanGestures } from '../../../src/utils/planTouchGestures.ts';
 import { InteractiveSitePlan } from './InteractiveSitePlan.tsx';
 import { UnitTypeComparison } from './UnitTypeComparison.tsx';
-import { FirestoreUnitTypeDoc } from '../schema/firestoreSchema.ts';
+import { FirestoreUnitTypeDoc } from '../../../src/schema/firestoreSchema.ts';
 
 interface UnitPlanViewProps {
   projects: RedevelopmentProject[];

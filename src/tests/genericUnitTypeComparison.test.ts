@@ -343,9 +343,9 @@ export function runGenericUnitTypeComparisonAudit(): {
     }
   }
 
-  // 8. Static Forbidden Strings Check in src/components/UnitTypeComparison.tsx
+  // 8. Static Forbidden Strings Check in apps/redevelopment/screens/UnitTypeComparison.tsx
   {
-    const componentPath = path.resolve(process.cwd(), 'src/components/UnitTypeComparison.tsx');
+    const componentPath = path.resolve(process.cwd(), 'apps/redevelopment/screens/UnitTypeComparison.tsx');
     if (fs.existsSync(componentPath)) {
       const code = fs.readFileSync(componentPath, 'utf-8');
       const forbiddenRegex = /(chokjin|CHOKJIN3|촉진3|84A1|84A2|84T1|84T2|98C|98D|98T|114A|124A|116-T|117-T|118-T)/g;

@@ -6,6 +6,8 @@ Redevelopment monitoring application: TypeScript/React dashboard, public-source 
 
 Use Node.js 22. Install dependencies with `npm ci`. Run `npm run lint` and `npm run build`.
 
+The website has two entry points. `apps/apt` owns search, map, and apartment price history. `apps/redevelopment` owns project plans, milestones, news, and subscription strategy. `packages/web` contains the shared page frame. Use `npm run build:apt` or `npm run build:redevelopment` to build either frontend on its own. The combined Cloud Run build selects the entry using `?view=redevelopment`, and the browser upgrades older fragment-only links. The API server and datastore are shared.
+
 Safe mocked collector regression suite:
 
 ```sh
@@ -50,7 +52,7 @@ Use the official GitHub integration and grant access only to this private reposi
 - **Telegram at-most-once.** Sends time out after 10 s. A timeout or dropped connection leaves the delivery `pending`; after 2 minutes it becomes `STALE_PENDING_NEEDS_REVIEW` and is never re-sent automatically. Plain failures retry on later cycles up to 3 attempts. Messages are capped at 4,000 characters.
 - **Public APIs.** Read endpoints are cached in memory for `PUBLIC_CACHE_TTL_MS` (default 30 min) and cleared after each run and seed. Public data endpoints send `Cache-Control: public, max-age=60, s-maxage=300`; health/status/admin routes and all errors are `no-store`. Responses are gzip-compressed.
 - **Rate limits.** Public reads: 120/min per client (first `X-Forwarded-For` hop) and 1,200/min per instance; admin calls 20/min per instance.
-- **Plan images.** Keep one WebP per image in `public/assets/plans/<project>/` and use `site-plan.webp` for the site plan. Preserve the source filename in the evidence metadata. The server redirects previous image URLs, including paths in stored Firestore records. Vite copies the public files into `dist`, which the production container serves directly. Apt search loads the redevelopment dashboard only when opening its menu or a saved redevelopment link.
+- **Plan images.** Keep one WebP per image in `assets/plans/<project>/` and use `site-plan.webp` for the site plan. Preserve the source filename in the evidence metadata. The server redirects previous image URLs, including paths in stored Firestore records. The production build includes the plans as a local fallback. See [the CDN publishing runbook](ops/plan-cdn.md).
 - **Shareable tabs.** The dashboard keeps the tab and project in the URL hash (`#/news/udong-3`), so refresh, links and the back button keep the view. `/api/storage/overview` returns a public view without Telegram chat IDs, message bodies, raw collector errors or per-item audits. 5xx responses carry fixed error codes; details stay in server logs.
 - **AI analysis.** Model comes from `GEMINI_ANALYSIS_MODEL` (default `gemini-3.8-flash`; the old `GEMINI_MODEL` variable is ignored on purpose). Collected text is fenced as untrusted data in the prompt, 429/5xx responses retry with backoff, and at most `AI_MAX_ITEMS_PER_CYCLE` (default 80) items are analysed per cycle, newest first.
 - **Collection cycle documents** are trimmed below 700 KB (Firestore limit 1 MiB) and record what was dropped in `truncated`.

@@ -6,8 +6,8 @@ import {
   AlertCircle,
   Maximize2,
 } from 'lucide-react';
-import { FirestoreUnitTypeDoc } from '../schema/firestoreSchema.ts';
-import type { AreaGroupDefinition, RecommendedComparisonPreset } from '../types/planConfig.ts';
+import { FirestoreUnitTypeDoc } from '../../../src/schema/firestoreSchema.ts';
+import type { AreaGroupDefinition, RecommendedComparisonPreset } from '../../../src/types/planConfig.ts';
 
 export type { RecommendedComparisonPreset };
 

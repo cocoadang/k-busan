@@ -21,7 +21,7 @@ test('map price links preserve the selected 59/84 group in both direct and proje
 });
 
 import { HOUSING_DESTINATIONS } from '../data/housingDestinations';
-import { parseDashboardHash, formatDashboardHash } from '../components/Phase3Dashboard';
+import { parseDashboardHash, formatDashboardHash } from '../../apps/redevelopment/screens/Phase3Dashboard';
 
 test('map menu has a shareable route without changing the existing default or project route', () => {
  assert.deepEqual(parseDashboardHash('#/housing/chokjin-3'), {tab:'housing',projectId:'chokjin-3'});

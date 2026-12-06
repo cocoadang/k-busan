@@ -3,7 +3,7 @@ import path from 'node:path';
 import { planImageName } from './planImageName.ts';
 
 export function planAssetRoot() {
-  return path.join(process.cwd(), process.env.NODE_ENV === 'production' ? 'dist' : 'public', 'assets/plans');
+  return path.join(process.cwd(), process.env.NODE_ENV === 'production' ? 'dist' : '.', 'assets/plans');
 }
 
 const originalNames = new Map([

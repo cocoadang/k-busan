@@ -1,6 +1,6 @@
 import { floorPlanGaps, RaemianSurFloorPlans } from './RaemianSurFloorPlans';
-import largeApartments from '../housing/largeApartmentCatalog.json';
-import floorPlans from '../housing/largeApartmentFloorPlans.json';
+import largeApartments from '../../../src/housing/largeApartmentCatalog.json';
+import floorPlans from '../../../src/housing/largeApartmentFloorPlans.json';
 
 export default function FloorPlanCatalog() {
   const sources: Record<string, {url: string; source: string} | null> = floorPlans;

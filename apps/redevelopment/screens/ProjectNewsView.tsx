@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Newspaper, Calendar, Search } from 'lucide-react';
-import { RawCollectedItem } from '../types/redevelopment.ts';
-import { ProjectDropdown } from './ProjectSelector.tsx';
+import { RawCollectedItem } from '../../../src/types/redevelopment.ts';
+import { ProjectDropdown } from '../../../src/components/ProjectSelector.tsx';
 
 interface ProjectNewsViewProps {
   documents: (RawCollectedItem & { url?: string })[];

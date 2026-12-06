@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { formatPrice } from './ApartmentBudgetSearch';
-import { excludeUnusuallyLowSales, type Sale } from '../housing/aptBudgetSales';
+import { excludeUnusuallyLowSales, type Sale } from '../../../src/housing/aptBudgetSales';
 
 type Ask = { area: number; price: number; checkedOn: string; registeredOn: string; url: string };
 type History = { rows: Sale[]; completeMonths: string[]; asks: Ask[]; historySource: string | null; officialThrough: string | null };

@@ -248,7 +248,7 @@ export function runMultiProjectPlanEngineAudit(): PlanEngineAuditSummary {
   // Scenario F: Partial Project Empty State 문구 검증
   // -------------------------------------------------------------------------
   {
-    const unitPlanViewPath = path.resolve(process.cwd(), 'src/components/UnitPlanView.tsx');
+    const unitPlanViewPath = path.resolve(process.cwd(), 'apps/redevelopment/screens/UnitPlanView.tsx');
     const content = fs.readFileSync(unitPlanViewPath, 'utf-8');
 
     const hasSitePlanEmptyText = content.includes('배치도 자료 준비중');
@@ -586,7 +586,7 @@ export function runMultiProjectPlanEngineAudit(): PlanEngineAuditSummary {
   // Scenario N: Production Hardcoding Zero 재검사
   // -------------------------------------------------------------------------
   {
-    const unitPlanViewPath = path.resolve(process.cwd(), 'src/components/UnitPlanView.tsx');
+    const unitPlanViewPath = path.resolve(process.cwd(), 'apps/redevelopment/screens/UnitPlanView.tsx');
     const content = fs.readFileSync(unitPlanViewPath, 'utf-8');
 
     const forbiddenTerms = [
@@ -623,8 +623,8 @@ export function runMultiProjectPlanEngineAudit(): PlanEngineAuditSummary {
   // Scenario O: Viewer Freeze 검증
   // -------------------------------------------------------------------------
   {
-    const sitePlanPath = path.resolve(process.cwd(), 'src/components/InteractiveSitePlan.tsx');
-    const comparisonPath = path.resolve(process.cwd(), 'src/components/UnitTypeComparison.tsx');
+    const sitePlanPath = path.resolve(process.cwd(), 'apps/redevelopment/screens/InteractiveSitePlan.tsx');
+    const comparisonPath = path.resolve(process.cwd(), 'apps/redevelopment/screens/UnitTypeComparison.tsx');
 
     const sitePlanExists = fs.existsSync(sitePlanPath);
     const comparisonExists = fs.existsSync(comparisonPath);

@@ -78,4 +78,5 @@ jobs:
       - name: Deploy candidate, verify search, and promote
         env:
           GH_TOKEN: ${{ github.token }}
+          APT_PLAN_CDN_ORIGIN: ${{ vars.APT_PLAN_CDN_ORIGIN }}
         run: python3 ops/deploy_apt_production.py

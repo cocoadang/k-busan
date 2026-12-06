@@ -1,9 +1,9 @@
-import { getHousingLink } from '../utils/housingLinks';
-import { REDEVELOPMENT_SEED_PROJECTS } from '../registry/redevelopmentRegistry.ts';
+import { getHousingLink } from '../../../src/utils/housingLinks';
+import { REDEVELOPMENT_SEED_PROJECTS } from '../../../src/registry/redevelopmentRegistry.ts';
 import React from 'react';
 import { Building2, ArrowRight, Calendar, AlertCircle } from 'lucide-react';
-import { ExtractedEvent, RedevelopmentProject } from '../types/redevelopment.ts';
-import { getNextRedevelopmentStage, resolveProjectStatutoryStage } from '../utils/redevelopmentStages.ts';
+import { ExtractedEvent, RedevelopmentProject } from '../../../src/types/redevelopment.ts';
+import { getNextRedevelopmentStage, resolveProjectStatutoryStage } from '../../../src/utils/redevelopmentStages.ts';
 
 interface ProjectStatusViewProps {
   projects: RedevelopmentProject[];

@@ -1,15 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import { AptKakaoMap, loadAptKakaoMaps } from './AptKakaoMap';
-import { outlineAttribution, loadAptComplexOutline, type AptOutline } from '../housing/aptComplexOutline';
-import { aptComplexGroup, aptDisplayName } from '../housing/aptComplexNames';
+import { outlineAttribution, loadAptComplexOutline, type AptOutline } from '../../../src/housing/aptComplexOutline';
+import { aptComplexGroup, aptDisplayName } from '../../../src/housing/aptComplexNames';
 import 'leaflet/dist/leaflet.css';
 import { ApartmentFacts, LocationRadar, type Complex } from './ApartmentBudgetSearch';
-import { aptOfficialComplexFacts } from '../housing/aptOfficialComplexFacts';
+import { aptOfficialComplexFacts } from '../../../src/housing/aptOfficialComplexFacts';
 import AptMarketPrices from './AptMarketPrices';
 import { RaemianSurFloorPlans } from './RaemianSurFloorPlans';
-import floorPlanCatalog from '../housing/largeApartmentCatalog.json';
-import { aptProjectStatusUrl, aptRedevelopmentPlaces } from '../housing/aptRedevelopmentPlaces';
+import floorPlanCatalog from '../../../src/housing/largeApartmentCatalog.json';
+import { aptProjectStatusUrl, aptRedevelopmentPlaces } from '../../../src/housing/aptRedevelopmentPlaces';
 
 function usablePoint(complex: Complex): complex is Complex & { coordinates: [number, number] } {
   const point = complex.coordinates;

@@ -2,7 +2,7 @@
  * Phase 4F-2: Real Plan Evidence Ingestion & End-to-End Traceability Test Suite
  *
  * 검증 시나리오 (Section 24):
- * 1. 실제 asset 존재 (public/assets/plans/chokjin3/84a1.webp 파일시스템 실재 확인)
+ * 1. 실제 asset 존재 (assets/plans/chokjin3/84a1.webp 파일시스템 실재 확인)
  * 2. sourceId 연결 (chokjin-3-assoc-plan-v1 등록 및 연결)
  * 3. EvidenceLocation assetPath 연결 (assetPath, fileName 매핑 확인)
  * 4. 실제 Fact extracted (초기 추출 팩트 생성)
@@ -56,7 +56,7 @@ export function runRealPlanEvidenceTraceabilitySuite(): {
   // Scenario 1: 실제 Asset 존재 확인 (Filesystem 실재성)
   // =========================================================================
   {
-    const realFilePath = path.resolve(process.cwd(), 'public/assets/plans/chokjin3/84a1.webp');
+    const realFilePath = path.resolve(process.cwd(), 'assets/plans/chokjin3/84a1.webp');
     const fileExists = fs.existsSync(realFilePath);
     let fileSize = 0;
     if (fileExists) {
@@ -68,7 +68,7 @@ export function runRealPlanEvidenceTraceabilitySuite(): {
 
     results.push({
       suite: 'Scenario 1: 실제 Asset 존재 확인',
-      name: 'public/assets/plans/chokjin3/84a1.webp 실물 파일 존재 및 유효 크기 확인',
+      name: 'assets/plans/chokjin3/84a1.webp 실물 파일 존재 및 유효 크기 확인',
       passed,
       details: `exists: ${fileExists}, size: ${fileSize} bytes`,
     });

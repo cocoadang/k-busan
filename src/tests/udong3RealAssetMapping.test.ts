@@ -22,7 +22,7 @@ import { planImageName } from '../utils/planImageName.ts';
  * 17. 197P -> 197p.jpg
  * 18. 200P -> 200p.jpg
  * 19. 210 -> 210a.jpg
- * 20. 전체 asset 파일이 실제로 public/assets/plans/udong3/ 아래 존재하는지 (fs.existsSync 검증)
+ * 20. 전체 asset 파일이 실제로 assets/plans/udong3/ 아래 존재하는지 (fs.existsSync 검증)
  */
 
 import * as fs from 'fs';
@@ -307,7 +307,7 @@ export function runUdong3RealAssetMappingSuite(): {
     details: `210 assetPath: "${doc210?.sourceAsset?.assetPath}"`,
   });
 
-  // 20. 전체 asset 파일이 실제로 public/assets/plans/udong3/ 아래 존재하는지 (fs.existsSync 검증)
+  // 20. 전체 asset 파일이 실제로 assets/plans/udong3/ 아래 존재하는지 (fs.existsSync 검증)
   const requiredFiles = [
     'site-plan.webp',
     '59a.jpg',
@@ -342,7 +342,7 @@ export function runUdong3RealAssetMappingSuite(): {
 
   const missingFiles: string[] = [];
   for (const f of requiredFiles) {
-    const fullPath = path.resolve(process.cwd(), 'public/assets/plans/udong3', planImageName(f));
+    const fullPath = path.resolve(process.cwd(), 'assets/plans/udong3', planImageName(f));
     if (!fs.existsSync(fullPath)) {
       missingFiles.push(f);
     }
@@ -350,7 +350,7 @@ export function runUdong3RealAssetMappingSuite(): {
 
   results.push({
     itemNumber: 20,
-    name: '전체 asset 파일이 실제로 public/assets/plans/udong3/ 아래 존재하는지 (fs.existsSync)',
+    name: '전체 asset 파일이 실제로 assets/plans/udong3/ 아래 존재하는지 (fs.existsSync)',
     passed: missingFiles.length === 0,
     details: missingFiles.length === 0 ? 'All 29 assets physically exist on disk' : `Missing: ${missingFiles.join(', ')}`,
   });

@@ -136,10 +136,10 @@ export function runSamikBeachSupplyPlanSuite(): {
 
   // 8. 20개 실물 에셋 (배치도 1 + 평면도 19) 실재성 Freeze 검증
   let missingAssets = 0;
-  const sitePlanPath = path.resolve(process.cwd(), 'public/assets/plans/samikBeach/site-plan.webp');
+  const sitePlanPath = path.resolve(process.cwd(), 'assets/plans/samikBeach/site-plan.webp');
   if (!fs.existsSync(sitePlanPath)) missingAssets++;
   for (const u of unitTypes) {
-    const p = path.resolve(process.cwd(), `public${u.sourceAsset.imageUrl}`);
+    const p = path.resolve(process.cwd(), u.sourceAsset.imageUrl.slice(1));
     if (!fs.existsSync(p)) missingAssets++;
   }
   results.push({

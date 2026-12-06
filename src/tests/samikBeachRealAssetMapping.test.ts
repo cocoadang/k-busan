@@ -142,7 +142,7 @@ export function runSamikBeachRealAssetMappingSuite(): SamikBeachAuditSuiteReport
   const requiredFiles = ['site-plan.webp', ...Object.values(EXPECTED_TYPES)];
   const missingFiles: string[] = [];
   for (const f of requiredFiles) {
-    const fullPath = path.resolve(process.cwd(), 'public/assets/plans/samikBeach', planImageName(f));
+    const fullPath = path.resolve(process.cwd(), 'assets/plans/samikBeach', planImageName(f));
     if (!fs.existsSync(fullPath)) {
       missingFiles.push(f);
     }
@@ -150,7 +150,7 @@ export function runSamikBeachRealAssetMappingSuite(): SamikBeachAuditSuiteReport
 
   results.push({
     itemNumber: 7,
-    name: '20개 에셋 파일이 실제로 public/assets/plans/samikBeach/ 아래 존재하는지',
+    name: '20개 에셋 파일이 실제로 assets/plans/samikBeach/ 아래 존재하는지',
     passed: missingFiles.length === 0,
     details: missingFiles.length === 0 ? 'All 20 assets physically exist on disk' : `Missing: ${missingFiles.join(', ')}`,
   });
@@ -270,7 +270,7 @@ export function runSamikBeachRealAssetMappingSuite(): SamikBeachAuditSuiteReport
   const missingFloorAssets: string[] = [];
   for (const u of unitTypes) {
     for (const f of u.sourceAsset?.floors || []) {
-      const diskPath = path.resolve(process.cwd(), 'public', f.assetPath.replace(/^\//, ''));
+      const diskPath = path.resolve(process.cwd(), f.assetPath.replace(/^\//, ''));
       if (!fs.existsSync(diskPath)) {
         allFloorAssetsExist = false;
         missingFloorAssets.push(`${u.typeCode}:${f.floorId}:${f.assetPath}`);

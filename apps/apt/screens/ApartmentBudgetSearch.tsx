@@ -1,15 +1,15 @@
 import { useMemo, useState, type FormEvent } from 'react';
-import type { AptOutline, AptOutlineSource } from '../housing/aptComplexOutline';
-import { locationGradeAxes } from './ApartmentRadar';
-import { maxAptLocationScore, readAptLocationScore, type AptLocationGrade } from '../housing/aptLocationScores';
-import { aptSearchArea } from '../housing/aptBudgetSales';
+import type { AptOutline, AptOutlineSource } from '../../../src/housing/aptComplexOutline';
+import { locationGradeAxes } from '../../../src/components/ApartmentRadar';
+import { maxAptLocationScore, readAptLocationScore, type AptLocationGrade } from '../../../src/housing/aptLocationScores';
+import { aptSearchArea } from '../../../src/housing/aptBudgetSales';
 import { WorkplaceField, type WorkplaceInput } from './AptWorkplaceField';
-import { findAptMatches, type AptSearchFeed, type AptUnitType, type SearchQuery } from '../housing/aptSearchMatches';
-import type { AptCommute, AptTransitNetwork } from '../housing/aptTransitRouting';
-import { aptCommuteScore } from '../housing/aptWorkplaceRanking';
-import apartmentDetails from '../housing/aptCardDetails.json';
-import { aptOfficialComplexFacts } from '../housing/aptOfficialComplexFacts';
-import { aptComplexGroup, aptDisplayName } from '../housing/aptComplexNames';
+import { findAptMatches, type AptSearchFeed, type AptUnitType, type SearchQuery } from '../../../src/housing/aptSearchMatches';
+import type { AptCommute, AptTransitNetwork } from '../../../src/housing/aptTransitRouting';
+import { aptCommuteScore } from '../../../src/housing/aptWorkplaceRanking';
+import apartmentDetails from '../../../src/housing/aptCardDetails.json';
+import { aptOfficialComplexFacts } from '../../../src/housing/aptOfficialComplexFacts';
+import { aptComplexGroup, aptDisplayName } from '../../../src/housing/aptComplexNames';
 
 type Grades = AptLocationGrade[];
 export type Complex = { id: string; name: string; dong: string; district: string; region: string; homes: number; address: string; approvalDate?: string | null; coordinates?: [number, number]; routeEntrances?: [number, number][]; outline?: AptOutline; outlineSource?: AptOutlineSource; outlineReference?: string; unitTypes?: AptUnitType[]; details?: CardDetails; grades: Grades };

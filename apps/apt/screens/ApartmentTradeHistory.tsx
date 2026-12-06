@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { kstContractMonth, tradeHistoryComplexes, tradeHistoryFirstMonth, type TradeHistoryResponse } from '../housing/apartmentTradeHistory';
+import { kstContractMonth, tradeHistoryComplexes, tradeHistoryFirstMonth, type TradeHistoryResponse } from '../../../src/housing/apartmentTradeHistory';
 
 type Selection = { complex: string; family: string; start: string; end: string; page: number };
 type Display = { selection: Selection; value: TradeHistoryResponse | null; error: string };

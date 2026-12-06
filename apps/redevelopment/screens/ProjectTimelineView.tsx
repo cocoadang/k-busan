@@ -1,5 +1,5 @@
-import { ProjectDropdown } from './ProjectSelector.tsx';
-import { REDEVELOPMENT_SEED_PROJECTS } from '../registry/redevelopmentRegistry.ts';
+import { ProjectDropdown } from '../../../src/components/ProjectSelector.tsx';
+import { REDEVELOPMENT_SEED_PROJECTS } from '../../../src/registry/redevelopmentRegistry.ts';
 import React from 'react';
 import {
   Calendar,
@@ -8,9 +8,9 @@ import {
   ShieldCheck,
   Building2,
 } from 'lucide-react';
-import { ExtractedEvent } from '../types/redevelopment.ts';
-import { getDisplaySourceTier } from '../utils/sourceFormatter.ts';
-import { STANDARD_REDEVELOPMENT_STAGES, resolveProjectStatutoryStage } from '../utils/redevelopmentStages.ts';
+import { ExtractedEvent } from '../../../src/types/redevelopment.ts';
+import { getDisplaySourceTier } from '../../../src/utils/sourceFormatter.ts';
+import { STANDARD_REDEVELOPMENT_STAGES, resolveProjectStatutoryStage } from '../../../src/utils/redevelopmentStages.ts';
 
 interface ProjectTimelineViewProps {
   selectedProjectId: string;

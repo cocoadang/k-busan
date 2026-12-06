@@ -1,5 +1,5 @@
 import { aptSearchSales, isNewerAptSale, type Sale } from './aptBudgetSales';
-import { aptPriorityBreakdown, compareAptCommutes, isKoreanPoint, type AptWorkplace } from './aptWorkplaceRanking';
+import { aptPriorityBreakdown, isKoreanPoint, type AptWorkplace } from './aptWorkplaceRanking';
 import { readAptLocationScore, type AptLocationGrade } from './aptLocationScores';
 
 import { aptCommutePlanner, type AptTransitNetwork, type AptCommute } from './aptTransitRouting';
@@ -43,12 +43,8 @@ export function findAptMatches<T extends SearchableComplex>(
     const actual = measured?.get(complex.id);
     const commutes = estimates.map((estimate, index) => {
       const route = actual?.[index];
-      if (!route) return estimate;
-      const usesBus = route.mode === 'bus' || route.mode === 'mixed';
-      // A direct train connection can be absent from the provider's returned alternatives.
-      if (usesBus && estimate?.mode === 'rail' && estimate.railTransfers === 0
-          && compareAptCommutes(estimate, route) < 0) return estimate;
-      return route;
+      // The graph estimate is a fallback, not a competing verified provider route.
+      return route?.source === 'kakao' ? route : estimate;
     });
     return [{ complex, listing, commutes, price: listing[2], usesOlderSale: Boolean(fallback) }];
   });

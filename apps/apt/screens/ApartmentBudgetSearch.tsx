@@ -82,7 +82,9 @@ export function LocationRadar({ grades }: { grades: Grades }) {
   };
   const polygon = (value: number) => grades.map((_, index) => point(index, value).join(',')).join(' ');
   const scores = grades.map(readAptLocationScore);
-  const measured = scores.map((score, index) => score === null ? null : point(index, score));
+  const stationPending = grades[1]?.pending;
+  const stationReview = stationPending?.startsWith('경로 재확인 필요') ? stationPending : undefined;
+  const measured = scores.map((score, index) => score === null || (index === 1 && stationReview) ? null : point(index, score));
   return <div className="mt-3 flex items-center gap-2 border-t border-slate-200 pt-2" role="group" aria-label="브역대신평초 6각형">
       <svg viewBox="0 0 140 140" className="w-28 shrink-0 text-blue-700" aria-hidden="true">
         {[2, 4, 6, 8, 10].map(value => <polygon key={value} points={polygon(value)} fill="none" stroke="#cbd5e1" />)}
@@ -98,16 +100,27 @@ export function LocationRadar({ grades }: { grades: Grades }) {
         })}
       </svg>
       <dl className="min-w-0 flex-1 space-y-1 text-xs">
-        {scores.map((score, index) => (
-          <div key={locationGradeAxes[index][0]} className="flex items-baseline justify-between gap-x-2">
-            <dt className="font-semibold" title={index === 1 || index === 5 ? [grades[index].label, grades[index].summary].filter(Boolean).join(' · ') || undefined : undefined}>
-              {locationGradeAxes[index][1]}
-            </dt>
-            <dd className="tabular-nums text-slate-700" aria-label={score === null ? '미확인' : undefined}>
-              {score === null ? '—' : score + '/' + maxAptLocationScore}
-            </dd>
-          </div>
-        ))}
+        {scores.map((score, index) => {
+          const review = index === 1 ? stationReview : undefined;
+          return (
+            <div key={locationGradeAxes[index][0]} className="flex items-baseline justify-between gap-x-2">
+              <dt className="font-semibold" title={review ?? (index === 1 || index === 5
+                ? [grades[index].label, grades[index].summary].filter(Boolean).join(' · ') || undefined : undefined)}>
+                {locationGradeAxes[index][1]}
+              </dt>
+              {review
+                ? <dd className="min-w-0 text-right text-amber-800">
+                  <details>
+                    <summary className="cursor-pointer">경로 재확인 필요</summary>
+                    <p className="mt-1 max-w-48 text-left text-slate-700">{review.replace(/^경로 재확인 필요: /, '')}</p>
+                  </details>
+                </dd>
+                : <dd className="tabular-nums text-slate-700" aria-label={score === null ? '미확인' : undefined}>
+                  {score === null ? '—' : score + '/' + maxAptLocationScore}
+                </dd>}
+            </div>
+          );
+        })}
       </dl>
   </div>;
 }

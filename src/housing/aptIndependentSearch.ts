@@ -520,7 +520,9 @@ function aptPublicComplex(complex: Omit<Complex, 'seedSalesJson'>) {
   const existingWalks = complex.outlineJson && !parcel ? grades : applyAptCadastralWalks(complex.id, grades);
   const locationEvidence = applyAptShortestWalks(complex.id, existingWalks);
   const reviewedSchool = reviewedAptSchoolGrade(complex.id);
-  if (reviewedSchool && locationEvidence[5].crossings !== 1) locationEvidence[5] = reviewedSchool;
+  if (reviewedSchool && (reviewedSchool.adjacentSchool || locationEvidence[5].crossings !== 1)) {
+    locationEvidence[5] = reviewedSchool;
+  }
   return {
     ...complex, homes, address,
     ...(coordinates ? { coordinates } : {}),

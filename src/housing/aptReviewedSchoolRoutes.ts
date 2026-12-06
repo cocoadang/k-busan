@@ -15,12 +15,18 @@ export function reviewedAptSchoolGrade(id: string): AptLocationGrade | undefined
   const review = reviews[id];
   if (!review?.routes.length) return undefined;
 
-  const attached = review.routes.filter((route): route is AdjacentRoute =>
+  // Repeated source rows should not repeat the evidence shown to the user.
+  const routes = [...new Map(review.routes.map(route => [
+    JSON.stringify([route.name, route.approach, route.reference, route.meters, route.crossings, route.adjacent]),
+    route,
+  ] as const)).values()];
+  const note = [...new Set(review.note.trim().split(/(?<=[.!?])\s+/))].join(' ');
+  const attached = routes.filter((route): route is AdjacentRoute =>
     route.adjacent === true && route.crossings === 0)
     .sort((a, b) => (a.meters ?? Infinity) - (b.meters ?? Infinity))[0];
-  const summary = [...review.routes.map(route =>
+  const summary = [...routes.map(route =>
     route.name + ' ' + route.approach + (route.meters === undefined ? '' : ' 약 ' + route.meters + 'm')),
-    review.note].join(' · ');
+    note].join(' · ');
   if (attached) {
     return {
       grade: 5,
@@ -32,7 +38,7 @@ export function reviewedAptSchoolGrade(id: string): AptLocationGrade | undefined
     };
   }
 
-  const byDistance = review.routes.filter((route): route is DistanceRoute => !route.adjacent)
+  const byDistance = routes.filter((route): route is DistanceRoute => !route.adjacent)
     .sort((a, b) => a.meters - b.meters);
   const route = byDistance.find(candidate => candidate.crossings === 1 && candidate.meters <= adjacentSchoolMeters)
     ?? byDistance[0];
@@ -40,7 +46,7 @@ export function reviewedAptSchoolGrade(id: string): AptLocationGrade | undefined
   const distance = route.meters;
   const oneRoad = route.crossings === 1;
   const grade = Math.min(4, 5 - [200, 350, 500, 750].filter(limit => distance > limit).length);
-  const schools = review.routes.map(candidate => candidate.name).join(' / ');
+  const schools = routes.map(candidate => candidate.name).join(' / ');
   return {
     grade,
     label: schools + measuredDistance(route) + ' · ' + (oneRoad ? '차도 횡단 1회 확인' : '횡단 차로 미확인'),

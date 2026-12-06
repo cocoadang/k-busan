@@ -231,8 +231,12 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     for region, count in expected.items():
         require(sum(row.get("region") == region for row in directory) >= count, f"Missing Apt complexes in {region}")
     added_catalog = json.loads((Path(__file__).resolve().parents[1] / "src/housing/aptGyeonggiCatalog.json").read_text(encoding="utf-8"))
-    added_ids = {row["id"] for row in added_catalog["complexes"]}
-    require(added_ids.issubset({row["id"] for row in directory}), "Gyeonggi catalog expansion is missing")
+    # K-apt (2026-10) confirmed these two inherited catalog rows have fewer than 1,000 households.
+    below_minimum = {"A41183816": 720, "A48772001": 398}
+    added_ids = {row["id"] for row in added_catalog["complexes"]} - below_minimum.keys()
+    posted_ids = {row["id"] for row in directory}
+    require(added_ids.issubset(posted_ids), "Gyeonggi catalog expansion is missing")
+    require(not (below_minimum.keys() & posted_ids), "Confirmed sub-1,000-household complexes are still eligible")
     require(len({row.get("id") for row in directory}) == len(directory)
             and all(re.fullmatch(r"(11|41)\d{3}", row.get("lawd", ""))
                     and row.get("homes", 0) >= 1000 and len(row.get("grades", [])) == 6
@@ -244,8 +248,11 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
                 for row in directory for metric in row["grades"]),
             "Apt location scores must be in the 0–10 range or missing")
     by_id = {row["id"]: row for row in directory}
+    for apt_id, homes, score in (("A48090113", 1551, 6), ("A43772723", 1074, 4)):
+        require(by_id[apt_id]["homes"] == homes and by_id[apt_id]["grades"][2].get("score") == score,
+                f"Verified household count and score missing for {apt_id}")
     require(all(by_id[row["id"]].get("details", {}).get("rentalShare") == 100
-                for row in added_catalog["complexes"] if row.get("rental")),
+                for row in added_catalog["complexes"] if row.get("rental") and row["id"] in added_ids),
             "The exclusively rental classification is missing from Apt's published directory")
     require(all(all(isinstance(metric["score"], int) for metric in by_id[apt_id]["grades"])
                 for apt_id in added_ids), "Gyeonggi catalog location scores are incomplete")
@@ -261,7 +268,8 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
         require(school.get("score") == 9 and school.get("crossings") == 1
                 and f"{meters}m" in (school.get("label") or ""), f"Reviewed school crossing is missing for {apt_id}")
     walks = json.loads((Path(__file__).resolve().parents[1] / "src/housing/aptShortestWalks.json").read_text(encoding="utf-8"))
-    require(walks["audit"]["total"] <= len(directory), "Apt's distance inputs exceed the published catalog")
+    require(walks["audit"]["total"] - len(below_minimum) <= len(directory),
+            "Apt's distance inputs exceed the published catalog after verified eligibility exclusions")
     require(sum("번 출구" in (row["grades"][1].get("label") or "") for row in directory)
             >= walks["audit"]["numberedStationExits"] - 12,
             "Apt numbered station exit distances are incomplete")

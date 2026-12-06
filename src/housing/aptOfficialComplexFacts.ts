@@ -5,7 +5,14 @@ type BuildingRatios = {
 };
 type ComplexIdentity = { homes?: number; address?: string; coordinates?: [number, number]; source: string };
 
+// K-apt Gyeonggi public directory: matched by complex name, lot and approval date.
+const gyeonggiOfficialDirectory = "https://www.k-apt.go.kr/cmmn/introMmentPop.do?bjdCode=41&searchOccuDate=202610&upYn=Y";
+
 const verifiedIdentities: Readonly<Partial<Record<string, ComplexIdentity>>> = {
+  A48090113: { homes: 1551, source: gyeonggiOfficialDirectory },
+  A41183816: { homes: 720, source: gyeonggiOfficialDirectory },
+  A43772723: { homes: 1074, source: gyeonggiOfficialDirectory },
+  A48772001: { homes: 398, source: gyeonggiOfficialDirectory },
   A13580002: { homes: 261, source: "https://openapt.seoul.go.kr/openApt/index.do?aptCode=A13580002" },
   A10024891: { homes: 913, source: "https://soco.seoul.go.kr/youth/pgm/home/yohome/view.do?homeCode=20000353&menuNo=400002" },
   A13879102: { homes: 3930, source: "https://openapt.seoul.go.kr/openApt/index.do?aptCode=A13879102" },

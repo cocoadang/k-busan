@@ -265,6 +265,12 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     require(sum("번 출구" in (row["grades"][1].get("label") or "") for row in directory)
             >= walks["audit"]["numberedStationExits"] - 12,
             "Apt numbered station exit distances are incomplete")
+    for apt_id in ("A10024479", "A10027920"):
+        school = by_id[apt_id]["grades"][5]
+        require(school.get("score") == 10 and school.get("crossings") == 0
+                and school.get("adjacentSchool") is True
+                and "차도 횡단 없음" in (school.get("label") or ""),
+                f"Verified adjacent school crossing score is missing for {apt_id}")
     for field, axis in (("station", 1), ("school", 5)):
         require(sum("최단 보행망" in (row["grades"][axis].get("label") or "") for row in directory)
                 >= walks["audit"][field] - 12, f"Updated Apt {field} walks were not applied")

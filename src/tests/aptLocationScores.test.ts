@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readAptLocationScore, scoreAptLocation, type AptLocationGrade } from '../housing/aptLocationScores';
+import { isProvisionalAptSchoolScore, readAptLocationScore, scoreAptLocation, type AptLocationGrade } from '../housing/aptLocationScores';
 import { reviewedAptSchoolGrade } from '../housing/aptReviewedSchoolRoutes';
 import { findAptMatches } from '../housing/aptSearchMatches';
 import type { Sale } from '../housing/aptBudgetSales';
@@ -108,4 +108,20 @@ test('reviewed school walks replace representative-point penalties and retain sp
     assert.match(grade.label ?? '', /단지 인접 · 차도 횡단 없음/);
   }
   assert.equal(reviewedAptSchoolGrade('A10025010'), undefined);
+});
+
+test('existing school distance scores remain visible but unverified evidence is labeled provisional', () => {
+  const firstFive: AptLocationGrade[] = Array.from({ length: 5 }, () => ({ grade: 4 }));
+  const build = (grade: AptLocationGrade) => scoreAptLocation([...firstFive, grade], 2000, 9)[5];
+  for (const sample of [
+    { school: { grade: 4, label: '서울잠실초 · 보행망 20m · 횡단 미확인' }, score: 8, provisional: true },
+    { school: { grade: 1, label: '학교 · 직선거리 1300m · 배정 미확인' }, score: 0, provisional: true },
+    { school: { grade: 4, label: '학교 · 보행망 160m · 차도 횡단 1회 확인', crossings: 1 }, score: 9, provisional: false },
+    { school: { grade: null, label: '배정 미확인' }, score: null, provisional: false },
+    { school: reviewedAptSchoolGrade('A10026232')!, score: 10, provisional: false },
+  ]) {
+    const scored = build(sample.school);
+    assert.equal(scored.score, sample.score);
+    assert.equal(isProvisionalAptSchoolScore(scored), sample.provisional);
+  }
 });

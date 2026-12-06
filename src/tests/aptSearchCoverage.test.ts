@@ -77,16 +77,27 @@ test('a recent sale in the area range takes precedence even when it exceeds the 
 });
 
 
-test('a scored direct rail option can outrank the supplied bus alternative', () => {
+test('a Kakao result is selected and scored instead of a higher-scoring estimated direct rail route', () => {
   const stations: [number, number][] = [[37.428, 126.997], [37.390, 126.951]];
   const place = { coordinates: stations[1], label: '범계역', address: '범계역' };
   const id = 'A10024059';
   const feed = { directory: [{ id, name: '과천자이', coordinates: stations[0], grades: [] }], prices: {
     [id]: [['2026-11-25', 59.97, 215_000, 8] satisfies Sale],
   } };
-  const [match] = findAptMatches({ minimum: 200_000, maximum: 230_000, workplaces: [{ number: 1, place }] }, feed,
-    { updatedOn: '', stations, lines: [], edges: [[0, 1, 0]] },
-    new Map([[id, [{ mode: 'mixed', source: 'kakao', minutes: 20, km: 8, transfers: 1 }]]]));
-  assert.equal(match.commutes[0]?.mode, 'rail');
-  assert.equal(match.commutes[0]?.railTransfers, 0);
+  const query = { minimum: 200_000, maximum: 230_000, workplaces: [{ number: 1, place }] };
+  const network = { updatedOn: '', stations, lines: [], edges: [[0, 1, 0] as [number, number, 0]] };
+  const [fallback] = findAptMatches(query, feed, network, new Map([[id, [null]]]));
+  assert.equal(fallback.commutes[0]?.mode, 'rail');
+  assert.equal(fallback.commutes[0]?.railTransfers, 0);
+  assert.equal(fallback.commutes[0]?.source, undefined);
+
+  const mixed = { mode: 'mixed', source: 'kakao', minutes: 20, km: 8, transfers: 1 } as const;
+  const [measured] = findAptMatches(query, feed, network, new Map([[id, [mixed]]]));
+  assert.deepEqual(measured.commutes, [mixed]);
+  assert.ok(measured.points.commute < fallback.points.commute);
+
+  const walk = { mode: 'walk', source: 'kakao', minutes: 10, km: 0.75 } as const;
+  const [walkOnly] = findAptMatches(query, feed, undefined, new Map([[id, [walk]]]));
+  assert.deepEqual(walkOnly.commutes, [walk]);
+  assert.ok(walkOnly.points.commute > measured.points.commute);
 });

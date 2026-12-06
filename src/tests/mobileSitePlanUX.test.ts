@@ -35,7 +35,7 @@ export function runMobileSitePlanUXSuite(): {
   results: MobileSitePlanUXTestResult[];
 } {
   const results: MobileSitePlanUXTestResult[] = [];
-  const compPath = path.resolve(process.cwd(), 'src/components/InteractiveSitePlan.tsx');
+  const compPath = path.resolve(process.cwd(), 'apps/redevelopment/screens/InteractiveSitePlan.tsx');
   const compContent = fs.readFileSync(compPath, 'utf-8');
 
   // 1. site-plan-dong-selector-bar 존재 검증

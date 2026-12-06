@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import ApartmentTradeHistory from '../components/ApartmentTradeHistory';
+import ApartmentTradeHistory from '../../apps/apt/screens/ApartmentTradeHistory';
 import { tradeHistoryComplexes, tradeHistoryLink, tradeHistoryOrigin } from '../housing/apartmentTradeHistory';
 import { createTradeHistoryService, parseTradeHistoryQuery, verifyTradeHistorySnapshot } from '../housing/apartmentTradeHistoryApi';
 

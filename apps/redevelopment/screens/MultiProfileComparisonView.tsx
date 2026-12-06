@@ -21,15 +21,15 @@ import {
   AnnouncementRule,
   MultiSubscriptionProfile,
   UserSubscriptionProfile,
-} from '../types/subscription.ts';
-import { ANNOUNCEMENT_RULES } from '../data/subscriptionBenchmarkData.ts';
+} from '../../../src/types/subscription.ts';
+import { ANNOUNCEMENT_RULES } from '../../../src/data/subscriptionBenchmarkData.ts';
 import {
   DEFAULT_MULTI_PROFILES,
   createNewSubscriptionProfile,
   evaluateMultiProfiles,
   getNextProfileAlias,
   isDraftAnnouncementRule,
-} from '../utils/multiProfileHelper.ts';
+} from '../../../src/utils/multiProfileHelper.ts';
 
 export const MultiProfileComparisonView: React.FC = () => {
   // 1. Target Announcement Rule Selection

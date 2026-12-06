@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { outlineAttribution, loadAptComplexOutline, type AptOutline, type AptOutlineSource } from '../housing/aptComplexOutline';
-import { aptDisplayName } from '../housing/aptComplexNames';
-import { aptProjectStatusUrl, aptRedevelopmentPlaces } from '../housing/aptRedevelopmentPlaces';
+import { outlineAttribution, loadAptComplexOutline, type AptOutline, type AptOutlineSource } from '../../../src/housing/aptComplexOutline';
+import { aptDisplayName } from '../../../src/housing/aptComplexNames';
+import { aptProjectStatusUrl, aptRedevelopmentPlaces } from '../../../src/housing/aptRedevelopmentPlaces';
 
 type Point = [number, number];
 type Position = { getLat(): number; getLng(): number };

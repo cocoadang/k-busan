@@ -26,7 +26,7 @@ export function runUX5ZoomSimplificationAudit() {
   const results: Record<string, any> = {};
 
   // 1. InteractiveSitePlan.tsx 정적 분석
-  const componentPath = path.resolve(process.cwd(), 'src/components/InteractiveSitePlan.tsx');
+  const componentPath = path.resolve(process.cwd(), 'apps/redevelopment/screens/InteractiveSitePlan.tsx');
   const fileContent = fs.readFileSync(componentPath, 'utf-8');
 
   // Forbidden patterns:

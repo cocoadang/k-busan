@@ -1,8 +1,8 @@
-import { curateNewsDocuments } from '../analyzer/relatednessGate.ts';
+import { curateNewsDocuments } from '../../../src/analyzer/relatednessGate.ts';
 import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { LayoutDashboard, History, Newspaper, Building, Calculator } from 'lucide-react';
-import { ExtractedEvent, RedevelopmentProject } from '../types/redevelopment.ts';
-import { REDEVELOPMENT_SEED_PROJECTS } from '../registry/redevelopmentRegistry.ts';
+import { ExtractedEvent, RedevelopmentProject } from '../../../src/types/redevelopment.ts';
+import { REDEVELOPMENT_SEED_PROJECTS } from '../../../src/registry/redevelopmentRegistry.ts';
 
 const UnitPlanView = lazy(() => import('./UnitPlanView.tsx').then(m => ({ default: m.UnitPlanView })));
 const HousingMapView = lazy(() => import('./HousingMapView.tsx').then(m => ({ default: m.HousingMapView })));

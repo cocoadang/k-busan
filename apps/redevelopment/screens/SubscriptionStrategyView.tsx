@@ -1,5 +1,5 @@
-import { ProjectSelector } from './ProjectSelector.tsx';
-import { getProjectPlanConfig } from '../data/projects/planRegistry.ts';
+import { ProjectSelector } from '../../../src/components/ProjectSelector.tsx';
+import { getProjectPlanConfig } from '../../../src/data/projects/planRegistry.ts';
 import React, { useState, useMemo, lazy, Suspense } from 'react';
 import {
   Users,
@@ -20,17 +20,17 @@ import {
 import {
   UserSubscriptionProfile,
   AnnouncementRule,
-} from '../types/subscription.ts';
+} from '../../../src/types/subscription.ts';
 import {
   ANNOUNCEMENT_RULES,
   SUBSCRIPTION_PRESETS,
   generateFuturePlanComparisonRows,
-} from '../data/subscriptionBenchmarkData.ts';
+} from '../../../src/data/subscriptionBenchmarkData.ts';
 import {
   calculateGeneralSupplyScore,
   evaluateSubscriptionEligibility,
   calculateResidencePeriod,
-} from '../utils/subscriptionCalculator.ts';
+} from '../../../src/utils/subscriptionCalculator.ts';
 import { MultiProfileComparisonView } from './MultiProfileComparisonView.tsx';
 
 const SubscriptionBenchmarkPanel = lazy(() => import('./SubscriptionBenchmarkPanel.tsx'));

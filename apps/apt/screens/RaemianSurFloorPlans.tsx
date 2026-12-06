@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import gapData from '../housing/largeApartmentFloorPlanGaps.json';
+import gapData from '../../../src/housing/largeApartmentFloorPlanGaps.json';
 
 export const floorPlanGaps: Readonly<Record<string, { reason: string; source: { source: string; url: string } } | undefined>> = gapData;
 

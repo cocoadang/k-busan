@@ -1,26 +1,13 @@
-import { lazy, Suspense } from 'react';
+import type { ReactNode } from 'react';
 import { Building2, MapPinned, Search } from 'lucide-react';
-import ApartmentBudgetSearch from './components/ApartmentBudgetSearch';
 
-const FloorPlanCatalog = lazy(() => import('./components/FloorPlanCatalog'));
-const ApartmentTradeHistory = lazy(() => import('./components/ApartmentTradeHistory'));
-const Phase3Dashboard = lazy(() => import('./components/Phase3Dashboard').then(module => ({ default: module.Phase3Dashboard })));
-const ApartmentMarketMap = lazy(() => import('./components/ApartmentMarketMap'));
+type Page = 'search' | 'map' | 'redevelopment' | 'catalog' | 'history';
 
-export default function App() {
-  const { search, hash } = window.location;
-  const legacyDashboard = /^#\/?(?:housing|plans|status|timeline|developments|news|strategy|redevelopment)(?:[/?]|$)/.test(hash);
-  const params = new URLSearchParams(search);
-  const view = params.get('view');
-  const plans = view === 'floor-plans';
-  const history = view === 'trade-history';
-  const map = view === 'map';
-  const redevelopment = !plans && !history && !map && (view === 'redevelopment' || (view !== 'search' && legacyDashboard));
-  const searchActive = !redevelopment && !plans && !history && !map;
+export function SiteLayout({ page, children }: { page: Page; children: ReactNode }) {
   const menu = [
-    { href: '/', label: '아파트 검색', icon: Search, active: searchActive },
-    { href: '/?view=map', label: '지도·시세', icon: MapPinned, active: map },
-    { href: '?view=redevelopment', label: '정비사업 분석', icon: Building2, active: redevelopment },
+    { href: '/', label: '아파트 검색', icon: Search, active: page === 'search' },
+    { href: '/?view=map', label: '지도·시세', icon: MapPinned, active: page === 'map' },
+    { href: '/?view=redevelopment', label: '정비사업 분석', icon: Building2, active: page === 'redevelopment' },
   ];
   const activePage = menu.find(item => item.active);
   const PageIcon = activePage?.icon;
@@ -47,13 +34,7 @@ export default function App() {
             <h1 id="apt-page-title" className="text-xl font-bold tracking-tight sm:text-2xl">{activePage.label}</h1>
           </header>
         )}
-        <Suspense fallback={<p role="status" className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">
-          {map ? '지도를 불러오는 중입니다.' : '화면을 불러오는 중입니다.'}
-        </p>}>
-          {plans ? <FloorPlanCatalog /> : history ? <ApartmentTradeHistory initialComplex={params.get('complex')} /> : map ? (
-            <ApartmentMarketMap initialComplex={params.get('complex')} />
-          ) : redevelopment ? <Phase3Dashboard /> : <ApartmentBudgetSearch />}
-        </Suspense>
+        {children}
       </main>
     </div>
   );

@@ -356,7 +356,7 @@ export const UDONG3_BUILDINGS: FirestoreBuildingDoc[] = [
 
 /**
  * 우동3구역 주동 정규화 좌표 목록 (101동 ~ 118동 총 18개 주동)
- * - 제공 이미지: public/assets/plans/udong3/site-plan.webp (966 x 596 px)
+ * - 제공 이미지: assets/plans/udong3/site-plan.webp (966 x 596 px)
  * - normalizedX = centerX / 966, normalizedY = centerY / 596
  */
 export const UDONG3_SITE_PLAN_COORDINATES: SitePlanCoordinate[] = [

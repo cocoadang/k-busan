@@ -270,7 +270,7 @@ export const SAMIK_BEACH_BUILDINGS: FirestoreBuildingDoc[] = [
 
 /**
  * 삼익비치(남천2구역) 주동 정규화 좌표 목록 (101동 ~ 108동 총 8개 주동)
- * - 제공 이미지: public/assets/plans/samikBeach/site-plan.webp (966 x 365 px)
+ * - 제공 이미지: assets/plans/samikBeach/site-plan.webp (966 x 365 px)
  * - normalizedX = centerX / 966, normalizedY = centerY / 365
  */
 export const SAMIK_BEACH_SITE_PLAN_COORDINATES: SitePlanCoordinate[] = [

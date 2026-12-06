@@ -1,5 +1,7 @@
 """Verify a tagged Apt revision before promoting it, and verify production afterward."""
 
+from concurrent.futures import ThreadPoolExecutor
+import hashlib
 import json
 import os
 import re
@@ -8,6 +10,7 @@ import tempfile
 import time
 from pathlib import Path
 from urllib.error import HTTPError, URLError
+from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
 from official_egress import validate_official_egress
@@ -77,6 +80,10 @@ def create_candidate(service, previous, candidate):
     collection_flags = {"IMPORT_FLOOR_PLANS_ON_START", "IMPORT_FLOOR_PLANS_ON_POLL"}
     env[:] = [item for item in env if item["name"] not in collection_flags]
     env.extend({"name": name, "value": "false"} for name in sorted(collection_flags))
+    if "APT_PLAN_CDN_ORIGIN" in os.environ:
+        env[:] = [item for item in env if item["name"] != "APT_PLAN_CDN_ORIGIN"]
+        if cdn_origin := os.environ["APT_PLAN_CDN_ORIGIN"]:
+            env.append({"name": "APT_PLAN_CDN_ORIGIN", "value": cdn_origin})
     export["spec"]["template"] = {
         "metadata": {"name": candidate, "annotations": runtime_annotations}, "spec": spec,
     }
@@ -121,8 +128,8 @@ def read(origin, path):
         time.sleep(5 * attempt)
 
 
-def frontend_entry(origin):
-    html = read(origin, "/").decode()
+def frontend_entry(origin, page="/"):
+    html = read(origin, page).decode()
     entry = re.search(r'<script[^>]+src="(/assets/[a-zA-Z0-9_.-]+\.js)"', html)
     require('<div id="root">' in html and entry, "Apt entry bundle was not found")
     return entry[1]
@@ -137,19 +144,55 @@ def has_school_evidence(grade):
             and has_crossing_evidence)
 
 
-def verify(origin, expected_entry=None):
+def verify_plan_origin(origin):
+    cdn = os.environ.get("APT_PLAN_CDN_ORIGIN")
+    if not cdn:
+        return
+    base = urlsplit(cdn)
+    require(base.scheme == "https" and base.hostname and not base.username
+            and not base.password and not base.query and not base.fragment, "Invalid plan CDN URL")
+    manifest = json.loads(read(origin, "/plan-manifest.json"))
+    revision = manifest["revision"]
+    require(re.fullmatch(r"[a-f0-9]{64}", revision), "Invalid plan CDN revision")
+    external = cdn.rstrip("/") + "/" + revision
+    require(json.loads(read(external, "/manifest.json")) == manifest, "CDN plan manifest differs from the build")
+
+    def verify_image(item):
+        name, expected = item
+        require(re.fullmatch(r"[A-Za-z0-9]+/[a-z0-9-]+\.webp", name), "Invalid plan filename")
+        url = "/assets/plans/" + name
+        image = read(external, url)
+        require(image[8:12] == b"WEBP" and hashlib.sha256(image).hexdigest() == expected,
+                f"CDN plan content differs for {name}")
+
+    with ThreadPoolExecutor(max_workers=8) as executor:
+        list(executor.map(verify_image, manifest["files"].items()))
+    sample = "/assets/plans/chokjin3/site-plan.webp"
+    with urlopen(Request(origin + sample, headers={"Cache-Control": "no-cache"}), timeout=30) as response:
+        require(response.geturl() == external + sample and response.headers.get_content_type() == "image/webp",
+                "The plan route did not use the configured CDN snapshot")
+
+
+def verify(origin, expected_entries=None, *, verify_cdn=False):
     health = json.loads(read(origin, "/api/health"))
     require(health.get("status") == "ok" and health.get("firestoreReady") is True, "Apt health check failed")
     require(health.get("openaiConfigured") is True and health.get("aiModel") == "gpt-6-luna", "Apt OpenAI configuration check failed")
     json.loads(read(origin, "/api/registry"))
-    entry = frontend_entry(origin)
-    if expected_entry is not None:
+    def entries():
+        return frontend_entry(origin), frontend_entry(origin, "/?view=redevelopment")
+
+    entry, redevelopment_entry = entries()
+    if expected_entries is not None:
         for _ in range(4):
-            if entry == expected_entry:
+            if (entry, redevelopment_entry) == expected_entries:
                 break
             time.sleep(5)
-            entry = frontend_entry(origin)
-        require(entry == expected_entry, "Production did not serve the verified Apt bundle")
+            entry, redevelopment_entry = entries()
+        require((entry, redevelopment_entry) == expected_entries, "Production did not serve both verified bundles")
+    require(entry != redevelopment_entry, "Apt and redevelopment should have separate entry bundles")
+    redevelopment_bundle = read(origin, redevelopment_entry).decode()
+    require("단지계획" in redevelopment_bundle and "아파트 찾기" not in redevelopment_bundle,
+            "The redevelopment entry is missing or includes the Apt search UI")
     bundle = read(origin, entry).decode()
     require(all(label in bundle for label in ("아파트 찾기", "최소 매매가", "최대 매매가", "회사 위치", "검색 결과")), "Apt search UI is missing")
     require(all(text not in bundle for text in (
@@ -173,6 +216,8 @@ def verify(origin, expected_entry=None):
     ):
         plan = read(origin, plan_path)
         require(plan[:4] == b"RIFF" and plan[8:12] == b"WEBP", f"Invalid WebP plan at {plan_path}")
+    if verify_cdn:
+        verify_plan_origin(origin)
     network = json.loads(read(origin, "/api/apt/transit-network"))
     require(len(network.get("stations", [])) >= 600 and len(network.get("edges", [])) >= 1400
             and {"2", "5", "9", "신분당"}.issubset(network.get("lines", [])),
@@ -266,7 +311,7 @@ def verify(origin, expected_entry=None):
             raise RuntimeError("A legacy search route is still active")
     require(json.loads(read(origin, "/api/housing/floor-plans/raemian-sur")), "Saved floor plans are empty")
     print(f"{origin}: {len(directory)} Apt complexes, {len(search.get('prices', {}))} with trades, bundle {entry}", flush=True)
-    return entry
+    return entry, redevelopment_entry
 
 
 def set_traffic(revision):
@@ -281,13 +326,13 @@ def deploy():
     require(len(candidate) <= 63, "Candidate revision name exceeds the Cloud Run limit")
     print(f"Production {previous}; candidate {candidate}", flush=True)
     url = create_candidate(service, previous, candidate)
-    entry = verify(url)
+    entries = verify(url, verify_cdn=True)
     check_main()
     require(live_revision(describe()) == previous, "Production traffic changed during candidate verification")
     try:
         set_traffic(candidate)
         require(live_revision(describe()) == candidate, "Production traffic did not reach the verified revision")
-        verify(PRODUCTION, entry)
+        verify(PRODUCTION, entries)
     except (Exception, KeyboardInterrupt):
         if live_revision(describe()) == candidate:
             set_traffic(previous)

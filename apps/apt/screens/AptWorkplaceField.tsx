@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { parseWorkplaceCoordinates, type AptWorkplace } from '../housing/aptWorkplaceRanking';
+import { parseWorkplaceCoordinates, type AptWorkplace } from '../../../src/housing/aptWorkplaceRanking';
 
 export type WorkplaceInput = { text: string; selected?: AptWorkplace };
 

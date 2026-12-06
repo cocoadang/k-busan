@@ -1,5 +1,5 @@
 import { Building } from 'lucide-react';
-import { BENCHMARK_PROJECTS } from '../data/subscriptionBenchmarkData.ts';
+import { BENCHMARK_PROJECTS } from '../../../src/data/subscriptionBenchmarkData.ts';
 
 interface Props {
   selectedBenchmarkId: string;

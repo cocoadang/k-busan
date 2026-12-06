@@ -9,7 +9,7 @@ import { resolvePlanAsset } from '../utils/planAssets.ts';
 import { registerPlanAssetRoutes } from '../server/planAssetRoutes.ts';
 import { getAllProjectPlanConfigs } from '../data/projects/planRegistry.ts';
 import { mergeDocumentsNewestFirst } from '../storage/firestoreService.ts';
-import { parseDashboardHash, formatDashboardHash } from '../components/Phase3Dashboard.tsx';
+import { parseDashboardHash, formatDashboardHash } from '../../apps/redevelopment/screens/Phase3Dashboard.tsx';
 
 async function withServer(app: express.Express, run: (base: string) => Promise<void>) {
   const server = app.listen(0, '127.0.0.1');
@@ -45,7 +45,7 @@ test('public data is briefly cacheable; health, status and admin calls are not',
 });
 
 test('historical plan URLs resolve to WebP and missing assets return 404', async () => {
-  const root = path.join(process.cwd(), 'public/assets/plans');
+  const root = path.join(process.cwd(), 'assets/plans');
   assert.equal(resolvePlanAsset(root, '/chokjin3/배치도.jpg'), '/chokjin3/site-plan.webp');
   assert.equal(resolvePlanAsset(root, '/chokjin3/../chokjin3/site-plan.webp'), null);
   assert.equal(resolvePlanAsset(root, '/%E0%A4%A'), null);
@@ -66,7 +66,7 @@ test('historical plan URLs resolve to WebP and missing assets return 404', async
 });
 
 test('all registered plans and floors have readable canonical assets', () => {
-  const root = path.join(process.cwd(), 'public/assets/plans');
+  const root = path.join(process.cwd(), 'assets/plans');
   const prefix = '/assets/plans';
   const files = new Set(readdirSync(root, { recursive: true, withFileTypes: true })
     .filter(entry => entry.isFile())

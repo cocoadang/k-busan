@@ -931,9 +931,18 @@ async function startServer() {
       server: { middlewareMode: true },
       appType: 'spa',
     });
+    app.get('/', (req, _res, next) => {
+      if (req.query.view === 'redevelopment') req.url = '/apps/redevelopment/index.html';
+      next();
+    });
     app.use(vite.middlewares);
   } else {
     const distPath = path.join(process.cwd(), 'dist');
+    app.get('/', (req, res, next) => {
+      if (req.query.view !== 'redevelopment') return next();
+      res.setHeader('Cache-Control', 'no-cache');
+      return res.sendFile(path.join(distPath, 'apps/redevelopment/index.html'));
+    });
     app.use(express.static(distPath, {
       // Vite fingerprints everything under /assets (name-hash.js), so those files never change
       // and can be cached by the browser and the Firebase CDN for a year. index.html must

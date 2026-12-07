@@ -872,6 +872,40 @@
           180821.59486
         ]
       ]
+    },
+    {
+      "name": "e편한세상마포리버파크",
+      "tier": "마포",
+      "dong": "용강동",
+      "kaptId": "A10028006",
+      "parcel": "508-0",
+      "homes": 547,
+      "coordinates": [
+        37.541663869,
+        126.943227994
+      ],
+      "identitySource": "https://www.k-apt.go.kr/bid/privateContractDetail.do?pcNum=20250407171333080",
+      "referenceId": "fc26b1c57b7f977667b20c16",
+      "rows": [
+        [
+          "202602",
+          84,
+          1,
+          196481.52506
+        ],
+        [
+          "202604",
+          59,
+          1,
+          216405.46849
+        ],
+        [
+          "202607",
+          59,
+          1,
+          236078.6929
+        ]
+      ]
     }
   ],
   "selection": {
@@ -945,7 +979,9 @@
       "exclude": [
         "reference:2f66e9708372e1acc0d17b8d",
         "large:A12172401",
-        "large:A10024974"
+        "large:A10024974",
+        "large:A10024347",
+        "reference:527fb3df7a67b4a44cca174a"
       ],
       "include": [
         [
@@ -959,6 +995,10 @@
         [
           "large:A12109001",
           "reference:59295d444bc3a00ea661d33b"
+        ],
+        [
+          "large:A10028006",
+          "reference:fc26b1c57b7f977667b20c16"
         ]
       ]
     },
@@ -1005,13 +1045,27 @@
         "large:A12008003",
         "reference:2e041b224714a5a488b4678f",
         "large:A10027118",
-        "reference:48cb03121b4b11f77f6f8d51"
+        "reference:48cb03121b4b11f77f6f8d51",
+        "large:A12004001",
+        "reference:eb194ba0ee488e788359b4b1"
       ]
     },
     "올림픽훼밀리타운": {
       "only": [
         "large:A13820201",
         "reference:1e53571385fb07e3a6ec72fc"
+      ]
+    },
+    "아현": {
+      "exclude": [
+        "large:A10027090",
+        "reference:d189a1a15be2371f0cfd7457"
+      ],
+      "include": [
+        [
+          "large:A10024347",
+          "reference:527fb3df7a67b4a44cca174a"
+        ]
       ]
     }
   }

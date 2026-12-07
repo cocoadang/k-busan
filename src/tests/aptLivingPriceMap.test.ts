@@ -603,7 +603,7 @@ test('Mapo includes reviewed representatives with the cap and keeps Ahyeon apart
     minimumHouseholds:400,householdWeight:true,priceBasis:'highest-unit-price',
   });
   assert.deepEqual(new Set(rows.find(r=>r.name==='마포')?.rankedComparisons.map(c=>c.name)),
-    new Set(['keep1','keep2','A12109001','한강밤섬자이','래미안 웰스트림']));
+    new Set(['keep1','A12109001','한강밤섬자이','래미안 웰스트림','e편한세상마포리버파크']));
   assert.deepEqual(new Set(rows.find(r=>r.name==='아현')?.rankedComparisons.map(c=>c.id)),
     new Set(['A12175203','A10023508']));
 });
@@ -652,4 +652,30 @@ test('new reviewed replacements stay eligible before selection in Yeouido, Gwang
   assert.deepEqual(get('광장').rankedComparisons.map(c=>c.name),['광장현대5단지','광장극동1차']);
   assert.equal(get('개포').rankedComparisons.at(-1)?.id,'A10022859');
   assert.equal(get('개포').rankedComparisons.length,5);
+});
+
+test('moves Prestige Xi to Ahyeon only and removes the reviewed Ahyeon and Bukahyeon comparables',()=>{
+  const directory=[
+    {...make('A10024347','마포구','염리동'),homes:1694},
+    {...make('A10027090','마포구','아현동'),homes:497},
+    {...make('A12004001','서대문구','천연동'),homes:1008,coordinates:[37.5676522,126.958455] as [number,number]},
+    {...make('kept-bukahyeon','서대문구','북아현동'),homes:500},
+  ];
+  const {rows}=aptLivingPriceRows({
+    directory,
+    prices:Object.fromEntries(directory.map(c=>[c.id,trades(59,250000,1)])),
+    smallReference:[
+      ['마포구','아현동','202606','d189a1a15be2371f0cfd7457',[[1,290000]],null,'마포센트럴 아이파크'],
+      ['서대문구','천연동','202606','eb194ba0ee488e788359b4b1',[[1,290000]],[37.5676522,126.958455],'천연뜨란채'],
+    ],
+    referenceHouseholds:{d189a1a15be2371f0cfd7457:497,eb194ba0ee488e788359b4b1:1008},
+    months:aptLivingPriceMonths(Date.parse('2026-12-07T04:00:00Z')),
+    minimumHouseholds:400,householdWeight:true,priceBasis:'highest-unit-price',
+  });
+  const get=(area:string)=>rows.find(r=>r.name===area)!.rankedComparisons;
+  assert.deepEqual(get('아현').map(c=>c.id),['A10024347']);
+  assert.deepEqual(get('북아현').map(c=>c.id),['kept-bukahyeon']);
+  assert.ok(!get('마포').some(c=>c.id==='A10024347'));
+  const river=get('마포').find(c=>c.name==='e편한세상마포리버파크');
+  assert.deepEqual([river?.price,river?.homes,river?.coordinates],[236079,547,[37.541663869,126.943227994]]);
 });

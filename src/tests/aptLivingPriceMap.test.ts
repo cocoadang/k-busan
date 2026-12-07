@@ -230,3 +230,17 @@ test('evaluates the published CityPark representative even when the only clean t
   assert.equal(c?.price,null);
   assert.equal(row.candidateComplexes,0);
 });
+
+test('uses the verified cross-integer Gwacheon Summit group, but not neighboring rare sizes',async()=>{
+  const {default:officialStock}=await import('../housing/aptOfficialRepresentativeStock.json');
+  const summit=make('A10024935','과천시','중앙동');
+  const sur=make('A42703002','과천시','원문동');
+  assert.deepEqual(officialStock.large[summit.id],[84,86,581,1571]);
+  assert.deepEqual(officialStock.large[sur.id],[84,85,1678,3143]);
+  const result=aptLivingPriceRows({directory:[summit,sur],prices:{
+    [summit.id]:[...trades(84.98,250000,2),...trades(85,260000,2),...trades(59.99,210000,6),...trades(86,290000,3)],
+    [sur.id]:[...trades(84.946,210000,3),...trades(59.97,185000,8)],
+  },months:month,officialStock});
+  const r=result.rows.find(x=>x.name==='과천')!;
+  assert.deepEqual(r.rankedComparisons.map(c=>[c.id,c.sales,c.representativeHomes]),[[summit.id,4,581],[sur.id,3,1678]]);
+});

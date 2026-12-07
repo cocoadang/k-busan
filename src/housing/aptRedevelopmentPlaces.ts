@@ -9,6 +9,6 @@ export const aptRedevelopmentPlaces = [
   { id: 'gwacheon-10', name: '과천주공 10단지 재건축', latitude: 37.435339, longitude: 126.995195 },
 ];
 
-export function aptProjectStatusUrl(id: string) {
-  return '/?view=redevelopment#/status/' + encodeURIComponent(id);
+export function aptProjectTimelineUrl(id: string) {
+  return '/?view=redevelopment#/timeline/' + encodeURIComponent(id);
 }

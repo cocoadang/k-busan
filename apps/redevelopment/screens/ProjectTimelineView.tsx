@@ -9,6 +9,7 @@ import {
   Building2,
 } from 'lucide-react';
 import { ExtractedEvent } from '../../../src/types/redevelopment.ts';
+import { getHousingLink } from '../../../src/utils/housingLinks';
 import { getDisplaySourceTier } from '../../../src/utils/sourceFormatter.ts';
 import { STANDARD_REDEVELOPMENT_STAGES, resolveProjectStatutoryStage } from '../../../src/utils/redevelopmentStages.ts';
 
@@ -31,6 +32,8 @@ export const ProjectTimelineView: React.FC<ProjectTimelineViewProps> = ({
 
   const project = REDEVELOPMENT_SEED_PROJECTS.find(p => p.id === selectedProjectId);
   const projectName = project?.name || '사업지 확인 필요';
+  const projectType = project?.type;
+  const analysisLink = getHousingLink(selectedProjectId);
 
   const { currentStage, currentStandardStep, nextStage, subsequentPlanChangeEvidence } =
     resolveProjectStatutoryStage(selectedProjectId, filteredEvents);
@@ -46,8 +49,18 @@ export const ProjectTimelineView: React.FC<ProjectTimelineViewProps> = ({
 
   return (
     <div id="project-timeline-view" className="space-y-4 sm:space-y-6 min-w-0">
-      <div className="border-b border-slate-200 pb-3">
-        <ProjectDropdown id="timeline-project-select" selectedId={selectedProjectId} onSelect={onSelectProject} />
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+        <div className="flex min-w-0 flex-1 items-center gap-2 sm:flex-none">
+          <ProjectDropdown id="timeline-project-select" selectedId={selectedProjectId} onSelect={onSelectProject} />
+          {(projectType === '재개발' || projectType === '재건축') && (
+            <span className={`shrink-0 rounded-md px-2 py-1 text-xs font-semibold ${projectType === '재건축'
+              ? 'bg-amber-100 text-amber-900' : 'bg-emerald-100 text-emerald-900'}`}>{projectType}</span>
+          )}
+        </div>
+        {analysisLink && <a href={analysisLink.href} target="_blank" rel="noopener noreferrer"
+          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-blue-200 bg-white px-3 text-xs font-semibold text-blue-800 hover:bg-blue-50">
+          {analysisLink.label}<ExternalLink className="size-3.5" aria-hidden="true" />
+        </a>}
       </div>
 
       <section aria-labelledby="redevelopment-progress-title" className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">

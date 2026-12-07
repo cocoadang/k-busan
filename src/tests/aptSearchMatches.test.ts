@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { findAptMatches } from '../housing/aptSearchMatches';
 import type { Sale } from '../housing/aptBudgetSales';
-import { aptProjectStatusUrl, aptRedevelopmentPlaces } from '../housing/aptRedevelopmentPlaces';
+import { aptProjectTimelineUrl, aptRedevelopmentPlaces } from '../housing/aptRedevelopmentPlaces';
 import { REDEVELOPMENT_SEED_PROJECTS } from '../registry/redevelopmentRegistry';
 
 const grades = Array.from({ length: 6 }, () => ({ grade: 3 }));
@@ -27,9 +27,9 @@ test('an unbounded search excludes complexes without an eligible sale', () => {
   assert.deepEqual(results.map(row => [row.complex.id, row.price]), [['candidate', 88_000]]);
 });
 
-test('each Apt redevelopment marker has its own registered project and status route', () => {
+test('each Apt redevelopment marker has its own registered project and timeline route', () => {
   assert.deepEqual(aptRedevelopmentPlaces.map(p => p.id).sort(), REDEVELOPMENT_SEED_PROJECTS.map(p => p.id).sort());
-  assert.equal(aptProjectStatusUrl('gwacheon-89'), '/?view=redevelopment#/status/gwacheon-89');
+  assert.equal(aptProjectTimelineUrl('gwacheon-89'), '/?view=redevelopment#/timeline/gwacheon-89');
 });
 
 test('budget search ranks qualifying sales regardless of bedroom count or missing layout data', () => {

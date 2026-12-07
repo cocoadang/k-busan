@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { outlineAttribution, loadAptComplexOutline, type AptOutline, type AptOutlineSource } from '../../../src/housing/aptComplexOutline';
 import { aptDisplayName } from '../../../src/housing/aptComplexNames';
-import { aptProjectStatusUrl, aptRedevelopmentPlaces } from '../../../src/housing/aptRedevelopmentPlaces';
+import { aptProjectTimelineUrl, aptRedevelopmentPlaces } from '../../../src/housing/aptRedevelopmentPlaces';
 
 type Point = [number, number];
 type Position = { getLat(): number; getLng(): number };
@@ -109,7 +109,7 @@ export function AptKakaoMap({ sdk, complexes, selected, onSelect, onFailure }: {
       aptRedevelopmentPlaces.forEach(project => {
         const position = point([project.latitude, project.longitude]);
         if (project.id.startsWith('gwacheon-')) bounds.extend(position);
-        pin(position, project.name + ' 사업현황 보기', true, () => window.location.assign(aptProjectStatusUrl(project.id)));
+        pin(position, project.name + ' 진행이력 보기', true, () => window.location.assign(aptProjectTimelineUrl(project.id)));
       });
       if (!initial && complexes.length) map.setBounds(bounds, 30);
       observer = new ResizeObserver(() => map.relayout());

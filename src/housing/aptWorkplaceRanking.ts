@@ -74,24 +74,50 @@ export function compareAptCommutes(a: CommuteTime & { km: number }, b: CommuteTi
     || a.minutes - b.minutes || a.km - b.km;
 }
 
+export type AptRecommendationTier = { name: string; rank: number };
+export type AptRecommendationTiers = Readonly<Partial<Record<string, AptRecommendationTier>>>;
+const priceSpan = 100_000; // 10억 원, in 만원.
+const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
+
+export function aptBudgetPricePoints(price: number, [minimum, maximum]: readonly [number, number]) {
+  if (!Number.isFinite(price) || (minimum === 0 && !Number.isFinite(maximum))) return null;
+  // When only a ceiling is entered, use its last 10억 as the scoring window.
+  const floor = minimum === 0 ? Math.max(0, maximum - priceSpan) : minimum;
+  return 20 * clamp01(1 - (price - floor) / priceSpan);
+}
+
+export function aptLivingRankPoints(rank?: number) {
+  if (rank === undefined || !Number.isFinite(rank) || rank < 1) return null;
+  // Fixed interpretation of the Apt living-tier scale (1.0 → 20; 5.0+ → 0).
+  return 20 * clamp01((5 - rank) / 4);
+}
+
 export function aptPriorityBreakdown(
   routes: (CommuteTime | number | null)[],
   price: number,
   priceRange: readonly [number, number],
   locationScores: (number | null)[],
+  tierRank?: number,
 ) {
-  const [lowest, highest] = priceRange;
-  const priceScore = highest > lowest ? (price - lowest) / (highest - lowest) : 1;
   const locationScore = locationScores.reduce<number>((sum, score) => sum + (score ?? maxAptLocationScore / 2), 0)
     / (6 * maxAptLocationScore);
-  const [priceWeight, locationWeight, commuteWeight] = routes.length === 0 ? [75, 25, 0]
-    : routes.length === 1 ? [25, 15, 60] : [40, 30, 30];
-  const commuteScore = routes.length ? routes.reduce<number>((sum, route) => sum + aptCommutePoints(route), 0)
-    / (100 * routes.length) : 0;
-  return { price: priceWeight * priceScore, location: locationWeight * locationScore, commute: commuteWeight * commuteScore };
+  // Keep 30:30 for two offices, and preserve the previous 1:4 location/commute emphasis for one.
+  const [locationWeight, commuteWeight] = routes.length === 0 ? [60, 0]
+    : routes.length === 1 ? [12, 48] : [30, 30];
+  const checkedCommutes = routes.filter(route => {
+    const minutes = typeof route === 'number' ? route : route?.minutes;
+    return minutes !== undefined && Number.isFinite(minutes) && minutes >= 0;
+  });
+  const verifiedCommuteWeight = routes.length ? commuteWeight * checkedCommutes.length / routes.length : 0;
+  const commute = checkedCommutes.length ? checkedCommutes.reduce<number>((sum, route) => sum + aptCommutePoints(route), 0)
+    * commuteWeight / (100 * routes.length) : null;
+  const pricePoints = aptBudgetPricePoints(price, priceRange);
+  const tier = aptLivingRankPoints(tierRank);
+  return { price: pricePoints, tier, location: locationWeight * locationScore, commute,
+    verifiedWeight: locationWeight + verifiedCommuteWeight + (tier === null ? 0 : 20) + (pricePoints === null ? 0 : 20) };
 }
 
 export function aptPriority(...args: Parameters<typeof aptPriorityBreakdown>) {
-  const { price, location, commute } = aptPriorityBreakdown(...args);
-  return price + location + commute;
+  const { price, tier, location, commute } = aptPriorityBreakdown(...args);
+  return (price ?? 0) + (tier ?? 0) + location + (commute ?? 0);
 }

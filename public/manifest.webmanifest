@@ -1,0 +1,17 @@
+{
+  "id": "/",
+  "name": "Apt",
+  "short_name": "Apt",
+  "lang": "ko",
+  "description": "아파트 매매 실거래가, 출퇴근 경로, 입지 점수로 비교하는 아파트 검색과 지도·시세",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#1d4ed8",
+  "background_color": "#ffffff",
+  "icons": [
+    { "src": "/apt-icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/apt-icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/apt-icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

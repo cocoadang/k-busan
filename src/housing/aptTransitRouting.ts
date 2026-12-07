@@ -3,7 +3,8 @@ import { compareAptCommutes, straightLineKm, type AptCoordinates, type AptTransi
 export type AptTransitNetwork = {
   updatedOn: string;
   stations: AptCoordinates[];
-  edges: [from: number, to: number, transfer: 0 | 1][];
+  edges: [from: number, to: number, transfer: 0 | 1, scheduledRideSeconds?: number][];
+  gtxA?: { method: string; timetableSnapshot: string };
   lines: string[];
 };
 type Duration = { walking: number; rail: number; transfer: number; waiting: number };
@@ -21,10 +22,10 @@ const walkMinutes = (km: number) => km * 60 / footSpeedKmh;
 export function aptCommutePlanner(network: AptTransitNetwork, offices: AptCoordinates[]) {
   const { stations, edges } = network;
   const incoming: Connection[][] = stations.map(() => []);
-  for (const [from, to, transfer] of edges) {
+  for (const [from, to, transfer, scheduledRideSeconds] of edges) {
     const gap = straightLineKm(stations[from], stations[to]);
     const km = gap * (transfer ? walkingPenalty : 1.1);
-    incoming[to].push({ from, km, rail: !transfer, minutes: transfer ? 4 + walkMinutes(km) : 0.6 + km * 60 / 38 });
+    incoming[to].push({ from, km, rail: !transfer, minutes: transfer ? 4 + walkMinutes(km) : scheduledRideSeconds != null ? scheduledRideSeconds / 60 : 0.6 + km * 60 / 38 });
   }
   function closeStations(point: AptCoordinates) {
     return stations.map((station, index) => ({ index, km: straightLineKm(station, point) * walkingPenalty }))

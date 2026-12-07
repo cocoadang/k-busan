@@ -679,3 +679,17 @@ test('moves Prestige Xi to Ahyeon only and removes the reviewed Ahyeon and Bukah
   const river=get('마포').find(c=>c.name==='e편한세상마포리버파크');
   assert.deepEqual([river?.price,river?.homes,river?.coordinates],[236079,547,[37.541663869,126.943227994]]);
 });
+
+test('recommendation tiers use the same actual ranks and membership, not representative or legal-dong guesses', () => {
+  const leader = {...make('apg','강남구','압구정동'), homes: 1500};
+  const other = {...make('member','강남구','압구정동'), homes: 1100};
+  const dataLess = {...make('empty','송파구','신천동'), homes: 1100};
+  const outside = {...make('outside','기타구','공백동'), homes: 1100};
+  const result = aptLivingPriceRows({
+    directory:[leader, other, dataLess, outside], prices:{apg:trades(59,300000)}, months:month,
+    priceBasis:'highest-unit-price', minimumHouseholds:400, householdWeight:true,
+  });
+  const apg = result.rows.find(row => row.name === '압구정');
+  assert.deepEqual(apg?.rankedComparisons.map(row => row.id), ['apg']);
+  assert.deepEqual(result.recommendationTiers, {apg:{name:'압구정', rank:1}, member:{name:'압구정', rank:1}});
+});

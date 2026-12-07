@@ -1,5 +1,5 @@
 import { aptSearchSales, isNewerAptSale, type Sale } from './aptBudgetSales';
-import { aptPriorityBreakdown, isKoreanPoint, type AptWorkplace } from './aptWorkplaceRanking';
+import { aptPriorityBreakdown, isKoreanPoint, type AptWorkplace, type AptRecommendationTiers } from './aptWorkplaceRanking';
 import { readAptLocationScore, type AptLocationGrade } from './aptLocationScores';
 
 import { aptCommutePlanner, type AptTransitNetwork, type AptCommute } from './aptTransitRouting';
@@ -21,6 +21,7 @@ export function findAptMatches<T extends SearchableComplex>(
   feed: AptSearchFeed<T> | null,
   network?: AptTransitNetwork | null,
   measured?: ReadonlyMap<string, (AptCommute | null)[]>,
+  tiers?: AptRecommendationTiers,
 ) {
   if (!feed) return [];
   const offices = query.workplaces.map(({ place }) => place.coordinates);
@@ -48,11 +49,11 @@ export function findAptMatches<T extends SearchableComplex>(
     });
     return [{ complex, listing, commutes, price: listing[2], usesOlderSale: Boolean(fallback) }];
   });
-  const prices = candidates.map(candidate => candidate.price);
-  const range: [number, number] = prices.length ? [Math.min(...prices), Math.max(...prices)] : [0, 0];
   return candidates.map(candidate => {
-    const points = aptPriorityBreakdown(network || measured?.size ? candidate.commutes : [], candidate.price, range,
-      candidate.complex.grades.map(readAptLocationScore));
-    return { ...candidate, points, priority: points.price + points.location + points.commute };
-  }).sort((a, b) => b.priority - a.priority || b.price - a.price || a.complex.name.localeCompare(b.complex.name, 'ko'));
+    const tier = tiers?.[candidate.complex.id];
+    const points = aptPriorityBreakdown(candidate.commutes, candidate.price, [query.minimum, query.maximum],
+      candidate.complex.grades.map(readAptLocationScore), tier?.rank);
+    const priority = (points.price ?? 0) + (points.tier ?? 0) + points.location + (points.commute ?? 0);
+    return { ...candidate, tier, points, priority };
+  }).sort((a, b) => b.priority - a.priority || a.price - b.price || a.complex.name.localeCompare(b.complex.name, 'ko'));
 }

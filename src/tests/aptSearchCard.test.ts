@@ -20,23 +20,23 @@ const workplaces: SearchQuery['workplaces'] = [
 const route: AptCommute = { source: 'kakao', mode: 'rail', km: 6.5, minutes: 38, transfers: 0,
   duration: { walking: 10, rail: 11, transfer: 0, waiting: 4 } };
 
-function render(offices: SearchQuery['workplaces'], routes: (AptCommute | null)[] = []) {
+function render(offices: SearchQuery['workplaces'], routes: (AptCommute | null)[] = [], tierRank?: number) {
   const [match] = findAptMatches({ minimum: 0, maximum: 250000, workplaces: offices },
     { directory: [complex], prices: { [complex.id]: [['2026-12-01', 59.97, 228000, 8]] } }, null,
-    new Map([[complex.id, routes]]));
+    new Map([[complex.id, routes]]), tierRank === undefined ? undefined : { [complex.id]: {name:'왕십리', rank:tierRank} });
   return renderToStaticMarkup(createElement(ApartmentSearchResultCard, {
     match, rank: 1, workplaces: offices,
   }));
 }
 
 test('search card shows score breakdown, both commutes and school radar without expanding', () => {
-  const html = render(workplaces, [route, { ...route, km: 27.2, minutes: 63, transfers: 1 }]);
+  const html = render(workplaces, [route, { ...route, km: 27.2, minutes: 63, transfers: 1 }], 2.7);
   assert.doesNotMatch(html, /<(details|summary)\b/);
   assert.match(html, /22억 8,000만 원/);
   assert.match(html, /왕십리행당 생활권/);
   assert.match(html, /view=map&amp;complex=A10026207&amp;area=59.97/);
   assert.match(html, /aria-label="종합 [\d.]+점"/);
-  assert.match(html, /가격<\/dt>.*통근<\/dt>.*육각형<\/dt>/);
+  assert.match(html, /급지<\/dt>.*가격<\/dt>.*통근<\/dt>.*육각형<\/dt>/);
   assert.match(html, /회사 1.*약 38분.*환승 없음.*회사 2.*약 63분.*환승 1회/);
   assert.match(html, /통근 40.5점/);
   assert.doesNotMatch(html, /[−-]\d+(?:\.\d+)?점|탑승 감점/);
@@ -46,7 +46,10 @@ test('search card shows score breakdown, both commutes and school radar without 
 });
 
 test('an unknown commute stays explicit and no workplace shows only applicable scores', () => {
-  assert.match(render(workplaces, [route, null]), /회사 2.*경로 미확인/);
+  const partial = render(workplaces, [route, null]);
+  assert.match(partial, /회사 2.*경로 미확인/);
+  assert.match(partial, /확인 항목 배점 65점/);
+  assert.match(partial, /급지<\/dt><dd[^>]*>미확인/);
   const html = render([]);
   assert.doesNotMatch(html, /회사별 통근|통근<\/dt>/);
   assert.match(html, /6각형:.*초등학교 6\/10/);

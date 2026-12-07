@@ -140,3 +140,23 @@ test('Reviewed school corrections distinguish attached access from straight-line
   assert.equal(dream.crossings, undefined);
   assert.match(dream.label ?? '', /서울구암초등학교 · 직선거리 189m/);
 });
+
+test('recommendation prices do not change when comparable candidates are added or removed', () => {
+  const grades = Array.from({length: 6}, () => ({grade: 3, score: 5}));
+  const two = [{id:'leel', name:'잠실르엘', grades}, {id:'banpo', name:'반포자이', grades}];
+  const prices: Record<string, Sale[]> = {
+    leel: [['2026-11-30', 59.8, 356_300, 11]],
+    banpo: [['2026-11-30', 59.9, 353_000, 5]],
+  };
+  const query = {minimum: 330_000, maximum: 380_000, workplaces: []};
+  const tiers = {leel:{name:'신천', rank:2.7}};
+  const all = findAptMatches(query, {directory:two, prices}, undefined, undefined, tiers);
+  const one = findAptMatches(query, {directory:[two[0]], prices}, undefined, undefined, tiers);
+  const featured = all.find(row => row.complex.id === 'leel');
+  const ordinary = all.find(row => row.complex.id === 'banpo');
+  assert.deepEqual(featured?.points, one[0]?.points);
+  assert.equal(featured?.points.price?.toFixed(2), '14.74');
+  assert.equal(ordinary?.points.price?.toFixed(2), '15.40');
+  assert.equal(ordinary?.points.tier, null);
+  assert.equal(ordinary?.points.verifiedWeight, 80);
+});

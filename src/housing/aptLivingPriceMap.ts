@@ -4,6 +4,8 @@ import reviewedTiers from './aptReviewedTierSelection.json';
 import { excludeUnusuallyLowSales, type Sale } from './aptBudgetSales';
 
 type Place = { name: string; district: string; dongs: readonly string[]; };
+import type { AptRecommendationTiers } from './aptWorkplaceRanking';
+
 export type AptTierComplex = { id: string; name: string; district: string; dong: string; coordinates?: [number, number]; homes?:number; planningArea?:string };
 type ReferenceBuckets=readonly (readonly [count:number,total59:number])[];
 export type AptSmallReferenceRow=readonly [district:string,dong:string,month:string,identity:string,buckets:ReferenceBuckets,coordinates?:[number,number]|null,name?:string,
@@ -542,7 +544,12 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
     previous=band;
     return {...row,score:tick/10};
   });
-  return {months,rows:ranked,highestScore:tick/10,representativeStockAsOf:feed.officialStock?.asOf,priceBasis:feed.priceBasis,
+  const scoreByName = new Map(ranked.filter(row => row.price !== null).map(row => [row.name, row.score]));
+  const recommendationTiers: AptRecommendationTiers = Object.fromEntries([...memberGroups].flatMap(([name, members]) => {
+    const rank = scoreByName.get(name);
+    return typeof rank === 'number' ? members.map(complex => [complex.id, { name, rank }] as const) : [];
+  }));
+  return {months,rows:ranked,recommendationTiers,highestScore:tick/10,representativeStockAsOf:feed.officialStock?.asOf,priceBasis:feed.priceBasis,
     representativeOrder:feed.priceBasis==='highest-unit-price' ? 'unit-price-then-households' as const : undefined,
     livingPriceWeight:feed.householdWeight ? 'households-100pct' as const : 'equal' as const,
     saleStatistic:feed.priceBasis==='highest-unit-price' ? 'highest-confirmed-sale' as const : undefined,

@@ -161,7 +161,7 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
         Number.isSafeInteger(price) && price > 0 && floor > 0 && !isReviewedAptSaleExclusion(complex.id,key)
         ? [{complex,area,amount:price * aptLivingPriceArea / area}] : []);
     });
-    const compare = ([minimum,maximum]: readonly [number,number], band: number) => {
+    const compare = (basis: "standard" | "alternate" | "mixed", [minimum,maximum]: readonly [number,number], bands: readonly number[]) => {
       const large = new Map<string,{complex:T;sales:number;sum:number}>();
       for (const {complex,amount,area} of records) {
         if (area < minimum || area >= maximum) continue;
@@ -174,7 +174,10 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
       const reference = new Map<string,{count:number;sum:number}>();
       if (large.size < aptLivingComplexMinimum || largeDeals < aptLivingPriceMinimum) {
         for (const [,,,identity,buckets] of references) {
-          const [count,sum] = buckets[band] ?? [0,0];
+          const [count,sum] = bands.reduce(([n,total],band)=>{
+            const [bandCount,bandTotal] = buckets[band] ?? [0,0];
+            return [n+bandCount,total+bandTotal];
+          },[0,0]);
           if (!count) continue;
           const partial = reference.get(identity) ?? {count:0,sum:0};
           partial.count+=count;
@@ -191,18 +194,20 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
       const price = valid ? Math.round(means.reduce((n,value)=>n+value,0)/complexCount) : null;
       const samples = [...large.values()].map(({complex,sales,sum})=>({complex,sales,price:Math.round(sum/sales)}))
         .sort((a,b)=>b.sales-a.sales || a.complex.name.localeCompare(b.complex.name,'ko'));
-      return {samples,price,deals,referenceDeals,complexCount,referenceComplexes:reference.size,areaBasis:{minimum,maximum}};
+      return {samples,price,deals,referenceDeals,complexCount,referenceComplexes:reference.size,basis,areaBasis:{minimum,maximum}};
     };
-    const standard = compare([59,60],0);
-    const alternate = compare([84,85],1);
-    const chosen = standard.price!==null ? standard : alternate.price!==null ? alternate
-      : alternate.complexCount>standard.complexCount || (alternate.complexCount===standard.complexCount && alternate.deals>standard.deals) ? alternate : standard;
-    const estimated = chosen.price!==null && chosen.areaBasis.minimum===84;
+    const standard = compare('standard',[59,60],[0]);
+    const alternate = compare('alternate',[84,85],[1]);
+    const mixed = standard.price===null && alternate.price===null
+      ? compare('mixed',[59,85],[0,1,2])
+      : null;
+    const chosen = standard.price!==null ? standard : alternate.price!==null ? alternate : mixed!;
+    const estimated = chosen.price!==null && chosen.basis!=='standard';
     const anchor = centers[place.name] ?? null;
     const includedDongs = [...new Set([...members.map(c=>c.dong),...references.map(r=>r[1])])]
       .sort((a,b)=>a.localeCompare(b,'ko'));
     return {...place,...chosen,anchor,includedDongs,eligibleComplexes:members.length,
-      estimated,coverage:{standard:[standard.complexCount,standard.deals],alternate:[alternate.complexCount,alternate.deals]}};
+      estimated,coverage:{standard:[standard.complexCount,standard.deals],alternate:[alternate.complexCount,alternate.deals],mixed:mixed ? [mixed.complexCount,mixed.deals] : null}};
 
   }).sort((a,b)=>Number(b.name===aptLivingRankAnchor)-Number(a.name===aptLivingRankAnchor)
     || (b.price ?? -1)-(a.price ?? -1) || a.name.localeCompare(b.name,'ko'));

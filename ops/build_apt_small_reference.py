@@ -19,10 +19,20 @@ import unicodedata
 from lxml import html
 import xlrd
 
-SIZE_BANDS = [(59, 60), (84, 85)]
+# Preserve the two single-band buckets; the third contains only intermediate areas.
+SIZE_BANDS = [(59, 60), (84, 85), (60, 84)]
 # Same official parcel, different titles between the Seoul sale export and K-apt.
 # Each pair is scoped to the verified address and never accepted across parcels.
 REVIEWED_NAMES = {
+    # Seoul transaction export + K-apt: https://www.k-apt.go.kr/cmmn/introMmentPop.do?bjdCode=11230&searchOccuDate=202610&upYn=Y
+    ('동대문구','용두동','790-0'): ('롯데캐슬피렌체','용두롯데캐슬피렌체'),
+    ('동대문구','전농동','155-0'): ('전농동삼성래미안','전농삼성'),
+    ('동대문구','전농동','645-2'): ('동아','전농동아'),
+    ('동대문구','제기동','252-0'): ('이수브라운스톤','제기이수브라운스톤'),
+    ('동대문구','제기동','892-66'): ('현대','제기현대'),
+    ('동대문구','청량리동','212-0'): ('홍릉동부','청량리홍릉동부'),
+    ('동대문구','청량리동','234-2'): ('현대','청량리현대'),
+    ('동대문구','청량리동','60-0'): ('한신','청량리한신'),
     # https://www.songpa.go.kr/www/contents.do?key=5849
     ('송파구','잠실동','331-0'): ('현대','잠실현대'),
     # https://openab.seoul.go.kr/build/detail.do?mgmBldrgstPk=102611354

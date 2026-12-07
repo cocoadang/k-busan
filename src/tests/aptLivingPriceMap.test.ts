@@ -23,7 +23,7 @@ test('keeps the reference area identities and the rank anchor',()=>{
   assert.notDeepEqual(aptLivingPriceColor(1,5),aptLivingPriceColor(5,5));
 });
 
-test('requires five different complexes and ten valid sales; an 84m² fallback may not mix the two bands',()=>{
+test('requires five different complexes and ten valid sales; keeps each eligible same-area sample ahead of the mixed fallback',()=>{
   const directory=zone('a','송파구','잠실동');
   const prices=Object.fromEntries(directory.map((c,i)=>[c.id,[...trades(59,520000,i<4?3:0),...trades(84,420000),...trades(74,999999,8)]]));
   let row=aptLivingPriceRows({directory,prices,months:month}).rows.find(x=>x.name==='잠실')!;
@@ -36,8 +36,15 @@ test('requires five different complexes and ten valid sales; an 84m² fallback m
   row=aptLivingPriceRows({directory,prices,months:month}).rows.find(x=>x.name==='잠실')!;
   assert.equal(row.price,520000);
   assert.equal(row.estimated,false);
-  prices.a3=trades(59,520000);
+  for (const id of ['a0','a1','a2']) prices[id]=trades(59,520000,3);
+  prices.a3=trades(59,520000,2);
   prices.a4=trades(74,520000,12);
+  row=aptLivingPriceRows({directory,prices,months:month}).rows.find(x=>x.name==='잠실')!;
+  assert.equal(row.price,498919);
+  assert.equal(row.basis,'mixed');
+  assert.equal(row.complexCount,5);
+  assert.equal(row.deals,23);
+  delete prices.a4;
   row=aptLivingPriceRows({directory,prices,months:month}).rows.find(x=>x.name==='잠실')!;
   assert.equal(row.price,null);
   assert.equal(row.score,null);
@@ -99,4 +106,21 @@ test('a named area can include neighboring legal dongs only once, with distinct 
   const sampleIds=rows.flatMap(r=>r.samples.map(s=>s.complex.id));
   assert.equal(sampleIds.length,new Set(sampleIds).size);
   assert.deepEqual(rows.find(r=>r.name==='청량리')?.includedDongs,['용두동','전농동']);
+});
+
+test('combines all three buckets without repeating complexes or admitting sales outside the span',()=>{
+  const directory=[make('a','동대문구','청량리동'),make('b','동대문구','청량리동')];
+  const small:AptSmallReferenceRow[]=[
+    ['동대문구','청량리동','202611','s1',[[1,200000],[1,200000],[1,200000]]],
+    ['동대문구','청량리동','202611','s2',[[0,0],[1,200000],[1,200000]]],
+    ['동대문구','청량리동','202611','s3',[[0,0],[0,0],[1,200000]]],
+  ];
+  const prices={a:[...trades(59,200000),...trades(85,999999,8)],b:[...trades(84,420000),...trades(58.99,999999,8)]};
+  const row=aptLivingPriceRows({directory,prices,smallReference:small,months:month}).rows.find(x=>x.name==='청량리')!;
+  assert.equal(row.basis,'mixed');
+  assert.equal(row.complexCount,5);
+  assert.equal(row.deals,10);
+  assert.equal(row.referenceComplexes,3);
+  assert.equal(row.price,219000);
+  assert.deepEqual(row.areaBasis,{minimum:59,maximum:85});
 });

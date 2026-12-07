@@ -367,7 +367,12 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
             and all((row["price"] is not None) == (row["deals"] >= 10 and row["complexCount"] >= 5)
                     and sum(item["sales"] for item in row["samples"]) + row["referenceDeals"] == row["deals"]
                     and row["complexCount"] == len(row["samples"]) + row["referenceComplexes"]
-                    and row["areaBasis"]["minimum"] in (59, 84)
+                    and (row["areaBasis"]["minimum"], row["areaBasis"]["maximum"])
+                    == {"standard": (59, 60), "alternate": (84, 85), "mixed": (59, 85)}.get(row["basis"])
+                    and (row["basis"] == "mixed" or row["price"] is not None)
+                    and (row["basis"] != "mixed" or all(
+                        count < 5 or deals < 10 for count, deals in
+                        (row["coverage"]["standard"], row["coverage"]["alternate"])))
                     for row in tier_rows.values()),
             "Apt living-area tier coverage or minimum sample count is incorrect")
     require(frontend_entry(origin, "/?view=tiers") == entry, "Apt tier view must use the current Apt frontend")

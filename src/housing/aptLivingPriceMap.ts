@@ -1,3 +1,4 @@
+import yongsanTargets from './aptYongsanReviewedTargets.json';
 import { isReviewedAptSaleExclusion, type Sale } from './aptBudgetSales';
 
 type Place = { name: string; district: string; dongs: readonly string[]; };
@@ -137,13 +138,15 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
     group.push(complex);
     memberGroups.set(name,group);
   }
+  const yongsanTargetIds = new Set(yongsanTargets.filter(t=>!t.aptId).map(t=>t.referenceId));
   const referenceGroups = new Map<string,AptSmallReferenceRow[]>();
   const referencePlaceByID = new Map<string,string | undefined>();
   for (const row of feed.smallReference ?? []) {
     const [district,dong,month,identity,,coordinates] = row;
     if (!window.has(month)) continue;
     if (!referencePlaceByID.has(identity)) {
-      referencePlaceByID.set(identity,aptLivingAssignment({district,dong,coordinates:coordinates ?? undefined},centers));
+      referencePlaceByID.set(identity,district==='용산구' && yongsanTargetIds.has(identity)
+        ? '한강로' : aptLivingAssignment({district,dong,coordinates:coordinates ?? undefined},centers));
     }
     const name = referencePlaceByID.get(identity);
     if (!name) continue;
@@ -206,7 +209,13 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
     const anchor = centers[place.name] ?? null;
     const includedDongs = [...new Set([...members.map(c=>c.dong),...references.map(r=>r[1])])]
       .sort((a,b)=>a.localeCompare(b,'ko'));
-    return {...place,...chosen,anchor,includedDongs,eligibleComplexes:members.length,
+    const reviewedTargets = place.name==='한강로' ? yongsanTargets.map(t=>{
+      const sales = t.aptId
+        ? records.filter(r=>r.complex.id===t.aptId && r.area>=59 && r.area<85).length
+        : references.filter(r=>r[3]===t.referenceId).reduce((total,r)=>total+r[4].reduce((count,b)=>count+b[0],0),0);
+      return {name:t.name,homes:t.homes,sales};
+    }) : undefined;
+    return {...place,...chosen,anchor,includedDongs,eligibleComplexes:members.length,reviewedTargets,
       estimated,coverage:{standard:[standard.complexCount,standard.deals],alternate:[alternate.complexCount,alternate.deals],mixed:mixed ? [mixed.complexCount,mixed.deals] : null}};
 
   }).sort((a,b)=>Number(b.name===aptLivingRankAnchor)-Number(a.name===aptLivingRankAnchor)

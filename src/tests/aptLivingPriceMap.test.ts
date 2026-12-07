@@ -124,3 +124,21 @@ test('combines all three buckets without repeating complexes or admitting sales 
   assert.equal(row.price,219000);
   assert.deepEqual(row.areaBasis,{minimum:59,maximum:85});
 });
+
+test('registers eight Yongsan mixed-use apartment targets without widening the area or duplicating Park Tower',()=>{
+  const central={...make('A10024691','용산구','한강로3가'),coordinates:[37.525263,126.967888] as [number,number]};
+  const prices={A10024691:[...trades(84.9,250000),...trades(102,350000,8)]};
+  const targetSmallReference:AptSmallReferenceRow[]=[
+    ['용산구','용산동5가','202611','3dc7839829b50407a5a49d6b',[[0,0],[2,450000],[0,0]]],
+    ['용산구','용산동5가','202610','3dc7839829b50407a5a49d6b',[[0,0],[2,450000],[0,0]]],
+  ];
+  const result=aptLivingPriceRows({directory:[central],prices,smallReference:targetSmallReference,months:['202610','202611']});
+  const yongsan=result.rows.find(r=>r.name==='한강로')!;
+  assert.equal(yongsan.reviewedTargets?.length,8);
+  assert.equal(yongsan.reviewedTargets?.find(r=>r.name==='용산센트럴파크')?.sales,2);
+  assert.equal(yongsan.reviewedTargets?.find(r=>r.name==='용산 파크타워')?.sales,4);
+  assert.equal(yongsan.complexCount,2);
+  assert.equal(yongsan.deals,6);
+  assert.equal(yongsan.price,null);
+  assert.ok(result.rows.filter(r=>r.reviewedTargets).every(r=>r.name==='한강로'));
+});

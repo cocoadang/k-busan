@@ -25,7 +25,7 @@ test('shortest boundary distance never implies a road-free path', () => {
 
 test('does not overwrite verified paths, a changed school or a newer walk distance', () => {
   for (const row of [{ ...old, crossings: 0 }, { ...old, summary: '직접 확인' },
-    { ...old, label: old.label!.replace(name, '다른초등학교') },
+    { ...old, label: old.label!.replace(String(name), '다른초등학교') },
     { ...old, label: old.label!.replace(`${oldMeters}m`, '102m') },
     { ...old, label: old.label!.replace('최단 보행망', '등록 출입구 기준 · 최단 보행망') }]) {
     assert.equal(aptSchoolBoundaryGrade(row, id), row);

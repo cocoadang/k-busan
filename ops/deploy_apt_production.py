@@ -364,6 +364,7 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
             and bool(tier_map.get("representativeStockAsOf"))
             and tier_map.get("priceBasis") == "highest-unit-price"
             and tier_map.get("saleStatistic") == "highest-confirmed-sale"
+            and bool(tier_map.get("seoulRightsSnapshot"))
             and tier_map.get("minimumArea") == 59
             and tier_map.get("minimumTypeSales") == 1
             and len(tier_sample_ids) == len(set(tier_sample_ids))
@@ -378,7 +379,7 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
                     and len(row["rankedComparisons"]) == row["complexCount"]
                     and row["assessment"]["counts"]["eligible"] == row["candidateComplexes"]
                     and row["assessment"]["counts"]["type_unverified"] == 0
-                    and all(c["name"] != "참고 단지" and c["sales"] >= 1
+                    and all(c["name"] != "참고 단지" and c["sales"] >= 1 and c.get("tradeKind") in (0, 1, 2)
                             and 59 <= c["representativeArea"]["minimum"] < c["representativeArea"]["maximum"] <= 1000
                             and c["areaSource"] in ("official", "sales") for c in row["rankedComparisons"])
                     and (row["areaBasis"]["minimum"],row["areaBasis"]["maximum"]) == (

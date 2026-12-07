@@ -25,9 +25,10 @@ import reviewedUnitTypes from './aptReviewedUnitTypes.json';
 import type { AptUnitType } from './aptSearchMatches';
 import { aptSearchSales, isNewerAptSale, type Sale } from './aptBudgetSales';
 import { scoreAptLocation, type AptLocationGrade } from './aptLocationScores';
-import { aptLivingPriceMonths, aptLivingPriceRows, aptLivingAssignment, aptLivingCenters, type AptSmallReferenceRow, type AptTierComplex } from './aptLivingPriceMap';
+import { aptLivingPriceMonths, aptLivingPriceRows, aptLivingAssignment, aptLivingCenters, type AptSmallReferenceRow, type AptTierVerifiedRow, type AptTierComplex } from './aptLivingPriceMap';
 import smallReference from './aptSmallReference.json';
 import referencePeaks from './aptSmallReferencePeaks.json';
+import verifiedTierSupplement from './aptTierVerifiedSupplements.json';
 import verifiedTierSales from './aptTierSeoulVerifiedSales.json';
 import officialStock from './aptOfficialRepresentativeStock.json';
 import { aptLivingArea } from './aptLivingAreas';
@@ -732,8 +733,10 @@ export function createAptLivingPriceHandler(makeDb = firestore): RequestHandler 
         });
         return {source:'APT_FIRESTORE',revision:manifest.revision,checkedAt:new Date(now).toISOString(),
           smallReferenceAsOf:smallReference.asOf,
+          seoulRightsSnapshot:verifiedTierSupplement.seoulRightsSnapshot,
+          gyeonggiRightsSnapshot:verifiedTierSupplement.gyeonggiRightsSnapshot,
           officialSeoulDealingThrough:verifiedTierSales.end,
-          ...aptLivingPriceRows({directory,prices,months,centers,officialStock,priceBasis:'highest-unit-price',referencePeaks:referencePeaks.rows,smallReference:smallReference.rows as unknown as AptSmallReferenceRow[]})};
+          ...aptLivingPriceRows({directory,prices,months,centers,officialStock,priceBasis:'highest-unit-price',referencePeaks:referencePeaks.rows,verifiedSupplement:verifiedTierSupplement.rows as unknown as AptTierVerifiedRow[],smallReference:smallReference.rows as unknown as AptSmallReferenceRow[]})};
       })();
       cache = {key,expiresAt:now+30*60_000,value};
       void value.catch(()=>{if(cache?.value===value)cache=undefined;});

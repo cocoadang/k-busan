@@ -327,3 +327,28 @@ test('certified reference maxima are indexed to the exact checked-in source',()=
     }
   }
 });
+
+test('rights can qualify an existing complex once, with the peak type shown',()=>{
+  const leel=make('A10020363','강남구','청담동');
+  const {rows}=aptLivingPriceRows({directory:[leel],months:month,priceBasis:'highest-unit-price',
+    prices:{[leel.id]:trades(84,640000,1)},verifiedSupplement:[
+      ['강남구','청담동','large:A10020363','청담르엘','202611',84,1,2,466453],
+      ['강남구','청담동','large:A10020363','청담르엘','202611',84,2,1,270964],
+      ['강남구','청담동','large:A10020363','청담르엘','202610',84,2,1,800000],
+    ]});
+  const zone=rows.find(r=>r.name==='청담')!;
+  assert.equal(zone.candidateComplexes,1);
+  assert.deepEqual(zone.rankedComparisons.map(r=>[r.id,r.tradeKind,r.price,r.sales]),[['A10020363',1,466453,4]]);
+});
+
+test('verified supplemental data independently prices Deogeun and admits the reviewed Samsung I-Park',async()=>{
+  const {default:data}=await import('../housing/aptTierVerifiedSupplements.json');
+  const {rows}=aptLivingPriceRows({directory:[],months:aptLivingPriceMonths(Date.parse('2026-12-07T04:00Z')),priceBasis:'highest-unit-price',
+    verifiedSupplement:data.rows as unknown as import('../housing/aptLivingPriceMap').AptTierVerifiedRow[]});
+  const d=rows.find(r=>r.name==='덕은')!;
+  assert.equal(d.candidateComplexes,8);
+  assert.equal(d.complexCount,5);
+  assert.equal(d.price,92660);
+  assert.ok(d.rankedComparisons.every(r=>r.tradeKind===0));
+  assert.ok(rows.find(r=>r.name==='삼성')?.rankedComparisons.some(r=>r.name==='아이파크삼성동' && r.price===313211));
+});

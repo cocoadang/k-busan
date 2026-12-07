@@ -136,6 +136,10 @@
     "reference:598ce860ac986c697efa8996": [
       37.6183129,
       127.0645121
+    ],
+    "reference:02be0dec4b545aeee1a32704": [
+      37.5814877,
+      126.8602005
     ]
   },
   "addressSources": {
@@ -163,6 +167,7 @@
       "https://www.aldongsan.com/aptview.php?id=558",
       "https://xn--om2b1zg5yuja495cjmb.kr/"
     ],
-    "reference:598ce860ac986c697efa8996": "https://partnexa.com/local/applyhome-pblanc-view.asp?PblancNo=5803"
+    "reference:598ce860ac986c697efa8996": "https://partnexa.com/local/applyhome-pblanc-view.asp?PblancNo=5803",
+    "reference:02be0dec4b545aeee1a32704": "https://jusoga.com/b/4128113100100000000000083/"
   }
 }

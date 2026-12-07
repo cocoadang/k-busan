@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { ApartmentSearchResultCard, type Complex } from '../../apps/apt/screens/ApartmentBudgetSearch';
+import { findAptMatches, type SearchQuery } from '../housing/aptSearchMatches';
+import type { AptCommute } from '../housing/aptTransitRouting';
+
+const complex: Complex = {
+  id: 'A10026207', name: '서울숲리버뷰자이아파트', dong: '행당동', district: '성동구',
+  region: '서울', address: '', homes: 1034,
+  coordinates: [37.55, 127.04],
+  grades: [9, 6, 4, 7, 5, 6].map(score => ({ score, grade: 4 })),
+};
+
+const workplaces: SearchQuery['workplaces'] = [
+  { number: 1, place: { label: '가상 회사 1', address: '', coordinates: [37.57, 127.04] } },
+  { number: 2, place: { label: '가상 회사 2', address: '', coordinates: [37.4, 127.1] } },
+];
+const route: AptCommute = { source: 'kakao', mode: 'rail', km: 6.5, minutes: 38, transfers: 0,
+  duration: { walking: 10, rail: 11, transfer: 0, waiting: 4 } };
+
+function render(offices: SearchQuery['workplaces'], routes: (AptCommute | null)[] = []) {
+  const [match] = findAptMatches({ minimum: 0, maximum: 250000, workplaces: offices },
+    { directory: [complex], prices: { [complex.id]: [['2026-12-01', 59.97, 228000, 8]] } }, null,
+    new Map([[complex.id, routes]]));
+  return renderToStaticMarkup(createElement(ApartmentSearchResultCard, {
+    match, rank: 1, workplaces: offices,
+  }));
+}
+
+test('search card shows score breakdown, both commutes and school radar without expanding', () => {
+  const html = render(workplaces, [route, { ...route, km: 27.2, minutes: 63, transfers: 1 }]);
+  assert.doesNotMatch(html, /<(details|summary)\b/);
+  assert.match(html, /22억 8,000만 원/);
+  assert.match(html, /view=map&amp;complex=A10026207&amp;area=59.97/);
+  assert.match(html, /aria-label="종합 [\d.]+점"/);
+  assert.match(html, /가격<\/dt>.*통근<\/dt>.*육각형<\/dt>/);
+  assert.match(html, /회사 1.*약 38분.*환승 없음.*회사 2.*약 63분.*환승 1회/);
+  assert.match(html, /aria-label="브역대신평초 6각형:[^"]*초등학교 6\/10"/);
+  assert.match(html, /<text[^>]*>초 6<\/text>/);
+  assert.doesNotMatch(html, /<dt[^>]*>초등학교<\/dt>/);
+});
+
+test('an unknown commute stays explicit and no workplace shows only applicable scores', () => {
+  assert.match(render(workplaces, [route, null]), /회사 2.*경로 미확인/);
+  const html = render([]);
+  assert.doesNotMatch(html, /회사별 통근|통근<\/dt>/);
+  assert.match(html, /6각형:.*초등학교 6\/10/);
+});

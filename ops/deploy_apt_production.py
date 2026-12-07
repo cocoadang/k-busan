@@ -366,6 +366,7 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
             and tier_map.get("saleStatistic") == "highest-confirmed-sale"
             and tier_map.get("representativeOrder") == "unit-price-then-households"
             and bool(tier_map.get("seoulRightsSnapshot"))
+            and bool(tier_map.get("gyeonggiRightsSnapshot"))
             and tier_map.get("minimumArea") == 59
             and tier_map.get("minimumTypeSales") == 1
             and len(tier_sample_ids) == len(set(tier_sample_ids))

@@ -395,3 +395,17 @@ test('uses households as the secondary ranking, not as a higher priority than th
     ]}).rows.find(r=>r.name==='도곡')!;
   assert.deepEqual(row.rankedComparisons.map(x=>[x.name,x.homes]),[['k0',120],['k5',1500],['소형 참고',1200],['k2',1000],['k1',600]]);
 });
+
+test('official Gyeonggi rights enter the defined Gwacheon tier without changing Deogeun ordinary sales',async()=>{
+  const {default:data}=await import('../housing/aptTierVerifiedSupplements.json');
+  const {default:homes}=await import('../housing/aptLivingVerifiedHouseholds.json');
+  assert.equal(data.gyeonggiRightsSourceSummary.rowsInWindow,7171);
+  assert.equal(data.gyeonggiRightsSourceSummary.retainedInTierInputs,17);
+  assert.equal(data.gyeonggiRightsSourceSummary.deogeunRightsRows,0);
+  const {rows}=aptLivingPriceRows({directory:[],prices:{},months:aptLivingPriceMonths(Date.parse('2026-12-07T04:00Z')),priceBasis:'highest-unit-price',
+    referenceHouseholds:homes.reference,verifiedSupplement:data.rows as unknown as import('../housing/aptLivingPriceMap').AptTierVerifiedRow[]});
+  const r=rows.find(r=>r.name==='과천')!;
+  assert.equal(r.candidateComplexes,2);
+  assert.deepEqual(r.rankedComparisons.map(c=>[c.name,c.homes,c.tradeKind]),[['프레스티어자이',1445,1],['디에이치 아델스타',880,1]]);
+  assert.equal(rows.find(r=>r.name==='덕은')?.price,92660);
+});

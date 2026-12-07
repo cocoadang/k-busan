@@ -732,7 +732,7 @@ export function createAptLivingPriceHandler(makeDb = firestore): RequestHandler 
         return {source:'APT_FIRESTORE',revision:manifest.revision,checkedAt:new Date(now).toISOString(),
           smallReferenceAsOf:smallReference.asOf,
           officialSeoulDealingThrough:verifiedTierSales.end,
-          ...aptLivingPriceRows({directory,prices,months,centers,officialStock,smallReference:smallReference.rows as unknown as AptSmallReferenceRow[]})};
+          ...aptLivingPriceRows({directory,prices,months,centers,officialStock,priceBasis:'highest-unit-price',smallReference:smallReference.rows as unknown as AptSmallReferenceRow[]})};
       })();
       cache = {key,expiresAt:now+30*60_000,value};
       void value.catch(()=>{if(cache?.value===value)cache=undefined;});

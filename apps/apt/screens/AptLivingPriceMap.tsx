@@ -171,7 +171,8 @@ export default function AptLivingPriceMap() {
         {detail && <section aria-label="선택한 생활권" className="rounded-lg bg-slate-50 p-2">
           <h3 className="font-bold">{aptLivingRankText(detail.score)} · {detail.name} · {aptLivingPriceText(detail.price)}</h3>
           <p className="text-xs text-slate-600">{detail.district}{detail.dongs.length ? ` · ${detail.dongs.join('·')}` : ''}</p>
-          <p className="text-xs text-slate-600">실거래 {detail.deals}건 · 거래 단지 {detail.samples.length}곳</p>
+          <p className="text-xs text-slate-600">실거래 {detail.deals}건 · 표시 단지 {detail.samples.length}곳</p>
+          {detail.referenceDeals > 0 && <p className="text-xs text-slate-600">1,000세대 미만 참고 거래 {detail.referenceDeals}건 포함</p>}
           {detail.estimated && <p className="text-xs text-slate-600">면적 환산 추정 · {detail.areaBasis ? `${detail.areaBasis.minimum}~${detail.areaBasis.maximum}㎡ 미만 거래` : '저장된 전체 면적 거래'}</p>}
           {detail.price===null && <p className="text-xs text-slate-600">{detail.dongs.length ? `실거래 ${aptLivingPriceMinimum}건 이상부터 산정합니다.` : '생활권에 포함할 단지가 확인되지 않았습니다.'}</p>}
           {detail.samples.length>0 && <ul className="mt-1 max-h-40 space-y-1 overflow-auto text-xs">

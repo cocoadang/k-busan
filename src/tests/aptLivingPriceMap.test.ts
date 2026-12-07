@@ -64,3 +64,21 @@ test('uses the same twelve prior calendar months, regardless of archive rollover
   assert.equal(december.at(-1),'202611');
   assert.equal(aptLivingPriceMonths(Date.parse('2026-12-31T15:00:00Z')).at(-1),'202612');
 });
+
+test('uses smaller-complex totals only to supplement sparse areas, never as displayed complexes', ()=>{
+  const directory=[make('large','서초구','반포동'), make('j','송파구','잠실동')];
+  const sales:Sale[]=Array.from({length:10},(_,i)=>[`2026-11-${i+10}`,59,300000,3]);
+  const primary=[5,1250000] as const;
+  const {rows}=aptLivingPriceRows({directory,months:['202611'],prices:{large:sales.slice(0,5),j:sales},smallReference:[
+    ['서초구','반포동','202611',[primary,primary,primary,primary]],
+    ['송파구','잠실동','202611',[primary,primary,primary,primary]],
+    ['송파구','신천동','202610',[primary,primary,primary,primary]],
+  ]});
+  const main=rows.find(x=>x.name==='반포')!;
+  assert.equal(main.deals,10);
+  assert.equal(main.referenceDeals,5);
+  assert.equal(main.price,275000);
+  assert.deepEqual(main.samples.map(s=>s.complex.id),['large']);
+  assert.equal(rows.find(x=>x.name==='잠실')?.referenceDeals,0);
+  assert.equal(rows.find(x=>x.name==='신천')?.deals,0);
+});

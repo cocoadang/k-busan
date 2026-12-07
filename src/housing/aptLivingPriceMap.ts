@@ -2,7 +2,12 @@ import { isReviewedAptSaleExclusion, type Sale } from './aptBudgetSales';
 
 type Place = { name: string; district: string; dongs: readonly string[]; };
 export type AptTierComplex = { id: string; name: string; district: string; dong: string; coordinates?: [number, number] };
-type Feed<T extends AptTierComplex> = { directory: T[]; prices: Record<string, Sale[]>; months: string[] };
+type ReferenceBuckets=readonly (readonly [count:number,total59:number])[];
+export type AptSmallReferenceRow=readonly [district:string,dong:string,month:string,buckets:ReferenceBuckets];
+type Feed<T extends AptTierComplex> = {
+  directory: T[]; prices: Record<string, Sale[]>; months: string[];
+  smallReference?: readonly AptSmallReferenceRow[];
+};
 type Definition = [district: string, names: Record<string, string[]>];
 // The labels follow the reference map. A legal dong or a named planning area
 // is the operational membership rule, not an implied official tier.
@@ -89,13 +94,25 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
     // Use the closest available size range with enough transactions; all trades
     // in that range contribute equally. Wider ranges are clearly labeled estimates.
     const bands = [[59,60],[50,70],[40,85]] as const;
+    const reference = Array.from({length:4},()=>({count:0,sum:0}));
+    for (const [district,dong,month,buckets] of feed.smallReference ?? []) {
+      if (district!==place.district || !place.dongs.includes(dong) || !window.has(month)) continue;
+      buckets.forEach(([count,sum],i)=>{
+        if (i<reference.length) {
+          reference[i].count+=count;
+          reference[i].sum+=sum;
+        }
+      });
+    }
     let chosen = records;
+    let usedReference = records.length>=aptLivingPriceMinimum ? {count:0,sum:0} : reference[3];
     let areaBasis: { minimum:number; maximum:number } | null = null;
-    for (const [minimum,maximum] of bands) {
+    for (const [i,[minimum,maximum]] of bands.entries()) {
       const inRange = records.filter(({area})=>area>=minimum && area<maximum);
-      if (inRange.length >= aptLivingPriceMinimum) {
+      if (inRange.length >= aptLivingPriceMinimum || inRange.length + reference[i].count >= aptLivingPriceMinimum) {
         chosen=inRange;
         areaBasis={minimum,maximum};
+        usedReference=inRange.length>=aptLivingPriceMinimum ? {count:0,sum:0} : reference[i];
         break;
       }
     }
@@ -110,12 +127,13 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
     }
     const samples = [...totals.values()].map(({complex,sales,sum})=>({complex,sales,price:Math.round(sum/sales)}))
       .sort((a,b)=>b.sales-a.sales || a.complex.name.localeCompare(b.complex.name,'ko'));
-    const deals = chosen.length;
-    const price = deals >= aptLivingPriceMinimum ? Math.round(total/deals) : null;
+    const referenceDeals = usedReference.count;
+    const deals = chosen.length + referenceDeals;
+    const price = deals >= aptLivingPriceMinimum ? Math.round((total + usedReference.sum)/deals) : null;
     const estimated = price !== null && areaBasis?.minimum !== 59;
     const points = members.flatMap(c => c.coordinates && c.coordinates.every(Number.isFinite) ? [c.coordinates] : []);
     const anchor = points.length ? [median(points.map(p=>p[0])), median(points.map(p=>p[1]))] as [number,number] : labelAnchors[place.name] ?? null;
-    return {...place,samples,price,deals,anchor,areaBasis,estimated};
+    return {...place,samples,price,deals,anchor,areaBasis,estimated,referenceDeals};
   }).sort((a,b)=>Number(b.name===aptLivingRankAnchor)-Number(a.name===aptLivingRankAnchor)
     || (b.price ?? -1)-(a.price ?? -1) || a.name.localeCompare(b.name,'ko'));
   let tick=10;

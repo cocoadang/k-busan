@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { aptLivingAssignment, aptLivingCenters, aptLivingPriceColor, aptLivingPriceMonths, aptLivingPriceRows, aptLivingRankText, aptReferenceLivingPlaces, type AptSmallReferenceRow } from '../housing/aptLivingPriceMap';
 import type { Sale } from '../housing/aptBudgetSales';
 
@@ -275,6 +277,7 @@ test('only actual exclusive areas at least 59㎡ can qualify for the highest uni
   const result=aptLivingPriceRows({directory:[a,b],months:month,priceBasis:'highest-unit-price',
     prices:{a:[...trades(58.99,285000,3),...trades(59,240000,2),...trades(84.97,300000,4)],
       b:trades(58.99,400000,4)},
+    referencePeaks:{0:[59,210000]},
     smallReference:[['강남구','도곡동','202611','sm',[[2,400000],[0,0],[0,0]],null,'참고',[[58,4,1800000]]]]});
   const row=result.rows.find(x=>x.name==='도곡')!;
   assert.equal(result.minimumArea,59);
@@ -284,15 +287,43 @@ test('only actual exclusive areas at least 59㎡ can qualify for the highest uni
 });
 
 
-test('single sales enter the five-complex comparison while the neighborhood still needs ten deals',()=>{
+test('five distinct complexes are enough even with only five eligible sales',()=>{
   const directory=zone('single','강남구','도곡동');
   const prices:Record<string,Sale[]>=Object.fromEntries(directory.map((c,i)=>[c.id,trades(84.97,250000+i*10000,1)]));
   const run=()=>aptLivingPriceRows({directory,prices,months:month,priceBasis:'highest-unit-price'}).rows.find(r=>r.name==='도곡')!;
   assert.equal(run().complexCount,5);
   assert.equal(run().deals,5);
+  assert.equal(run().price,Math.round(270000*59/84.97));
+  delete prices.single0;
+  assert.equal(run().complexCount,4);
   assert.equal(run().price,null);
-  prices.single0=trades(84.97,250000,6);
-  assert.equal(run().deals,10);
-  assert.equal(run().complexCount,5);
-  assert.ok(run().price);
+});
+
+test('ranks an actual peak higher than the competing band average; never substitutes an aggregate average',()=>{
+  const a=make('a','강남구','도곡동');
+  const row=aptLivingPriceRows({directory:[a],months:month,priceBasis:'highest-unit-price',
+    prices:{a:[...trades(59,250000,4),['2026-11-15',59,300000,5],...trades(84,400000,4)]},
+    smallReference:[
+      ['강남구','도곡동','202611','app',[[2,500000],[0,0]],null,'확인됨'],
+      ['강남구','도곡동','202611','unknown',[[2,800000],[0,0]],null,'합계만'],
+    ],referencePeaks:{0:[59,290000]}}).rows.find(r=>r.name==='도곡')!;
+  assert.deepEqual(row.rankedComparisons.map(c=>[c.name,c.price,c.representativeArea.minimum]),[['a',300000,59],['확인됨',290000,59]]);
+  assert.equal(row.missingReferencePeaks,2);
+});
+
+test('certified reference maxima are indexed to the exact checked-in source',()=>{
+  const file=(name:string)=>readFileSync(new URL('../housing/'+name,import.meta.url));
+  const src=file('aptSmallReference.json');
+  const {aggregateSha256,rows}=JSON.parse(file('aptSmallReferencePeaks.json').toString());
+  assert.equal(createHash('sha256').update(src).digest('hex'),aggregateSha256);
+  const aggregates=JSON.parse(src.toString()).rows;
+  for (const [key,entry] of Object.entries<number[]>(rows)) {
+    const row=aggregates[Number(key)];
+    assert.ok(row && entry.length%2===0);
+    for(let n=0;n<entry.length;n+=2) {
+      const [area,peak]=entry.slice(n,n+2);
+      const [count,sum]=area===59 ? row[4][0] : area===84 ? row[4][1] : row[7].find((a:number[])=>a[0]===area).slice(1);
+      assert.ok(count>1 && peak>=sum/count-0.00001 && peak<sum);
+    }
+  }
 });

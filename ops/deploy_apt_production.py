@@ -363,6 +363,7 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
             and bool(tier_map.get("officialSeoulDealingThrough"))
             and bool(tier_map.get("representativeStockAsOf"))
             and tier_map.get("priceBasis") == "highest-unit-price"
+            and tier_map.get("saleStatistic") == "highest-confirmed-sale"
             and tier_map.get("minimumArea") == 59
             and tier_map.get("minimumTypeSales") == 1
             and len(tier_sample_ids) == len(set(tier_sample_ids))
@@ -370,7 +371,7 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
             and "신천" in tier_rows and tier_rows["압구정"]["score"] == 1
             and tier_map["rows"][0]["name"] == "압구정"
             and all(row["score"] is not None for row in tier_rows.values() if row["price"] is not None)
-            and all((row["price"] is not None) == (row["deals"] >= 10 and row["complexCount"] >= 5)
+            and all((row["price"] is not None) == (row["complexCount"] == 5)
                     and sum(item["sales"] for item in row["samples"]) + row["referenceDeals"] == row["deals"]
                     and row["complexCount"] == len(row["samples"]) + row["referenceComplexes"]
                     and 0 <= row["complexCount"] <= 5 and row["candidateComplexes"] >= row["complexCount"]
@@ -385,7 +386,7 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
                         max((c["representativeArea"]["maximum"] for c in row["rankedComparisons"]),default=0))
                     and (row["basis"] == "mixed" or row["price"] is not None)
                     and (row["basis"] != "mixed" or all(
-                        count < 5 or deals < 10 for count, deals in
+                        count < 5 for count, _ in
                         (row["coverage"]["standard"], row["coverage"]["alternate"])))
                     for row in tier_rows.values()),
             "Apt living-area tier coverage or minimum sample count is incorrect")

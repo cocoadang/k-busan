@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { aptLivingPriceColor, aptLivingPriceMonths, aptLivingPriceRows, aptReferenceLivingPlaces } from '../housing/aptLivingPriceMap';
+import { aptLivingPriceColor, aptLivingPriceMonths, aptLivingPriceRows, aptLivingRankText, aptReferenceLivingPlaces } from '../housing/aptLivingPriceMap';
 import type { Sale } from '../housing/aptBudgetSales';
 
 const make = (id:string,district:string,dong:string) => ({id,name:id,district,dong,coordinates:[37.52,127.00] as [number,number]});
@@ -29,14 +29,33 @@ test('takes one arithmetic mean over at least ten unique, valid 59m² sales', ()
   assert.deepEqual(months,['202610','202611']);
   assert.equal(banpo.deals,10);
   assert.equal(banpo.price,551000);
-  assert.equal(banpo.tier,1);
-  assert.equal(banpo.rank,2);
+  assert.equal(banpo.score,1.2);
+  assert.equal(banpo.estimated,false);
   assert.equal(rows.find(x=>x.name==='과천')?.price,572000);
   assert.equal(rows.find(x=>x.name==='과천')?.samples.length,1);
   assert.equal(rows.find(x=>x.name==='신천')?.price,null);
-  assert.equal(aptLivingPriceColor(299999).label,'20억~30억 미만');
-  assert.equal(aptLivingPriceColor(300000).label,'30억 이상');
-  assert.equal(aptLivingPriceColor(null).label,'표본 부족');
+  assert.equal(rows.find(x=>x.name==='신천')?.score,null);
+  assert.equal(aptLivingRankText(rows.find(x=>x.name==='압구정')!.score),'1.0');
+  assert.notDeepEqual(aptLivingPriceColor(1,5),aptLivingPriceColor(5,5));
+  assert.equal(aptLivingPriceColor(null,5).bg,'#f1f5f9');
+});
+test('estimates missing 59m² from actual price per m² and anchors Apgujeong even below another price', ()=>{
+  const directory=[make('a','강남구','압구정동'),make('b','서초구','반포동'),
+    make('c','송파구','잠실동'),make('d','송파구','신천동'),make('f','서초구','잠원동')];
+  const trades=(area:number,price:number,count=10):Sale[]=>Array.from({length:count},(_,i)=>[
+    `2026-11-${String(i+1).padStart(2,'0')}`,area,price,3]);
+  const {rows,highestScore}=aptLivingPriceRows({directory,months:['202611'],prices:{
+    a:trades(100,800000),b:trades(84,840000),c:trades(66,396000),d:trades(84,504000),f:trades(100,500000,9),
+  }});
+  const [a,b,c,d]=rows;
+  assert.deepEqual([a.name,a.score,a.price,a.estimated],['압구정',1,472000,true]);
+  assert.deepEqual([b.name,b.score,b.price,b.areaBasis],['반포',1.1,590000,{minimum:40,maximum:85}]);
+  assert.equal(c.price,354000);
+  assert.equal(c.score,1.2);
+  assert.equal(d.price,c.price);
+  assert.equal(d.score,c.score);
+  assert.equal(highestScore,1.2);
+  assert.equal(rows.find(x=>x.name==='잠원')?.price,null);
 });
 test('uses the same twelve prior calendar months, regardless of archive rollover', () => {
   const december=aptLivingPriceMonths(Date.parse('2026-12-07T04:00:00Z'));

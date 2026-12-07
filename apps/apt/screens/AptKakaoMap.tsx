@@ -5,12 +5,18 @@ import { aptProjectTimelineUrl, aptRedevelopmentPlaces } from '../../../src/hous
 
 type Point = [number, number];
 type Position = { getLat(): number; getLng(): number };
-type Bounds = { extend(point: Position): void };
+type Bounds = { extend(point: Position): void; contain(point: Position): boolean };
 type Overlay = { setMap(map: KakaoMap | null): void };
 type KakaoMap = {
   setCenter(point: Position): void;
   setLevel(level: number): void;
   getLevel(): number;
+  getBounds(): Bounds;
+  setMinLevel(level: number): void;
+  setMaxLevel(level: number): void;
+  setDraggable(enabled: boolean): void;
+  setZoomable(enabled: boolean): void;
+  getProjection(): { containerPointFromCoords(point: Position): {x: number; y: number} };
   setBounds(bounds: Bounds, padding: number): void;
   addControl(control: object, position: number): void;
   relayout(): void;
@@ -23,6 +29,10 @@ type KakaoMaps = {
   CustomOverlay: new (options: { position: Position; content: HTMLElement; clickable: boolean; zIndex: number }) => Overlay;
   Polygon: new (options: { path: Position[][]; strokeColor: string; strokeWeight: number; fillColor: string; fillOpacity: number }) => Overlay;
   ZoomControl: new () => object;
+  event: {
+    addListener(map: KakaoMap, event: 'idle' | 'zoom_changed', fn: () => void): void;
+    removeListener(map: KakaoMap, event: 'idle' | 'zoom_changed', fn: () => void): void;
+  };
   ControlPosition: { TOPLEFT: number };
 };
 type ComplexPoint = { id: string; name: string; coordinates?: Point | null; outline?: AptOutline; outlineSource?: AptOutlineSource; outlineReference?: string };
@@ -31,7 +41,7 @@ const getMaps = () => (window as Window & { kakao?: { maps?: KakaoMaps } }).kaka
 let loading: Promise<KakaoMaps | null> | undefined;
 export function loadAptKakaoMaps() {
   loading ??= (async () => {
-    const response = await fetch('/api/apt/map-config', { signal: AbortSignal.timeout(5000) });
+    const response = await fetch('/api/apt/map-config', { signal: AbortSignal.timeout(8000) });
     if (!response.ok) return null;
     const { kakaoJavaScriptKey } = await response.json();
     if (typeof kakaoJavaScriptKey !== 'string' || !kakaoJavaScriptKey) return null;
@@ -44,7 +54,7 @@ export function loadAptKakaoMaps() {
         if (!maps) script.remove();
         resolve(maps);
       };
-      const timeout = window.setTimeout(() => finish(null), 8000);
+      const timeout = window.setTimeout(() => finish(null), 15_000);
       script.src = url.toString();
       script.async = true;
       script.onerror = () => finish(null);

@@ -352,6 +352,17 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
             and bool(search.get("latestContractDate"))
             and sum(map(len, search.get("prices", {}).values())) >= 2000,
             "Apt search transaction coverage dropped below the safety threshold")
+    tier_map = json.loads(read(origin, "/api/apt/living-prices"))
+    tier_rows = {row["name"]: row for row in tier_map["rows"]}
+    require(tier_map["revision"] == search["revision"] and tier_map["source"] == "APT_FIRESTORE"
+            and len(tier_map["months"]) == 12 and len(tier_rows) == 68
+            and all(tier_rows.get(name, {}).get("price") for name in ("반포", "잠실", "과천"))
+            and "신천" in tier_rows
+            and all((row["price"] is not None) == (row["deals"] >= 10)
+                    and sum(item["sales"] for item in row["samples"]) == row["deals"]
+                    for row in tier_rows.values()),
+            "Apt living-area tier coverage or minimum sample count is incorrect")
+    require(frontend_entry(origin, "/?view=tiers") == entry, "Apt tier view must use the current Apt frontend")
     map_directory = json.loads(read(origin, "/api/apt/directory"))
     require({row["id"] for row in map_directory["directory"]} == set(by_id) and "prices" not in map_directory,
             "Apt map directory is incomplete or contains transaction history")

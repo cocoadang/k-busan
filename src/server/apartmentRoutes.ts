@@ -2,13 +2,14 @@ import type { Express } from 'express';
 import { createAptWorkplaceHandler } from '../housing/aptWorkplaceLookup.ts';
 import { createAptKakaoCommuteHandler } from '../housing/aptKakaoCommute.ts';
 import { aptMapConfigHandler } from '../housing/aptMapConfig.ts';
-import { createAptDirectoryHandler, collectAptSalesForOperation, refreshAptSalesIfDue, createAptSearchHandler, createAptTradeHistoryHandler, createAptTransitNetworkHandler, createAptMarketHistoryHandler } from '../housing/aptIndependentSearch.ts';
+import { createAptDirectoryHandler, collectAptSalesForOperation, refreshAptSalesIfDue, createAptSearchHandler, createAptLivingPriceHandler, createAptTradeHistoryHandler, createAptTransitNetworkHandler, createAptMarketHistoryHandler } from '../housing/aptIndependentSearch.ts';
 import { refreshApartmentFloorPlans, readApartmentFloorPlans } from '../housing/apartmentFloorPlanStore.ts';
 
 export function registerApartmentRoutes(app: Express) {
   let aptCollection: ReturnType<typeof collectAptSalesForOperation> | undefined;
 
   app.get('/api/apt/search', createAptSearchHandler());
+  app.get('/api/apt/living-prices', createAptLivingPriceHandler());
   app.get('/api/apt/directory', createAptDirectoryHandler());
   app.get('/api/apt/map-config', aptMapConfigHandler);
   app.post('/api/jobs/apt-trades', async (_req, res) => {

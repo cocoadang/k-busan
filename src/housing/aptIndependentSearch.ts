@@ -25,6 +25,7 @@ import reviewedUnitTypes from './aptReviewedUnitTypes.json';
 import type { AptUnitType } from './aptSearchMatches';
 import { aptSearchSales, isNewerAptSale, type Sale } from './aptBudgetSales';
 import { scoreAptLocation, type AptLocationGrade } from './aptLocationScores';
+import { aptLivingPriceMonths, aptLivingPriceRows, matchesAptReferencePlace, type AptTierComplex } from './aptLivingPriceMap';
 import { aptLivingArea } from './aptLivingAreas';
 import { aptSchoolBoundaryGrade, selectAptReviewedSchool } from './aptSchoolBoundaryDistances';
 
@@ -663,6 +664,67 @@ export function createAptSearchHandler(): RequestHandler {
   };
 }
 
+
+// A small public summary; no per-complex browser requests or calls to the external MOLIT API.
+export function createAptLivingPriceHandler(makeDb = firestore): RequestHandler {
+  let db: Firestore | undefined;
+  let cache: {key:string; expiresAt:number; value:Promise<unknown>} | undefined;
+  return async (_req,res) => {
+    const now = Date.now();
+    const months = aptLivingPriceMonths(now);
+    const key = months.at(-1)!;
+    if (!cache || cache.key !== key || cache.expiresAt <= now) {
+      const store = db ??= makeDb();
+      const value = (async () => {
+        const {manifest,complexes} = await readDirectory(store);
+        const reference = complexes.filter(matchesAptReferencePlace);
+        const districts = new Set(reference.filter(c=>!entirelyRental(c)).map(c=>c.lawd));
+        const batchRefs = months.flatMap(month=>[...districts].map(district=>store.collection(batches).doc(district+'_'+month)));
+        const [csv, ...batchesRead] = await Promise.all([
+          store.getAll(...months.map(month=>store.collection(marketMonths).doc(month)),{fieldMask:['salesJson','cancelledJson']}),
+          ...Array.from({length:Math.ceil(batchRefs.length/100)},(_,i)=>store.getAll(...batchRefs.slice(i*100,i*100+100))),
+        ]);
+        const live = collectedSalesByDistrictMonth(batchesRead.flat().filter(doc=>doc.exists));
+        const official = savedSalesByMonth(csv.filter(doc=>doc.exists));
+        const prices: Record<string,Sale[]> = {};
+        const directory: AptTierComplex[] = reference.map(complex=>{
+          const {id,name,district,dong,parcel,lawd} = complex;
+          const reviewed = aptVerifiedComplexIdentity(id);
+          const point = reviewed?.coordinates ?? reviewedOutline(complex)?.coordinates ?? complex.coordinates;
+          const coordinates: [number,number] | undefined = point?.length === 2 ? [point[0],point[1]] : undefined;
+          if (!entirelyRental(complex)) {
+            const seed = new Map<string,Sale[]>();
+            for (const sale of JSON.parse(complex.seedSalesJson) as Sale[]) {
+              const month = sale[0].slice(0,7).replace('-','');
+              const previous = seed.get(month) ?? [];
+              previous.push(sale);
+              seed.set(month,previous);
+            }
+            prices[id] = months.flatMap(month=>{
+              const report = live.get(lawd+'_'+month);
+              const archive = official.get(month);
+              const cancelled = new Set(archive?.cancelled[id]);
+              const saved = [...(seed.get(month) ?? []), ...(archive?.sales[id] ?? [])].filter(row=>!cancelled.has(row.join('|')));
+              return reconcileAptMonth(id,parcel,saved,report?.sales[id] ?? [],report?.cancelled[id] ?? [],report?.unresolved).rows;
+            });
+          }
+          return {id,name,district,dong,coordinates};
+        });
+        return {source:'APT_FIRESTORE',revision:manifest.revision,checkedAt:new Date(now).toISOString(),
+          ...aptLivingPriceRows({directory,prices,months})};
+      })();
+      cache = {key,expiresAt:now+30*60_000,value};
+      void value.catch(()=>{if(cache?.value===value)cache=undefined;});
+    }
+    try {
+      const result = await cache.value;
+      res.setHeader('Cache-Control','public, max-age=120, s-maxage=300');
+      res.json(result);
+    } catch {
+      res.status(503).json({error:'APT_LIVING_PRICE_UNAVAILABLE'});
+    }
+  };
+}
 
 const historyCatalogIds = new Map([
   ['gwacheon_raemian_sur', 'A42703002'],

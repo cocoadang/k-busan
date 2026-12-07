@@ -364,6 +364,7 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
             and bool(tier_map.get("representativeStockAsOf"))
             and tier_map.get("priceBasis") == "highest-unit-price"
             and tier_map.get("minimumArea") == 59
+            and tier_map.get("minimumTypeSales") == 1
             and len(tier_sample_ids) == len(set(tier_sample_ids))
             and sum(row["referenceDeals"] for row in tier_rows.values()) > 0
             and "신천" in tier_rows and tier_rows["압구정"]["score"] == 1
@@ -376,7 +377,7 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
                     and len(row["rankedComparisons"]) == row["complexCount"]
                     and row["assessment"]["counts"]["eligible"] == row["candidateComplexes"]
                     and row["assessment"]["counts"]["type_unverified"] == 0
-                    and all(c["name"] != "참고 단지" and c["sales"] >= 2
+                    and all(c["name"] != "참고 단지" and c["sales"] >= 1
                             and 59 <= c["representativeArea"]["minimum"] < c["representativeArea"]["maximum"] <= 1000
                             and c["areaSource"] in ("official", "sales") for c in row["rankedComparisons"])
                     and (row["areaBasis"]["minimum"],row["areaBasis"]["maximum"]) == (

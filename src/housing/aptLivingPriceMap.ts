@@ -1,5 +1,6 @@
 import yongsanTargets from './aptYongsanReviewedTargets.json';
 import wiryeVerified from './aptWiryeVerifiedScope.json';
+import reviewedTiers from './aptReviewedTierSelection.json';
 import { excludeUnusuallyLowSales, type Sale } from './aptBudgetSales';
 
 type Place = { name: string; district: string; dongs: readonly string[]; };
@@ -317,7 +318,27 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
     const verifiedWiryeMonths=new Set(wiryeVerified.archiveMonths);
     const useWiryeArchive=place.name==='위례' && (supplementGroups.get(place.name)?.length ?? 0)>0;
     const references = (referenceGroups.get(place.name) ?? []).filter(({row})=>!useWiryeArchive || !verifiedWiryeMonths.has(row[2]));
-    const supplements = supplementGroups.get(place.name) ?? [];
+    const selectionRules: Record<string,{exclude?:string[];only?:string[]}> = reviewedTiers.selection;
+    const reviewedSelection = feed.priceBasis==='highest-unit-price' &&
+      (feed.minimumHouseholds ?? 0)>=aptLivingMinimumHouseholds ? selectionRules[place.name] : undefined;
+    const supplements = [...(supplementGroups.get(place.name) ?? [])];
+    const scopedTradeEvidence = new Map<string,(typeof reviewedTiers.complexes)[number]>();
+    if (reviewedSelection) {
+      const archiveBuckets = new Set(references.map(({row})=>row[3]+'/'+row[2]));
+      const salesBuckets = new Set(supplements.filter(row=>row[6]===0).map(row=>row[2]+'/'+row[4]+'/'+row[5]));
+      for (const complex of reviewedTiers.complexes.filter(candidate=>place.dongs.includes(candidate.dong))) {
+        // These official trades cover complexes absent from the regular archive.
+        // Prefer the canonical directory if it later adds the same K-apt identity.
+        if (members.some(member=>member.id===complex.kaptId)) continue;
+        const key='reference:'+complex.referenceId;
+        scopedTradeEvidence.set(key,complex);
+        for (const [month,area,count,peak] of complex.rows) {
+          if (!window.has(month) || archiveBuckets.has(complex.referenceId+'/'+month) ||
+              salesBuckets.has(key+'/'+month+'/'+area)) continue;
+          supplements.push([place.district,complex.dong,key,complex.name,month,area,0,count,peak]);
+        }
+      }
+    }
     const memberById=new Map(members.map(c=>[c.id,c]));
     const records = members.flatMap(complex => {
       const cleaned = excludeUnusuallyLowSales(complex.id, (feed.prices[complex.id] ?? []).filter(([date,area,price,floor])=>
@@ -402,12 +423,14 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
     const registeredHomes=(entry:ComplexStats) => {
       const [category,id]=entry.key.split(':');
       const raw=category==='large' ? entry.complex?.homes ?? stock?.large[id]?.[3]
-        : feed.referenceHouseholds?.[id] ?? stock?.reference[id]?.[3];
+        : feed.referenceHouseholds?.[id] ?? stock?.reference[id]?.[3] ?? scopedTradeEvidence.get(entry.key)?.homes;
       return typeof raw==='number' && Number.isSafeInteger(raw) && raw>0 ? raw : undefined;
     };
     const minimumHouseholds=feed.minimumHouseholds ?? 0;
     const excludedBySize={belowMinimum:0,unknown:0};
     const allCandidates = [...byComplex.values()].flatMap<Candidate>(entry=>{
+      if (reviewedSelection?.exclude?.includes(entry.key) ||
+          (reviewedSelection?.only && !reviewedSelection.only.includes(entry.key))) return [];
       if (minimumHouseholds>0) {
         const homes=registeredHomes(entry);
         if (homes===undefined) {excludedBySize.unknown++;return [];}
@@ -440,7 +463,7 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
       ? Math.round(top.reduce((n,row)=>n+unit(row)*weight(row),0)) : null;
     const samples=top.flatMap(row=>row.complex ? [{complex:row.complex,sales:row.sales,price:Math.round(unit(row))}] : []);
     const rankedComparisons=top.map(row=>{
-      const point = row.complex?.coordinates ?? referencePoints.get(row.key) ?? feed.representativeLocations?.[row.key];
+      const point = row.complex?.coordinates ?? referencePoints.get(row.key) ?? feed.representativeLocations?.[row.key] ?? scopedTradeEvidence.get(row.key)?.coordinates as [number,number] | undefined;
       return {id:row.complex?.id, coordinates:isAptPoint(point) ? point : undefined, name:row.complex?.name ?? row.name ?? '참고 단지',
       sales:row.sales,price:Math.round(unit(row)),tradeKind:highest ? row.peakKind ?? 0 : undefined,homes:registeredHomes(row),weight:price!==null && feed.householdWeight ? weight(row) : undefined,representativeArea:row.band,areaSource:row.areaSource,representativeHomes:row.representativeHomes};
     });

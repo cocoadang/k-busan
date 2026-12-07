@@ -478,3 +478,46 @@ test('400 total households inclusive, ranks up to five, uses fewer if necessary,
   const zero=rows.find(r=>r.name==='잠원')!;
   assert.equal(zero.price,null);assert.equal(zero.score,null);assert.deepEqual(zero.rankedComparisons,[]);
 });
+
+test('excludes only the requested Daewoo complex from the Yeoksam tier and ranks verified replacements',()=>{
+  const excluded={...make('A13592002','강남구','역삼동'),name:'대우디오빌역삼',homes:457};
+  const other={...make('other','강남구','역삼동'),name:'다른 400세대 단지',homes:400};
+  const refId='8279dd8e6f37c970c8e35ede';
+  const result=aptLivingPriceRows({directory:[excluded,other],prices:{
+    [excluded.id]:trades(59,999999,1),other:trades(59,300000,1),
+  },months:['202512','202601','202602','202603','202604','202605','202606','202607','202608','202609','202610','202611'],
+    minimumHouseholds:400,householdWeight:true,priceBasis:'highest-unit-price',referenceHouseholds:{[refId]:457},
+    smallReference:[['강남구','역삼동','202611',refId,[[1,888888]],null,'대우디오빌']],
+  }).rows.find(row=>row.name==='역삼')!;
+  const ranked=result.rankedComparisons;
+  const third=ranked.find(row=>row.name==='래미안그레이튼3차')!;
+  assert.deepEqual(ranked.map(row=>row.name),['다른 400세대 단지','래미안그레이튼3차','래미안그레이튼','역삼아이파크']);
+  assert.deepEqual(third.coordinates,[37.4964808,127.0481579]);
+  assert.equal(third.homes,476);
+  assert.equal(third.price,285309);
+  assert.ok(Math.abs(ranked.reduce((sum,row)=>sum+row.weight,0)-1)<1e-9);
+});
+
+test('applies the reviewed Dogok, Sincheon and Bangbae selections before tier price and pins',()=>{
+  const item=(id:string,name:string,district:string,dong:string)=>({...make(id,district,dong),name,homes:600});
+  const directory=[
+    item('A13585804','역삼럭키','강남구','도곡동'),
+    item('rex','도곡렉슬','강남구','도곡동'),item('tower','타워팰리스1차','강남구','도곡동'),
+    item('A13872502','롯데캐슬골드','송파구','신천동'),
+    ...[1,2,3,4].map(i=>item('sin'+i,'신천 '+i,'송파구','신천동')),
+    item('A10019911','디에이치방배','서초구','방배동'),item('A10020358','래미안 원페를라','서초구','방배동'),
+    item('other','방배신삼호','서초구','방배동'),
+  ];
+  const {rows}=aptLivingPriceRows({directory,
+    prices:Object.fromEntries(directory.map(c=>[c.id,trades(59,c.id==='other'?800000:250000,1)])),
+    months:aptLivingPriceMonths(Date.parse('2026-12-07T04:00:00Z')),
+    minimumHouseholds:400,householdWeight:true,priceBasis:'highest-unit-price',
+  });
+  const selected=(name:string)=>rows.find(row=>row.name===name)!;
+  assert.deepEqual(new Set(selected('도곡').rankedComparisons.map(row=>row.name)),
+    new Set(['도곡렉슬','타워팰리스1차','도곡개포한신','개포우성4차','도곡삼성래미안']));
+  assert.equal(selected('신천').complexCount,4);
+  assert.ok(!selected('신천').rankedComparisons.some(row=>row.name==='롯데캐슬골드'));
+  assert.deepEqual(selected('방배').rankedComparisons.map(row=>row.name),['디에이치방배','래미안 원페를라']);
+  assert.equal(selected('방배').price,250000);
+});

@@ -119,3 +119,24 @@ test('unverified school routes use shortest available distance without assumed c
   assert.equal(build({ grade: 4, label: '학교 · 배정 미확인' }), null);
   assert.equal(build(reviewedAptSchoolGrade('A10026232')!), 10);
 });
+
+test('Reviewed school corrections distinguish attached access from straight-line fallback', () => {
+  const metric = (id: string) => {
+    const school = reviewedAptSchoolGrade(id);
+    assert.ok(school);
+    return scoreAptLocation([...Array.from({ length: 5 }, () => ({ grade: null })), school], 1152, 36)[5];
+  };
+  const daerim = metric('A15609005');
+  assert.equal(daerim.score, 10);
+  assert.equal(daerim.crossings, 0);
+  assert.match(daerim.label ?? '', /서울남성초등학교/);
+  const kukdong = metric('A15681503');
+  assert.equal(kukdong.score, 8);
+  assert.equal(kukdong.crossings, undefined);
+  assert.match(kukdong.label ?? '', /서울삼일초등학교 · 직선거리 40m/);
+  assert.doesNotMatch(kukdong.label ?? '', /보행망|횡단 없음/);
+  const dream = metric('A15180705');
+  assert.equal(dream.score, 8);
+  assert.equal(dream.crossings, undefined);
+  assert.match(dream.label ?? '', /서울구암초등학교 · 직선거리 189m/);
+});

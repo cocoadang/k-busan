@@ -133,7 +133,8 @@ export default function AptLivingPriceMap() {
   const [feed,setFeed] = useState<AptLivingPriceResult|null>(null);
   const [error,setError] = useState(false);
   const [attempt,setAttempt] = useState(0);
-  const [selected,setSelected] = useState<string|null>(null);
+  const [selected,setSelected] = useState<string|null>(()=>
+    new URLSearchParams(window.location.search).get('area')==='한강로' ? '한강로' : null);
   const [query,setQuery] = useState('');
   useEffect(()=>{
     const stop = new AbortController();
@@ -148,7 +149,7 @@ export default function AptLivingPriceMap() {
   },[attempt]);
   const result = feed;
   const detail = result?.rows.find(r=>r.name===selected);
-  const list = result?.rows.filter(row=>[row.name,row.district,...row.dongs,...row.includedDongs].some(label=>label.includes(query.trim())));
+  const list = result?.rows.filter(row=>[row.name,row.district,...(row.reviewedTargets?.length ? ['용산역','신용산역'] : []),...row.dongs,...row.includedDongs].some(label=>label.includes(query.trim())));
   const select = useRef((name:string)=>setSelected(name)).current;
   return <section aria-label="생활권 급지" className="space-y-3">
     <div className="flex flex-wrap items-baseline gap-x-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
@@ -177,6 +178,14 @@ export default function AptLivingPriceMap() {
           {detail.referenceDeals > 0 && <p className="text-xs text-slate-600">1,000세대 미만 {detail.referenceComplexes}곳의 참고 거래 {detail.referenceDeals}건 포함</p>}
           {detail.estimated && <p className="text-xs text-slate-600">{detail.basis==='mixed' ? '59~84㎡대 혼합' : '84㎡대'} · ㎡당 실거래가를 59㎡로 환산</p>}
           {detail.price===null && <p className="text-xs text-slate-600">{detail.includedDongs.length ? `59㎡대 ${detail.coverage.standard[0]}곳·${detail.coverage.standard[1]}건 / 84㎡대 ${detail.coverage.alternate[0]}곳·${detail.coverage.alternate[1]}건 / 혼합 ${detail.coverage.mixed?.[0] ?? 0}곳·${detail.coverage.mixed?.[1] ?? 0}건 · 최소 ${aptLivingComplexMinimum}곳·${aptLivingPriceMinimum}건` : '생활권에 포함할 단지가 확인되지 않았습니다.'}</p>}
+          {!!detail.reviewedTargets?.length && <section aria-label="용산역 주상복합 비교 단지" className="mt-2 border-t border-slate-200 pt-2">
+            <h4 className="text-xs font-semibold">용산역 주상복합 {detail.reviewedTargets.length}곳</h4>
+            <ul className="mt-1 grid grid-cols-1 gap-x-3 gap-y-1 text-xs sm:grid-cols-2 lg:grid-cols-1">
+              {detail.reviewedTargets.map(t=><li key={t.name} className="flex justify-between gap-2">
+                <span>{t.name}</span><span className="shrink-0 tabular-nums text-slate-600">{t.sales ? `${t.sales}건` : '해당 면적 거래 없음'}</span>
+              </li>)}
+            </ul>
+          </section>}
           {detail.samples.length>0 && <ul className="mt-1 max-h-40 space-y-1 overflow-auto text-xs">
             {detail.samples.map(s=><li key={s.complex.id} className="flex justify-between gap-2">
               <a className="text-blue-800 underline" href={`/?view=map&complex=${encodeURIComponent(s.complex.id)}`}>{s.complex.name}</a>
@@ -190,7 +199,7 @@ export default function AptLivingPriceMap() {
             const band=aptLivingPriceColor(row.score,result.highestScore);
             return <li key={row.name}><button type="button" aria-pressed={selected===row.name} onClick={()=>select(row.name)} className="flex w-full justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-slate-50 aria-pressed:bg-blue-50">
               <span className="min-w-0">
-                <strong className="block truncate">{row.name}<small className="ml-1 font-normal text-slate-500">{row.district}</small></strong>
+                <strong className="block truncate">{row.name}{row.reviewedTargets?.length ? " · 용산역" : ""}<small className="ml-1 font-normal text-slate-500">{row.district}</small></strong>
                 <small className="block text-slate-600">{aptLivingPriceText(row.price)}{row.estimated ? (row.basis==='mixed' ? ' 혼합 환산' : ' 84㎡ 환산') : ''} · {row.complexCount}곳·{row.deals}건</small>
               </span>
               <span className="shrink-0 self-center whitespace-nowrap rounded px-1.5 py-1 text-xs font-semibold tabular-nums" style={{color:band.fg,backgroundColor:band.bg}}>{aptLivingRankText(row.score)}</span>

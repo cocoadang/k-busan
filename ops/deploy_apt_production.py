@@ -375,6 +375,11 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
                         (row["coverage"]["standard"], row["coverage"]["alternate"])))
                     for row in tier_rows.values()),
             "Apt living-area tier coverage or minimum sample count is incorrect")
+    yongsan_targets = tier_rows["한강로"]["reviewedTargets"]
+    require(len(yongsan_targets) == 8 and len({row["name"] for row in yongsan_targets}) == 8
+            and all(row["sales"] >= 0 for row in yongsan_targets)
+            and not any(row.get("reviewedTargets") for name, row in tier_rows.items() if name != "한강로"),
+            "The reviewed Yongsan comparison list is incomplete or duplicated")
     require(frontend_entry(origin, "/?view=tiers") == entry, "Apt tier view must use the current Apt frontend")
     map_directory = json.loads(read(origin, "/api/apt/directory"))
     require({row["id"] for row in map_directory["directory"]} == set(by_id) and "prices" not in map_directory,

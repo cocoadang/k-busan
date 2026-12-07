@@ -176,6 +176,11 @@ def within_buffer(point,centers):
 
 def build(args):
     catalog = official_catalog(args.seoul_kapt)
+    reviewed = json.loads((Path(__file__).resolve().parents[1] / 'src/housing/aptYongsanReviewedTargets.json').read_text())
+    reviewed_by_sale_identity = {
+        (t['district'], t['dong'], parcel, sale_name): (t['parcel'], t['catalogName'], t['homes'])
+        for t in reviewed if not t['aptId'] for parcel, sale_name in t['saleNames']
+    }
     located = coordinate_book(args.points)
     centers = [tuple(map(radians,p)) for p in json.loads(args.centers.read_text())] if args.centers else []
     positions = {}
@@ -201,19 +206,29 @@ def build(args):
             identity = (district,dong,parcel_key(parcel))
             if not identity[2] or identity in large:
                 continue
+            trade_name = name_key(name)
+            reviewed_target = reviewed_by_sale_identity.get((*identity, trade_name))
+            if reviewed_target:
+                canonical_parcel, catalog_name, homes = reviewed_target
+                canonical = district, dong, canonical_parcel
+                # Do not combine a verified lot with another registered complex at a conflicting lot.
+                if catalog.get(canonical, set()) != {(catalog_name,homes)} or (
+                    identity!=canonical and catalog.get(identity, set()) not in (set(), {(catalog_name,homes)})
+                ) or canonical in large:
+                    continue
+                identity = canonical
             claims = catalog.get(identity, set())
             if any(homes >= 1000 for _, homes in claims):
                 continue
-            trade_name = name_key(name)
             alias = REVIEWED_NAMES.get(identity)
-            catalog_name = alias[1] if alias and alias[0] == trade_name else trade_name
+            catalog_name = reviewed_target[1] if reviewed_target else (alias[1] if alias and alias[0] == trade_name else trade_name)
             candidates = {(listed, homes) for listed, homes in claims if listed == catalog_name}
             if len(claims) != 1 or len(candidates) != 1 or not 0 < next(iter(candidates))[1] < 1000:
                 continue
             homes = next(iter(candidates))[1]
             known_points = located.get((district,dong,catalog_name,homes),set())
             point = next(iter(known_points)) if len(known_points)==1 else None
-            if (district,dong) not in places and not within_buffer(point,centers):
+            if not reviewed_target and (district,dong) not in places and not within_buffer(point,centers):
                 continue
             positions[identity] = point
             try:

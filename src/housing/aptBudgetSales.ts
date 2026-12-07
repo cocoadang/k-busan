@@ -26,6 +26,10 @@ const reviewedExclusions = new Map([
 const savedExclusions = new Map(Object.entries(officialAudit.excluded)
   .map(([id, sales]) => [id, new Set(sales.map(sale => sale.join('|')))] as const));
 
+export function isReviewedAptSaleExclusion(complexId: string, saleKey: string) {
+  return Boolean(reviewedExclusions.get(complexId)?.has(saleKey) || savedExclusions.get(complexId)?.has(saleKey));
+}
+
 const floorBand = (floor: number) => (floor <= 1 ? floor : 2);
 
 export function excludeUnusuallyLowSales(complexId: string, sales: Sale[]): Sale[] {

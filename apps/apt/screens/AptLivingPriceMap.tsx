@@ -1,21 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import {
-  aptLivingPriceBands, aptLivingPriceColor, aptLivingPriceRows, aptLivingPriceText,
+  aptLivingPriceBands, aptLivingPriceColor, aptLivingPriceMinimum, aptLivingPriceText, type AptLivingPriceResult,
 } from '../../../src/housing/aptLivingPriceMap';
-import type { Complex } from './ApartmentBudgetSearch';
-import type { Sale } from '../../../src/housing/aptBudgetSales';
 
-type LivingFeed = { directory: Complex[]; prices: Record<string, Sale[]>; snapshotMonths?: string[]; };
-type Row = ReturnType<typeof aptLivingPriceRows<Complex>>['rows'][number];
+type Row = AptLivingPriceResult['rows'][number];
 
-export function AptMapLayers({ living = false }: {living?: boolean}) {
-  return <nav aria-label="지도 보기" className="flex gap-2 text-sm font-semibold">
-    <a href="/?view=map" aria-current={!living ? 'page' : undefined} className="rounded-lg border border-slate-200 px-3 py-2 aria-[current=page]:border-blue-700 aria-[current=page]:bg-blue-700 aria-[current=page]:text-white">단지 지도</a>
-    <a href="/?view=map&layer=living" aria-current={living ? 'page' : undefined} className="rounded-lg border border-slate-200 px-3 py-2 aria-[current=page]:border-blue-700 aria-[current=page]:bg-blue-700 aria-[current=page]:text-white">생활권 시세</a>
-  </nav>;
-}
 function markerText(row: Row) {
   const element = document.createElement('span');
   const color = aptLivingPriceColor(row.price);
@@ -83,7 +74,7 @@ function PriceMap({ rows, selected, onSelect }: { rows: Row[]; selected: string 
 }
 const monthText = (x: string) => x.slice(0,4)+'.'+x.slice(4);
 export default function AptLivingPriceMap() {
-  const [feed,setFeed] = useState<LivingFeed|null>(null);
+  const [feed,setFeed] = useState<AptLivingPriceResult|null>(null);
   const [error,setError] = useState(false);
   const [attempt,setAttempt] = useState(0);
   const [selected,setSelected] = useState<string|null>(null);
@@ -91,52 +82,56 @@ export default function AptLivingPriceMap() {
   useEffect(()=>{
     const stop = new AbortController();
     const signal = AbortSignal.any([stop.signal,AbortSignal.timeout(25_000)]);
-    fetch('/api/apt/search',{signal}).then(async response=>{
+    fetch('/api/apt/living-prices',{signal}).then(async response=>{
       if (!response.ok) throw Error('LIVING_PRICE_UNAVAILABLE');
-      const data: LivingFeed = await response.json();
+      const data: AptLivingPriceResult = await response.json();
+      if (!Array.isArray(data.rows) || !Array.isArray(data.months) || !data.rows.length) throw Error('INVALID_LIVING_PRICES');
       if (!stop.signal.aborted) setFeed(data);
     }).catch(()=>{if (!stop.signal.aborted) setError(true);});
     return ()=>stop.abort();
   },[attempt]);
-  const result = useMemo(()=>feed?aptLivingPriceRows(feed):null,[feed]);
+  const result = feed;
   const detail = result?.rows.find(r=>r.name===selected);
-  const list = result?.rows.filter(row=>row.name.includes(query.trim()) || row.district.includes(query.trim()))
-    .sort((a,b)=>(b.price ?? -1)-(a.price ?? -1) || a.name.localeCompare(b.name,'ko'));
+  const list = result?.rows.filter(row=>[row.name,row.district,...row.dongs].some(label=>label.includes(query.trim())));
   const select = useRef((name:string)=>setSelected(name)).current;
-  return <section aria-label="생활권 시세" className="space-y-3">
-    <AptMapLayers living />
+  return <section aria-label="생활권 급지" className="space-y-3">
     <div className="flex flex-wrap items-baseline gap-x-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
-      <h2 className="font-bold text-slate-900">생활권 59㎡ 시세</h2>
-      {result?.months.length ? <span className="text-xs text-slate-600">{monthText(result.months[0])}~{monthText(result.months.at(-1)!)} 계약</span> : null}
-      <p className="w-full text-xs text-slate-600">저장된 매매 실거래를 59㎡ 금액으로 환산한 단지별 중앙값의 중앙값</p>
+      <h2 className="font-bold text-slate-900">생활권 59㎡ 평균가</h2>
+      {result?.months.length ? <span className="text-xs text-slate-600">{monthText(result.months[0])}~{monthText(result.months.at(-1)!)} 계약 · 저장된 신고분</span> : null}
+      <p className="w-full text-xs text-slate-600">전용 59㎡대 실거래를 59㎡로 환산 · 생활권당 10건 이상</p>
       <div aria-label="가격 범례" className="mt-2 flex flex-wrap gap-1.5">
-        {[...aptLivingPriceBands,aptLivingPriceColor(null)].map(band=><span key={band.label} className="rounded px-1.5 py-0.5 text-xs font-semibold" style={{color:band.fg,backgroundColor:band.bg}}>{band.label}</span>)}
+        {[...aptLivingPriceBands].reverse().map((band,index)=><span key={band.label} className="rounded px-1.5 py-0.5 text-xs font-semibold" style={{color:band.fg,backgroundColor:band.bg}}>{index+1}급지 · {band.label}</span>)}
+        <span className="rounded bg-slate-100 px-1.5 py-0.5 text-xs font-semibold text-slate-600">표본 부족</span>
       </div>
     </div>
     {error && <p role="alert">생활권 시세를 불러오지 못했습니다. <button className="text-blue-800 underline" onClick={()=>{setError(false);setAttempt(attempt+1);}}>다시 시도</button></p>}
     {!result && !error && <p role="status">저장된 매매 실거래를 불러오는 중입니다.</p>}
-    {result && !result.months.length && <p role="status">완료된 월의 실거래 자료가 없습니다.</p>}
+    {result && !result.months.length && <p role="status">저장된 실거래 자료가 없습니다.</p>}
     {result && <div className="grid min-w-0 gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(16rem,22rem)]">
       <PriceMap rows={result.rows} selected={selected} onSelect={select}/>
       <aside className="min-w-0 space-y-2 rounded-xl border border-slate-200 bg-white p-3">
         {detail && <section aria-label="선택한 생활권" className="rounded-lg bg-slate-50 p-2">
           <h3 className="font-bold">{detail.name} · {aptLivingPriceText(detail.price)}</h3>
+          <p className="text-xs text-slate-600">{detail.district}{detail.dongs.length ? ` · ${detail.dongs.join('·')}` : ''}</p>
           <p className="text-xs text-slate-600">실거래 {detail.deals}건 · 거래 단지 {detail.samples.length}곳</p>
-          {detail.price===null && <p className="text-xs text-slate-600">2개 단지·5건 이상일 때만 금액을 표시합니다.</p>}
+          {detail.price===null && <p className="text-xs text-slate-600">{detail.dongs.length ? `실거래 ${aptLivingPriceMinimum}건 이상부터 산정합니다.` : '생활권에 포함할 단지가 확인되지 않았습니다.'}</p>}
           {detail.samples.length>0 && <ul className="mt-1 max-h-40 space-y-1 overflow-auto text-xs">
             {detail.samples.map(s=><li key={s.complex.id} className="flex justify-between gap-2">
               <a className="text-blue-800 underline" href={`/?view=map&complex=${encodeURIComponent(s.complex.id)}`}>{s.complex.name}</a>
-              <span className="shrink-0 tabular-nums">{s.sales}건</span>
+              <span className="shrink-0 tabular-nums">{aptLivingPriceText(s.price)} · {s.sales}건</span>
             </li>)}
           </ul>}
         </section>}
         <input type="search" aria-label="생활권 이름 검색" placeholder="생활권 이름 검색" value={query} onChange={e=>setQuery(e.target.value)} className="w-full rounded-md border border-slate-300 px-2 py-2 text-sm"/>
-        <ul aria-label="생활권 시세 목록" className="max-h-[40vh] space-y-1 overflow-auto">
+        <ul aria-label="생활권 급지 목록" className="max-h-[40vh] space-y-1 overflow-auto">
           {list?.map(row=>{
             const band=aptLivingPriceColor(row.price);
             return <li key={row.name}><button type="button" aria-pressed={selected===row.name} onClick={()=>select(row.name)} className="flex w-full justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-slate-50 aria-pressed:bg-blue-50">
-              <span>{row.name}<small className="ml-1 text-slate-500">{row.district}</small></span>
-              <span className="shrink-0 rounded px-1.5 text-xs font-semibold tabular-nums" style={{color:band.fg,backgroundColor:band.bg}}>{aptLivingPriceText(row.price)}</span>
+              <span className="min-w-0">
+                <strong className="block truncate">{row.name}<small className="ml-1 font-normal text-slate-500">{row.district}</small></strong>
+                <small className="block text-slate-600">{row.tier !== null ? `${row.tier}급지 · ` : ''}{row.deals}건</small>
+              </span>
+              <span className="shrink-0 self-center whitespace-nowrap rounded px-1.5 py-1 text-xs font-semibold tabular-nums" style={{color:band.fg,backgroundColor:band.bg}}>{aptLivingPriceText(row.price)}</span>
             </button></li>;
           })}
         </ul>

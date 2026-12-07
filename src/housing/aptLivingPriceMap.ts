@@ -1,8 +1,8 @@
-import { excludeUnusuallyLowSales, type Sale } from './aptBudgetSales';
+import { isReviewedAptSaleExclusion, type Sale } from './aptBudgetSales';
 
 type Place = { name: string; district: string; dongs: readonly string[]; };
-type Complex = { id: string; name: string; district: string; dong: string; livingArea?: string; coordinates?: [number, number] };
-type Feed<T extends Complex> = { directory: T[]; prices: Record<string, Sale[]>; snapshotMonths?: string[]; months?: string[] };
+export type AptTierComplex = { id: string; name: string; district: string; dong: string; coordinates?: [number, number] };
+type Feed<T extends AptTierComplex> = { directory: T[]; prices: Record<string, Sale[]>; months: string[] };
 type Definition = [district: string, names: Record<string, string[]>];
 // The labels follow the reference map. A legal dong or a named planning area
 // is the operational membership rule, not an implied official tier.
@@ -52,36 +52,58 @@ export const aptLivingPriceBands = [
 ] as const;
 const pending = { label: '표본 부족', bg:'#f1f5f9', fg:'#475569', stroke:'#94a3b8' };
 export function aptLivingPriceColor(wonInTenThousands: number | null) {
-  return wonInTenThousands === null ? pending : [...aptLivingPriceBands].reverse().find(row => Math.round(wonInTenThousands / 1000) * 1000 >= row.min)!;
+  return wonInTenThousands === null ? pending : [...aptLivingPriceBands].reverse().find(row => wonInTenThousands >= row.min)!;
 }
 const median = (values: number[]) => {
   const sorted = values.slice().sort((a,b)=>a-b);
   return (sorted[Math.floor((sorted.length-1)/2)]+sorted[Math.floor(sorted.length/2)])/2;
 };
-export const aptLivingPriceMinimum = { trades: 5, complexes: 2 };
-export function aptLivingPriceRows<T extends Complex>(feed: Feed<T>) {
-  // Avoid comparing an incomplete current month with frozen previous months.
-  const complete = new Set((feed.snapshotMonths ?? []).filter(x => /^\d{6}$/.test(x)).sort().slice(-3));
-  const months = [...complete];
-  const districtGroups = new Map<string,T[]>();
-  for (const c of feed.directory) districtGroups.set(c.district, [...(districtGroups.get(c.district) ?? []),c]);
+export const aptLivingPriceMinimum = 10;
+export const aptLivingPriceArea = 59;
+export const aptLivingPriceWindowMonths = 12;
+export function aptLivingPriceMonths(now: number) {
+  const kst = new Date(now + 9 * 3_600_000);
+  return Array.from({ length: aptLivingPriceWindowMonths }, (_, index) =>
+    new Date(Date.UTC(kst.getUTCFullYear(), kst.getUTCMonth() - aptLivingPriceWindowMonths + index, 1))
+      .toISOString().slice(0,7).replace('-', ''));
+}
+
+export function matchesAptReferencePlace(c: Pick<AptTierComplex, 'district'|'dong'>) {
+  return aptReferenceLivingPlaces.some(place => place.district === c.district && place.dongs.includes(c.dong));
+}
+
+export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
+  const months = [...new Set(feed.months)].sort();
+  const window = new Set(months);
   const rows = aptReferenceLivingPlaces.map(place => {
-    const members = (districtGroups.get(place.district) ?? []).filter(c => place.dongs.includes(c.dong));
+    const members = feed.directory.filter(c => c.district === place.district && place.dongs.includes(c.dong));
+    let total = 0;
     const samples = members.flatMap(complex => {
-      const sales = excludeUnusuallyLowSales(complex.id, feed.prices[complex.id] ?? []).filter(([date,area,price,floor]) =>
-        complete.has(date.slice(0,7).replace('-','')) && area >= 58 && area <= 60 && price > 0 && floor > 0);
-      return sales.length ? [{complex, sales: sales.length, price: median(sales.map(sale => sale[2]/sale[1]*59))}] : [];
-    });
+      const unique = new Map((feed.prices[complex.id] ?? []).map(sale => [sale.join('|'), sale] as const));
+      const sales = [...unique].filter(([key,[date,area,price,floor]]) =>
+        window.has(date.slice(0,7).replace('-','')) && area >= 59 && area < 60 &&
+        Number.isSafeInteger(price) && price > 0 && floor > 0 && !isReviewedAptSaleExclusion(complex.id,key));
+      if (!sales.length) return [];
+      const sum = sales.reduce((n,[,[,area,amount]]) => n + amount * aptLivingPriceArea / area,0);
+      total += sum;
+      return [{complex, sales:sales.length, price:Math.round(sum/sales.length)}];
+    }).sort((a,b)=>b.sales-a.sales || a.complex.name.localeCompare(b.complex.name,'ko'));
     const deals = samples.reduce((n,x)=>n+x.sales,0);
-    const price = samples.length >= aptLivingPriceMinimum.complexes && deals >= aptLivingPriceMinimum.trades
-      ? Math.round(median(samples.map(r=>r.price))) : null;
+    const price = deals >= aptLivingPriceMinimum ? Math.round(total/deals) : null;
     const points = members.flatMap(c => c.coordinates && c.coordinates.every(Number.isFinite) ? [c.coordinates] : []);
     const anchor = points.length ? [median(points.map(p=>p[0])), median(points.map(p=>p[1]))] as [number,number] : labelAnchors[place.name] ?? null;
-    return {...place,members,samples,price,deals,anchor};
-  });
-  return {months, rows};
+    return {...place,samples,price,deals,anchor};
+  }).sort((a,b)=>(b.price ?? -1)-(a.price ?? -1) || a.name.localeCompare(b.name,'ko'));
+  let rank = 0;
+  return {months, rows:rows.map((row,index) => {
+    if (index === 0 || rows[index-1].price !== row.price) rank = index+1;
+    const tier = row.price === null ? null : aptLivingPriceBands.length-aptLivingPriceBands.findIndex(band=>band===aptLivingPriceColor(row.price));
+    return {...row,rank:row.price === null ? null : rank,tier};
+  })};
 }
+export type AptLivingPriceResult = ReturnType<typeof aptLivingPriceRows<AptTierComplex>>;
 export function aptLivingPriceText(price: number | null) {
   if (price === null) return '표본 부족';
-  return `${(price / 10000).toLocaleString('ko-KR',{minimumFractionDigits:1,maximumFractionDigits:1})}억`;
+  // Avoid displaying a rounded amount on the other side of the exact color boundary.
+  return `${(Math.floor(price / 100) / 100).toLocaleString('ko-KR',{minimumFractionDigits:1,maximumFractionDigits:2})}억`;
 }

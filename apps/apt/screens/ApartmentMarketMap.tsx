@@ -7,7 +7,6 @@ import 'leaflet/dist/leaflet.css';
 import { ApartmentFacts, LocationRadar, type Complex } from './ApartmentBudgetSearch';
 import { aptOfficialComplexFacts } from '../../../src/housing/aptOfficialComplexFacts';
 import AptMarketPrices from './AptMarketPrices';
-import AptLivingPriceMap, { AptMapLayers } from './AptLivingPriceMap';
 import { RaemianSurFloorPlans } from './RaemianSurFloorPlans';
 import floorPlanCatalog from '../../../src/housing/largeApartmentCatalog.json';
 import { aptProjectTimelineUrl, aptRedevelopmentPlaces } from '../../../src/housing/aptRedevelopmentPlaces';
@@ -139,7 +138,7 @@ function MarketDetails({ complex, preferredArea }: {
   </article>;
 }
 
-function ApartmentComplexMarketMap({ initialComplex }: { initialComplex: string | null }) {
+export default function ApartmentMarketMap({ initialComplex }: { initialComplex: string | null }) {
   const [feed, setFeed] = useState<{ directory: Complex[] } | null>(null);
   const [sdk, setSdk] = useState<Awaited<ReturnType<typeof loadAptKakaoMaps>>>(null);
   const fallBackToLeaflet = useRef(() => setSdk(null)).current;
@@ -180,7 +179,6 @@ function ApartmentComplexMarketMap({ initialComplex }: { initialComplex: string 
 
   const selected = feed?.directory.find(complex => complex.id === selectedId);
   return <div className="space-y-4">
-    <AptMapLayers />
     <div role="group" aria-label="지도 범례" className="flex flex-wrap gap-x-4 gap-y-1 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700">
       <span><span aria-hidden="true" className="mr-1.5 inline-block size-2 rounded-full bg-blue-700" />아파트</span>
       <span><span aria-hidden="true" className="mr-1.5 inline-block size-2 rotate-45 rounded-sm bg-violet-700" />정비사업</span>
@@ -195,9 +193,4 @@ function ApartmentComplexMarketMap({ initialComplex }: { initialComplex: string 
       {selected && <div key={selected.id}><MarketDetails complex={selected} preferredArea={preferredArea} /></div>}
     </div>}
   </div>;
-}
-
-export default function ApartmentMarketMap({ initialComplex }: { initialComplex: string | null }) {
-  return new URLSearchParams(window.location.search).get('layer') === 'living'
-    ? <AptLivingPriceMap /> : <ApartmentComplexMarketMap initialComplex={initialComplex} />;
 }

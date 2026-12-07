@@ -8,10 +8,13 @@ const FloorPlanCatalog = lazy(() => import('./screens/FloorPlanCatalog'));
 const ApartmentTradeHistory = lazy(() => import('./screens/ApartmentTradeHistory'));
 const ApartmentMarketMap = lazy(() => import('./screens/ApartmentMarketMap'));
 
+const AptLivingPriceMap = lazy(() => import('./screens/AptLivingPriceMap'));
+
 const url = new URL(window.location.href);
-const view = url.searchParams.get('view');
+const requestedView = url.searchParams.get('view');
+const view = requestedView === 'map' && url.searchParams.get('layer') === 'living' ? 'tiers' : requestedView;
 const legacyDashboard = /^#\/?(?:housing|plans|status|timeline|developments|news|strategy|redevelopment)(?:[/?]|$)/.test(url.hash);
-const isAptView = view === 'search' || view === 'map' || view === 'floor-plans' || view === 'trade-history';
+const isAptView = view === 'search' || view === 'map' || view === 'tiers' || view === 'floor-plans' || view === 'trade-history';
 if (view === 'redevelopment' || (!isAptView && legacyDashboard)) {
   // A fragment is only visible in the browser. Upgrade old links to an explicit view.
   url.searchParams.set('view', 'redevelopment');
@@ -19,14 +22,15 @@ if (view === 'redevelopment' || (!isAptView && legacyDashboard)) {
   window.location.replace(url);
 } else {
   const complex = url.searchParams.get('complex');
-  const page = view === 'map' ? 'map' : view === 'floor-plans' ? 'catalog' : view === 'trade-history' ? 'history' : 'search';
+  const page = view === 'map' ? 'map' : view === 'tiers' ? 'tiers' : view === 'floor-plans' ? 'catalog' : view === 'trade-history' ? 'history' : 'search';
 
   mount(<SiteLayout page={page}>
     <Suspense fallback={<p role="status" className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">
-      {page === 'map' ? '지도를 불러오는 중입니다.' : '화면을 불러오는 중입니다.'}
+      {page === 'map' || page === 'tiers' ? '지도를 불러오는 중입니다.' : '화면을 불러오는 중입니다.'}
     </p>}>
       {page === 'catalog' ? <FloorPlanCatalog /> :
        page === 'history' ? <ApartmentTradeHistory initialComplex={complex} /> :
+       page === 'tiers' ? <AptLivingPriceMap /> :
        page === 'map' ? <ApartmentMarketMap initialComplex={complex} /> : <ApartmentBudgetSearch />}
     </Suspense>
   </SiteLayout>);

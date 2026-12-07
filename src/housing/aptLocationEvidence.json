@@ -1,0 +1,343 @@
+{
+  "A10025263": {
+    "station": {
+      "name": "고덕역",
+      "meters": 966,
+      "from": "자료의 단지 기준점",
+      "source": "https://imjangmap.co.kr/apt/A10025263"
+    },
+    "terrain": {
+      "label": "언덕",
+      "source": "https://imjangmap.co.kr/apt/A10025263"
+    },
+    "school": {
+      "name": "서울강덕초등학교",
+      "meters": 626,
+      "source": "https://imjangmap.co.kr/apt/A10025263"
+    }
+  },
+  "A13820201": {
+    "station": {
+      "name": "가락시장역",
+      "meters": 753,
+      "from": "226동",
+      "source": "https://imjangmap.co.kr/apt/A13820201"
+    },
+    "terrain": {
+      "label": "평탄",
+      "source": "https://imjangmap.co.kr/apt/A13820201"
+    },
+    "school": {
+      "name": "서울가원초등학교",
+      "meters": 418,
+      "source": "https://imjangmap.co.kr/apt/A13820201"
+    }
+  },
+  "A10025010": {
+    "station": {
+      "name": "상일동역",
+      "meters": 326,
+      "from": "자료의 단지 기준점",
+      "source": "https://imjangmap.co.kr/apt/A10025010"
+    },
+    "terrain": {
+      "label": "완만",
+      "source": "https://imjangmap.co.kr/apt/A10025010"
+    },
+    "school": {
+      "name": "서울고현초등학교",
+      "meters": 305,
+      "source": "https://imjangmap.co.kr/apt/A10025010"
+    }
+  },
+  "A14272304": {
+    "station": {
+      "name": "솔샘역",
+      "meters": 403,
+      "from": "자료의 단지 기준점",
+      "source": "https://imjangmap.co.kr/apt/A14272304"
+    },
+    "terrain": {
+      "label": "가파른 언덕",
+      "source": "https://imjangmap.co.kr/apt/A14272304"
+    },
+    "school": {
+      "name": "서울삼각산초등학교",
+      "meters": 479,
+      "source": "https://imjangmap.co.kr/apt/A14272304"
+    }
+  },
+  "A13822002": {
+    "station": {
+      "name": "잠실새내역",
+      "meters": 482,
+      "from": "343동",
+      "source": "https://imjangmap.co.kr/apt/A13822002"
+    },
+    "terrain": {
+      "label": "평탄",
+      "source": "https://imjangmap.co.kr/apt/A13822002"
+    },
+    "school": {
+      "name": "서울버들초등학교",
+      "meters": 414,
+      "source": "https://imjangmap.co.kr/apt/A13822002"
+    }
+  },
+  "A10027207": {
+    "station": {
+      "name": "고덕역",
+      "meters": 901,
+      "from": "110동",
+      "source": "https://imjangmap.co.kr/apt/A10027207"
+    },
+    "terrain": {
+      "label": "완만",
+      "source": "https://imjangmap.co.kr/apt/A10027207"
+    },
+    "school": {
+      "name": "서울묘곡초등학교",
+      "meters": 216,
+      "source": "https://imjangmap.co.kr/apt/A10027207"
+    }
+  },
+  "A15180705": {
+    "station": {
+      "name": "숭실대입구역",
+      "meters": 1165,
+      "from": "136동",
+      "source": "https://imjangmap.co.kr/apt/A15180705"
+    },
+    "terrain": {
+      "label": "가파른 언덕",
+      "source": "https://imjangmap.co.kr/apt/A15180705"
+    },
+    "school": {
+      "name": "서울구암초등학교",
+      "meters": 774,
+      "source": "https://imjangmap.co.kr/apt/A15180705"
+    }
+  },
+  "A12013003": {
+    "station": {
+      "name": "가좌역",
+      "meters": 712,
+      "from": "자료의 단지 기준점",
+      "source": "https://imjangmap.co.kr/apt/A12013003"
+    },
+    "terrain": {
+      "label": "언덕",
+      "source": "https://imjangmap.co.kr/apt/A12013003"
+    },
+    "school": {
+      "name": "서울북가좌초등학교",
+      "meters": 849,
+      "source": "https://imjangmap.co.kr/apt/A12013003"
+    }
+  },
+  "A13485302": {
+    "station": {
+      "name": "암사역사공원역",
+      "meters": 516,
+      "from": "122동",
+      "source": "https://imjangmap.co.kr/apt/A13485302"
+    },
+    "terrain": {
+      "label": "완만",
+      "source": "https://imjangmap.co.kr/apt/A13485302"
+    },
+    "school": {
+      "name": "서울명덕초등학교",
+      "meters": 205,
+      "source": "https://imjangmap.co.kr/apt/A13485302"
+    }
+  },
+  "A10023043": {
+    "station": {
+      "name": "신반포역",
+      "meters": 680,
+      "from": "105동",
+      "source": "https://imjangmap.co.kr/apt/A10023043"
+    },
+    "terrain": {
+      "label": "완만",
+      "source": "https://imjangmap.co.kr/apt/A10023043"
+    },
+    "school": {
+      "name": "서울잠원초등학교",
+      "meters": 1241,
+      "source": "https://imjangmap.co.kr/apt/A10023043"
+    }
+  },
+  "A10024059": {
+    "school": {
+      "name": "청계초등학교",
+      "source": "https://imjangon.co.kr/apt/31206"
+    }
+  },
+  "A10022859": {
+    "school": {
+      "name": "서울개원초등학교",
+      "source": "https://chungyakalji.com/complex/A10022859"
+    }
+  },
+  "A13824006": {
+    "terrain": {
+      "label": "평탄",
+      "source": "https://imjangmap.co.kr/apt/A13824006"
+    },
+    "station": {
+      "name": "잠실나루역",
+      "meters": 493,
+      "from": "자료의 단지 기준점",
+      "source": "https://imjangmap.co.kr/apt/A13824006"
+    },
+    "school": {
+      "name": "서울잠현초등학교",
+      "meters": 576,
+      "source": "https://imjangmap.co.kr/apt/A13824006"
+    }
+  },
+  "A13822701": {
+    "terrain": {
+      "label": "평탄",
+      "source": "https://imjangmap.co.kr/apt/A13822701"
+    },
+    "station": {
+      "name": "종합운동장역",
+      "meters": 651,
+      "from": "자료의 단지 기준점",
+      "source": "https://imjangmap.co.kr/apt/A13822701"
+    },
+    "school": {
+      "name": "서울아주초등학교",
+      "meters": 211,
+      "source": "https://imjangmap.co.kr/apt/A13822701"
+    }
+  },
+  "A13822702": {
+    "terrain": {
+      "label": "평탄",
+      "source": "https://imjangmap.co.kr/apt/A13822702"
+    },
+    "station": {
+      "name": "종합운동장역",
+      "meters": 592,
+      "from": "자료의 단지 기준점",
+      "source": "https://imjangmap.co.kr/apt/A13822702"
+    },
+    "school": {
+      "name": "서울아주초등학교",
+      "meters": 408,
+      "source": "https://imjangmap.co.kr/apt/A13822702"
+    }
+  },
+  "A13824005": {
+    "terrain": {
+      "label": "평탄",
+      "source": "https://imjangmap.co.kr/apt/A13824005"
+    },
+    "station": {
+      "name": "잠실나루역",
+      "meters": 575,
+      "from": "자료의 단지 기준점",
+      "source": "https://imjangmap.co.kr/apt/A13824005"
+    },
+    "school": {
+      "name": "서울잠동초등학교",
+      "meters": 255,
+      "source": "https://imjangmap.co.kr/apt/A13824005"
+    }
+  },
+  "A13822001": {
+    "terrain": {
+      "label": "평탄",
+      "source": "https://imjangmap.co.kr/apt/A13822001"
+    },
+    "school": {
+      "name": "서울송전초등학교",
+      "meters": 217,
+      "source": "https://imjangmap.co.kr/apt/A13822001"
+    }
+  },
+  "A10025850": {
+    "terrain": {
+      "label": "완만",
+      "source": "https://imjangmap.co.kr/apt/A10025850"
+    },
+    "station": {
+      "name": "석촌고분역",
+      "meters": 1054,
+      "from": "자료의 단지 기준점",
+      "source": "https://imjangmap.co.kr/apt/A10025850"
+    }
+  },
+  "A13879102": {
+    "terrain": {
+      "label": "평탄",
+      "source": "https://imjangmap.co.kr/apt/A13879102"
+    },
+    "school": {
+      "name": "서울신천초등학교",
+      "meters": 537,
+      "source": "https://imjangmap.co.kr/apt/A13879102"
+    }
+  },
+  "A13805002": {
+    "terrain": {
+      "label": "언덕",
+      "source": "https://imjangmap.co.kr/apt/A13805002"
+    },
+    "school": {
+      "name": "서울세륜초등학교",
+      "meters": 1031,
+      "source": "https://imjangmap.co.kr/apt/A13805002"
+    }
+  },
+  "A10027116": {
+    "school": {
+      "name": "한홀초등학교",
+      "source": "https://house.ttpk.co.kr/apt/detail/431872"
+    }
+  },
+  "A10024631": {
+    "school": {
+      "name": "성남신흥초등학교",
+      "source": "https://aptsonpoom.com/danji/A10024631"
+    }
+  },
+  "A46386328": {
+    "school": {
+      "name": "성남정자초등학교",
+      "source": "https://www.aptfit.co.kr/complex/A46386328"
+    }
+  },
+  "A10024433": {
+    "school": {
+      "name": "문원초등학교",
+      "source": "https://imjangon.co.kr/apt/31191"
+    }
+  },
+  "A10024479": {
+    "school": {
+      "name": "관문초등학교",
+      "source": "https://maengmo.kr/gwacheon/과천센트럴파크푸르지오써밋"
+    }
+  },
+  "A10024935": {
+    "school": {
+      "name": "과천초등학교",
+      "source": "https://www.aptfit.co.kr/complex/A10024935"
+    }
+  },
+  "A46392206": {
+    "terrain": {
+      "label": "완만",
+      "relief": 5.2,
+      "samples": 111,
+      "method": "단지 기준점 60–210m 내 OSM 보행 가능 경로, 건물 8m 이내 제외, Copernicus GLO-30 표면고도 10–90백분위 차이",
+      "source": "https://registry.opendata.aws/copernicus-dem/",
+      "attribution": "© OpenStreetMap contributors · Produced using Copernicus WorldDEM-30 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018 provided under COPERNICUS by the European Union and ESA; all rights reserved."
+    }
+  }
+}

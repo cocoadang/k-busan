@@ -1,0 +1,205 @@
+{
+  "A10024631": {
+    "name": "산성역 포레스티아 아파트",
+    "source": "https://www.kbland.kr/c/39024?ctype=01&xy=37.7417216%2C126.7557274%2C17",
+    "types": [
+      { "area": 59.84, "rooms": 3 }
+    ]
+  },
+  "A10025010": {
+    "name": "고덕 아르테온 아파트",
+    "source": "https://www.kbland.kr/c/39634?ctype=01&xy=37.5575733%2C127.1634015%2C17",
+    "types": [
+      { "area": 59.83, "rooms": 3 }
+    ]
+  },
+  "A10025283": {
+    "name": "래미안아트리치",
+    "source": "https://kbland.kr/c/35161",
+    "types": [
+      { "area": 59.98, "rooms": 3 }
+    ]
+  },
+  "A10027816": {
+    "name": "북한산 푸르지오",
+    "source": "https://kbland.kr/c/28762",
+    "types": [
+      { "area": 59.99, "rooms": 3 }
+    ]
+  },
+  "A10028139": {
+    "name": "미사강변골든센트로",
+    "source": "https://kbland.kr/c/26701",
+    "types": [
+      { "area": 59.6, "rooms": 3 }
+    ]
+  },
+  "A12012202": {
+    "name": "DMC래미안클라시스(분양)",
+    "source": "https://kbland.kr/c/1500",
+    "types": [
+      { "area": 59.59, "rooms": 3 },
+      { "area": 59.93, "rooms": 3 }
+    ]
+  },
+  "A13522007": {
+    "name": "수서까치마을",
+    "source": "https://kbland.kr/c/118",
+    "types": [
+      { "area": 39.6, "rooms": 2 },
+      { "area": 49.5, "rooms": 2 }
+    ]
+  },
+  "A13920804": {
+    "name": "상계주공10단지",
+    "source": "https://kbland.kr/se/c/382727",
+    "types": [
+      { "area": 45.77, "rooms": 2 },
+      { "area": 45.9, "rooms": 2 },
+      { "area": 47.34, "rooms": 2 }
+    ]
+  },
+  "A13984814": {
+    "name": "월계주공2단지",
+    "source": "https://kbland.kr/c/961",
+    "types": [
+      { "area": 38.64, "rooms": 2 }
+    ]
+  },
+  "A13987304": {
+    "name": "하계 6단지 장미아파트",
+    "source": "https://kbland.kr/c/1062",
+    "types": [
+      { "area": 39.78, "rooms": 2 },
+      { "area": 39.92, "rooms": 2 },
+      { "area": 49.5, "rooms": 3 },
+      { "area": 49.75, "rooms": 3 }
+    ]
+  },
+  "A13987305": {
+    "name": "하계학여울청구",
+    "source": "https://kbland.kr/se/c/1072",
+    "types": [
+      { "area": 59.4, "rooms": 3 }
+    ]
+  },
+  "A14206003": {
+    "name": "번동1단지주공아파트",
+    "source": "https://kbland.kr/c/387",
+    "types": [
+      { "area": 41.3, "rooms": 2 }
+    ]
+  },
+  "A15176202": {
+    "name": "성현동아",
+    "source": "https://kbland.kr/se/c/664",
+    "types": [
+      { "area": 59.76, "rooms": 2 }
+    ]
+  },
+  "A15681503": {
+    "name": "사당극동",
+    "source": "https://kbland.kr/c/1319",
+    "types": [
+      { "area": 46.75, "rooms": 2 },
+      { "area": 51.57, "rooms": 2 },
+      { "area": 59.25, "rooms": 2 }
+    ]
+  },
+  "A15701003": {
+    "name": "우장산아이파크이편한세상",
+    "source": "https://kbland.kr/c/15219",
+    "types": [
+      { "area": 59.98, "rooms": 3 }
+    ]
+  },
+  "A15781003": {
+    "name": "가양9-2",
+    "source": "https://www.kbland.kr/se/c/528",
+    "types": [
+      { "area": 34.44, "rooms": 2 },
+      { "area": 39.6, "rooms": 2 },
+      { "area": 49.5, "rooms": 3 }
+    ]
+  },
+  "A46374428": {
+    "name": "정자한솔마을주공6차",
+    "source": "https://kbland.kr/se/c/4582",
+    "types": [
+      { "area": 37.67, "rooms": 2 },
+      { "area": 39.87, "rooms": 2 },
+      { "area": 58.19, "rooms": 2 },
+      { "area": 58.71, "rooms": 2 }
+    ]
+  },
+  "A46383017": {
+    "name": "이매촌한신",
+    "source": "https://kbland.kr/c/4611",
+    "types": [
+      { "area": 50.1, "rooms": 2 }
+    ]
+  },
+  "A12004001": {
+    "name": "서대문천연뜨란채아파트",
+    "source": "https://town.aipartner.com/memul/T1157443381",
+    "types": [
+      { "area": 30.17, "rooms": 2 }
+    ]
+  },
+  "A12204004": {
+    "name": "북한산힐스테이트3차아파트",
+    "source": "https://town.aipartner.com/realtor/26879",
+    "types": [
+      { "area": 59.99, "rooms": 3 }
+    ]
+  },
+  "A13187702": {
+    "name": "중화한신아파트",
+    "source": "https://town.aipartner.com/realtor/38241",
+    "types": [
+      { "area": 50.37, "rooms": 3 }
+    ]
+  },
+  "A13204104": {
+    "name": "창동주공4단지",
+    "source": "https://town.aipartner.com/memul/T1157406913",
+    "types": [
+      { "area": 49.94, "rooms": 2 }
+    ]
+  },
+  "A13204406": {
+    "name": "창동쌍용",
+    "source": "https://realty.daangn.com/articles/4963608",
+    "types": [
+      { "area": 59.88, "rooms": 3 }
+    ]
+  },
+  "A13606004": {
+    "name": "돈암한신한진아파트",
+    "source": "https://www.peterpanz.com/house/20083860",
+    "types": [
+      { "area": 59.58, "rooms": 2 }
+    ]
+  },
+  "A13610007": {
+    "name": "정릉풍림아이원",
+    "source": "https://realty.daangn.com/articles/5167321",
+    "types": [
+      { "area": 59.88, "rooms": 3 }
+    ]
+  },
+  "A13922114": {
+    "name": "중계주공5단지",
+    "source": "https://town.aipartner.com/realtor/39435",
+    "types": [
+      { "area": 58.46, "rooms": 2 }
+    ]
+  },
+  "A13982604": {
+    "name": "상계보람",
+    "source": "https://town.aipartner.com/memul/T1156231985",
+    "types": [
+      { "area": 54.59, "rooms": 2 }
+    ]
+  }
+}

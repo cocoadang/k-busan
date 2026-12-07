@@ -1,0 +1,291 @@
+{
+  "schoolZones": "https://schoolzone.emac.kr/publicData/publicDataList.do",
+  "walkNetwork": "https://www.openstreetmap.org/copyright",
+  "complexes": {
+    "A15609005": {
+      "routes": [
+        {
+          "name": "서울남성초등학교",
+          "crossings": 0,
+          "adjacent": true,
+          "approach": "단지 남동측 1~3동 쪽에서 학교 후문으로 이어지는 보행 접근",
+          "reference": "https://www.zigbang.com/home/apt/item-catalog?areaHoId=5453449&tranType=trade"
+        }
+      ],
+      "note": "서울남성초 공식 통학구역. Apt 단지 윤곽과 학교 공개 지도 경계(© OpenStreetMap contributors, way 419522013)가 맞닿음. 현지 중개사의 차도 없는 통학로 안내와 주민의 후문 접근 기록(m.richgo.ai/realty/danji/a0GeIMK?priceType=meme&pyeongType=24)을 대조. 정문 거리나 전체 동의 통학거리를 뜻하지 않으며 후문 개방 시간은 미확인."
+    },
+    "A15681503": {
+      "routes": [
+        {
+          "name": "서울삼일초등학교",
+          "meters": 40,
+          "distanceKind": "straight",
+          "approach": "삼일초 측 단지 경계에서 공공데이터 학교 위치(B000002311)까지 최단 직선거리",
+          "reference": "https://www.data.go.kr/data/15021148/standard.do"
+        }
+      ],
+      "note": "운영 자료의 서울삼일초 공식 통학구역 연결을 유지. Apt 단지 경계와 공공데이터의 2026-10-01 학교 위치를 EPSG:5186으로 대조. 기존 1,713m 보행망은 출입구·보행 연결 근거가 약해 제외. 교문·실제 횡단 횟수 및 동별 배정은 추가 확인 필요."
+    },
+    "A15180705": {
+      "routes": [
+        {
+          "name": "서울구암초등학교",
+          "meters": 189,
+          "distanceKind": "straight",
+          "approach": "구암초 측 단지 경계에서 공공데이터 학교 위치(B000002341)까지 최단 직선거리",
+          "reference": "https://www.data.go.kr/data/15021148/standard.do"
+        }
+      ],
+      "note": "서울구암초 공식 통학구역. Apt 단지 경계와 공공데이터의 2026-10-01 학교 위치를 EPSG:5186으로 대조. 기존 543m 경로는 단지·학교 출입구 근거가 약해 제외. 구암길과 교문을 포함한 정확한 통학 동선 및 차도 횡단 횟수는 미확인."
+    },
+    "A10026232": {
+      "routes": [
+        {
+          "name": "서울전농초등학교",
+          "crossings": 0,
+          "adjacent": true,
+          "approach": "단지 후문 쪽에서 서울전농초 동문으로 이어지는 통학로(입주민·현장 기록)",
+          "reference": "https://realty.daangn.com/complexes/11077946/reviews/6117"
+        }
+      ],
+      "note": "공식 학구도상 배정 학교. 삼성물산 단지 안내와 공개 지도에서 경계 인접 확인(raemian.co.kr/sales/sub/dapshipri18/?menuSeq=6213; © OpenStreetMap contributors, way 604507273·416573912). 입주민은 전농초 동문으로 차도 횡단 없이 등하교한다고 기록했으며, KB부동산 현장 기록(kbland.kr/se/otd/237198)도 단지 후문과 학교의 연결을 확인한다. 해당 통학로 실측 거리와 교문 개방 시간은 미확인."
+    },
+    "A10024433": {
+      "routes": [
+        {
+          "name": "문원초등학교",
+          "meters": 197,
+          "crossings": 1,
+          "approach": "221동 쪽 단지 경계 인근에서 우체국사거리의 별양로 횡단보도 1회 이용 후 코오롱로 학교 쪽 보도를 따라 정문까지",
+          "reference": "https://feb.purpleo.co.kr/view/47472"
+        }
+      ],
+      "note": "공식 문원초 통학구역. 카카오 도보 경로와 별양로 횡단보도·코오롱로 보도를 항공사진 및 거리 영상으로 대조. 출발점 37.42393395, 126.99308306 및 문원초 정문 비상벨 37.42307450, 126.99452975. 단지 내부에서 출발점까지의 거리는 포함하지 않음."
+    },
+    "A10027602": {
+      "routes": [
+        {
+          "name": "서울금호초등학교",
+          "meters": 146,
+          "approach": "단지 남측 경계에서 정문 쪽 공공 보행로",
+          "reference": "https://statnorth.kr/emergency-bells/서울/성동구/금호초-정문-안전비상벨-4db498a24c8c"
+        }
+      ],
+      "note": "2026년 9월 공식 학구도상 101~110동은 서울금호초 통학구역. 동산초는 인근 사립초. 실제 이용 출입구와 횡단 차로 미확인"
+    },
+    "A10025263": {
+      "routes": [
+        {
+          "name": "서울강덕초등학교",
+          "meters": 359,
+          "approach": "해당 통학구역 단지 경계에서 정문 쪽 공공 보행로",
+          "reference": "https://statnorth.kr/emergency-bells/서울/강동구/고덕2동-222-강덕초교-정문-안전비상벨-06d03d9a1c47"
+        },
+        {
+          "name": "서울고덕초등학교",
+          "meters": 66,
+          "approach": "해당 통학구역 단지 경계에서 학교 경계 쪽 공공 보행로",
+          "reference": "https://www.openstreetmap.org/way/419370107"
+        }
+      ],
+      "note": "2026년 9월 공식 학구도와 건물 위치 대조. 강덕초 32개 동, 고덕초 21개 동. 단지 점수는 두 통학구역 중 높은 기준을 적용. 고덕초 정문까지의 거리와 횡단 차로 미확인"
+    },
+    "A13876113": {
+      "routes": [
+        {
+          "name": "서울송례초등학교",
+          "meters": 74,
+          "crossings": 1,
+          "approach": "단지 남측 위례순환로 삼거리의 횡단보도에서 학교 쪽 보도를 따라 솔초롱문까지",
+          "reference": "https://www.openstreetmap.org/node/6215709871"
+        }
+      ],
+      "note": "공식 송례초 통학구역. 위례순환로 횡단보도(OSM 6586622739)와 솔초롱문 앞 보도 연결을 항공사진에서 대조. 출발점 37.4785110, 127.1395371 및 교문 37.4782447, 127.1390411. OSRM 보행거리와 시작 연결부 합계. © OpenStreetMap contributors."
+    },
+    "A10027359": {
+      "routes": [
+        {
+          "name": "미사강변초등학교",
+          "meters": 91,
+          "crossings": 1,
+          "approach": "단지 동쪽 출입구에서 미사강변북로55번길 횡단보도를 건너 학교 쪽 보도를 따라 정문까지",
+          "reference": "https://www.openstreetmap.org/node/12894141082"
+        }
+      ],
+      "note": "공식 미사강변초 통학구역. 출발점 37.5764082, 127.1850776 및 정문 37.5757814, 127.1852872. 카카오 도보거리. 항공사진과 공개 지도에서 삼거리 횡단보도 및 학교 쪽 보도 연결 확인."
+    },
+    "A10022811": {
+      "routes": [
+        {
+          "name": "선일초등학교",
+          "meters": 94,
+          "crossings": 1,
+          "approach": "단지 서쪽 보행 출입문에서 보행로를 따라 선이로3길 횡단보도를 건너 학교 쪽 출입구까지",
+          "reference": "https://www.openstreetmap.org/node/13657734118"
+        }
+      ],
+      "note": "공식 선일초 통학구역. 출발점 37.3408224, 126.8012963 및 교문 37.3403421, 126.8005095. 보행로(OSM 1493339492·1493339502)와 횡단보도(OSM 13684089228), 학교 출입구 연결을 항공사진과 대조. OSRM 보행거리. © OpenStreetMap contributors."
+    },
+    "A10024479": {
+      "routes": [
+        {
+          "name": "관문초등학교",
+          "crossings": 0,
+          "adjacent": true,
+          "approach": "709동과 715동 사이의 관문초 방향 보행 연결로",
+          "reference": "https://www.geummaecatch.com/complex/121427/review"
+        },
+        {
+          "name": "관문초등학교",
+          "crossings": 0,
+          "adjacent": true,
+          "approach": "709동과 715동 사이의 관문초 방향 보행 연결로",
+          "reference": "https://www.geummaecatch.com/complex/121427/review"
+        }
+      ],
+      "note": "Apt 배정 학교 자료와 단지 배치도를 대조했다. 입주민 통학 후기에서 709동과 715동 사이 통로를 통한 무횡단 등교를 확인했다. 교육지원청 등굣길 보도자료에서 정문과 후문이 등교에 사용됨을 확인했다(안양과천교육지원청 게시물 1270900). 해당 통로의 실측 거리는 미확인. Apt 배정 학교 자료와 단지 배치도를 대조했다. 입주민 통학 후기에서 709동과 715동 사이 통로를 통한 무횡단 등교를 확인했다. 교육지원청 등굣길 보도자료에서 정문과 후문이 등교에 사용됨을 확인했다(안양과천교육지원청 게시물 1270900). 해당 통로의 실측 거리는 미확인."
+    },
+    "A10027920": {
+      "routes": [
+        {
+          "name": "서울숭신초등학교",
+          "crossings": 0,
+          "adjacent": true,
+          "approach": "단지에 바로 이어지는 서울숭신초 후문 보행로",
+          "reference": "https://www.geummaecatch.com/complex/107240/review"
+        },
+        {
+          "name": "서울숭신초등학교",
+          "crossings": 0,
+          "adjacent": true,
+          "approach": "단지에 바로 이어지는 서울숭신초 후문 보행로",
+          "reference": "https://www.geummaecatch.com/complex/107240/review"
+        }
+      ],
+      "note": "Apt 배정 학교 자료와 단지 지도를 대조했다. 입주민 후기와 현지 중개 매물 안내(이실장 T1155896665)가 차도 없는 등하교를 각각 설명한다. 단지 내 최단 무횡단 접근을 적용하며 해당 통로 실측 거리는 미확인. Apt 배정 학교 자료와 단지 지도를 대조했다. 입주민 후기와 현지 중개 매물 안내(이실장 T1155896665)가 차도 없는 등하교를 각각 설명한다. 단지 내 최단 무횡단 접근을 적용하며 해당 통로 실측 거리는 미확인. 공개 보행망 연결도 확인했다(OSM 925805408)."
+    },
+    "A10025850": {
+      "routes": [
+        {
+          "name": "서울가락초등학교",
+          "crossings": 0,
+          "adjacent": true,
+          "approach": "헬리오시티 내부 보행로로 가락초까지 연결",
+          "reference": "https://www.hankyung.com/article/201903186135O"
+        }
+      ],
+      "note": "Apt 배정 학교 확인. OpenStreetMap에서 학교와 단지 경계가 인접하고, 한국경제 현장 기사에서 단지 양쪽의 가락초와 해누리초에 차도 횡단 없이 통학할 수 있다고 확인했다. 해당 경로 거리는 실측하지 않았다."
+    },
+    "A13307204": {
+      "routes": [
+        {
+          "name": "서울행현초등학교",
+          "crossings": 0,
+          "adjacent": true,
+          "approach": "단지와 붙은 서울행현초 방향 보행 연결",
+          "reference": "https://kbland.kr/se/otd/1337000"
+        }
+      ],
+      "note": "Apt 배정 학교 확인. 공개 지도에서 경계가 붙어 있고 KB부동산 현장 방문 기록에 단지에서 차도를 건너지 않고 행현초에 접근한다고 명시되어 있다. 해당 경로 거리는 실측하지 않았다."
+    },
+    "A13822003": {
+      "routes": [
+        {
+          "name": "서울잠신초등학교",
+          "crossings": 0,
+          "adjacent": true,
+          "approach": "리센츠 단지 안에서 잠신초로 잇는 보행 통학로",
+          "reference": "https://kbland.kr/se/otd/151038"
+        }
+      ],
+      "note": "Apt 배정 학교 확인. 학교가 단지 경계에 접하고, KB부동산 입주민 기록에서 잠신초 무횡단 등교를 확인했다. 해당 경로 거리는 실측하지 않았다."
+    },
+    "A10021122": {
+      "routes": [
+        {
+          "name": "서울위례초등학교",
+          "crossings": 0,
+          "adjacent": true,
+          "approach": "단지와 학교 사이의 연결 보행로",
+          "reference": "https://www.openstreetmap.org/way/1473265175"
+        }
+      ],
+      "note": "2026-12-06 전체 운영 목록 점검. 배정 학교와 단지 경계가 인접하며 지도에 연결된 보행로가 같은 층의 차량 통행로와 교차하지 않는다. 출발 37.5225049, 127.140033, 학교 쪽 37.5225049, 127.140033. OSM 보행로 1473265175. © OpenStreetMap contributors. 올림픽파크포레온은 구역별 배정 학교가 다르며 이 경로는 서울위례초 쪽 기준이다."
+    },
+    "A13876114": {
+      "routes": [
+        {
+          "name": "서울송례초등학교",
+          "meters": 14,
+          "crossings": 0,
+          "adjacent": true,
+          "approach": "단지 경계에서 학교 경계까지 이어진 보행로",
+          "reference": "https://www.openstreetmap.org/way/706933744"
+        }
+      ],
+      "note": "2026-12-06 전체 운영 목록 점검. 배정 학교와 단지 경계가 인접하며 지도에 연결된 보행로가 같은 층의 차량 통행로와 교차하지 않는다. 출발 37.4772085, 127.138778, 학교 쪽 37.4772609, 127.1386867. OSM 보행로 706933744·664092413·664080436. © OpenStreetMap contributors."
+    },
+    "A15303205": {
+      "routes": [
+        {
+          "name": "서울금동초등학교",
+          "crossings": 0,
+          "adjacent": true,
+          "approach": "단지와 학교 사이의 연결 보행로",
+          "reference": "https://www.openstreetmap.org/way/1414215524"
+        }
+      ],
+      "note": "2026-12-06 전체 운영 목록 점검. 배정 학교와 단지 경계가 인접하며 지도에 연결된 보행로가 같은 층의 차량 통행로와 교차하지 않는다. 출발 37.4479215, 126.9168069, 학교 쪽 37.4479176, 126.9168158. OSM 보행로 1414215524. © OpenStreetMap contributors."
+    },
+    "A15721006": {
+      "routes": [
+        {
+          "name": "서울공항초등학교",
+          "meters": 105,
+          "crossings": 0,
+          "adjacent": true,
+          "approach": "단지 경계에서 학교 경계까지 이어진 보행로",
+          "reference": "https://www.openstreetmap.org/way/1029270994"
+        }
+      ],
+      "note": "2026-12-06 전체 운영 목록 점검. 배정 학교와 단지 경계가 인접하며 지도에 연결된 보행로가 같은 층의 차량 통행로와 교차하지 않는다. 출발 37.5635363, 126.8225773, 학교 쪽 37.5628744, 126.8222041. OSM 보행로 1029270994·506144533·506144534. © OpenStreetMap contributors."
+    },
+    "A10025483": {
+      "routes": [
+        {
+          "name": "광교호수초등학교",
+          "crossings": 0,
+          "adjacent": true,
+          "approach": "단지와 학교 사이의 연결 보행로",
+          "reference": "https://www.openstreetmap.org/way/1580456533"
+        }
+      ],
+      "note": "2026-12-06 전체 운영 목록 점검. 배정 학교와 단지 경계가 인접하며 지도에 연결된 보행로가 같은 층의 차량 통행로와 교차하지 않는다. 출발 37.2804079, 127.0591862, 학교 쪽 37.2804079, 127.0591862. OSM 보행로 1580456533. © OpenStreetMap contributors."
+    },
+    "A44384808": {
+      "routes": [
+        {
+          "name": "매탄초등학교",
+          "crossings": 0,
+          "adjacent": true,
+          "approach": "단지와 학교 사이의 연결 보행로",
+          "reference": "https://www.openstreetmap.org/way/1014523950"
+        }
+      ],
+      "note": "2026-12-06 전체 운영 목록 점검. 배정 학교와 단지 경계가 인접하며 지도에 연결된 보행로가 같은 층의 차량 통행로와 교차하지 않는다. 출발 37.2632932, 127.0429867, 학교 쪽 37.2632932, 127.0429867. OSM 보행로 1014523950·1014523951. © OpenStreetMap contributors."
+    },
+    "A44517004": {
+      "routes": [
+        {
+          "name": "예원초등학교",
+          "meters": 134,
+          "crossings": 0,
+          "adjacent": true,
+          "approach": "단지 경계에서 학교 경계까지 이어진 보행로",
+          "reference": "https://www.openstreetmap.org/way/1098291528"
+        }
+      ],
+      "note": "2026-12-06 전체 운영 목록 점검. 배정 학교와 단지 경계가 인접하며 지도에 연결된 보행로가 같은 층의 차량 통행로와 교차하지 않는다. 출발 37.2117694, 127.0751491, 학교 쪽 37.210847, 127.0759226. OSM 보행로 1098291528·481184966·1461066348. © OpenStreetMap contributors."
+    }
+  }
+}

@@ -1,0 +1,166 @@
+{
+  "source": "https://www.openstreetmap.org/copyright",
+  "complexes": {
+    "A10024891": {},
+    "A13551103": {
+      "station": {
+        "name": "압구정",
+        "meters": 928,
+        "method": "osm_boundary_walk"
+      }
+    },
+    "A13606004": {
+      "station": {
+        "name": "성신여대입구",
+        "meters": 786,
+        "method": "osm_boundary_walk"
+      }
+    },
+    "A14272308": {},
+    "A15205513": {},
+    "A15209305": {},
+    "A15288813": {},
+    "A15785612": {},
+    "A10024333": {},
+    "A10022391": {},
+    "A14272309": {},
+    "A14272314": {},
+    "A14272305": {},
+    "A13403101": {
+      "station": {
+        "name": "강동구청",
+        "meters": 359,
+        "method": "osm_boundary_walk"
+      }
+    },
+    "A13204104": {
+      "station": {
+        "name": "녹천",
+        "meters": 485,
+        "method": "osm_boundary_walk"
+      }
+    },
+    "A15288814": {
+      "station": {
+        "name": "도림천",
+        "meters": 1184,
+        "method": "osm_boundary_walk"
+      },
+      "school": {
+        "name": "서울신미림초",
+        "meters": 234,
+        "method": "osm_boundary_walk"
+      }
+    },
+    "A13824005": {
+      "station": {
+        "name": "잠실나루",
+        "meters": 92,
+        "method": "osm_boundary_walk"
+      }
+    },
+    "A13982604": {
+      "station": {
+        "name": "노원",
+        "meters": 620,
+        "method": "osm_boundary_walk"
+      }
+    },
+    "A13309103": {},
+    "A14272311": {},
+    "A15105503": {
+      "station": {
+        "name": "숭실대입구",
+        "meters": 1059,
+        "method": "osm_boundary_walk"
+      }
+    },
+    "A15101504": {
+      "station": {
+        "name": "금천구청",
+        "meters": 2332,
+        "method": "osm_boundary_walk"
+      }
+    },
+    "A10023503": {
+      "station": {
+        "name": "단대오거리",
+        "meters": 680,
+        "method": "osm_boundary_walk"
+      }
+    },
+    "A46392206": {
+      "station": {
+        "name": "정자",
+        "meters": 1072,
+        "method": "osm_boundary_walk"
+      }
+    },
+    "A46381114": {
+      "station": {
+        "name": "정자",
+        "meters": 385,
+        "method": "osm_boundary_walk"
+      }
+    },
+    "A10027691": {
+      "station": {
+        "name": "미사",
+        "meters": 947,
+        "method": "osm_boundary_walk"
+      },
+      "assignedSchool": "미사초",
+      "school": {
+        "name": "미사초",
+        "meters": 835,
+        "method": "osm_reference_walk",
+        "reference": "https://www.openstreetmap.org/way/533785921"
+      }
+    },
+    "A13589802": {
+      "station": {
+        "name": "압구정",
+        "meters": 176,
+        "method": "osm_boundary_walk"
+      }
+    },
+    "A15807707": {
+      "station": {
+        "name": "양천구청",
+        "meters": 660,
+        "method": "osm_boundary_walk"
+      },
+      "assignedSchool": "서울은정초",
+      "school": {
+        "name": "서울은정초",
+        "meters": 587,
+        "method": "osm_reference_walk",
+        "reference": "https://www.openstreetmap.org/way/250488572"
+      }
+    },
+    "A10019865": {
+      "assignedSchool": "서울대은초",
+      "school": {
+        "name": "서울대은초",
+        "meters": 588,
+        "method": "osm_boundary_reference_walk",
+        "reference": "https://www.openstreetmap.org/way/462681419"
+      }
+    },
+    "A13611202": {
+      "assignedSchool": "서울미아초",
+      "station": {
+        "name": "미아사거리역 4번 출구",
+        "meters": 776,
+        "method": "osm_reference_walk",
+        "reference": "https://www.openstreetmap.org/node/3401490102"
+      },
+      "school": {
+        "name": "서울미아초 정문",
+        "meters": 481,
+        "method": "osm_reference_walk",
+        "reference": "https://www.openstreetmap.org/node/7558362001"
+      }
+    }
+  }
+}

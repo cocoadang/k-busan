@@ -1,0 +1,103 @@
+import { strict as assert } from 'node:assert';
+import { test } from 'node:test';
+import { latestOlderAptSearchSale, projectAptHistoryMonth, selectAptSearchMonths } from '../housing/aptIndependentSearch.ts';
+import { findAptMatches } from '../housing/aptSearchMatches.ts';
+import type { Sale } from '../housing/aptBudgetSales.ts';
+import { aptCommutePlanner } from '../housing/aptTransitRouting.ts';
+
+test('the current contract month never displaces a previous month when collection succeeds', () => {
+  const now = Date.parse('2026-11-30T15:00:00Z');
+  const expected = ['202609', '202610', '202611', '202612'];
+  assert.deepEqual(selectAptSearchMonths(now, ['202609', '202610', '202611']), expected);
+  assert.deepEqual(selectAptSearchMonths(now, ['202608', ...expected]), expected);
+  assert.deepEqual(selectAptSearchMonths(now, ['202608', '202610', '202611', '202612']), ['202608', ...expected]);
+  assert.deepEqual(selectAptSearchMonths(Date.parse('2026-12-31T15:00:00Z'), expected),
+    ['202610', '202611', '202612', '202701']);
+});
+
+test('the first collection in December keeps Gwacheon Xi in the 18–23억 results', () => {
+  const months = selectAptSearchMonths(Date.parse('2026-12-03T03:00:00Z'),
+    ['202609', '202610', '202611', '202612']);
+  const sales: Sale[] = [
+    ['2026-09-09', 59.97, 218_000, 8],
+    ['2026-11-07', 84.93, 261_500, 32],
+  ];
+  const id = 'A10024059';
+  const [match] = findAptMatches({ minimum: 180_000, maximum: 230_000, workplaces: [] }, {
+    directory: [{ id, name: '과천자이', grades: [] }],
+    prices: { [id]: sales.filter(([date]) => months.includes(date.slice(0, 7).replace('-', ''))) },
+  });
+  assert.deepEqual(match?.listing, sales[0]);
+});
+
+test('the rail commute includes walking, riding, transfers and boarding wait', () => {
+  const stations: [number, number][] = [[37.5, 127], [37.55, 127], [37.55, 127.001], [37.6, 127.001]];
+  const plan = aptCommutePlanner({ updatedOn: '', stations, lines: [], edges: [[0, 1, 0], [1, 2, 1], [2, 3, 0]] }, [[37.601, 127.001]]);
+  const [trip] = plan([37.499, 127]);
+  assert.equal(trip?.mode, 'rail');
+  assert.equal(trip?.railTransfers, 1);
+  const duration = trip?.duration;
+  assert.ok(duration && duration.walking > 0 && duration.rail > 0 && duration.transfer > 0 && duration.waiting > 0);
+  assert.ok(Math.abs(Object.values(duration).reduce((sum, minutes) => sum + minutes, 0) - trip.minutes) < 1e-9);
+});
+
+test('search uses the most recent valid older sale in the area range when there is no recent sale in that range', () => {
+  const id = 'A10024059';
+  const cancelled: Sale = ['2026-08-17', 59.97, 216_000, 5];
+  const latest: Sale = ['2026-08-12', 59.97, 215_000, 5];
+  const recent: Sale[] = [['2026-11-07', 84.93, 261_500, 32]];
+  const older = () => [
+    ['2026-06-19', 59.97, 219_000, 7] satisfies Sale,
+    ...projectAptHistoryMonth(id, '123-1', '202608', [cancelled, latest], {
+      lawd: '41290', month: '202608', fetchedAt: '2026-10-01T00:00:00Z',
+      salesJson: JSON.stringify({ [id]: [latest] }),
+      cancelledJson: JSON.stringify({ [id]: [cancelled.join('|')] }),
+      unresolved: [],
+    }).rows,
+  ];
+  const fallback = latestOlderAptSearchSale(id, recent, older);
+  assert.deepEqual(fallback, latest);
+  const feed = { directory: [{ id, name: '과천자이', grades: [] }],
+    prices: { [id]: recent }, fallbackPrices: { [id]: latest } };
+  const query = { minimum: 180_000, maximum: 230_000, workplaces: [] };
+  const [match] = findAptMatches(query, feed);
+  assert.deepEqual(match?.listing, latest);
+  assert.equal(match?.usesOlderSale, true);
+  assert.deepEqual(findAptMatches({ ...query, minimum: 218_000 }, feed), []);
+});
+
+test('a recent sale in the area range takes precedence even when it exceeds the budget', () => {
+  const id = 'A10024059';
+  const recent: Sale[] = [['2026-11-07', 59.97, 245_000, 8]];
+  assert.equal(latestOlderAptSearchSale(id, recent, () => assert.fail('Older sales are unnecessary')), undefined);
+  assert.deepEqual(findAptMatches({ minimum: 180_000, maximum: 230_000, workplaces: [] }, {
+    directory: [{ id, name: '과천자이', grades: [] }], prices: { [id]: recent },
+    fallbackPrices: { [id]: ['2026-08-12', 59.97, 215_000, 5] },
+  }), []);
+});
+
+
+test('a Kakao result is selected and scored instead of a higher-scoring estimated direct rail route', () => {
+  const stations: [number, number][] = [[37.428, 126.997], [37.390, 126.951]];
+  const place = { coordinates: stations[1], label: '범계역', address: '범계역' };
+  const id = 'A10024059';
+  const feed = { directory: [{ id, name: '과천자이', coordinates: stations[0], grades: [] }], prices: {
+    [id]: [['2026-11-25', 59.97, 215_000, 8] satisfies Sale],
+  } };
+  const query = { minimum: 200_000, maximum: 230_000, workplaces: [{ number: 1, place }] };
+  const network = { updatedOn: '', stations, lines: [], edges: [[0, 1, 0] as [number, number, 0]] };
+  const [fallback] = findAptMatches(query, feed, network, new Map([[id, [null]]]));
+  assert.equal(fallback.commutes[0]?.mode, 'rail');
+  assert.equal(fallback.commutes[0]?.railTransfers, 0);
+  assert.equal(fallback.commutes[0]?.source, undefined);
+
+  const mixed = { mode: 'mixed', source: 'kakao', minutes: 20, km: 8, transfers: 1 } as const;
+  const [measured] = findAptMatches(query, feed, network, new Map([[id, [mixed]]]));
+  assert.deepEqual(measured.commutes, [mixed]);
+  assert.ok(measured.points.commute < fallback.points.commute);
+
+  const walk = { mode: 'walk', source: 'kakao', minutes: 10, km: 0.75 } as const;
+  const [walkOnly] = findAptMatches(query, feed, undefined, new Map([[id, [walk]]]));
+  assert.deepEqual(walkOnly.commutes, [walk]);
+  assert.ok(walkOnly.points.commute > measured.points.commute);
+});

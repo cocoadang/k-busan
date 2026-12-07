@@ -1,0 +1,173 @@
+{
+  "source": "https://data.seoul.go.kr/bsp/wgs/dataView/data300View/1976.do",
+  "coordinates": {
+    "reference:44e217bc593cbf33a5196752": [
+      37.507069,
+      127.001701
+    ],
+    "reference:79012a84aa5331da42ad9f47": [
+      37.510878519,
+      127.008290077
+    ],
+    "reference:f62fb402d90fbeb653c2c356": [
+      37.5199747,
+      127.0596517
+    ],
+    "reference:f7fbb37734d488722b2cff06": [
+      37.5181937,
+      127.0591223
+    ],
+    "reference:4a579213e19ae22f6f3d0bb7": [
+      37.47933498,
+      127.002420894
+    ],
+    "reference:afd471186c17b90cf106b786": [
+      37.5174478,
+      127.1036042
+    ],
+    "reference:84bc1b3f80052f6022a4e7a3": [
+      37.4934495,
+      127.0452783
+    ],
+    "reference:2f5b7f43644963ef8f4f2108": [
+      37.5576522,
+      127.037622
+    ],
+    "reference:07898b6669f5174db84bd559": [
+      37.481741467,
+      127.142191153
+    ],
+    "reference:f1720e2376fc91ab775097c1": [
+      37.4981623,
+      126.9394804
+    ],
+    "reference:b42971ee9a5e56113b96cf19": [
+      37.492635,
+      126.962381
+    ],
+    "reference:8a87f7812ae79608c6f3284c": [
+      37.5345834,
+      127.0900545
+    ],
+    "reference:43780b0e762bf8075ebf1260": [
+      37.5367127,
+      127.1283206
+    ],
+    "reference:3e8adafbcc854fd3868454ae": [
+      37.5391786,
+      127.1289403
+    ],
+    "reference:7f464e6046b65a6de3d4bd26": [
+      37.5870922,
+      127.0444551
+    ],
+    "reference:0dc8ec6351644a141d0144d7": [
+      37.601971055,
+      126.935863683
+    ],
+    "reference:be90a6edbd7a4c04cf7dd042": [
+      37.4606974,
+      126.9326722
+    ],
+    "reference:924996f95b7caf5283673463": [
+      37.583064,
+      126.8684653
+    ],
+    "reference:683d3f602b03248d65cca08d": [
+      37.5801251,
+      126.8649549
+    ],
+    "reference:f96298b25cb6d6d46382d259": [
+      37.5806061,
+      126.8607016
+    ],
+    "reference:3d82292d5511b0624a7cb6e8": [
+      37.5787805,
+      126.8665495
+    ],
+    "reference:b00c86b553880420705cd208": [
+      37.5802285,
+      126.8685972
+    ],
+    "reference:0315558049db23a7194e15a3": [
+      37.5356078,
+      127.0688855
+    ],
+    "reference:7278060b2b66ef82536a7f49": [
+      37.5515773,
+      126.8731242
+    ],
+    "reference:e2e8534e52dce87b81e690a4": [
+      37.5727888,
+      126.8160878
+    ],
+    "reference:738bc23e557f125bd517872b": [
+      37.535348,
+      127.0572025
+    ],
+    "reference:9a885e020c04d15ca554c80f": [
+      37.5301631,
+      127.0078018
+    ],
+    "reference:452fc39af6560dac6cf40e26": [
+      37.5124684,
+      127.1182805
+    ],
+    "reference:f0e7927cc9fd1097dec38055": [
+      37.5717755,
+      126.8162119
+    ],
+    "reference:bd020cf7e33343beac8b8a92": [
+      37.54738,
+      127.1096654
+    ],
+    "reference:cf9c5d99f0e9099a8923b3d9": [
+      37.5958892,
+      127.0920252
+    ],
+    "reference:a9acbd7896c008a2a0dd54bf": [
+      37.42654825,
+      126.99392173
+    ],
+    "reference:f27f1652fdd5970614bd1e53": [
+      37.543107,
+      127.046031
+    ],
+    "reference:598ce860ac986c697efa8996": [
+      37.6183129,
+      127.0645121
+    ],
+    "reference:02be0dec4b545aeee1a32704": [
+      37.5814877,
+      126.8602005
+    ]
+  },
+  "addressSources": {
+    "reference:924996f95b7caf5283673463": "https://jusoga.com/b/4128113100100000000000040/",
+    "reference:683d3f602b03248d65cca08d": "https://jusoga.com/b/4128113100100000000000022/",
+    "reference:f96298b25cb6d6d46382d259": "https://jusoga.com/b/4128113100100000000000089/",
+    "reference:3d82292d5511b0624a7cb6e8": "https://findby.co.kr/details/10543-412813352414-st-652b09508c641f9e38892881",
+    "reference:b00c86b553880420705cd208": "https://ko.findby.co.kr/details/10543-412813192013-st-652b09538c641f9e38892b4f",
+    "reference:0315558049db23a7194e15a3": "https://jusoga.com/b/1121510500105070006011795/",
+    "reference:7278060b2b66ef82536a7f49": "https://jusoga.com/b/1150010100103060000000001/",
+    "reference:e2e8534e52dce87b81e690a4": "https://findby.co.kr/details/07605-115004145399-st-652b1e128c641f9e38939215",
+    "reference:43780b0e762bf8075ebf1260": "https://jusoga.com/b/1174010800100150000006608/",
+    "reference:738bc23e557f125bd517872b": "https://findby.co.kr/details/04776-112004109134-st-652bf0ef4e0223ae180683bc",
+    "reference:9a885e020c04d15ca554c80f": "https://findby.co.kr/details/04410-111703005014-st-652c0abbf27008be2c512802",
+    "reference:452fc39af6560dac6cf40e26": "https://findby.co.kr/details/05629-117104169459-st-652c0824f27008be2c49af35",
+    "reference:f0e7927cc9fd1097dec38055": "https://ko.findby.co.kr/details/07605-115004145336-st-652b1e148c641f9e389392dd",
+    "reference:bd020cf7e33343beac8b8a92": "https://findby.co.kr/details/04969-112153016054-st-686c12fcf99e2ce9c5cb93fe",
+    "reference:cf9c5d99f0e9099a8923b3d9": "https://partnexa.com/local/applyhome-pblanc-view.asp?PblancNo=6262",
+    "reference:a9acbd7896c008a2a0dd54bf": [
+      "https://commercial.platformdodam.com/stores/251555",
+      "https://www.gg.go.kr/onnuri/mbiz/home/GHMT_0000000000058/view.do?no=127",
+      "https://xi.co.kr/prestier-xi/view?cmsMenuSeq=23236"
+    ],
+    "reference:f27f1652fdd5970614bd1e53": [
+      "https://www.aldongsan.com/aptview.php?id=558",
+      "https://xn--om2b1zg5yuja495cjmb.kr/"
+    ],
+    "reference:598ce860ac986c697efa8996": "https://partnexa.com/local/applyhome-pblanc-view.asp?PblancNo=5803",
+    "reference:02be0dec4b545aeee1a32704": "https://jusoga.com/b/4128113100100000000000083/"
+  }
+}

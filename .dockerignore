@@ -1,0 +1,13 @@
+node_modules
+dist
+.git
+.github
+.env*
+!.env.example
+*.log
+coverage
+tmp
+evidence
+
+artifacts/
+docs/validation/

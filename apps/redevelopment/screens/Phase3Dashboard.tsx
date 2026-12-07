@@ -1,0 +1,236 @@
+import { curateNewsDocuments } from '../../../src/analyzer/relatednessGate.ts';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
+import { History, Newspaper, Building, Calculator } from 'lucide-react';
+import { ExtractedEvent, RedevelopmentProject } from '../../../src/types/redevelopment.ts';
+import { REDEVELOPMENT_SEED_PROJECTS } from '../../../src/registry/redevelopmentRegistry.ts';
+
+const UnitPlanView = lazy(() => import('./UnitPlanView.tsx').then(m => ({ default: m.UnitPlanView })));
+const HousingMapView = lazy(() => import('./HousingMapView.tsx').then(m => ({ default: m.HousingMapView })));
+
+const loadProjectTimelineView = () => import('./ProjectTimelineView.tsx');
+const loadProjectNewsView = () => import('./ProjectNewsView.tsx');
+const ProjectTimelineView = lazy(() => loadProjectTimelineView().then((m) => ({ default: m.ProjectTimelineView })));
+const ProjectNewsView = lazy(() => loadProjectNewsView().then((m) => ({ default: m.ProjectNewsView })));
+const SubscriptionStrategyView = lazy(() =>
+  import('./SubscriptionStrategyView.tsx').then((m) => ({ default: m.SubscriptionStrategyView })));
+
+// Warm the small tab chunks once the first screen is idle so switching tabs normally does not
+// show the loading fallback. Failures are ignored here; lazy() retries when the tab is opened.
+function prefetchTabViews() {
+  for (const load of [loadProjectTimelineView, loadProjectNewsView]) {
+    load().catch(() => {});
+  }
+}
+
+const TabLoading: React.FC<{ label: string }> = ({ label }) => (
+  <div role="status" className="p-6 text-sm text-slate-500">{label} 화면을 불러오는 중입니다…</div>
+);
+
+export type MainTabType = 'housing' | 'plans' | 'timeline' | 'news' | 'strategy';
+
+const MAIN_TABS: ReadonlyArray<{ id: MainTabType; label: string; Icon: React.ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' }> }> = [
+  { id: 'plans', label: '단지계획', Icon: Building },
+  { id: 'timeline', label: '진행이력', Icon: History },
+  { id: 'news', label: '뉴스', Icon: Newspaper },
+  { id: 'strategy', label: '청약전략', Icon: Calculator },
+];
+
+const TAB_IDS = new Set<MainTabType>(['housing', 'plans', 'timeline', 'news', 'strategy']);
+const DEFAULT_PROJECT_ID = 'chokjin-3';
+const KNOWN_PROJECT_IDS = new Set(REDEVELOPMENT_SEED_PROJECTS.map((p) => p.id));
+
+/** Reads "#/<tab>/<projectId>" so tabs survive refresh, sharing and the back button. */
+export function parseDashboardHash(hash: string): { tab: MainTabType; projectId: string } {
+  const [rawTab, rawProject] = hash.split('?')[0].replace(/^#\/?/, '').split('/');
+  const tab = rawTab === 'status' ? 'timeline'
+    : TAB_IDS.has(rawTab as MainTabType) ? (rawTab as MainTabType) : 'plans';
+  let decodedProject: string | undefined;
+  try { decodedProject = rawProject && decodeURIComponent(rawProject); } catch { /* invalid shared URL */ }
+  const projectId = decodedProject && KNOWN_PROJECT_IDS.has(decodedProject) ? decodedProject : DEFAULT_PROJECT_ID;
+  return { tab, projectId };
+}
+
+export function formatDashboardHash(tab: MainTabType, projectId: string): string {
+  return `#/${tab}/${encodeURIComponent(projectId)}`;
+}
+
+const initialRoute = () =>
+  typeof window === 'undefined' ? { tab: 'plans' as MainTabType, projectId: DEFAULT_PROJECT_ID } : parseDashboardHash(window.location.hash);
+
+export const Phase3Dashboard: React.FC = () => {
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [overviewData, setOverviewData] = useState<any | null>(null);
+
+  // Main Tabs: [단지계획] [진행이력] [뉴스] (기본 탭: 단지계획)
+  const [activeTab, setActiveTabState] = useState<MainTabType>(() => initialRoute().tab);
+
+  // Selected project for [단지계획], [진행이력] tabs
+  const [selectedTimelineProject, setSelectedTimelineProjectState] = useState<string>(() => initialRoute().projectId);
+
+  // Tab changes add a history entry (back button returns to the previous tab);
+  // switching the project inside a tab only replaces the current entry.
+  const setActiveTab = (tab: MainTabType) => {
+    setActiveTabState(tab);
+    const next = formatDashboardHash(tab, selectedTimelineProject);
+    if (window.location.hash !== next) window.history.pushState(null, '', next);
+  };
+  const setSelectedTimelineProject = (projectId: string) => {
+    setSelectedTimelineProjectState(projectId);
+    window.history.replaceState(null, '', formatDashboardHash(activeTab, projectId));
+  };
+
+  useEffect(() => {
+    const sync = () => {
+      const route = parseDashboardHash(window.location.hash);
+      setActiveTabState(route.tab);
+      setSelectedTimelineProjectState(route.projectId);
+      if (/^#\/?status(?:[/?]|$)/.test(window.location.hash)) {
+        window.history.replaceState(window.history.state, '', formatDashboardHash('timeline', route.projectId));
+      }
+    };
+    sync();
+    window.addEventListener('popstate', sync);
+    window.addEventListener('hashchange', sync);
+    return () => {
+      window.removeEventListener('popstate', sync);
+      window.removeEventListener('hashchange', sync);
+    };
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function loadOverview() {
+      try {
+        const res = await fetch('/api/storage/overview', { signal: controller.signal });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        if (!(res.headers.get('content-type') || '').includes('application/json')) {
+          throw new Error('Non-JSON response');
+        }
+        const data = await res.json();
+        if (data.status?.available === false) throw new Error('Firestore unavailable');
+        if (controller.signal.aborted) return;
+        setLoadError(null);
+        setOverviewData(data);
+      } catch (err) {
+        if (controller.signal.aborted) return;
+        console.error('Failed to fetch storage overview:', err);
+        setLoadError('최신 데이터를 불러오지 못했습니다. 새로고침하여 다시 시도해주세요. 이전 조회 결과나 기본 수록 자료가 있으면 그대로 표시합니다.');
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    }
+
+    void loadOverview();
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (w.requestIdleCallback) {
+      const id = w.requestIdleCallback(prefetchTabViews, { timeout: 3000 });
+      return () => w.cancelIdleCallback?.(id);
+    }
+    const id = window.setTimeout(prefetchTabViews, 1500);
+    return () => window.clearTimeout(id);
+  }, []);
+
+  const projects: RedevelopmentProject[] =
+    overviewData?.projects && overviewData.projects.length > 0
+      ? overviewData.projects
+      : (REDEVELOPMENT_SEED_PROJECTS as unknown as RedevelopmentProject[]);
+
+  const events: ExtractedEvent[] = overviewData?.events || [];
+  const documents = curateNewsDocuments(overviewData?.documents || [], REDEVELOPMENT_SEED_PROJECTS);
+
+  return (
+    <div id="main-dashboard-container" className="space-y-4">
+      {/* Main Navigation Tabs: [단지계획] [진행이력] [뉴스] [청약전략] */}
+      <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-1.5 sm:p-2">
+        <nav
+          id="main-navigation-tabs"
+          className="flex min-w-0 items-center overflow-x-auto scrollbar-none sm:gap-1"
+          aria-label="정비사업 분석 메뉴"
+          role="tablist"
+        >
+          {MAIN_TABS.map(({ id, label, Icon }) => (
+            <button
+              key={id}
+              id={`tab-btn-${id}`}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === id}
+              aria-controls="tab-content-panel"
+              onClick={() => setActiveTab(id)}
+              className={`inline-flex min-h-11 min-w-max flex-1 flex-col items-center justify-center gap-0.5 whitespace-nowrap rounded-lg px-0.5 text-[11px] font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 sm:flex-initial sm:flex-row sm:gap-2 sm:px-4 sm:text-sm ${
+                activeTab === id
+                  ? 'bg-blue-50 text-blue-800'
+                  : 'text-slate-600 hover:bg-slate-100'
+              }`}
+            >
+              <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>{label}</span>
+              {id === 'news' && documents.length > 0 && (
+                <span className="hidden sm:inline-block text-[11px] px-1.5 py-0.2 rounded-full bg-slate-100 text-slate-600 font-semibold">
+                  {documents.length}
+                </span>
+              )}
+            </button>
+          ))}
+        </nav>
+      </div>
+
+      {/* Main Tab Content Panels */}
+      <div id="tab-content-panel" role="tabpanel" aria-labelledby={activeTab === 'housing' ? undefined : `tab-btn-${activeTab}`}>
+        {loadError && activeTab !== 'housing' && activeTab !== 'news' && activeTab !== 'strategy' && (
+          <div role="status" className="mb-4 rounded-xl bg-amber-50 px-4 py-3 text-xs sm:text-sm text-amber-800">
+            최신 데이터를 불러오지 못해 기본 수록 자료로 표시 중입니다.
+          </div>
+        )}
+        {activeTab === 'housing' && <Suspense fallback={<TabLoading label="지도·시세" />}><HousingMapView events={events} /></Suspense>}
+        {activeTab === 'timeline' && (
+          <Suspense fallback={<TabLoading label="진행이력" />}>
+            <ProjectTimelineView
+              selectedProjectId={selectedTimelineProject}
+              onSelectProject={(id) => setSelectedTimelineProject(id)}
+              events={events}
+            />
+          </Suspense>
+        )}
+
+        {activeTab === 'plans' && (
+          <Suspense fallback={<TabLoading label="단지계획" />}>
+            <UnitPlanView
+              // Remount per project so no state from the previous project renders even for one frame.
+              key={selectedTimelineProject}
+              projects={projects}
+              selectedProjectId={selectedTimelineProject}
+              onSelectProject={(id) => setSelectedTimelineProject(id)}
+            />
+          </Suspense>
+        )}
+
+        {activeTab === 'news' && (
+          <>
+            {loadError && <div role="alert" className="rounded-xl bg-amber-50 p-4 text-sm text-amber-800">{loadError}</div>}
+            {loading && !overviewData ? <div role="status" className="p-6 text-sm text-slate-500">뉴스를 불러오는 중입니다…</div> : (!loadError || overviewData) && (
+              <Suspense fallback={<TabLoading label="뉴스" />}>
+                <ProjectNewsView documents={documents} />
+              </Suspense>
+            )}
+          </>
+        )}
+
+        {activeTab === 'strategy' && (
+          <Suspense fallback={<TabLoading label="청약전략" />}>
+            <SubscriptionStrategyView />
+          </Suspense>
+        )}
+      </div>
+    </div>
+  );
+};

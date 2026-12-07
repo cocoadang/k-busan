@@ -25,7 +25,8 @@ import reviewedUnitTypes from './aptReviewedUnitTypes.json';
 import type { AptUnitType } from './aptSearchMatches';
 import { aptSearchSales, isNewerAptSale, type Sale } from './aptBudgetSales';
 import { scoreAptLocation, type AptLocationGrade } from './aptLocationScores';
-import { aptLivingPriceMonths, aptLivingPriceRows, matchesAptReferencePlace, type AptTierComplex } from './aptLivingPriceMap';
+import { aptLivingPriceMonths, aptLivingPriceRows, matchesAptReferencePlace, type AptSmallReferenceRow, type AptTierComplex } from './aptLivingPriceMap';
+import smallReference from './aptSmallReference.json';
 import { aptLivingArea } from './aptLivingAreas';
 import { aptSchoolBoundaryGrade, selectAptReviewedSchool } from './aptSchoolBoundaryDistances';
 
@@ -711,7 +712,8 @@ export function createAptLivingPriceHandler(makeDb = firestore): RequestHandler 
           return {id,name,district,dong,coordinates};
         });
         return {source:'APT_FIRESTORE',revision:manifest.revision,checkedAt:new Date(now).toISOString(),
-          ...aptLivingPriceRows({directory,prices,months})};
+          smallReferenceAsOf:smallReference.asOf,
+          ...aptLivingPriceRows({directory,prices,months,smallReference:smallReference.rows as unknown as AptSmallReferenceRow[]})};
       })();
       cache = {key,expiresAt:now+30*60_000,value};
       void value.catch(()=>{if(cache?.value===value)cache=undefined;});

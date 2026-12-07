@@ -1,7 +1,7 @@
 import { maxAptLocationScore } from './aptLocationScores';
 
 export type AptCoordinates = [latitude: number, longitude: number];
-export type AptWorkplace = { label: string; address: string; coordinates: AptCoordinates };
+export type AptWorkplace = { label: string; address: string; coordinates: AptCoordinates; hub?: string };
 
 export function isKoreanPoint(point: unknown): point is AptCoordinates {
   return Array.isArray(point) && point.length === 2

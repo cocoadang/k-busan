@@ -6,6 +6,7 @@ import { aptSearchArea } from '../../../src/housing/aptBudgetSales';
 import { WorkplaceField, type WorkplaceInput } from './AptWorkplaceField';
 import { findAptMatches, type AptSearchFeed, type AptUnitType, type SearchQuery } from '../../../src/housing/aptSearchMatches';
 import type { AptCommute, AptTransitNetwork } from '../../../src/housing/aptTransitRouting';
+import { aptWorkplaceHubForText, kakaoOfficeSelection, restoreAptOfficeOrder } from '../../../src/housing/aptWorkplaceHubs';
 import { aptCommuteScore } from '../../../src/housing/aptWorkplaceRanking';
 import apartmentDetails from '../../../src/housing/aptCardDetails.json';
 import { aptOfficialComplexFacts } from '../../../src/housing/aptOfficialComplexFacts';
@@ -180,7 +181,7 @@ export function ApartmentSearchResultCard({ match, workplaces, rank }: {
           const trip = commutes[index];
           return <div key={number} className="min-w-0">
             <dt title={place.address || place.label} className="flex flex-wrap items-baseline gap-x-1.5 font-semibold text-slate-800">
-              <span className="whitespace-nowrap">회사 {number}</span>
+              <span className="whitespace-nowrap">{place.hub ? place.label : `회사 ${number}`}</span>
               <span className="whitespace-nowrap tabular-nums text-blue-800">{trip ? `약 ${Math.round(trip.minutes)}분` : '경로 미확인'}</span>
               {trip && <span className="font-normal text-slate-600">{commuteMode[trip.mode]}{trip.source === 'kakao' ? '' : ' · 추정'}</span>}
             </dt>
@@ -245,12 +246,14 @@ export default function ApartmentBudgetSearch() {
     const invalid = (budget !== '' && (!Number.isSafeInteger(maximum) || maximum <= 0))
       || !Number.isSafeInteger(lower) || lower < 0 || lower > maximum;
     setRangeError(invalid);
-    const unselected = workplaces.some(value => value.text.trim() && !value.selected);
+    const selectedPlaces = workplaces.map(value => value.selected ?? aptWorkplaceHubForText(value.text));
+    const unselected = workplaces.some((value, index) => value.text.trim() && !selectedPlaces[index]);
     setWorkplaceError(unselected);
     if (invalid || unselected) return;
-    const selectedWorkplaces = workplaces.flatMap((value, index) =>
-      value.selected ? [{ number: index + 1, place: value.selected }] : [],
+    const selectedWorkplaces = selectedPlaces.flatMap((place, index) =>
+      place ? [{ number: index + 1, place }] : [],
     );
+    const kakaoOffices = kakaoOfficeSelection(selectedWorkplaces);
     setPage(1);
     const nextQuery = { minimum: lower, maximum, workplaces: selectedWorkplaces };
     setQuery(nextQuery);
@@ -280,7 +283,7 @@ export default function ApartmentBudgetSearch() {
         }).catch(() => setNetworkError(true)));
     }
     await Promise.all(requests);
-    if (sales && selectedWorkplaces.length) {
+    if (sales && kakaoOffices.coordinates.length) {
       const candidates = findAptMatches<Complex>(nextQuery, sales, transit)
         .filter(({ complex }) => Array.isArray(complex.coordinates)).slice(0, 8);
       if (candidates.length) {
@@ -298,14 +301,15 @@ export default function ApartmentBudgetSearch() {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ originGroups,
-              offices: selectedWorkplaces.map(({ place }) => place.coordinates) }),
+              offices: kakaoOffices.coordinates }),
             signal: AbortSignal.timeout(10_000),
           });
           if (response.ok) {
             const { routes } = await response.json() as { routes: (AptCommute | null)[][] };
             const found = new Map<string, (AptCommute | null)[]>();
             candidates.forEach(({ complex }, index) => {
-              if (routes[index]?.some(Boolean)) found.set(complex.id, routes[index]);
+              if (routes[index]?.some(Boolean)) found.set(complex.id,
+                restoreAptOfficeOrder(routes[index], kakaoOffices.indexes, selectedWorkplaces.length));
             });
             if (found.size) setMeasured(found);
           }

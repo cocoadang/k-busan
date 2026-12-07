@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { aptWorkplaceHubForText, aptWorkplaceHubs } from '../../../src/housing/aptWorkplaceHubs';
 import { parseWorkplaceCoordinates, type AptWorkplace } from '../../../src/housing/aptWorkplaceRanking';
 
 export type WorkplaceInput = { text: string; selected?: AptWorkplace };
@@ -20,6 +21,8 @@ export function WorkplaceField({ number, value, onChange }: {
   async function lookup() {
     const term = value.text.trim();
     if (pending || value.selected || term.length < 2) return;
+    const hub = aptWorkplaceHubForText(term);
+    if (hub) { choose(hub); return; }
     const point = parseWorkplaceCoordinates(term);
     if (point) {
       choose({ label: '회사 ' + number, address: term, coordinates: point });
@@ -63,6 +66,17 @@ export function WorkplaceField({ number, value, onChange }: {
         className="shrink-0 rounded-lg border border-blue-200 px-3 text-sm font-semibold text-blue-800 hover:bg-blue-50 disabled:opacity-50">
         {pending ? '찾는 중' : value.selected ? '선택됨' : '위치 찾기'}
       </button>
+    </div>
+    <div role="group" aria-label={`회사 ${number} 주요 업무지역`} className="mt-1.5 flex flex-wrap gap-1">
+      {aptWorkplaceHubs.map(hub => (
+        <button key={hub.hub} type="button" aria-pressed={value.selected?.hub === hub.hub} disabled={pending}
+          title={`${hub.station} 기준 · 노선망으로 계산`} onClick={() => choose(hub)}
+          className={`min-h-8 rounded-md border px-2 text-xs font-medium ${value.selected?.hub === hub.hub
+            ? 'border-blue-300 bg-blue-50 text-blue-800' : 'border-slate-200 text-slate-700 hover:bg-slate-50'}`}>
+          {hub.hub}
+        </button>
+      ))}
+      {value.selected?.hub && <span className="self-center text-xs text-slate-600">노선망 추정</span>}
     </div>
     {error && <p role="alert" className="mt-1 text-xs text-red-700">{error}</p>}
     {candidates.length > 0 && <ul aria-label={'회사 ' + number + ' 위치 후보'} className="mt-1 max-h-44 divide-y divide-slate-100 overflow-auto rounded-lg border border-slate-200">

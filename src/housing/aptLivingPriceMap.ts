@@ -83,6 +83,7 @@ export const aptRepresentativeSaleMinimum = 2;
 export const aptLivingComplexMinimum = 5;
 export const aptLivingTieBand = 5000; // 0.5억원 expressed in 만원.
 export const aptLivingPriceArea = 59;
+export const aptLivingMinimumArea = 59;
 export const aptLivingPriceWindowMonths = 12;
 export function aptLivingPriceMonths(now: number) {
   const kst = new Date(now + 9 * 3_600_000);
@@ -194,13 +195,17 @@ export function aptStockSample(areas:readonly AreaStat[], stock:StockRow|undefin
 // A documented multi-metre type (e.g. 84.94–85.00㎡) is pooled once;
 // all other types compete independently using each sale's exact area.
 export function aptHighestUnitPriceSample(areas:readonly AreaStat[], stock:StockRow|undefined) {
-  const verified=officialBand(stock);
+  // Individual sales enter integer bands by floor(exact exclusive area), so
+  // a 58.99㎡ home never enters the 59㎡ band.
+  const eligibleAreas=areas.filter(r=>r.band.minimum>=aptLivingMinimumArea);
+  const checked=officialBand(stock);
+  const verified=checked && checked.minimum>=aptLivingMinimumArea ? checked : undefined;
   const inside=(r:AreaStat)=>Boolean(verified && r.band.minimum>=verified.minimum && r.band.maximum<=verified.maximum);
   const types=verified && verified.maximum>verified.minimum+1
-    ? [...areas.filter(r=>!inside(r)), {
-      band:verified,sales:areas.filter(inside).reduce((n,r)=>n+r.sales,0),
-      sum:areas.filter(inside).reduce((n,r)=>n+r.sum,0),
-    }] : [...areas];
+    ? [...eligibleAreas.filter(r=>!inside(r)), {
+      band:verified,sales:eligibleAreas.filter(inside).reduce((n,r)=>n+r.sales,0),
+      sum:eligibleAreas.filter(inside).reduce((n,r)=>n+r.sum,0),
+    }] : [...eligibleAreas];
   const best=types.filter(r=>r.sales>=aptRepresentativeSaleMinimum)
     .sort((a,b)=>b.sum/b.sales-a.sum/a.sales || b.sales-a.sales || a.band.minimum-b.band.minimum)[0];
   const cleanSales=areas.reduce((n,r)=>n+r.sales,0);
@@ -369,7 +374,8 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
     previous=band;
     return {...row,score:tick/10};
   });
-  return {months,rows:ranked,highestScore:tick/10,representativeStockAsOf:feed.officialStock?.asOf,priceBasis:feed.priceBasis};
+  return {months,rows:ranked,highestScore:tick/10,representativeStockAsOf:feed.officialStock?.asOf,priceBasis:feed.priceBasis,
+    minimumArea:feed.priceBasis==='highest-unit-price' ? aptLivingMinimumArea : undefined};
 }
 export type AptLivingPriceResult = ReturnType<typeof aptLivingPriceRows<AptTierComplex>>;
 export function aptLivingPriceText(price: number | null) {

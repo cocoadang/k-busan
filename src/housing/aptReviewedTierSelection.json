@@ -1067,6 +1067,18 @@
           "reference:527fb3df7a67b4a44cca174a"
         ]
       ]
+    },
+    "이문": {
+      "exclude": [
+        "large:A10020555",
+        "reference:3f10f645ecd731e24e7fe60e"
+      ]
+    },
+    "답십리": {
+      "exclude": [
+        "large:A13010006",
+        "reference:7c4b43409bd4f387955f67a9"
+      ]
     }
   }
 }

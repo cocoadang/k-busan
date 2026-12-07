@@ -354,9 +354,12 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
             "Apt search transaction coverage dropped below the safety threshold")
     tier_map = json.loads(read(origin, "/api/apt/living-prices"))
     tier_rows = {row["name"]: row for row in tier_map["rows"]}
+    tier_sample_ids = [item["complex"]["id"] for row in tier_rows.values() for item in row["samples"]]
     require(tier_map["revision"] == search["revision"] and tier_map["source"] == "APT_FIRESTORE"
             and len(tier_map["months"]) == 12 and len(tier_rows) == 68
             and tier_rows.get("반포", {}).get("price")
+            and {"전농동", "용두동"}.issubset(tier_rows["청량리"]["includedDongs"])
+            and len(tier_sample_ids) == len(set(tier_sample_ids))
             and sum(row["referenceDeals"] for row in tier_rows.values()) > 0
             and "신천" in tier_rows and tier_rows["압구정"]["score"] == 1
             and tier_map["rows"][0]["name"] == "압구정"

@@ -25,7 +25,7 @@ import reviewedUnitTypes from './aptReviewedUnitTypes.json';
 import type { AptUnitType } from './aptSearchMatches';
 import { aptSearchSales, isNewerAptSale, type Sale } from './aptBudgetSales';
 import { scoreAptLocation, type AptLocationGrade } from './aptLocationScores';
-import { aptLivingPriceMonths, aptLivingPriceRows, matchesAptReferencePlace, type AptSmallReferenceRow, type AptTierComplex } from './aptLivingPriceMap';
+import { aptLivingPriceMonths, aptLivingPriceRows, aptLivingAssignment, aptLivingCenters, type AptSmallReferenceRow, type AptTierComplex } from './aptLivingPriceMap';
 import smallReference from './aptSmallReference.json';
 import { aptLivingArea } from './aptLivingAreas';
 import { aptSchoolBoundaryGrade, selectAptReviewedSchool } from './aptSchoolBoundaryDistances';
@@ -678,7 +678,14 @@ export function createAptLivingPriceHandler(makeDb = firestore): RequestHandler 
       const store = db ??= makeDb();
       const value = (async () => {
         const {manifest,complexes} = await readDirectory(store);
-        const reference = complexes.filter(matchesAptReferencePlace);
+        const located = complexes.filter(complex=>!entirelyRental(complex)).map(complex=>{
+          const reviewed = aptVerifiedComplexIdentity(complex.id);
+          const point = reviewed?.coordinates ?? reviewedOutline(complex)?.coordinates ?? complex.coordinates;
+          const coordinates: [number,number] | undefined = point?.length === 2 ? [point[0],point[1]] : undefined;
+          return {...complex,coordinates};
+        });
+        const centers = aptLivingCenters(located);
+        const reference = located.filter(complex=>aptLivingAssignment(complex,centers));
         const districts = new Set(reference.filter(c=>!entirelyRental(c)).map(c=>c.lawd));
         const batchRefs = months.flatMap(month=>[...districts].map(district=>store.collection(batches).doc(district+'_'+month)));
         const [csv, ...batchesRead] = await Promise.all([
@@ -689,31 +696,26 @@ export function createAptLivingPriceHandler(makeDb = firestore): RequestHandler 
         const official = savedSalesByMonth(csv.filter(doc=>doc.exists));
         const prices: Record<string,Sale[]> = {};
         const directory: AptTierComplex[] = reference.map(complex=>{
-          const {id,name,district,dong,parcel,lawd} = complex;
-          const reviewed = aptVerifiedComplexIdentity(id);
-          const point = reviewed?.coordinates ?? reviewedOutline(complex)?.coordinates ?? complex.coordinates;
-          const coordinates: [number,number] | undefined = point?.length === 2 ? [point[0],point[1]] : undefined;
-          if (!entirelyRental(complex)) {
-            const seed = new Map<string,Sale[]>();
-            for (const sale of JSON.parse(complex.seedSalesJson) as Sale[]) {
-              const month = sale[0].slice(0,7).replace('-','');
-              const previous = seed.get(month) ?? [];
-              previous.push(sale);
-              seed.set(month,previous);
-            }
-            prices[id] = months.flatMap(month=>{
-              const report = live.get(lawd+'_'+month);
-              const archive = official.get(month);
-              const cancelled = new Set(archive?.cancelled[id]);
-              const saved = [...(seed.get(month) ?? []), ...(archive?.sales[id] ?? [])].filter(row=>!cancelled.has(row.join('|')));
-              return reconcileAptMonth(id,parcel,saved,report?.sales[id] ?? [],report?.cancelled[id] ?? [],report?.unresolved).rows;
-            });
+          const {id,name,district,dong,parcel,lawd,coordinates} = complex;
+          const seed = new Map<string,Sale[]>();
+          for (const sale of JSON.parse(complex.seedSalesJson) as Sale[]) {
+            const month = sale[0].slice(0,7).replace('-','');
+            const previous = seed.get(month) ?? [];
+            previous.push(sale);
+            seed.set(month,previous);
           }
+          prices[id] = months.flatMap(month=>{
+            const report = live.get(lawd+'_'+month);
+            const archive = official.get(month);
+            const cancelled = new Set(archive?.cancelled[id]);
+            const saved = [...(seed.get(month) ?? []), ...(archive?.sales[id] ?? [])].filter(row=>!cancelled.has(row.join('|')));
+            return reconcileAptMonth(id,parcel,saved,report?.sales[id] ?? [],report?.cancelled[id] ?? [],report?.unresolved).rows;
+          });
           return {id,name,district,dong,coordinates};
         });
         return {source:'APT_FIRESTORE',revision:manifest.revision,checkedAt:new Date(now).toISOString(),
           smallReferenceAsOf:smallReference.asOf,
-          ...aptLivingPriceRows({directory,prices,months,smallReference:smallReference.rows as unknown as AptSmallReferenceRow[]})};
+          ...aptLivingPriceRows({directory,prices,months,centers,smallReference:smallReference.rows as unknown as AptSmallReferenceRow[]})};
       })();
       cache = {key,expiresAt:now+30*60_000,value};
       void value.catch(()=>{if(cache?.value===value)cache=undefined;});

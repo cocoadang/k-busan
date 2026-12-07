@@ -3,10 +3,11 @@ import { isReviewedAptSaleExclusion, type Sale } from './aptBudgetSales';
 type Place = { name: string; district: string; dongs: readonly string[]; };
 export type AptTierComplex = { id: string; name: string; district: string; dong: string; coordinates?: [number, number] };
 type ReferenceBuckets=readonly (readonly [count:number,total59:number])[];
-export type AptSmallReferenceRow=readonly [district:string,dong:string,month:string,identity:string,buckets:ReferenceBuckets];
+export type AptSmallReferenceRow=readonly [district:string,dong:string,month:string,identity:string,buckets:ReferenceBuckets,coordinates?:[number,number]|null];
 type Feed<T extends AptTierComplex> = {
   directory: T[]; prices: Record<string, Sale[]>; months: string[];
   smallReference?: readonly AptSmallReferenceRow[];
+  centers?: AptLivingCenters;
 };
 type Definition = [district: string, names: Record<string, string[]>];
 // The labels follow the reference map. A legal dong or a named planning area
@@ -43,7 +44,9 @@ export const aptReferenceLivingPlaces: readonly Place[] = definitions.flatMap(([
 const labelAnchors: Partial<Record<string,[number,number]>> = {
   성수:[37.54457,127.05610], // https://mapcarta.com/25946648
   한남:[37.52936,127.00898], // https://k-raildex.com/stations/stn-hannam/
-  광운대:[37.62357,127.06181], // https://k-raildex.com/stations/stn-kwangwoon-univ/
+  광운대:[37.623803,127.061764], // Apt transit network, Gyeongwon line station
+  월계:[37.632992,127.058866], // Apt transit network, Gyeongwon line station
+  청량리:[37.580096,127.044893], // Apt transit network, Line 1 station
   염창:[37.5470335,126.8753972], // https://www.openstreetmap.org/node/9181579790
   덕은:[37.578062,126.863956], // https://fcyk.purpleo.co.kr/view/6229
 };
@@ -77,15 +80,80 @@ export function aptLivingPriceMonths(now: number) {
       .toISOString().slice(0,7).replace('-', ''));
 }
 
-export function matchesAptReferencePlace(c: Pick<AptTierComplex, 'district'|'dong'>) {
-  return aptReferenceLivingPlaces.some(place => place.district === c.district && place.dongs.includes(c.dong));
+export const aptLivingCrossDongRadius = 1000;
+type Location = Pick<AptTierComplex,'district'|'dong'|'coordinates'>;
+export type AptLivingCenters = Readonly<Record<string,[number,number] | null>>;
+
+export function aptLivingCenters(directory: readonly Location[]): AptLivingCenters {
+  return Object.fromEntries(aptReferenceLivingPlaces.map(place=>{
+    const points = directory.flatMap(c=>c.district===place.district && place.dongs.includes(c.dong)
+      && isAptPoint(c.coordinates) ? [c.coordinates] : []);
+    const center = labelAnchors[place.name] ?? (points.length
+      ? [median(points.map(p=>p[0])),median(points.map(p=>p[1]))] as [number,number]
+      : null);
+    return [place.name,center];
+  }));
+}
+
+function isAptPoint(point: Location['coordinates']): point is [number,number] {
+  return !!point && point.length === 2 && point.every(Number.isFinite)
+    && point[0]>=33 && point[0]<=39 && point[1]>=124 && point[1]<=132;
+}
+
+export function aptLivingDistance(a:[number,number],b:[number,number]) {
+  const rad = Math.PI/180;
+  const hav = Math.sin((a[0]-b[0])*rad/2)**2
+    + Math.cos(a[0]*rad)*Math.cos(b[0]*rad)*Math.sin((a[1]-b[1])*rad/2)**2;
+  return 12_742_000*Math.asin(Math.sqrt(Math.min(1,hav)));
+}
+
+export function aptLivingAssignment(location: Location, centers: AptLivingCenters) {
+  const named = aptReferenceLivingPlaces.find(p=>p.district===location.district && p.dongs.includes(location.dong))?.name;
+  const coordinates = location.coordinates;
+  if (!isAptPoint(coordinates)) return named;
+  const candidates = Object.entries(centers).flatMap(([name,center])=>{
+    if (!center) return [];
+    const distance = aptLivingDistance(coordinates,center);
+    return distance<=aptLivingCrossDongRadius ? [{name,distance}] : [];
+  }).sort((a,b)=>a.distance-b.distance || a.name.localeCompare(b.name,'ko'));
+  const nearest = candidates[0];
+  if (!nearest) return named;
+  // Keep established names, including 반포자이 in 반포 rather than the
+  // neighboring 잠원 center. 월계 and 광운대 share a legal dong by design,
+  // so that one pair uses two station centers to separate the catchments.
+  if (named && !(named==='월계' && nearest.name==='광운대')) return named;
+  return nearest.name;
 }
 
 export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
   const months = [...new Set(feed.months)].sort();
   const window = new Set(months);
+  const centers = feed.centers ?? aptLivingCenters(feed.directory);
+  const memberGroups = new Map<string,T[]>();
+  for (const complex of new Map(feed.directory.map(item=>[item.id,item])).values()) {
+    const name = aptLivingAssignment(complex,centers);
+    if (!name) continue;
+    const group = memberGroups.get(name) ?? [];
+    group.push(complex);
+    memberGroups.set(name,group);
+  }
+  const referenceGroups = new Map<string,AptSmallReferenceRow[]>();
+  const referencePlaceByID = new Map<string,string | undefined>();
+  for (const row of feed.smallReference ?? []) {
+    const [district,dong,month,identity,,coordinates] = row;
+    if (!window.has(month)) continue;
+    if (!referencePlaceByID.has(identity)) {
+      referencePlaceByID.set(identity,aptLivingAssignment({district,dong,coordinates:coordinates ?? undefined},centers));
+    }
+    const name = referencePlaceByID.get(identity);
+    if (!name) continue;
+    const group = referenceGroups.get(name) ?? [];
+    group.push(row);
+    referenceGroups.set(name,group);
+  }
   const rows = aptReferenceLivingPlaces.map(place => {
-    const members = feed.directory.filter(c => c.district === place.district && place.dongs.includes(c.dong));
+    const members = memberGroups.get(place.name) ?? [];
+    const references = referenceGroups.get(place.name) ?? [];
     const records = members.flatMap(complex => {
       const unique = new Map((feed.prices[complex.id] ?? []).map(sale => [sale.join('|'), sale] as const));
       return [...unique].flatMap(([key,[date,area,price,floor]]) =>
@@ -105,8 +173,7 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
       const largeDeals = [...large.values()].reduce((n,x)=>n+x.sales,0);
       const reference = new Map<string,{count:number;sum:number}>();
       if (large.size < aptLivingComplexMinimum || largeDeals < aptLivingPriceMinimum) {
-        for (const [district,dong,month,identity,buckets] of feed.smallReference ?? []) {
-          if (district!==place.district || !place.dongs.includes(dong) || !window.has(month)) continue;
+        for (const [,,,identity,buckets] of references) {
           const [count,sum] = buckets[band] ?? [0,0];
           if (!count) continue;
           const partial = reference.get(identity) ?? {count:0,sum:0};
@@ -131,9 +198,12 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
     const chosen = standard.price!==null ? standard : alternate.price!==null ? alternate
       : alternate.complexCount>standard.complexCount || (alternate.complexCount===standard.complexCount && alternate.deals>standard.deals) ? alternate : standard;
     const estimated = chosen.price!==null && chosen.areaBasis.minimum===84;
-    const points = members.flatMap(c => c.coordinates && c.coordinates.every(Number.isFinite) ? [c.coordinates] : []);
-    const anchor = points.length ? [median(points.map(p=>p[0])), median(points.map(p=>p[1]))] as [number,number] : labelAnchors[place.name] ?? null;
-    return {...place,...chosen,anchor,estimated,coverage:{standard:[standard.complexCount,standard.deals],alternate:[alternate.complexCount,alternate.deals]}};
+    const anchor = centers[place.name] ?? null;
+    const includedDongs = [...new Set([...members.map(c=>c.dong),...references.map(r=>r[1])])]
+      .sort((a,b)=>a.localeCompare(b,'ko'));
+    return {...place,...chosen,anchor,includedDongs,eligibleComplexes:members.length,
+      estimated,coverage:{standard:[standard.complexCount,standard.deals],alternate:[alternate.complexCount,alternate.deals]}};
+
   }).sort((a,b)=>Number(b.name===aptLivingRankAnchor)-Number(a.name===aptLivingRankAnchor)
     || (b.price ?? -1)-(a.price ?? -1) || a.name.localeCompare(b.name,'ko'));
   let tick=10;

@@ -361,6 +361,7 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
             and {"전농동", "용두동"}.issubset(tier_rows["청량리"]["includedDongs"])
             and {"목동", "신정동"}.issubset(tier_rows["목동"]["includedDongs"])
             and bool(tier_map.get("officialSeoulDealingThrough"))
+            and bool(tier_map.get("representativeStockAsOf"))
             and len(tier_sample_ids) == len(set(tier_sample_ids))
             and sum(row["referenceDeals"] for row in tier_rows.values()) > 0
             and "신천" in tier_rows and tier_rows["압구정"]["score"] == 1
@@ -371,9 +372,10 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
                     and row["complexCount"] == len(row["samples"]) + row["referenceComplexes"]
                     and 0 <= row["complexCount"] <= 5 and row["candidateComplexes"] >= row["complexCount"]
                     and len(row["rankedComparisons"]) == row["complexCount"]
-                    and all(c["name"] != "참고 단지" and c["sales"] > 0
+                    and row["assessment"]["counts"]["eligible"] == row["candidateComplexes"]
+                    and all(c["name"] != "참고 단지" and c["sales"] >= 2
                             and 0 <= c["representativeArea"]["minimum"] < c["representativeArea"]["maximum"] <= 1000
-                            and c["areaSource"] in ("reviewed", "sales") for c in row["rankedComparisons"])
+                            and c["areaSource"] == "official" and c["representativeHomes"] > 0 for c in row["rankedComparisons"])
                     and (row["areaBasis"]["minimum"],row["areaBasis"]["maximum"]) == (
                         min((c["representativeArea"]["minimum"] for c in row["rankedComparisons"]),default=0),
                         max((c["representativeArea"]["maximum"] for c in row["rankedComparisons"]),default=0))
@@ -390,7 +392,10 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
             "The verified representative types for L65 and Mokdong 7 are not being used")
     yongsan_targets = tier_rows["한강로"]["reviewedTargets"]
     require(len(yongsan_targets) == 8 and len({row["name"] for row in yongsan_targets}) == 8
-            and all(row["sales"] >= 0 for row in yongsan_targets)
+            and all(0 <= row["sales"] <= row["cleanSales"] for row in yongsan_targets)
+            and any(row["name"] == "용산시티파크 1단지"
+                    and row["representativeArea"] == {"minimum":146,"maximum":147}
+                    for row in yongsan_targets)
             and not any(row.get("reviewedTargets") for name, row in tier_rows.items() if name != "한강로"),
             "The reviewed Yongsan comparison list is incomplete or duplicated")
     require(frontend_entry(origin, "/?view=tiers") == entry, "Apt tier view must use the current Apt frontend")

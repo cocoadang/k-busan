@@ -28,6 +28,7 @@ import { scoreAptLocation, type AptLocationGrade } from './aptLocationScores';
 import { aptLivingPriceMonths, aptLivingPriceRows, aptLivingAssignment, aptLivingCenters, type AptSmallReferenceRow, type AptTierComplex } from './aptLivingPriceMap';
 import smallReference from './aptSmallReference.json';
 import verifiedTierSales from './aptTierSeoulVerifiedSales.json';
+import officialStock from './aptOfficialRepresentativeStock.json';
 import { aptLivingArea } from './aptLivingAreas';
 import { aptSchoolBoundaryGrade, selectAptReviewedSchool } from './aptSchoolBoundaryDistances';
 
@@ -731,7 +732,7 @@ export function createAptLivingPriceHandler(makeDb = firestore): RequestHandler 
         return {source:'APT_FIRESTORE',revision:manifest.revision,checkedAt:new Date(now).toISOString(),
           smallReferenceAsOf:smallReference.asOf,
           officialSeoulDealingThrough:verifiedTierSales.end,
-          ...aptLivingPriceRows({directory,prices,months,centers,smallReference:smallReference.rows as unknown as AptSmallReferenceRow[]})};
+          ...aptLivingPriceRows({directory,prices,months,centers,officialStock,smallReference:smallReference.rows as unknown as AptSmallReferenceRow[]})};
       })();
       cache = {key,expiresAt:now+30*60_000,value};
       void value.catch(()=>{if(cache?.value===value)cache=undefined;});

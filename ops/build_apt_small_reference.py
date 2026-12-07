@@ -18,6 +18,17 @@ from lxml import html
 import xlrd
 
 SIZE_BANDS = [(59, 60), (84, 85)]
+# Same official parcel, different titles between the Seoul sale export and K-apt.
+# Each pair is scoped to the verified address and never accepted across parcels.
+REVIEWED_NAMES = {
+    # https://www.songpa.go.kr/www/contents.do?key=5849
+    ('송파구','잠실동','331-0'): ('현대','잠실현대'),
+    # https://openab.seoul.go.kr/build/detail.do?mgmBldrgstPk=102611354
+    ('강동구','고덕동','486-0'): ('아남1','고덕아남'),
+    # https://culture.gangdong.go.kr/web/newportal/contents/gdp_005_107_005_002
+    # https://kbland.kr/se/c/369
+    ('강동구','고덕동','312-0'): ('배재현대','고덕현대'),
+}
 
 
 def name_key(name):
@@ -73,7 +84,10 @@ def build(args):
             claims = catalog.get(identity, set())
             if any(homes >= 1000 for _, homes in claims):
                 continue
-            candidates = {(listed, homes) for listed, homes in claims if listed == name_key(name)}
+            trade_name = name_key(name)
+            alias = REVIEWED_NAMES.get(identity)
+            catalog_name = alias[1] if alias and alias[0] == trade_name else trade_name
+            candidates = {(listed, homes) for listed, homes in claims if listed == catalog_name}
             if len(claims) != 1 or len(candidates) != 1 or not 0 < next(iter(candidates))[1] < 1000:
                 continue
             try:
@@ -84,7 +98,7 @@ def build(args):
                     continue
             except (ArithmeticError,ValueError):
                 continue
-            key = (*identity,name_key(name),date,a,price,int(floor))
+            key = (*identity,catalog_name,date,a,price,int(floor))
             (cancelled if cancelled_on not in ('','-') else sales).add(key)
     groups = defaultdict(lambda: [[0, Decimal(0)] for _ in SIZE_BANDS])
     retained = 0

@@ -555,6 +555,13 @@
         "reference:d235ec8be60a9ab6d5cd3831",
         "large:A15088614"
       ]
+    },
+    "마포": {
+      "exclude": [
+        "reference:2f66e9708372e1acc0d17b8d",
+        "large:A12172401",
+        "large:A10024974"
+      ]
     }
   }
 }

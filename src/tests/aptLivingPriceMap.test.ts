@@ -585,3 +585,22 @@ test('Yeouido replaces Lotte Castle Empire with verified Daegyo trade evidence',
   assert.deepEqual(yeouido.rankedComparisons.map(c=>[c.name,c.homes,c.price]),
     [['여의도대교',576,210052]]);
 });
+
+test('Mapo uses the requested substitutions once and corrects the Grand Xi complex point',async()=>{
+  const {aptVerifiedComplexIdentity}=await import('../housing/aptOfficialComplexFacts');
+  const grandPoint=aptVerifiedComplexIdentity('A10025003')?.coordinates;
+  assert.deepEqual(grandPoint,[37.55557,126.94451]);
+  const directory=[
+    ...['A12175203','A10023508'].map(id=>({...make(id,'마포구','아현동'),homes:1500})),
+    {...make('A10025003','마포구','대흥동'),homes:1248,coordinates:grandPoint},
+    {...make('A10024974','마포구','신수동'),homes:1015},
+    {...make('A12172401','마포구','대흥동'),homes:558},
+  ];
+  const {rows}=aptLivingPriceRows({directory,
+    prices:Object.fromEntries(directory.map(c=>[c.id,trades(59,250000,1)])),
+    months:month,minimumHouseholds:400,householdWeight:true,priceBasis:'highest-unit-price',
+  });
+  assert.deepEqual(new Set(rows.find(r=>r.name==='마포')?.rankedComparisons.map(c=>c.id)),
+    new Set(['A12175203','A10023508','A10025003']));
+  assert.equal(rows.find(r=>r.name==='아현')?.rankedComparisons.length,0);
+});

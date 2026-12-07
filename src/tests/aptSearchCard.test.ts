@@ -8,7 +8,7 @@ import type { AptCommute } from '../housing/aptTransitRouting';
 
 const complex: Complex = {
   id: 'A10026207', name: '서울숲리버뷰자이아파트', dong: '행당동', district: '성동구',
-  region: '서울', address: '', homes: 1034,
+  region: '서울', livingArea: '왕십리행당', address: '', homes: 1034,
   coordinates: [37.55, 127.04],
   grades: [9, 6, 4, 7, 5, 6].map(score => ({ score, grade: 4 })),
 };
@@ -33,6 +33,7 @@ test('search card shows score breakdown, both commutes and school radar without 
   const html = render(workplaces, [route, { ...route, km: 27.2, minutes: 63, transfers: 1 }]);
   assert.doesNotMatch(html, /<(details|summary)\b/);
   assert.match(html, /22억 8,000만 원/);
+  assert.match(html, /왕십리행당 생활권/);
   assert.match(html, /view=map&amp;complex=A10026207&amp;area=59.97/);
   assert.match(html, /aria-label="종합 [\d.]+점"/);
   assert.match(html, /가격<\/dt>.*통근<\/dt>.*육각형<\/dt>/);

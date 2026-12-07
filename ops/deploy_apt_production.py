@@ -248,6 +248,12 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
                 for row in directory for metric in row["grades"]),
             "Apt location scores must be in the 0–10 range or missing")
     by_id = {row["id"]: row for row in directory}
+    living_areas = json.loads((Path(__file__).resolve().parents[1] /
+                               "src/housing/aptSeoulLivingAreas.json").read_text(encoding="utf-8"))["complexes"]
+    require(all(row.get("livingArea") == living_areas.get(row["id"]) for row in directory)
+            and by_id["A13704104"].get("livingArea") == "반포"
+            and by_id["A10020230"].get("livingArea") == "잠실2",
+            "Verified Seoul living areas are missing or incorrect in Apt search")
     for apt_id, homes, score in (("A48090113", 1551, 6), ("A43772723", 1074, 4)):
         require(by_id[apt_id]["homes"] == homes and by_id[apt_id]["grades"][2].get("score") == score,
                 f"Verified household count and score missing for {apt_id}")
@@ -305,11 +311,21 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
                 and f"직선거리 {meters}m" in (school.get("label") or ""),
                 f"Verified school distance fallback is missing for {apt_id}")
         reviewed_straight[apt_id] = meters
+    boundary_distances = json.loads((Path(__file__).resolve().parents[1] /
+                                    "src/housing/aptSchoolBoundaryDistances.json").read_text(encoding="utf-8"))
+    for apt_id, (school_name, meters, _, source, _school_id, expected_score) in boundary_distances.items():
+        if apt_id not in by_id:
+            continue
+        school = by_id[apt_id]["grades"][5]
+        require(school.get("score") == expected_score and school.get("crossings") is None
+                and school.get("source") == f"https://www.openstreetmap.org/{source}"
+                and f"{school_name} · 단지 경계→학교 경계 직선거리 {meters:,}m" in (school.get("label") or ""),
+                f"Measured school boundary distance did not verify for {apt_id}")
     for field, axis in (("station", 1), ("school", 5)):
         covered = {row["id"] for row in directory if "최단 보행망" in (row["grades"][axis].get("label") or "")}
         if field == "school":
             # A reviewed passage can supersede the saved distance without reporting a measurement.
-            covered.update(apt_id for apt_id in adjacent_schools | reviewed_straight.keys()
+            covered.update(apt_id for apt_id in adjacent_schools | reviewed_straight.keys() | (boundary_distances.keys() & by_id.keys())
                            if walks["complexes"].get(apt_id, {}).get("school"))
         # The walking artifact still retains the two sites kept for historical reference.
         excluded_with_walk = {apt_id for apt_id in below_minimum if walks["complexes"].get(apt_id, {}).get(field)}
@@ -340,7 +356,9 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     require({row["id"] for row in map_directory["directory"]} == set(by_id) and "prices" not in map_directory,
             "Apt map directory is incomplete or contains transaction history")
     map_by_id = {row["id"]: row for row in map_directory["directory"]}
-    for apt_id in sorted(adjacent_schools | reviewed_straight.keys()):
+    require(all(row.get("livingArea") == living_areas.get(row["id"]) for row in map_directory["directory"]),
+            "Verified Seoul living areas differ between the map and search")
+    for apt_id in sorted(adjacent_schools | reviewed_straight.keys() | (boundary_distances.keys() & by_id.keys())):
         require(map_by_id[apt_id]["grades"][5] == by_id[apt_id]["grades"][5],
                 f"Apt map and search differ for the school score of {apt_id}")
     print(f"Verified {len(adjacent_schools)} adjacent school scores in map and search", flush=True)

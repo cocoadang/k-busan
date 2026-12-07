@@ -127,7 +127,7 @@ function MarketDetails({ complex, preferredArea }: {
       <span className="min-w-0 truncate" title={name}>{name}</span>
       <span className="shrink-0 whitespace-nowrap text-xs font-normal text-slate-600">· {complex.homes.toLocaleString('ko-KR')}세대</span>
     </h2>
-    <p className="mt-1 text-sm text-slate-600">{complex.address || complex.district + ' ' + complex.dong}</p>
+    <p className="mt-1 text-sm text-slate-600">{complex.address || complex.district + ' ' + complex.dong}{complex.livingArea && <> · {complex.livingArea} 생활권</>}</p>
     {groupName && <p className="mt-1 text-xs text-slate-600">세대수는 {complex.name} 통합 관리 기준입니다.</p>}
     {!usablePoint(complex) && <p className="mt-1 text-xs text-slate-600">지도 위치 확인 중</p>}
     <ApartmentFacts complex={complex} />

@@ -29,6 +29,7 @@ import { aptLivingPriceMonths, aptLivingPriceRows, aptLivingAssignment, aptLivin
 import smallReference from './aptSmallReference.json';
 import referencePeaks from './aptSmallReferencePeaks.json';
 import verifiedTierSupplement from './aptTierVerifiedSupplements.json';
+import verifiedTierHouseholds from './aptLivingVerifiedHouseholds.json';
 import verifiedTierSales from './aptTierSeoulVerifiedSales.json';
 import officialStock from './aptOfficialRepresentativeStock.json';
 import { aptLivingArea } from './aptLivingAreas';
@@ -699,7 +700,7 @@ export function createAptLivingPriceHandler(makeDb = firestore): RequestHandler 
           const reviewed = aptVerifiedComplexIdentity(complex.id);
           const point = reviewed?.coordinates ?? reviewedOutline(complex)?.coordinates ?? complex.coordinates;
           const coordinates: [number,number] | undefined = point?.length === 2 ? [point[0],point[1]] : undefined;
-          return {...complex,coordinates};
+          return {...complex,coordinates,planningArea:aptLivingArea(complex.id,complex.lawd)};
         });
         const centers = aptLivingCenters(located);
         const reference = located.filter(complex=>aptLivingAssignment(complex,centers));
@@ -713,7 +714,7 @@ export function createAptLivingPriceHandler(makeDb = firestore): RequestHandler 
         const official = savedSalesByMonth(csv.filter(doc=>doc.exists));
         const prices: Record<string,Sale[]> = {};
         const directory: AptTierComplex[] = reference.map(complex=>{
-          const {id,name,district,dong,parcel,lawd,coordinates} = complex;
+          const {id,name,district,dong,parcel,lawd,coordinates,homes,planningArea} = complex;
           const seed = new Map<string,Sale[]>();
           for (const sale of JSON.parse(complex.seedSalesJson) as Sale[]) {
             const month = sale[0].slice(0,7).replace('-','');
@@ -729,14 +730,14 @@ export function createAptLivingPriceHandler(makeDb = firestore): RequestHandler 
             const reconciled = reconcileAptMonth(id,parcel,saved,report?.sales[id] ?? [],report?.cancelled[id] ?? [],report?.unresolved).rows;
             return reconcileTierSales(id,district,dong,month,reconciled,report?.direct[id] ?? [],[...cancelled,...(report?.cancelled[id] ?? [])]);
           });
-          return {id,name,district,dong,coordinates};
+          return {id,name,district,dong,coordinates,homes,planningArea};
         });
         return {source:'APT_FIRESTORE',revision:manifest.revision,checkedAt:new Date(now).toISOString(),
           smallReferenceAsOf:smallReference.asOf,
           seoulRightsSnapshot:verifiedTierSupplement.seoulRightsSnapshot,
           gyeonggiRightsSnapshot:verifiedTierSupplement.gyeonggiRightsSnapshot,
           officialSeoulDealingThrough:verifiedTierSales.end,
-          ...aptLivingPriceRows({directory,prices,months,centers,officialStock,priceBasis:'highest-unit-price',referencePeaks:referencePeaks.rows,verifiedSupplement:verifiedTierSupplement.rows as unknown as AptTierVerifiedRow[],smallReference:smallReference.rows as unknown as AptSmallReferenceRow[]})};
+          ...aptLivingPriceRows({directory,prices,months,centers,officialStock,priceBasis:'highest-unit-price',referencePeaks:referencePeaks.rows,referenceHouseholds:verifiedTierHouseholds.reference,verifiedSupplement:verifiedTierSupplement.rows as unknown as AptTierVerifiedRow[],smallReference:smallReference.rows as unknown as AptSmallReferenceRow[]})};
       })();
       cache = {key,expiresAt:now+30*60_000,value};
       void value.catch(()=>{if(cache?.value===value)cache=undefined;});

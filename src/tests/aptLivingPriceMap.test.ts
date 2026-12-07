@@ -371,3 +371,24 @@ test('puts the two confirmed border complexes in Cheongdam, without moving Centr
   assert.deepEqual(rows.find(r=>r.name==='삼성')?.rankedComparisons.map(r=>r.name),['central']);
   assert.deepEqual(rows.find(r=>r.name==='청담')?.rankedComparisons.map(r=>[r.name,r.sales]),[['아크로삼성',2],['아이파크삼성동',1]]);
 });
+
+test('a matching official living area outranks the legal dong without merging different market zones',()=>{
+  const jegi={...make('jegi','동대문구','제기동'),planningArea:'청량리'};
+  const jangwi={...make('jangwi','성북구','장위동'),planningArea:'장위석관'};
+  const mapper=aptLivingCenters([]);
+  assert.equal(aptLivingAssignment(jegi,mapper),'청량리');
+  assert.equal(aptLivingAssignment(jangwi,mapper),undefined);
+  assert.equal(aptLivingAssignment({...make('banpo','서초구','잠원동'),planningArea:'반포'},mapper),'잠원');
+  assert.equal(aptLivingAssignment({...make('A13509009','강남구','삼성동'),planningArea:'압구정청담'},mapper),'청담');
+});
+
+test('uses households as the secondary ranking, not as a higher priority than the price',()=>{
+  const homeCounts=[120,600,1000,500,400,1500];
+  const directory=homeCounts.map((homes,i)=>({...make('k'+i,'강남구','도곡동'),homes}));
+  const prices=Object.fromEntries(directory.map(c=>[c.id,trades(59,c.id==='k0'?300001:300000,c.id==='k3'?6:1)]));
+  const row=aptLivingPriceRows({directory,prices,months:month,priceBasis:'highest-unit-price',
+    referenceHouseholds:{sm:1200},verifiedSupplement:[
+      ['강남구','도곡동','reference:sm','소형 참고','202611',59,1,1,300000],
+    ]}).rows.find(r=>r.name==='도곡')!;
+  assert.deepEqual(row.rankedComparisons.map(x=>[x.name,x.homes]),[['k0',120],['k5',1500],['소형 참고',1200],['k2',1000],['k1',600]]);
+});

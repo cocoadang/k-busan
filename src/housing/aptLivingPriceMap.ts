@@ -2,7 +2,7 @@ import yongsanTargets from './aptYongsanReviewedTargets.json';
 import { excludeUnusuallyLowSales, type Sale } from './aptBudgetSales';
 
 type Place = { name: string; district: string; dongs: readonly string[]; };
-export type AptTierComplex = { id: string; name: string; district: string; dong: string; coordinates?: [number, number] };
+export type AptTierComplex = { id: string; name: string; district: string; dong: string; coordinates?: [number, number]; homes?:number; planningArea?:string };
 type ReferenceBuckets=readonly (readonly [count:number,total59:number])[];
 export type AptSmallReferenceRow=readonly [district:string,dong:string,month:string,identity:string,buckets:ReferenceBuckets,coordinates?:[number,number]|null,name?:string,
   otherBands?:readonly (readonly [area:number,count:number,total59:number])[]];
@@ -19,6 +19,7 @@ type Feed<T extends AptTierComplex> = {
   smallReference?: readonly AptSmallReferenceRow[];
   centers?: AptLivingCenters;
   officialStock?: AptOfficialStock;
+  referenceHouseholds?: Readonly<Record<string,number>>;
   verifiedSupplement?: readonly AptTierVerifiedRow[];
   referencePeaks?: Readonly<Record<number,readonly number[]>>;
   priceBasis?: 'highest-unit-price';
@@ -101,7 +102,7 @@ export const aptLivingCrossDongRadius = 1000;
 // Yangcheon official project scope: Mokdong Shinshigaji 1–14, including 8–14 in Sinjeong-dong.
 const mokdongIds = new Set(['A15875101','A15875102','A15805003','A15805503','A15805504','A15875103',
   'A15805115','A15807604','A15807101','A15873701','A15807705','A15807706','A15807605','A15807606']);
-type Location = Pick<AptTierComplex,'district'|'dong'|'coordinates'> & {id?:string};
+type Location = Pick<AptTierComplex,'district'|'dong'|'coordinates'|'planningArea'> & {id?:string};
 export type AptLivingCenters = Readonly<Record<string,[number,number] | null>>;
 
 export function aptLivingCenters(directory: readonly Location[]): AptLivingCenters {
@@ -133,9 +134,19 @@ const cheongdamEdgeIds = new Set(['A10020826','A13509009',
   'reference:f7fbb37734d488722b2cff06', // 아이파크삼성동, 삼성동 87
 ]);
 
+// An official planning label can override the legal-dong fallback when it
+// identifies the same tier unambiguously. Composite plans like 반포/잠원,
+// 개포/일원 and 잠실's distinct zones are intentionally not collapsed.
+const verifiedSameLivingAreas: Readonly<Record<string,string>> = {
+  '가락':'가락','가좌생활권':'가재울','거여마천':'거여','길음':'길음','노량진':'노량진','당산':'당산',
+  '왕십리행당':'왕십리','용강생활권':'마포','이문휘경':'이문','천호성내':'천호','청량리':'청량리',
+};
+
 export function aptLivingAssignment(location: Location, centers: AptLivingCenters) {
   if (location.district==='강남구' && location.dong==='삼성동' && location.id && cheongdamEdgeIds.has(location.id)) return '청담';
   if (location.district==='양천구' && location.id && mokdongIds.has(location.id)) return '목동';
+  const planningTier=location.planningArea ? verifiedSameLivingAreas[location.planningArea] : undefined;
+  if (planningTier && aptReferenceLivingPlaces.some(p=>p.name===planningTier && p.district===location.district)) return planningTier;
   const named = aptReferenceLivingPlaces.find(p=>p.district===location.district && p.dongs.includes(location.dong))?.name;
   const coordinates = location.coordinates;
   if (!isAptPoint(coordinates)) return named;
@@ -360,6 +371,12 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
       }
     }
     type Candidate=ComplexStats & AreaStat & {areaSource:'official'|'reviewed'|'sales';representativeHomes?:number};
+    const registeredHomes=(entry:ComplexStats) => {
+      const [category,id]=entry.key.split(':');
+      const raw=category==='large' ? entry.complex?.homes ?? stock?.large[id]?.[3]
+        : feed.referenceHouseholds?.[id] ?? stock?.reference[id]?.[3];
+      return typeof raw==='number' && Number.isSafeInteger(raw) && raw>0 ? raw : undefined;
+    };
     const allCandidates = [...byComplex.values()].flatMap<Candidate>(entry=>{
       if (stock || highest) {
         const [category,id]=entry.key.split(':');
@@ -375,7 +392,7 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
       return primary ? [{...entry,...primary,representativeHomes:undefined}] : [];
     });
     const unit=(row:Candidate)=>highest ? row.peak! : row.sum/row.sales;
-    allCandidates.sort((a,b)=>unit(b)-unit(a) || b.sales-a.sales || a.key.localeCompare(b.key));
+    allCandidates.sort((a,b)=>unit(b)-unit(a) || (highest ? (registeredHomes(b) ?? 0)-(registeredHomes(a) ?? 0) : 0) || b.sales-a.sales || a.key.localeCompare(b.key));
     const top = allCandidates.slice(0,aptLivingComplexMinimum);
     const complexCount=top.length;
     const deals=top.reduce((n,row)=>n+row.sales,0);
@@ -384,7 +401,7 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
       ? Math.round(top.reduce((n,row)=>n+unit(row),0)/complexCount) : null;
     const samples=top.flatMap(row=>row.complex ? [{complex:row.complex,sales:row.sales,price:Math.round(unit(row))}] : []);
     const rankedComparisons=top.map(row=>({id:row.complex?.id,name:row.complex?.name ?? row.name ?? '참고 단지',
-      sales:row.sales,price:Math.round(unit(row)),tradeKind:highest ? row.peakKind ?? 0 : undefined,representativeArea:row.band,areaSource:row.areaSource,representativeHomes:row.representativeHomes}));
+      sales:row.sales,price:Math.round(unit(row)),tradeKind:highest ? row.peakKind ?? 0 : undefined,homes:registeredHomes(row),representativeArea:row.band,areaSource:row.areaSource,representativeHomes:row.representativeHomes}));
     const byBand = (band:SizeBand) => top.filter(row=>bandIdentity(row.band)===bandIdentity(band));
     const coverageFor = (rows:typeof top) => [rows.length,rows.reduce((n,row)=>n+row.sales,0)];
     const standard = coverageFor(byBand(band59)), alternate = coverageFor(byBand(band84));
@@ -432,6 +449,7 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
     return {...row,score:tick/10};
   });
   return {months,rows:ranked,highestScore:tick/10,representativeStockAsOf:feed.officialStock?.asOf,priceBasis:feed.priceBasis,
+    representativeOrder:feed.priceBasis==='highest-unit-price' ? 'unit-price-then-households' as const : undefined,
     saleStatistic:feed.priceBasis==='highest-unit-price' ? 'highest-confirmed-sale' as const : undefined,
     minimumArea:feed.priceBasis==='highest-unit-price' ? aptLivingMinimumArea : undefined,
     minimumTypeSales:feed.priceBasis==='highest-unit-price' ? aptLivingTypeSaleMinimum : undefined};

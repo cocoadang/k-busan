@@ -364,6 +364,7 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
             and bool(tier_map.get("representativeStockAsOf"))
             and tier_map.get("priceBasis") == "highest-unit-price"
             and tier_map.get("saleStatistic") == "highest-confirmed-sale"
+            and tier_map.get("representativeOrder") == "unit-price-then-households"
             and bool(tier_map.get("seoulRightsSnapshot"))
             and tier_map.get("minimumArea") == 59
             and tier_map.get("minimumTypeSales") == 1

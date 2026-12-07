@@ -557,3 +557,31 @@ test('Ilwon replaces the two excluded identities with the verified Pureun and Mo
   assert.deepEqual(ilwon.rankedComparisons.map(c=>[c.name,c.homes,c.price]),
     [['푸른마을',930,234480],['목련타운',650,187719]]);
 });
+
+test('Ichon joins the official Hangang Mansion sale parcel and excludes only Hangang Daewoo',()=>{
+  const id='A14003105';
+  const {rows}=aptLivingPriceRows({
+    directory:[{...make(id,'용산구','이촌동'),name:'한강대우',homes:834}],
+    prices:{[id]:trades(59,900000,1)},
+    months:aptLivingPriceMonths(Date.parse('2026-12-07T04:00:00Z')),
+    minimumHouseholds:400,householdWeight:true,priceBasis:'highest-unit-price',
+  });
+  const ichon=rows.find(row=>row.name==='이촌')!;
+  assert.deepEqual(ichon.rankedComparisons.map(c=>[c.name,c.homes,c.coordinates]),
+    [['한강맨션',660,[37.5182077,126.9747156]]]);
+});
+
+test('Yeouido replaces Lotte Castle Empire with verified Daegyo trade evidence',()=>{
+  const id='A15088614', refId='d235ec8be60a9ab6d5cd3831';
+  const {rows}=aptLivingPriceRows({
+    directory:[{...make(id,'영등포구','여의도동'),name:'롯데캐슬엠파이어',homes:406}],
+    prices:{[id]:trades(59,900000,1)},
+    smallReference:[['영등포구','여의도동','202611',refId,[[1,888888]],null,'롯데캐슬엠파이어']],
+    referenceHouseholds:{[refId]:406},
+    months:aptLivingPriceMonths(Date.parse('2026-12-07T04:00:00Z')),
+    minimumHouseholds:400,householdWeight:true,priceBasis:'highest-unit-price',
+  });
+  const yeouido=rows.find(row=>row.name==='여의도')!;
+  assert.deepEqual(yeouido.rankedComparisons.map(c=>[c.name,c.homes,c.price]),
+    [['여의도대교',576,210052]]);
+});

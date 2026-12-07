@@ -23,14 +23,11 @@ function markerText(row: Row, highestScore: number) {
   return element;
 }
 type Maps = NonNullable<Awaited<ReturnType<typeof loadAptKakaoMaps>>>;
-type MapView = InstanceType<Maps['Map']>;
 const closest = 2;
 const farthest = 12;
-const sliderValue = (level: number) => farthest - level + closest;
 
 function PriceMap({ rows, highestScore, selected, onSelect, onFocus }: { rows: Row[]; highestScore: number; selected: string | null; onSelect: (name: string) => void; onFocus: (area: string, index: number) => void }) {
   const host = useRef<HTMLDivElement>(null);
-  const active = useRef<MapView | null>(null);
   const selectedName = useRef(selected);
   selectedName.current = selected;
   const update = useRef<() => void>(() => {});
@@ -38,7 +35,7 @@ function PriceMap({ rows, highestScore, selected, onSelect, onFocus }: { rows: R
   const fit = useRef<() => void>(() => {});
   const [sdk,setSdk] = useState<Maps | null>(null);
   const [failed,setFailed] = useState(false);
-  const [level,setLevel] = useState<number | null>(null);
+  const [ready,setReady] = useState(false);
   useEffect(()=>{
     let live = true;
     void loadAptKakaoMaps().then(maps=>{
@@ -54,7 +51,6 @@ function PriceMap({ rows, highestScore, selected, onSelect, onFocus }: { rows: R
     let release = () => {};
     try {
       const map = new sdk.Map(element, {center:new sdk.LatLng(37.535,127.005),level:9});
-      active.current = map;
       map.setMinLevel(closest);
       map.setMaxLevel(farthest);
       map.setDraggable(true);
@@ -118,7 +114,6 @@ function PriceMap({ rows, highestScore, selected, onSelect, onFocus }: { rows: R
         }
       };
       function paint() {
-        setLevel(map.getLevel());
         const occupied: Array<{x:number;y:number}> = [];
         const projection = map.getProjection();
         const ordered = [...markers].sort((a,b)=>
@@ -154,10 +149,11 @@ function PriceMap({ rows, highestScore, selected, onSelect, onFocus }: { rows: R
       sdk.event.addListener(map,'zoom_changed',paint);
       observer.observe(element);
       paint();
+      setReady(true);
     } catch {
       setFailed(true);
     }
-    return ()=>{release();active.current=null;update.current=()=>{};fit.current=()=>{};element.replaceChildren();};
+    return ()=>{release();update.current=()=>{};fit.current=()=>{};element.replaceChildren();};
   },[rows,onSelect,onFocus,sdk,highestScore]);
   useEffect(()=>{
     setPin(null);
@@ -168,17 +164,10 @@ function PriceMap({ rows, highestScore, selected, onSelect, onFocus }: { rows: R
   const focused = pin?.area===selected ? selectedRow?.rankedComparisons[pin.index] : undefined;
   const located = selectedRow?.rankedComparisons.filter(item=>item.coordinates).length ?? 0;
   return <div className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white">
-    {level !== null && !failed && <label className="flex items-center gap-3 px-3 py-2 text-xs text-slate-600">
-      <span>축소</span>
-      <input type="range" aria-label="지도 확대·축소" min={closest} max={farthest} value={sliderValue(level)}
-        onChange={ev=>{const next=sliderValue(Number(ev.currentTarget.value));active.current?.setLevel(next);setLevel(next);}}
-        className="h-7 min-w-0 max-w-48 flex-1 cursor-ew-resize accent-blue-700" />
-      <span>확대</span>
-    </label>}
     {failed ? <div role="alert" className="p-4 text-sm text-slate-700">카카오 지도를 불러오지 못했습니다. 생활권 목록은 이용할 수 있습니다.</div> :
-      <div ref={host} aria-label="카카오맵 생활권 59㎡ 실거래 지도" aria-busy={level === null}
+      <div ref={host} aria-label="카카오맵 생활권 59㎡ 실거래 지도" aria-busy={!ready}
         className="relative z-0 h-[50vh] min-h-[340px] overflow-hidden bg-slate-100 lg:h-[64vh]" />}
-    {!failed && level!==null && selectedRow && selectedRow.rankedComparisons.length>0 && <div className="flex flex-wrap items-center justify-between gap-x-2 border-t border-slate-200 px-3 py-2 text-xs">
+    {!failed && ready && selectedRow && selectedRow.rankedComparisons.length>0 && <div className="flex flex-wrap items-center justify-between gap-x-2 border-t border-slate-200 px-3 py-2 text-xs">
       <span role="status" className="text-slate-700">{focused ? `${pin!.index+1}위 ${focused.name} · ${aptLivingPriceText(focused.price)}` :
         `${selectedRow.name} 대표 단지 ${located}곳 표시${located<selectedRow.rankedComparisons.length ? ` · 위치 미확인 ${selectedRow.rankedComparisons.length-located}곳` : ''}`}</span>
       {located>0 && <button type="button" onClick={()=>fit.current()} className="font-semibold text-blue-800 underline">대표 단지 다시 보기</button>}

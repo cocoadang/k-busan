@@ -245,7 +245,7 @@ test('uses the verified cross-integer Gwacheon Summit group, but not neighboring
   assert.deepEqual(r.rankedComparisons.map(c=>[c.id,c.sales,c.representativeHomes]),[[summit.id,4,581],[sur.id,3,1678]]);
 });
 
-test('highest ㎡ price uses the best type mean, not the biggest sale, largest stock or single deal',()=>{
+test('highest ㎡ price compares one-deal bands without requiring largest stock',()=>{
   const a=make('a','양천구','목동'), b=make('b','양천구','목동');
   const result=aptLivingPriceRows({directory:[a,b],months:month,priceBasis:'highest-unit-price',
     officialStock:{asOf:'2026-01-01',large:{a:[84,85,700,900]},reference:{}},
@@ -254,19 +254,20 @@ test('highest ㎡ price uses the best type mean, not the biggest sale, largest s
   const row=result.rows.find(x=>x.name==='목동')!;
   assert.equal(result.priceBasis,'highest-unit-price');
   assert.deepEqual(row.rankedComparisons.map(c=>[c.id,c.representativeArea.minimum,c.sales,c.areaSource]),[
-    ['a',59,2,'sales'],['b',84,3,'sales']]);
-  assert.equal(row.rankedComparisons[0].price,Math.round(230000*59/59.96));
+    ['a',135,1,'sales'],['b',84,3,'sales']]);
+  assert.equal(result.minimumTypeSales,1);
+  assert.equal(row.rankedComparisons[0].price,Math.round(900000*59/135));
   assert.equal(row.assessment?.counts.type_unverified,0);
 });
 
-test('an established cross-integer group is compared as one type and singleton-only types do not qualify',()=>{
+test('an established cross-integer group is compared once, and a qualifying singleton is retained',()=>{
   const a=make('a','과천시','중앙동'),b=make('b','과천시','부림동');
   const row=aptLivingPriceRows({directory:[a,b],months:month,priceBasis:'highest-unit-price',
     officialStock:{asOf:'2026-01-01',large:{a:[84,86,581,1571]},reference:{}},
     prices:{a:[...trades(84.98,280000,1),...trades(85,280000,1),...trades(59.99,190000,5)],
       b:[...trades(59.95,210000,1),...trades(84.95,300000,1)]}}).rows.find(x=>x.name==='과천')!;
-  assert.deepEqual(row.rankedComparisons.map(r=>[r.id,r.representativeArea,r.sales]),[['a',{minimum:84,maximum:86},2]]);
-  assert.equal(row.assessment?.counts.sample_short,1);
+  assert.deepEqual(row.rankedComparisons.map(r=>[r.id,r.representativeArea,r.sales]),[['b',{minimum:84,maximum:85},1],['a',{minimum:84,maximum:86},2]]);
+  assert.equal(row.assessment?.counts.sample_short,0);
 });
 
 test('only actual exclusive areas at least 59㎡ can qualify for the highest unit-price rule',()=>{
@@ -280,4 +281,18 @@ test('only actual exclusive areas at least 59㎡ can qualify for the highest uni
   assert.deepEqual(row.rankedComparisons.map(c=>[c.name,c.representativeArea.minimum,c.sales]),[['a',59,2],['참고',59,2]]);
   assert.equal(row.assessment?.counts.eligible,2);
   assert.equal(row.assessment?.counts.sample_short,1);
+});
+
+
+test('single sales enter the five-complex comparison while the neighborhood still needs ten deals',()=>{
+  const directory=zone('single','강남구','도곡동');
+  const prices:Record<string,Sale[]>=Object.fromEntries(directory.map((c,i)=>[c.id,trades(84.97,250000+i*10000,1)]));
+  const run=()=>aptLivingPriceRows({directory,prices,months:month,priceBasis:'highest-unit-price'}).rows.find(r=>r.name==='도곡')!;
+  assert.equal(run().complexCount,5);
+  assert.equal(run().deals,5);
+  assert.equal(run().price,null);
+  prices.single0=trades(84.97,250000,6);
+  assert.equal(run().deals,10);
+  assert.equal(run().complexCount,5);
+  assert.ok(run().price);
 });

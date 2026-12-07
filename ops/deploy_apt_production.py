@@ -356,13 +356,15 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     tier_rows = {row["name"]: row for row in tier_map["rows"]}
     require(tier_map["revision"] == search["revision"] and tier_map["source"] == "APT_FIRESTORE"
             and len(tier_map["months"]) == 12 and len(tier_rows) == 68
-            and all(tier_rows.get(name, {}).get("price") for name in ("반포", "잠실", "과천"))
+            and tier_rows.get("반포", {}).get("price")
             and sum(row["referenceDeals"] for row in tier_rows.values()) > 0
             and "신천" in tier_rows and tier_rows["압구정"]["score"] == 1
             and tier_map["rows"][0]["name"] == "압구정"
             and all(row["score"] is not None for row in tier_rows.values() if row["price"] is not None)
-            and all((row["price"] is not None) == (row["deals"] >= 10)
+            and all((row["price"] is not None) == (row["deals"] >= 10 and row["complexCount"] >= 5)
                     and sum(item["sales"] for item in row["samples"]) + row["referenceDeals"] == row["deals"]
+                    and row["complexCount"] == len(row["samples"]) + row["referenceComplexes"]
+                    and row["areaBasis"]["minimum"] in (59, 84)
                     for row in tier_rows.values()),
             "Apt living-area tier coverage or minimum sample count is incorrect")
     require(frontend_entry(origin, "/?view=tiers") == entry, "Apt tier view must use the current Apt frontend")

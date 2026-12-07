@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { loadAptKakaoMaps } from './AptKakaoMap';
 import {
-  aptLivingPriceColor, aptLivingPriceMinimum, aptLivingPriceText, aptLivingRankText, type AptLivingPriceResult,
+  aptLivingPriceColor, aptLivingComplexMinimum, aptLivingPriceMinimum, aptLivingPriceText, aptLivingRankText, type AptLivingPriceResult,
 } from '../../../src/housing/aptLivingPriceMap';
 
 type Row = AptLivingPriceResult['rows'][number];
@@ -154,7 +154,8 @@ export default function AptLivingPriceMap() {
     <div className="flex flex-wrap items-baseline gap-x-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
       <h2 className="font-bold text-slate-900">생활권별 가격 순서</h2>
       {result?.months.length ? <span className="text-xs text-slate-600">{monthText(result.months[0])}~{monthText(result.months.at(-1)!)} 계약 · 저장된 신고분</span> : null}
-      <p className="w-full text-xs text-slate-600">압구정 1.0 기준 · 나머지는 59㎡ 환산가 순으로 0.1씩 · 최소 10건</p>
+      <p className="w-full text-xs text-slate-600">압구정 1.0 기준 · 59㎡ 우선, 부족하면 84㎡ 환산 · 단지 5곳·거래 10건 이상</p>
+      <p className="w-full text-xs text-slate-600">단지별 평균가를 같은 비중으로 비교 · 0.5억 단위 반올림 값이 같으면 동점</p>
       <div aria-label="가격 범례" className="mt-2 flex flex-wrap gap-1.5">
         <span className="rounded bg-rose-100 px-1.5 py-0.5 text-xs font-semibold text-rose-900">상위</span>
         <span className="rounded bg-amber-100 px-1.5 py-0.5 text-xs font-semibold text-amber-900">중간</span>
@@ -171,10 +172,10 @@ export default function AptLivingPriceMap() {
         {detail && <section aria-label="선택한 생활권" className="rounded-lg bg-slate-50 p-2">
           <h3 className="font-bold">{aptLivingRankText(detail.score)} · {detail.name} · {aptLivingPriceText(detail.price)}</h3>
           <p className="text-xs text-slate-600">{detail.district}{detail.dongs.length ? ` · ${detail.dongs.join('·')}` : ''}</p>
-          <p className="text-xs text-slate-600">실거래 {detail.deals}건 · 표시 단지 {detail.samples.length}곳</p>
-          {detail.referenceDeals > 0 && <p className="text-xs text-slate-600">1,000세대 미만 참고 거래 {detail.referenceDeals}건 포함</p>}
-          {detail.estimated && <p className="text-xs text-slate-600">면적 환산 추정 · {detail.areaBasis ? `${detail.areaBasis.minimum}~${detail.areaBasis.maximum}㎡ 미만 거래` : '저장된 전체 면적 거래'}</p>}
-          {detail.price===null && <p className="text-xs text-slate-600">{detail.dongs.length ? `실거래 ${aptLivingPriceMinimum}건 이상부터 산정합니다.` : '생활권에 포함할 단지가 확인되지 않았습니다.'}</p>}
+          <p className="text-xs text-slate-600">실거래 {detail.deals}건 · 비교 단지 {detail.complexCount}곳</p>
+          {detail.referenceDeals > 0 && <p className="text-xs text-slate-600">1,000세대 미만 {detail.referenceComplexes}곳의 참고 거래 {detail.referenceDeals}건 포함</p>}
+          {detail.estimated && <p className="text-xs text-slate-600">84㎡대 ㎡당 실거래가를 59㎡로 환산</p>}
+          {detail.price===null && <p className="text-xs text-slate-600">{detail.dongs.length ? `59㎡대 ${detail.coverage.standard[0]}곳·${detail.coverage.standard[1]}건 / 84㎡대 ${detail.coverage.alternate[0]}곳·${detail.coverage.alternate[1]}건 · 각 면적별 최소 ${aptLivingComplexMinimum}곳·${aptLivingPriceMinimum}건` : '생활권에 포함할 단지가 확인되지 않았습니다.'}</p>}
           {detail.samples.length>0 && <ul className="mt-1 max-h-40 space-y-1 overflow-auto text-xs">
             {detail.samples.map(s=><li key={s.complex.id} className="flex justify-between gap-2">
               <a className="text-blue-800 underline" href={`/?view=map&complex=${encodeURIComponent(s.complex.id)}`}>{s.complex.name}</a>
@@ -189,7 +190,7 @@ export default function AptLivingPriceMap() {
             return <li key={row.name}><button type="button" aria-pressed={selected===row.name} onClick={()=>select(row.name)} className="flex w-full justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-slate-50 aria-pressed:bg-blue-50">
               <span className="min-w-0">
                 <strong className="block truncate">{row.name}<small className="ml-1 font-normal text-slate-500">{row.district}</small></strong>
-                <small className="block text-slate-600">{aptLivingPriceText(row.price)}{row.estimated ? ' 환산 추정' : ''} · {row.deals}건</small>
+                <small className="block text-slate-600">{aptLivingPriceText(row.price)}{row.estimated ? ' 84㎡ 환산' : ''} · {row.complexCount}곳·{row.deals}건</small>
               </span>
               <span className="shrink-0 self-center whitespace-nowrap rounded px-1.5 py-1 text-xs font-semibold tabular-nums" style={{color:band.fg,backgroundColor:band.bg}}>{aptLivingRankText(row.score)}</span>
             </button></li>;

@@ -127,7 +127,14 @@ export function aptLivingDistance(a:[number,number],b:[number,number]) {
   return 12_742_000*Math.asin(Math.sqrt(Math.min(1,hav)));
 }
 
+// User-confirmed living-zone allocation. Keep legal addresses in 삼성동.
+const cheongdamEdgeIds = new Set(['A10020826','A13509009',
+  'reference:f62fb402d90fbeb653c2c356', // 아크로삼성, 삼성동 79
+  'reference:f7fbb37734d488722b2cff06', // 아이파크삼성동, 삼성동 87
+]);
+
 export function aptLivingAssignment(location: Location, centers: AptLivingCenters) {
+  if (location.district==='강남구' && location.dong==='삼성동' && location.id && cheongdamEdgeIds.has(location.id)) return '청담';
   if (location.district==='양천구' && location.id && mokdongIds.has(location.id)) return '목동';
   const named = aptReferenceLivingPlaces.find(p=>p.district===location.district && p.dongs.includes(location.dong))?.name;
   const coordinates = location.coordinates;
@@ -246,7 +253,7 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
     if (!window.has(month)) continue;
     if (!referencePlaceByID.has(identity)) {
       referencePlaceByID.set(identity,district==='용산구' && yongsanTargetIds.has(identity)
-        ? '한강로' : aptLivingAssignment({district,dong,coordinates:coordinates ?? undefined},centers));
+        ? '한강로' : aptLivingAssignment({district,dong,id:'reference:'+identity,coordinates:coordinates ?? undefined},centers));
     }
     const name = referencePlaceByID.get(identity);
     if (!name) continue;
@@ -262,7 +269,7 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
     const [district,dong,key,,month]=row;
     if (!window.has(month)) continue;
     const place=key.startsWith('large:') ? assignedById.get(key.slice(6))
-      : referencePlaceByID.get(key.slice(10)) ?? aptLivingAssignment({district,dong},centers);
+      : referencePlaceByID.get(key.slice(10)) ?? aptLivingAssignment({district,dong,id:key},centers);
     if (!place) continue;
     const group=supplementGroups.get(place) ?? [];
     group.push(row);

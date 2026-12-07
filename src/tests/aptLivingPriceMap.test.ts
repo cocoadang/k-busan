@@ -350,5 +350,24 @@ test('verified supplemental data independently prices Deogeun and admits the rev
   assert.equal(d.complexCount,5);
   assert.equal(d.price,92660);
   assert.ok(d.rankedComparisons.every(r=>r.tradeKind===0));
-  assert.ok(rows.find(r=>r.name==='삼성')?.rankedComparisons.some(r=>r.name==='아이파크삼성동' && r.price===313211));
+  assert.ok(rows.find(r=>r.name==='청담')?.rankedComparisons.some(r=>r.name==='아이파크삼성동' && r.price===313211));
+});
+
+test('puts the two confirmed border complexes in Cheongdam, without moving Central I-Park',()=>{
+  const a=make('A10020826','강남구','삼성동');
+  const b=make('A13509009','강남구','삼성동');
+  const c=make('central','강남구','삼성동');
+  const centers=aptLivingCenters([a,b,c]);
+  assert.equal(aptLivingAssignment(a,centers),'청담');
+  assert.equal(aptLivingAssignment(b,centers),'청담');
+  assert.equal(aptLivingAssignment(c,centers),'삼성');
+  const rows=aptLivingPriceRows({directory:[c],prices:{central:trades(84,310000,1)},months:month,
+    priceBasis:'highest-unit-price',smallReference:[
+      ['강남구','삼성동','202611','f62fb402d90fbeb653c2c356',[[0,0],[1,330000]],null,'아크로삼성'],
+    ],verifiedSupplement:[
+      ['강남구','삼성동','reference:f7fbb37734d488722b2cff06','아이파크삼성동','202611',145,0,1,313211],
+      ['강남구','삼성동','reference:f62fb402d90fbeb653c2c356','아크로삼성','202611',84,1,1,400000],
+    ]}).rows;
+  assert.deepEqual(rows.find(r=>r.name==='삼성')?.rankedComparisons.map(r=>r.name),['central']);
+  assert.deepEqual(rows.find(r=>r.name==='청담')?.rankedComparisons.map(r=>[r.name,r.sales]),[['아크로삼성',2],['아이파크삼성동',1]]);
 });

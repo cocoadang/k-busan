@@ -333,6 +333,7 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
         const key='reference:'+complex.referenceId;
         scopedTradeEvidence.set(key,complex);
         for (const [month,area,count,peak] of complex.rows) {
+          if (typeof month!=='string' || typeof area!=='number' || typeof count!=='number' || typeof peak!=='number') continue;
           if (!window.has(month) || archiveBuckets.has(complex.referenceId+'/'+month) ||
               salesBuckets.has(key+'/'+month+'/'+area)) continue;
           supplements.push([place.district,complex.dong,key,complex.name,month,area,0,count,peak]);

@@ -42,7 +42,7 @@ export function findAptMatches<T extends SearchableComplex>(
     const estimates = plan && isKoreanPoint(point) ? plan(point) : offices.map(() => null);
     const actual = measured?.get(complex.id);
     const commutes = estimates.map((estimate, index) => {
-      const route = actual?.[index];
+      const route = query.workplaces[index]?.place.hub ? null : actual?.[index];
       // The graph estimate is a fallback, not a competing verified provider route.
       return route?.source === 'kakao' ? route : estimate;
     });

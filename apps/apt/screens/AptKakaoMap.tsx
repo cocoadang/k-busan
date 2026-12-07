@@ -41,7 +41,7 @@ const getMaps = () => (window as Window & { kakao?: { maps?: KakaoMaps } }).kaka
 let loading: Promise<KakaoMaps | null> | undefined;
 export function loadAptKakaoMaps() {
   loading ??= (async () => {
-    const response = await fetch('/api/apt/map-config', { signal: AbortSignal.timeout(5000) });
+    const response = await fetch('/api/apt/map-config', { signal: AbortSignal.timeout(8000) });
     if (!response.ok) return null;
     const { kakaoJavaScriptKey } = await response.json();
     if (typeof kakaoJavaScriptKey !== 'string' || !kakaoJavaScriptKey) return null;
@@ -54,7 +54,7 @@ export function loadAptKakaoMaps() {
         if (!maps) script.remove();
         resolve(maps);
       };
-      const timeout = window.setTimeout(() => finish(null), 8000);
+      const timeout = window.setTimeout(() => finish(null), 15_000);
       script.src = url.toString();
       script.async = true;
       script.onerror = () => finish(null);

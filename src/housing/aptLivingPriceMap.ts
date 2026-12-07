@@ -43,17 +43,19 @@ const labelAnchors: Partial<Record<string,[number,number]>> = {
   덕은:[37.578062,126.863956], // https://fcyk.purpleo.co.kr/view/6229
 };
 
-export const aptLivingPriceBands = [
-  { min: 0, label: '10억 미만', bg: '#e0f2fe', fg: '#0c4a6e', stroke: '#0284c7' },
-  { min: 100000, label: '10억~15억 미만', bg: '#dcfce7', fg: '#14532d', stroke: '#16a34a' },
-  { min: 150000, label: '15억~20억 미만', bg: '#fef9c3', fg: '#713f12', stroke: '#ca8a04' },
-  { min: 200000, label: '20억~30억 미만', bg: '#ffedd5', fg: '#7c2d12', stroke: '#ea580c' },
-  { min: 300000, label: '30억 이상', bg: '#ffe4e6', fg: '#881337', stroke: '#e11d48' },
-] as const;
-const pending = { label: '표본 부족', bg:'#f1f5f9', fg:'#475569', stroke:'#94a3b8' };
-export function aptLivingPriceColor(wonInTenThousands: number | null) {
-  return wonInTenThousands === null ? pending : [...aptLivingPriceBands].reverse().find(row => wonInTenThousands >= row.min)!;
+export const aptLivingRankAnchor = '압구정';
+
+export function aptLivingPriceColor(score: number | null, highestScore: number) {
+  if (score === null) return {bg:'#f1f5f9', fg:'#475569', stroke:'#94a3b8'};
+  const fraction = Math.min(1,Math.max(0,(score - 1) / Math.max(0.1,highestScore - 1)));
+  const hue = Math.round(fraction <= 0.5 ? 350 + fraction*146 : 423 + (fraction-0.5)*164) % 360;
+  return {bg:`hsl(${hue} 82% 87%)`,fg:`hsl(${hue} 80% 23%)`,stroke:`hsl(${hue} 65% 49%)`};
 }
+
+export function aptLivingRankText(score: number | null) {
+  return score === null ? '—' : score.toFixed(1);
+}
+
 const median = (values: number[]) => {
   const sorted = values.slice().sort((a,b)=>a-b);
   return (sorted[Math.floor((sorted.length-1)/2)]+sorted[Math.floor(sorted.length/2)])/2;
@@ -77,33 +79,58 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
   const window = new Set(months);
   const rows = aptReferenceLivingPlaces.map(place => {
     const members = feed.directory.filter(c => c.district === place.district && place.dongs.includes(c.dong));
-    let total = 0;
-    const samples = members.flatMap(complex => {
+    const records = members.flatMap(complex => {
       const unique = new Map((feed.prices[complex.id] ?? []).map(sale => [sale.join('|'), sale] as const));
-      const sales = [...unique].filter(([key,[date,area,price,floor]]) =>
-        window.has(date.slice(0,7).replace('-','')) && area >= 59 && area < 60 &&
-        Number.isSafeInteger(price) && price > 0 && floor > 0 && !isReviewedAptSaleExclusion(complex.id,key));
-      if (!sales.length) return [];
-      const sum = sales.reduce((n,[,[,area,amount]]) => n + amount * aptLivingPriceArea / area,0);
-      total += sum;
-      return [{complex, sales:sales.length, price:Math.round(sum/sales.length)}];
-    }).sort((a,b)=>b.sales-a.sales || a.complex.name.localeCompare(b.complex.name,'ko'));
-    const deals = samples.reduce((n,x)=>n+x.sales,0);
+      return [...unique].flatMap(([key,[date,area,price,floor]]) =>
+        window.has(date.slice(0,7).replace('-','')) && Number.isFinite(area) && area > 0 &&
+        Number.isSafeInteger(price) && price > 0 && floor > 0 && !isReviewedAptSaleExclusion(complex.id,key)
+        ? [{complex,area,amount:price * aptLivingPriceArea / area}] : []);
+    });
+    // Use the closest available size range with enough transactions; all trades
+    // in that range contribute equally. Wider ranges are clearly labeled estimates.
+    const bands = [[59,60],[50,70],[40,85]] as const;
+    let chosen = records;
+    let areaBasis: { minimum:number; maximum:number } | null = null;
+    for (const [minimum,maximum] of bands) {
+      const inRange = records.filter(({area})=>area>=minimum && area<maximum);
+      if (inRange.length >= aptLivingPriceMinimum) {
+        chosen=inRange;
+        areaBasis={minimum,maximum};
+        break;
+      }
+    }
+    const totals = new Map<string,{complex:T;sales:number;sum:number}>();
+    let total=0;
+    for (const {complex,amount} of chosen) {
+      const current = totals.get(complex.id) ?? {complex,sales:0,sum:0};
+      current.sales++;
+      current.sum+=amount;
+      total+=amount;
+      totals.set(complex.id,current);
+    }
+    const samples = [...totals.values()].map(({complex,sales,sum})=>({complex,sales,price:Math.round(sum/sales)}))
+      .sort((a,b)=>b.sales-a.sales || a.complex.name.localeCompare(b.complex.name,'ko'));
+    const deals = chosen.length;
     const price = deals >= aptLivingPriceMinimum ? Math.round(total/deals) : null;
+    const estimated = price !== null && areaBasis?.minimum !== 59;
     const points = members.flatMap(c => c.coordinates && c.coordinates.every(Number.isFinite) ? [c.coordinates] : []);
     const anchor = points.length ? [median(points.map(p=>p[0])), median(points.map(p=>p[1]))] as [number,number] : labelAnchors[place.name] ?? null;
-    return {...place,samples,price,deals,anchor};
-  }).sort((a,b)=>(b.price ?? -1)-(a.price ?? -1) || a.name.localeCompare(b.name,'ko'));
-  let rank = 0;
-  return {months, rows:rows.map((row,index) => {
-    if (index === 0 || rows[index-1].price !== row.price) rank = index+1;
-    const tier = row.price === null ? null : aptLivingPriceBands.length-aptLivingPriceBands.findIndex(band=>band===aptLivingPriceColor(row.price));
-    return {...row,rank:row.price === null ? null : rank,tier};
-  })};
+    return {...place,samples,price,deals,anchor,areaBasis,estimated};
+  }).sort((a,b)=>Number(b.name===aptLivingRankAnchor)-Number(a.name===aptLivingRankAnchor)
+    || (b.price ?? -1)-(a.price ?? -1) || a.name.localeCompare(b.name,'ko'));
+  let tick=10;
+  let previous: number | null=null;
+  const ranked = rows.map(row=>{
+    if (row.name===aptLivingRankAnchor) return {...row,score:1};
+    if (row.price===null) return {...row,score:null};
+    if (row.price!==previous) tick++;
+    previous=row.price;
+    return {...row,score:tick/10};
+  });
+  return {months,rows:ranked,highestScore:tick/10};
 }
 export type AptLivingPriceResult = ReturnType<typeof aptLivingPriceRows<AptTierComplex>>;
 export function aptLivingPriceText(price: number | null) {
   if (price === null) return '표본 부족';
-  // Avoid displaying a rounded amount on the other side of the exact color boundary.
   return `${(Math.floor(price / 100) / 100).toLocaleString('ko-KR',{minimumFractionDigits:1,maximumFractionDigits:2})}억`;
 }

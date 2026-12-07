@@ -1,16 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { loadAptKakaoMaps } from './AptKakaoMap';
 import {
-  aptLivingPriceBands, aptLivingPriceColor, aptLivingPriceMinimum, aptLivingPriceText, type AptLivingPriceResult,
+  aptLivingPriceColor, aptLivingPriceMinimum, aptLivingPriceText, aptLivingRankText, type AptLivingPriceResult,
 } from '../../../src/housing/aptLivingPriceMap';
 
 type Row = AptLivingPriceResult['rows'][number];
 
-function markerText(row: Row) {
+function markerText(row: Row, highestScore: number) {
   const element = document.createElement('button');
   element.type = 'button';
-  element.setAttribute('aria-label', `${row.name} 생활권 ${aptLivingPriceText(row.price)}`);
-  const color = aptLivingPriceColor(row.price);
+  element.setAttribute('aria-label', `${row.name} 생활권 ${aptLivingRankText(row.score)}`);
+  const color = aptLivingPriceColor(row.score,highestScore);
   element.className = 'inline-block cursor-pointer rounded-md border px-1.5 py-1 text-center text-[11px] font-semibold leading-tight shadow-sm aria-pressed:ring-2 aria-pressed:ring-blue-700 xl:text-xs';
   element.style.cssText = `background:${color.bg};color:${color.fg};border-color:${color.stroke}`;
   const name = document.createElement('span');
@@ -18,8 +18,8 @@ function markerText(row: Row) {
   const value = document.createElement('span');
   value.className = 'block whitespace-nowrap tabular-nums';
   name.textContent = row.name;
-  value.textContent = row.price === null ? '—' : aptLivingPriceText(row.price);
-  element.append(name,value);
+  value.textContent = aptLivingRankText(row.score);
+  element.append(value,name);
   return element;
 }
 type Maps = NonNullable<Awaited<ReturnType<typeof loadAptKakaoMaps>>>;
@@ -28,7 +28,7 @@ const closest = 2;
 const farthest = 12;
 const sliderValue = (level: number) => farthest - level + closest;
 
-function PriceMap({ rows, selected, onSelect }: { rows: Row[]; selected: string | null; onSelect: (name: string) => void }) {
+function PriceMap({ rows, highestScore, selected, onSelect }: { rows: Row[]; highestScore: number; selected: string | null; onSelect: (name: string) => void }) {
   const host = useRef<HTMLDivElement>(null);
   const active = useRef<MapView | null>(null);
   const selectedName = useRef(selected);
@@ -62,7 +62,7 @@ function PriceMap({ rows, selected, onSelect }: { rows: Row[]; selected: string 
         if (!row.anchor) return [];
         const position = new sdk.LatLng(...row.anchor);
         bounds.extend(position);
-        const button = markerText(row);
+        const button = markerText(row,highestScore);
         button.addEventListener('click', () => onSelect(row.name));
         const overlay = new sdk.CustomOverlay({position, content:button, clickable:true, zIndex:5});
         return [{row,position,button,overlay,shown:false}];
@@ -105,7 +105,7 @@ function PriceMap({ rows, selected, onSelect }: { rows: Row[]; selected: string 
       setFailed(true);
     }
     return ()=>{release();active.current=null;update.current=()=>{};element.replaceChildren();};
-  },[rows,onSelect,sdk]);
+  },[rows,onSelect,sdk,highestScore]);
   useEffect(()=>{
     const row = rows.find(x=>x.name===selected);
     const map = active.current;
@@ -152,11 +152,13 @@ export default function AptLivingPriceMap() {
   const select = useRef((name:string)=>setSelected(name)).current;
   return <section aria-label="생활권 급지" className="space-y-3">
     <div className="flex flex-wrap items-baseline gap-x-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
-      <h2 className="font-bold text-slate-900">생활권 59㎡ 평균가</h2>
+      <h2 className="font-bold text-slate-900">생활권별 가격 순서</h2>
       {result?.months.length ? <span className="text-xs text-slate-600">{monthText(result.months[0])}~{monthText(result.months.at(-1)!)} 계약 · 저장된 신고분</span> : null}
-      <p className="w-full text-xs text-slate-600">전용 59㎡대 실거래를 59㎡로 환산 · 생활권당 10건 이상</p>
+      <p className="w-full text-xs text-slate-600">압구정 1.0 기준 · 나머지는 59㎡ 환산가 순으로 0.1씩 · 최소 10건</p>
       <div aria-label="가격 범례" className="mt-2 flex flex-wrap gap-1.5">
-        {[...aptLivingPriceBands].reverse().map((band,index)=><span key={band.label} className="rounded px-1.5 py-0.5 text-xs font-semibold" style={{color:band.fg,backgroundColor:band.bg}}>{index+1}급지 · {band.label}</span>)}
+        <span className="rounded bg-rose-100 px-1.5 py-0.5 text-xs font-semibold text-rose-900">상위</span>
+        <span className="rounded bg-amber-100 px-1.5 py-0.5 text-xs font-semibold text-amber-900">중간</span>
+        <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-xs font-semibold text-emerald-900">하위</span>
         <span className="rounded bg-slate-100 px-1.5 py-0.5 text-xs font-semibold text-slate-600">표본 부족</span>
       </div>
     </div>
@@ -164,12 +166,13 @@ export default function AptLivingPriceMap() {
     {!result && !error && <p role="status">저장된 매매 실거래를 불러오는 중입니다.</p>}
     {result && !result.months.length && <p role="status">저장된 실거래 자료가 없습니다.</p>}
     {result && <div className="grid min-w-0 gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(16rem,22rem)]">
-      <PriceMap rows={result.rows} selected={selected} onSelect={select}/>
+      <PriceMap rows={result.rows} highestScore={result.highestScore} selected={selected} onSelect={select}/>
       <aside className="min-w-0 space-y-2 rounded-xl border border-slate-200 bg-white p-3">
         {detail && <section aria-label="선택한 생활권" className="rounded-lg bg-slate-50 p-2">
-          <h3 className="font-bold">{detail.name} · {aptLivingPriceText(detail.price)}</h3>
+          <h3 className="font-bold">{aptLivingRankText(detail.score)} · {detail.name} · {aptLivingPriceText(detail.price)}</h3>
           <p className="text-xs text-slate-600">{detail.district}{detail.dongs.length ? ` · ${detail.dongs.join('·')}` : ''}</p>
           <p className="text-xs text-slate-600">실거래 {detail.deals}건 · 거래 단지 {detail.samples.length}곳</p>
+          {detail.estimated && <p className="text-xs text-slate-600">면적 환산 추정 · {detail.areaBasis ? `${detail.areaBasis.minimum}~${detail.areaBasis.maximum}㎡ 미만 거래` : '저장된 전체 면적 거래'}</p>}
           {detail.price===null && <p className="text-xs text-slate-600">{detail.dongs.length ? `실거래 ${aptLivingPriceMinimum}건 이상부터 산정합니다.` : '생활권에 포함할 단지가 확인되지 않았습니다.'}</p>}
           {detail.samples.length>0 && <ul className="mt-1 max-h-40 space-y-1 overflow-auto text-xs">
             {detail.samples.map(s=><li key={s.complex.id} className="flex justify-between gap-2">
@@ -181,13 +184,13 @@ export default function AptLivingPriceMap() {
         <input type="search" aria-label="생활권 이름 검색" placeholder="생활권 이름 검색" value={query} onChange={e=>setQuery(e.target.value)} className="w-full rounded-md border border-slate-300 px-2 py-2 text-sm"/>
         <ul aria-label="생활권 급지 목록" className="max-h-[40vh] space-y-1 overflow-auto">
           {list?.map(row=>{
-            const band=aptLivingPriceColor(row.price);
+            const band=aptLivingPriceColor(row.score,result.highestScore);
             return <li key={row.name}><button type="button" aria-pressed={selected===row.name} onClick={()=>select(row.name)} className="flex w-full justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-slate-50 aria-pressed:bg-blue-50">
               <span className="min-w-0">
                 <strong className="block truncate">{row.name}<small className="ml-1 font-normal text-slate-500">{row.district}</small></strong>
-                <small className="block text-slate-600">{row.tier !== null ? `${row.tier}급지 · ` : ''}{row.deals}건</small>
+                <small className="block text-slate-600">{aptLivingPriceText(row.price)}{row.estimated ? ' 환산 추정' : ''} · {row.deals}건</small>
               </span>
-              <span className="shrink-0 self-center whitespace-nowrap rounded px-1.5 py-1 text-xs font-semibold tabular-nums" style={{color:band.fg,backgroundColor:band.bg}}>{aptLivingPriceText(row.price)}</span>
+              <span className="shrink-0 self-center whitespace-nowrap rounded px-1.5 py-1 text-xs font-semibold tabular-nums" style={{color:band.fg,backgroundColor:band.bg}}>{aptLivingRankText(row.score)}</span>
             </button></li>;
           })}
         </ul>

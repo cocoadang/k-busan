@@ -456,3 +456,25 @@ test('ranked complex pins keep true directory and reference locations, never fal
   const pins=Object.fromEntries(row.rankedComparisons.map(c=>[c.name,c.coordinates]));
   assert.deepEqual(pins,{좌표있음:saved,좌표미확인:undefined,'주소자료로 연결':join,대표대단지:large.coordinates});
 });
+
+test('400 total households inclusive, ranks up to five, uses fewer if necessary, and leaves a zero-candidate area ungraded',()=>{
+  const directory=[
+    {id:'too-small',name:'제외399',district:'서초구',dong:'반포동',homes:399},
+    {id:'eligible',name:'포함400',district:'서초구',dong:'반포동',homes:400},
+    {id:'upper',name:'포함800',district:'서초구',dong:'반포동',homes:800},
+    {id:'unknown',name:'미확인',district:'서초구',dong:'반포동'},
+    {id:'tiny-only',name:'소규모',district:'서초구',dong:'잠원동',homes:399},
+  ];
+  const prices=Object.fromEntries(directory.map(item=>[item.id,trades(59,item.id==='eligible' ? 120000 : item.id==='upper' ? 90000 : 220000,1)]));
+  const {rows,minimumHouseholds,representativeLimit}=aptLivingPriceRows({directory,prices,months:month,
+    priceBasis:'highest-unit-price',householdWeight:true,minimumHouseholds:400});
+  const two=rows.find(r=>r.name==='반포')!;
+  assert.equal(minimumHouseholds,400);
+  assert.equal(representativeLimit,5);
+  assert.deepEqual(two.rankedComparisons.map(c=>[c.name,c.homes,c.weight]),[['포함400',400,1/3],['포함800',800,2/3]]);
+  assert.deepEqual(two.excludedBySize,{belowMinimum:1,unknown:1});
+  assert.equal(two.complexCount,2);
+  assert.equal(two.price,100000);
+  const zero=rows.find(r=>r.name==='잠원')!;
+  assert.equal(zero.price,null);assert.equal(zero.score,null);assert.deepEqual(zero.rankedComparisons,[]);
+});

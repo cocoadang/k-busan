@@ -371,27 +371,29 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
             and bool(tier_rows.get("위례", {}).get("price"))
             and tier_map.get("minimumArea") == 59
             and tier_map.get("minimumTypeSales") == 1
+            and tier_map.get("minimumHouseholds") == 400 and tier_map.get("representativeLimit") == 5
             and len(tier_sample_ids) == len(set(tier_sample_ids))
             and sum(row["referenceDeals"] for row in tier_rows.values()) > 0
             and "신천" in tier_rows and tier_rows["압구정"]["score"] == 1
             and tier_map["rows"][0]["name"] == "압구정"
             and all(row["score"] is not None for row in tier_rows.values() if row["price"] is not None)
-            and all((row["price"] is not None) == (row["complexCount"] == 5 and not row["missingHouseholds"])
+            and all((row["price"] is not None) == (row["complexCount"] > 0 and not row["missingHouseholds"])
                     and sum(item["sales"] for item in row["samples"]) + row["referenceDeals"] == row["deals"]
                     and row["complexCount"] == len(row["samples"]) + row["referenceComplexes"]
-                    and 0 <= row["complexCount"] <= 5 and row["candidateComplexes"] >= row["complexCount"]
+                    and row["complexCount"] == min(5, row["candidateComplexes"])
+                    and (not row["complexCount"] or abs(sum(c["weight"] for c in row["rankedComparisons"]) - 1) < 1e-8)
                     and len(row["rankedComparisons"]) == row["complexCount"]
                     and row["assessment"]["counts"]["eligible"] == row["candidateComplexes"]
                     and row["assessment"]["counts"]["type_unverified"] == 0
-                    and all(c["name"] != "참고 단지" and c["sales"] >= 1 and c.get("tradeKind") in (0, 1, 2)
+                    and all(c["name"] != "참고 단지" and c["homes"] >= 400 and c["sales"] >= 1 and c.get("tradeKind") in (0, 1, 2)
                             and 59 <= c["representativeArea"]["minimum"] < c["representativeArea"]["maximum"] <= 1000
                             and c["areaSource"] in ("official", "sales") for c in row["rankedComparisons"])
                     and (row["areaBasis"]["minimum"],row["areaBasis"]["maximum"]) == (
                         min((c["representativeArea"]["minimum"] for c in row["rankedComparisons"]),default=0),
                         max((c["representativeArea"]["maximum"] for c in row["rankedComparisons"]),default=0))
                     and (row["basis"] == "mixed" or row["price"] is not None)
-                    and (row["basis"] != "mixed" or all(
-                        count < 5 for count, _ in
+                    and (row["basis"] != "mixed" or not row["complexCount"] or all(
+                        count < row["complexCount"] for count, _ in
                         (row["coverage"]["standard"], row["coverage"]["alternate"])))
                     for row in tier_rows.values()),
             "Apt living-area tier coverage or minimum sample count is incorrect")

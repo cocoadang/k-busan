@@ -25,7 +25,7 @@ import reviewedUnitTypes from './aptReviewedUnitTypes.json';
 import type { AptUnitType } from './aptSearchMatches';
 import { aptSearchSales, isNewerAptSale, type Sale } from './aptBudgetSales';
 import { scoreAptLocation, type AptLocationGrade } from './aptLocationScores';
-import { aptLivingPriceMonths, aptLivingPriceRows, aptLivingAssignment, aptLivingCenters, type AptSmallReferenceRow, type AptTierVerifiedRow, type AptTierComplex } from './aptLivingPriceMap';
+import { aptLivingMinimumHouseholds, aptLivingPriceMonths, aptLivingPriceRows, aptLivingAssignment, aptLivingCenters, type AptSmallReferenceRow, type AptTierVerifiedRow, type AptTierComplex } from './aptLivingPriceMap';
 import smallReference from './aptSmallReference.json';
 import referencePeaks from './aptSmallReferencePeaks.json';
 import verifiedTierSupplement from './aptTierVerifiedSupplements.json';
@@ -738,7 +738,7 @@ export function createAptLivingPriceHandler(makeDb = firestore): RequestHandler 
           seoulRightsSnapshot:verifiedTierSupplement.seoulRightsSnapshot,
           gyeonggiRightsSnapshot:verifiedTierSupplement.gyeonggiRightsSnapshot,
           officialSeoulDealingThrough:verifiedTierSales.end,
-          ...aptLivingPriceRows({directory,prices,months,centers,officialStock,priceBasis:'highest-unit-price',householdWeight:true,referencePeaks:referencePeaks.rows,referenceHouseholds:verifiedTierHouseholds.reference,representativeLocations:tierRepresentativeLocations.coordinates,verifiedSupplement:verifiedTierSupplement.rows as unknown as AptTierVerifiedRow[],smallReference:smallReference.rows as unknown as AptSmallReferenceRow[]})};
+          ...aptLivingPriceRows({directory,prices,months,centers,officialStock,priceBasis:'highest-unit-price',householdWeight:true,minimumHouseholds:aptLivingMinimumHouseholds,referencePeaks:referencePeaks.rows,referenceHouseholds:verifiedTierHouseholds.reference,representativeLocations:tierRepresentativeLocations.coordinates,verifiedSupplement:verifiedTierSupplement.rows as unknown as AptTierVerifiedRow[],smallReference:smallReference.rows as unknown as AptSmallReferenceRow[]})};
       })();
       cache = {key,expiresAt:now+30*60_000,value};
       void value.catch(()=>{if(cache?.value===value)cache=undefined;});

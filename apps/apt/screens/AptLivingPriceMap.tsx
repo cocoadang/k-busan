@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { loadAptKakaoMaps } from './AptKakaoMap';
 import {
-  aptLivingPriceColor, aptLivingComplexMinimum, aptLivingPriceText, aptRepresentativeBandText, aptLivingRankText, type AptLivingPriceResult,
+  aptLivingPriceColor, aptLivingMinimumHouseholds, aptLivingRepresentativeLimit, aptLivingPriceText, aptRepresentativeBandText, aptLivingRankText, type AptLivingPriceResult,
 } from '../../../src/housing/aptLivingPriceMap';
 
 type Row = AptLivingPriceResult['rows'][number];
@@ -228,6 +228,8 @@ export default function AptLivingPriceMap() {
   },[attempt]);
   const result = feed;
   const detail = result?.rows.find(r=>r.name===selected);
+  const minimumHomes=result?.minimumHouseholds ?? aptLivingMinimumHouseholds;
+  const reviewedTargets=detail?.reviewedTargets?.filter(row=>row.homes>=minimumHomes) ?? [];
   const list = result?.rows.filter(row=>[row.name,row.district,...(row.reviewedTargets?.length ? ['용산역','신용산역'] : []),...row.dongs,...row.includedDongs].some(label=>label.includes(query.trim())));
   const select = useCallback((name:string) => {
     setSelected(name);
@@ -238,8 +240,8 @@ export default function AptLivingPriceMap() {
     <div className="flex flex-wrap items-baseline gap-x-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
       <h2 className="font-bold text-slate-900">생활권별 가격 순서</h2>
       {result?.months.length ? <span className="text-xs text-slate-600">{monthText(result.months[0])}~{monthText(result.months.at(-1)!)} 계약 · 저장된 신고분</span> : null}
-      <p className="w-full text-xs text-slate-600">압구정 1.0 기준 · ㎡당 가격 상위 5개 단지 · 동가일 때 세대수순</p>
-      <p className="w-full text-xs text-slate-600">전용 59㎡ 이상 · 단지별 최고 ㎡당 실거래가 · 급지 가격은 세대수 비례 100%</p>
+      <p className="w-full text-xs text-slate-600">압구정 1.0 기준 · ㎡당 가격 상위 최대 {aptLivingRepresentativeLimit}개 단지 · 동가일 때 세대수순</p>
+      <p className="w-full text-xs text-slate-600">{minimumHomes}세대 이상 · 전용 59㎡ 이상 · 단지별 최고 ㎡당 실거래가 · 세대수 비례</p>
       <p className="w-full text-xs text-slate-600">일반 매매와 서울·경기 입주권·분양권 확인분 포함</p>
       <p className="w-full text-xs text-slate-600">중심 1km · 대단지는 최대 2km · 확인된 사업구역 우선</p>
       <div aria-label="가격 범례" className="mt-2 flex flex-wrap gap-1.5">
@@ -262,18 +264,18 @@ export default function AptLivingPriceMap() {
           <AptTierRepresentativeList rows={detail.rankedComparisons} active={focused?.area===detail.name ? focused.index : undefined}/>
           {detail.referenceDeals > 0 && <p className="text-xs text-slate-600">별도 수집 단지 {detail.referenceComplexes}곳의 거래 {detail.referenceDeals}건 포함</p>}
           {detail.price!==null && <p className="text-xs text-slate-600">대표 단지 금액은 모두 전용 59㎡ 환산가</p>}
-          {detail.price===null && <p className="text-xs text-slate-600">{detail.missingHouseholds && detail.complexCount===aptLivingComplexMinimum ? `대표 단지 ${detail.missingHouseholds}곳 세대수 확인 중` : detail.includedDongs.length ? `가격을 확인한 서로 다른 단지 최소 ${aptLivingComplexMinimum}곳 필요` : '생활권에 포함할 단지가 확인되지 않았습니다.'}</p>}
+          {detail.price===null && <p className="text-xs text-slate-600">{detail.missingHouseholds ? '대표 단지 세대수 확인 중' : `${minimumHomes}세대 이상이면서 가격을 확인한 단지가 없습니다.`}</p>}
           {!!detail.missingReferencePeaks && <p className="text-xs text-slate-600">개별 금액 미확인 참고 거래 {detail.missingReferencePeaks}건은 최고가 산정에서 제외</p>}
           {detail.assessment && <section aria-label="산정 제외 사유" className="mt-2 space-y-1 text-xs text-slate-600">
             <p>59㎡ 이상 가격 확인 불가 {detail.assessment.counts.sample_short}곳 · 매매 없음 {detail.assessment.counts.no_sales}곳</p>
-            {!detail.reviewedTargets?.length && detail.assessment.sampleExamples.map(row=><p key={row.name}>
+            {!reviewedTargets.length && detail.assessment.sampleExamples.map(row=><p key={row.name}>
               {row.name} · {aptRepresentativeBandText(row.representativeArea)} {row.sales}건 / 전체 {row.cleanSales}건
             </p>)}
           </section>}
-          {!!detail.reviewedTargets?.length && <section aria-label="용산역 주상복합 비교 단지" className="mt-2 border-t border-slate-200 pt-2">
-            <h4 className="text-xs font-semibold">용산역 주상복합 {detail.reviewedTargets.length}곳</h4>
+          {!!reviewedTargets.length && <section aria-label="용산역 주상복합 비교 단지" className="mt-2 border-t border-slate-200 pt-2">
+            <h4 className="text-xs font-semibold">용산역 주상복합 {reviewedTargets.length}곳</h4>
             <ul className="mt-1 grid grid-cols-1 gap-x-3 gap-y-1 text-xs sm:grid-cols-2 lg:grid-cols-1">
-              {detail.reviewedTargets.map(t=><li key={t.name} className="flex flex-wrap justify-between gap-x-2">
+              {reviewedTargets.map(t=><li key={t.name} className="flex flex-wrap justify-between gap-x-2">
                 <span>{t.name}</span><span className="shrink-0 tabular-nums text-slate-600">{t.status==='type_unverified' ? '공식 타입 미확인' : t.status==='no_sales' ? '매매 없음' :
                   t.representativeArea ? `${aptRepresentativeBandText(t.representativeArea)} · ${t.sales}건${t.status==='sample_short' ? ' (표본 부족)' : ''}`
                     : t.cleanSales ? `대표 타입 표본 부족 · 매매 ${t.cleanSales}건` : '매매 표본 없음'}</span>

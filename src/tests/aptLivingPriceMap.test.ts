@@ -193,3 +193,40 @@ test('does not pick an isolated expensive sale as the representative type',()=>{
   prices={a:[...trades(59,160000,1),...trades(74,220000,2),...trades(135,530000,1)]};
   assert.equal(run().rankedComparisons[0].representativeArea.minimum,74);
 });
+
+test('requires official stock and two eligible sales in that exact band without substituting an expensive rare band',()=>{
+  const directory=zone('official','송파구','잠실동');
+  const stock={asOf:'2026-01-01',large:{
+    official0:[84,85,370,500],official1:[84,85,360,500],official2:[84,85,350,500],official4:[84,85,500,600],
+  },reference:{}};
+  const prices:Record<string,Sale[]>={
+    official0:[...trades(59.9,320000,6),...trades(84.8,330000,2)],
+    official1:[...trades(146.5,930000,7),...trades(84.9,450000,1)],
+    official2:trades(59.9,330000,3),
+    official3:trades(84.9,370000,3),
+  };
+  const result=aptLivingPriceRows({directory,prices,months:month,officialStock:stock});
+  const row=result.rows.find(r=>r.name==='잠실')!;
+  assert.equal(result.representativeStockAsOf,'2026-01-01');
+  assert.deepEqual(row.assessment?.counts,{eligible:1,sample_short:2,no_sales:1,type_unverified:1});
+  assert.deepEqual(row.assessment?.sampleExamples.map(r=>[r.name,r.sales,r.cleanSales]),
+    [['official1',1,8],['official2',0,3]]);
+  assert.deepEqual(row.rankedComparisons.map(c=>[c.id,c.representativeArea.minimum,c.sales,c.areaSource,c.representativeHomes]),
+    [['official0',84,2,'official',370]]);
+  assert.equal(row.price,null);
+});
+
+test('evaluates the published CityPark representative even when the only clean transaction in it is a singleton',()=>{
+  const smallReference:AptSmallReferenceRow[]=[
+    ['용산구','한강로3가','202611','ad373f34aca1895cbc5976dc',[[0,0],[0,0],[0,0]],null,'시티파크 1단지',[[146,1,135000],[116,3,480000]]],
+  ];
+  const officialStock={asOf:'2026-01-01',large:{},reference:{ad373f34aca1895cbc5976dc:[146,147,148,421]}};
+  const row=aptLivingPriceRows({directory:[],prices:{},months:month,officialStock,smallReference}).rows.find(r=>r.name==='한강로')!;
+  const c=row.reviewedTargets?.find(r=>r.name==='용산시티파크 1단지');
+  assert.deepEqual(c?.representativeArea,{minimum:146,maximum:147});
+  assert.equal(c?.sales,1);
+  assert.equal(c?.cleanSales,4);
+  assert.equal(c?.status,'sample_short');
+  assert.equal(c?.price,null);
+  assert.equal(row.candidateComplexes,0);
+});

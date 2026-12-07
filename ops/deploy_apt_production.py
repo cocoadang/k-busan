@@ -356,7 +356,7 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     tier_rows = {row["name"]: row for row in tier_map["rows"]}
     tier_sample_ids = [item["complex"]["id"] for row in tier_rows.values() for item in row["samples"]]
     require(tier_map["revision"] == search["revision"] and tier_map["source"] == "APT_FIRESTORE"
-            and len(tier_map["months"]) == 12 and len(tier_rows) == 69
+            and len(tier_map["months"]) == 12 and len(tier_rows) == 71
             and tier_rows.get("반포", {}).get("price")
             and {"전농동", "용두동"}.issubset(tier_rows["청량리"]["includedDongs"])
             and {"목동", "신정동"}.issubset(tier_rows["목동"]["includedDongs"])

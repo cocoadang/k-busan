@@ -35,7 +35,7 @@ type Definition = [district: string, names: Record<string, string[]>];
 const definitions: Definition[] = [
  ['강남구', { 압구정:['압구정동'], 청담:['청담동'], 삼성:['삼성동'], 역삼:['역삼동'], 대치:['대치동'], 도곡:['도곡동'], 개포:['개포동'], 일원:['일원동'], 자곡:['자곡동'] }],
  ['서초구', { 반포:['반포동'], 잠원:['잠원동'], 서초:['서초동'], 방배:['방배동'] }],
- ['송파구', { 잠실:['잠실동'], 신천:['신천동'], 방이:['방이동'], 가락:['가락동'], 문정:['문정동'], '거여·마천':['거여동','마천동'] }],
+ ['송파구', { 잠실:['잠실동'], 신천:['신천동'], 방이:['방이동'], 가락:['가락동'], 문정:['문정동'], 올림픽훼밀리타운:[], '거여·마천':['거여동','마천동'] }],
  ['강동구', { 고덕:['고덕동'], 명일:['명일동'], 둔촌:['둔촌동'], 암사:['암사동'], 천호:['천호동','성내동'] }],
  ['광진구', { 자양:['자양동'], 구의:['구의동'], 광장:['광장동'] }],
  ['성동구', { 성수:['성수동1가','성수동2가'], 옥수:['옥수동'], 금호:['금호동1가','금호동2가','금호동3가','금호동4가'], 왕십리:['행당동','하왕십리동','상왕십리동'] }],
@@ -47,6 +47,7 @@ const definitions: Definition[] = [
  ['성북구', { 길음:['길음동'], 보문:['보문동1가','보문동2가','보문동3가','보문동4가','보문동5가','보문동6가','보문동7가'] }],
  ['동대문구', { 이문:['이문동'], 청량리:['청량리동'], 답십리:['답십리동'] }],
  ['중랑구', { 상봉:['상봉동'] }],
+ ['종로구', { 종로:[] }],
  ['강서구', { 방화:['방화동'], 마곡:['마곡동'], 가양:['가양동'], 염창:['염창동'] }],
  ['양천구', { 목동:['목동'], 신정:['신정동'] }],
  ['영등포구', { 여의도:['여의도동'], 당산:['당산동','당산동1가','당산동2가','당산동3가','당산동4가','당산동5가','당산동6가'], 신길:['신길동'] }],
@@ -70,6 +71,8 @@ const labelAnchors: Partial<Record<string,[number,number]>> = {
   염창:[37.5470335,126.8753972], // https://www.openstreetmap.org/node/9181579790
   위례:[37.4739395,127.145714], // median of the 12 verified registry anchors
   '거여·마천':[37.495211,127.148414], // median of 거여2-1/2-2 licensed-project positions
+  종로:[37.569205424,126.964152408], // OA-15818, 경희궁자이 2단지
+  올림픽훼밀리타운:[37.4885215,127.1143761], // OA-15818, 해당 단지
   덕은:[37.578062,126.863956], // https://fcyk.purpleo.co.kr/view/6229
 };
 
@@ -158,9 +161,17 @@ export function aptLivingAssignment(location: Location, centers: AptLivingCenter
   if (scope && scope[0]===location.district && scope[1]===location.dong) return '위례';
   if (location.district==='송파구' && location.dong==='거여동' &&
       (location.id==='A10023887' || location.id==='A10024787')) return '거여·마천';
-  // Reviewed representative swaps: these two stay in Mapo only; their legal address is unchanged.
-  if (location.district==='마포구' && location.dong==='아현동' &&
-      (location.id==='A12175203' || location.id==='A10023508')) return '마포';
+  if (location.district==='종로구' && ((location.dong==='홍파동' &&
+      (location.id==='A10027118' || location.id==='reference:48cb03121b4b11f77f6f8d51')) ||
+      (location.dong==='평동' && (location.id==='A10027105' || location.id==='reference:8bec8b8c7a8fd2957c175844'))))
+    return '종로';
+  if (location.district==='송파구' && location.dong==='문정동' &&
+      (location.id==='A13820201' || location.id==='reference:1e53571385fb07e3a6ec72fc'))
+    return '올림픽훼밀리타운';
+  // User-reviewed riverfront complexes join Mapo without changing legal addresses.
+  if (location.district==='마포구' && location.id && reviewedTiers.complexes.some(c=>
+      'tier' in c && c.tier==='마포' && c.dong===location.dong &&
+      (location.id===c.kaptId || location.id==='reference:'+c.referenceId))) return '마포';
   if (location.district==='강남구' && location.dong==='삼성동' && location.id && cheongdamEdgeIds.has(location.id)) return '청담';
   // Cheongnyangni station renewal sites straddle Jeonnong and Yongdu.
   if (location.district==='동대문구' && (
@@ -178,7 +189,7 @@ export function aptLivingAssignment(location: Location, centers: AptLivingCenter
   if (!isAptPoint(coordinates)) return named;
   const candidates = Object.entries(centers).flatMap(([name,center])=>{
     // The overlapping development areas use verified project membership, not a radius.
-    if (!center || name==='위례' || (name==='거여·마천' && location.district!=='송파구')) return [];
+    if (!center || ['위례','종로','올림픽훼밀리타운'].includes(name) || (name==='거여·마천' && location.district!=='송파구')) return [];
     const distance = aptLivingDistance(coordinates,center);
     const radius=(location.homes ?? 0)>=aptLivingLargeFringeHomes ? aptLivingLargeFringeRadius : aptLivingCrossDongRadius;
     return distance<=radius ? [{name,distance}] : [];
@@ -321,7 +332,7 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
     const verifiedWiryeMonths=new Set(wiryeVerified.archiveMonths);
     const useWiryeArchive=place.name==='위례' && (supplementGroups.get(place.name)?.length ?? 0)>0;
     const references = (referenceGroups.get(place.name) ?? []).filter(({row})=>!useWiryeArchive || !verifiedWiryeMonths.has(row[2]));
-    const selectionRules: Record<string,{exclude?:string[];only?:string[]}> = reviewedTiers.selection;
+    const selectionRules: Record<string,{exclude?:string[];only?:string[];include?:string[][]}> = reviewedTiers.selection;
     const reviewedSelection = feed.priceBasis==='highest-unit-price' &&
       (feed.minimumHouseholds ?? 0)>=aptLivingMinimumHouseholds ? selectionRules[place.name] : undefined;
     const supplements = [...(supplementGroups.get(place.name) ?? [])];
@@ -329,7 +340,8 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
     if (reviewedSelection) {
       const archiveBuckets = new Set(references.map(({row})=>row[3]+'/'+row[2]));
       const salesBuckets = new Set(supplements.filter(row=>row[6]===0).map(row=>row[2]+'/'+row[4]+'/'+row[5]));
-      for (const complex of reviewedTiers.complexes.filter(candidate=>place.dongs.includes(candidate.dong))) {
+      for (const complex of reviewedTiers.complexes.filter(candidate=>
+        'tier' in candidate ? candidate.tier===place.name : place.dongs.includes(candidate.dong))) {
         // These official trades cover complexes absent from the regular archive.
         // Prefer the canonical directory if it later adds the same K-apt identity.
         if (members.some(member=>member.id===complex.kaptId)) continue;
@@ -455,7 +467,16 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
     });
     const unit=(row:Candidate)=>highest ? row.peak! : row.sum/row.sales;
     allCandidates.sort((a,b)=>unit(b)-unit(a) || (highest ? (registeredHomes(b) ?? 0)-(registeredHomes(a) ?? 0) : 0) || b.sales-a.sales || a.key.localeCompare(b.key));
-    const top = allCandidates.slice(0,aptLivingRepresentativeLimit);
+    // Include reviewed comparable complexes, if eligible, then fill any remaining
+    // slots by the same price order. One entry at most for each physical ID group.
+    const preferredGroups=reviewedSelection?.include ?? [];
+    const preferred=preferredGroups.flatMap(keys=>{
+      const found=allCandidates.find(entry=>keys.includes(entry.key));
+      return found ? [found] : [];
+    }).slice(0,aptLivingRepresentativeLimit);
+    const other=allCandidates.filter(entry=>!preferredGroups.some(keys=>keys.includes(entry.key)));
+    const selectedKeys=new Set([...preferred,...other.slice(0,aptLivingRepresentativeLimit-preferred.length)].map(entry=>entry.key));
+    const top=allCandidates.filter(entry=>selectedKeys.has(entry.key));
     const complexCount=top.length;
     const deals=top.reduce((n,row)=>n+row.sales,0);
     const small=top.filter(row=>!row.complex);

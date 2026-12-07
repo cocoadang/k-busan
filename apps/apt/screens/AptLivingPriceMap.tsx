@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import L from 'leaflet';
-import 'leaflet/dist/leaflet.css';
+import { loadAptKakaoMaps } from './AptKakaoMap';
 import {
   aptLivingPriceBands, aptLivingPriceColor, aptLivingPriceMinimum, aptLivingPriceText, type AptLivingPriceResult,
 } from '../../../src/housing/aptLivingPriceMap';
@@ -8,9 +7,11 @@ import {
 type Row = AptLivingPriceResult['rows'][number];
 
 function markerText(row: Row) {
-  const element = document.createElement('span');
+  const element = document.createElement('button');
+  element.type = 'button';
+  element.setAttribute('aria-label', `${row.name} 생활권 ${aptLivingPriceText(row.price)}`);
   const color = aptLivingPriceColor(row.price);
-  element.className = 'inline-block rounded-md border px-1.5 py-1 text-center font-semibold leading-tight shadow-sm';
+  element.className = 'inline-block cursor-pointer rounded-md border px-1.5 py-1 text-center text-[11px] font-semibold leading-tight shadow-sm aria-pressed:ring-2 aria-pressed:ring-blue-700 xl:text-xs';
   element.style.cssText = `background:${color.bg};color:${color.fg};border-color:${color.stroke}`;
   const name = document.createElement('span');
   name.className = 'block';
@@ -21,56 +22,111 @@ function markerText(row: Row) {
   element.append(name,value);
   return element;
 }
+type Maps = NonNullable<Awaited<ReturnType<typeof loadAptKakaoMaps>>>;
+type MapView = InstanceType<Maps['Map']>;
+const closest = 2;
+const farthest = 12;
+const sliderValue = (level: number) => farthest - level + closest;
+
 function PriceMap({ rows, selected, onSelect }: { rows: Row[]; selected: string | null; onSelect: (name: string) => void }) {
   const host = useRef<HTMLDivElement>(null);
-  const active = useRef<L.Map | null>(null);
+  const active = useRef<MapView | null>(null);
   const selectedName = useRef(selected);
   selectedName.current = selected;
   const update = useRef<() => void>(() => {});
+  const [sdk,setSdk] = useState<Maps | null>(null);
+  const [failed,setFailed] = useState(false);
+  const [level,setLevel] = useState<number | null>(null);
+  useEffect(()=>{
+    let live = true;
+    void loadAptKakaoMaps().then(maps=>{
+      if (!live) return;
+      if (maps) setSdk(maps);
+      else setFailed(true);
+    });
+    return ()=>{live=false;};
+  },[]);
   useEffect(() => {
     const element = host.current;
-    if (!element) return;
-    const instance = L.map(element, { minZoom: 10, maxZoom: 18, scrollWheelZoom:false })
-      .setView([37.535,127.005],element.clientWidth < 540 ? 10 : 11);
-    active.current = instance;
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-    }).addTo(instance);
-    const markers = rows.filter((row): row is Row & {anchor:[number,number]} => row.anchor !== null).map(row => ({
-      row,
-      marker: L.marker(row.anchor,{
-        icon:L.divIcon({className:'text-[11px] xl:text-xs', html:markerText(row), iconSize:[65,34], iconAnchor:[32,17]}),
-        keyboard:true, title:`${row.name} 생활권 ${aptLivingPriceText(row.price)}`, riseOnHover:true,
-      }).on('click',()=>onSelect(row.name)),
-    }));
-    function paint() {
-      const occupied: L.Point[] = [];
-      const ordered = [...markers].sort((a,b)=> Number(b.row.name === selectedName.current)-Number(a.row.name === selectedName.current)
-        || Number(b.row.price !== null)-Number(a.row.price !== null) || b.row.deals-a.row.deals);
-      for (const {row,marker} of ordered) {
-        const xy = instance.latLngToContainerPoint(row.anchor);
-        const show = instance.getZoom() >= 14 || !occupied.some(p=>Math.abs(p.x-xy.x)<55 && Math.abs(p.y-xy.y)<34);
-        if (show) {
-          occupied.push(xy);
-          if (!instance.hasLayer(marker)) marker.addTo(instance);
-          marker.getElement()?.setAttribute('aria-label', `${row.name} 생활권 ${aptLivingPriceText(row.price)}`);
-        } else marker.remove();
+    if (!element || !sdk) return;
+    let release = () => {};
+    try {
+      const map = new sdk.Map(element, {center:new sdk.LatLng(37.535,127.005),level:9});
+      active.current = map;
+      map.setMinLevel(closest);
+      map.setMaxLevel(farthest);
+      map.setDraggable(true);
+      map.setZoomable(true);
+      const bounds = new sdk.LatLngBounds();
+      const markers = rows.flatMap(row => {
+        if (!row.anchor) return [];
+        const position = new sdk.LatLng(...row.anchor);
+        bounds.extend(position);
+        const button = markerText(row);
+        button.addEventListener('click', () => onSelect(row.name));
+        const overlay = new sdk.CustomOverlay({position, content:button, clickable:true, zIndex:5});
+        return [{row,position,button,overlay,shown:false}];
+      });
+      if (markers.length) map.setBounds(bounds,36);
+
+      function paint() {
+        setLevel(map.getLevel());
+        const occupied: Array<{x:number;y:number}> = [];
+        const projection = map.getProjection();
+        const ordered = [...markers].sort((a,b)=>
+          Number(b.row.name===selectedName.current)-Number(a.row.name===selectedName.current) ||
+          Number(b.row.price!==null)-Number(a.row.price!==null) || b.row.deals-a.row.deals);
+        for (const item of ordered) {
+          const xy = projection.containerPointFromCoords(item.position);
+          const chosen = item.row.name===selectedName.current;
+          const show = xy.x >= 8 && xy.y >= 8 && xy.x <= element!.clientWidth-8 && xy.y <= element!.clientHeight-8 &&
+            (chosen || !occupied.some(p=>Math.abs(p.x-xy.x)<62 && Math.abs(p.y-xy.y)<36));
+          item.button.setAttribute('aria-pressed',String(chosen));
+          if (show) occupied.push(xy);
+          if (show !== item.shown) {
+            item.overlay.setMap(show ? map : null);
+            item.shown = show;
+          }
+        }
       }
+      update.current = paint;
+      const observer = new ResizeObserver(()=>{map.relayout();paint();});
+      release = () => {
+        observer.disconnect();
+        sdk.event.removeListener(map,'idle',paint);
+        sdk.event.removeListener(map,'zoom_changed',paint);
+        markers.forEach(item=>{if (item.shown) item.overlay.setMap(null);});
+      };
+      sdk.event.addListener(map,'idle',paint);
+      sdk.event.addListener(map,'zoom_changed',paint);
+      observer.observe(element);
+      paint();
+    } catch {
+      setFailed(true);
     }
-    update.current = paint;
-    instance.on('moveend resize',paint);
-    const size = new ResizeObserver(()=>instance.invalidateSize({animate:false}));
-    size.observe(element);paint();
-    return ()=>{size.disconnect();instance.remove();active.current=null;update.current=()=>{};};
-  },[rows,onSelect]);
+    return ()=>{release();active.current=null;update.current=()=>{};element.replaceChildren();};
+  },[rows,onSelect,sdk]);
   useEffect(()=>{
     const row = rows.find(x=>x.name===selected);
-    if (row?.anchor && active.current && !active.current.getBounds().contains(row.anchor)) {
-      active.current.panTo(row.anchor,{animate:false});
+    const map = active.current;
+    if (row?.anchor && map && sdk) {
+      const point = new sdk.LatLng(...row.anchor);
+      if (!map.getBounds().contain(point)) map.setCenter(point);
     }
     update.current();
-  },[selected,rows]);
-  return <div ref={host} aria-label="생활권 59㎡ 실거래 지도" className="relative z-0 h-[50vh] min-h-[340px] rounded-xl border border-slate-200 bg-slate-100 lg:h-[64vh]" />;
+  },[selected,rows,sdk]);
+  return <div className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white">
+    {level !== null && !failed && <label className="flex items-center gap-3 px-3 py-2 text-xs text-slate-600">
+      <span>축소</span>
+      <input type="range" aria-label="지도 확대·축소" min={closest} max={farthest} value={sliderValue(level)}
+        onChange={ev=>{const next=sliderValue(Number(ev.currentTarget.value));active.current?.setLevel(next);setLevel(next);}}
+        className="h-7 min-w-0 max-w-48 flex-1 cursor-ew-resize accent-blue-700" />
+      <span>확대</span>
+    </label>}
+    {failed ? <div role="alert" className="p-4 text-sm text-slate-700">카카오 지도를 불러오지 못했습니다. 생활권 목록은 이용할 수 있습니다.</div> :
+      <div ref={host} aria-label="카카오맵 생활권 59㎡ 실거래 지도" aria-busy={level === null}
+        className="relative z-0 h-[50vh] min-h-[340px] overflow-hidden bg-slate-100 lg:h-[64vh]" />}
+  </div>;
 }
 const monthText = (x: string) => x.slice(0,4)+'.'+x.slice(4);
 export default function AptLivingPriceMap() {

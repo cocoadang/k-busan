@@ -12,6 +12,7 @@ import { applyAptCadastralWalks } from './aptCadastralWalks';
 import { reviewedAptSchoolGrade } from './aptReviewedSchoolRoutes';
 import { applyAptShortestWalks } from './aptShortestWalks';
 import cadastral from './aptSeoulCadastralOutlines.json';
+import { reviewedAptMapOutline } from './aptReviewedMapOutlines';
 import type { AptOutlineSource } from './aptComplexOutline';
 import kaptDetails from './aptKaptDetails.json';
 import rankings from './aptContractorRanks2026.json';
@@ -544,7 +545,8 @@ export function createAptDirectoryHandler(makeDb = firestore): RequestHandler {
             ...display, outline: parcel.outline, outlineSource: parcel.outlineSource ?? 'vworld',
             ...(parcel.outlineSource === 'plan' && parcel.reference ? { outlineReference: parcel.reference } : {}),
           };
-          return outlineJson ? { ...display, outline: JSON.parse(outlineJson) } : display;
+          if (outlineJson) return { ...display, outline: JSON.parse(outlineJson) };
+          return { ...display, ...reviewedAptMapOutline(complex.id) };
         }),
       }));
       cached = { expiresAt: Date.now() + 300_000, data };

@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { Fragment, useMemo, useState, type FormEvent } from 'react';
 import type { AptOutline, AptOutlineSource } from '../../../src/housing/aptComplexOutline';
 import { locationGradeAxes } from '../../../src/components/ApartmentRadar';
 import { maxAptLocationScore, readAptLocationScore, type AptLocationGrade } from '../../../src/housing/aptLocationScores';
@@ -159,7 +159,7 @@ export function ApartmentSearchResultCard({ match, workplaces, rank }: {
           {complex.homes.toLocaleString('ko-KR')}세대{aptComplexGroup(complex.id) ? ' · 통합 관리' : ''}
         </p>
       </div>
-      <div className="whitespace-nowrap text-right leading-none text-blue-900" aria-label={`종합 ${formatScore(priority)}점`}>
+      <div role="group" className="whitespace-nowrap text-right leading-none text-blue-900" aria-label={`종합 ${formatScore(priority)}점`}>
         <strong className="text-lg tabular-nums">{formatScore(priority)}</strong><span className="ml-0.5 text-xs">점</span>
       </div>
     </div>
@@ -351,8 +351,9 @@ export default function ApartmentBudgetSearch() {
             {query.workplaces.length > 0 && networkError && !measured?.size && <p role="status" className="mt-1 text-sm text-amber-800">지하철 노선망을 불러오지 못해 매매가와 6각형 점수로 정렬했습니다. 다시 검색하면 재시도합니다.</p>}
             {!feed && <p role="alert" className="mt-2 text-sm text-red-700">Apt 검색 데이터를 불러오지 못했습니다. 잠시 후 다시 검색해 주세요.</p>}
             {matches.length ? <ol start={firstRank} className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {shown.map((match, index) => <ApartmentSearchResultCard key={match.complex.id}
-                match={match} workplaces={query.workplaces} rank={firstRank + index} />)}
+              {shown.map((match, index) => <Fragment key={match.complex.id}>
+                <ApartmentSearchResultCard match={match} workplaces={query.workplaces} rank={firstRank + index} />
+              </Fragment>)}
             </ol> : feed && <p className="mt-4 text-sm text-slate-700">가격과 전용면적 조건에 맞는 거래가 없습니다.</p>}
             {pageCount > 1 && <nav className="mt-5 flex items-center justify-center gap-4 text-sm" aria-label="검색 결과 페이지">
               <button type="button" disabled={page === 1} onClick={() => setPage(page - 1)}

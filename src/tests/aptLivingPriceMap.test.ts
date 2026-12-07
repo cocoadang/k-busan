@@ -142,3 +142,30 @@ test('registers eight Yongsan mixed-use apartment targets without widening the a
   assert.equal(yongsan.price,null);
   assert.ok(result.rows.filter(r=>r.reviewedTargets).every(r=>r.name==='한강로'));
 });
+
+test('selects the most expensive five across normalised eligible trades, then checks the common area bands',()=>{
+  const directory=[...zone('a','송파구','잠실동'),make('a5','송파구','잠실동')];
+  const prices:Record<string,Sale[]>=Object.fromEntries(directory.map((c,i)=>[c.id,trades(59,250000+i*20000,3)]));
+  prices.a0=trades(59,120000,4);
+  prices.a5=trades(74,500000,4);
+  prices.a4=[...trades(59,330000,4),['2026-11-15',59,90000,5]];
+  const row=aptLivingPriceRows({directory,prices,months:month}).rows.find(x=>x.name==='잠실')!;
+  assert.equal(row.candidateComplexes,6);
+  assert.equal(row.complexCount,5);
+  assert.equal(row.basis,'mixed');
+  assert.equal(row.deals,17);
+  assert.deepEqual(row.samples.map(r=>r.complex.id),['a5','a4','a3','a2','a1']);
+  assert.equal(row.samples.find(r=>r.complex.id==='a4')?.price,330000);
+});
+
+test('official Mokdong Shinshigaji complexes in Sinjeong are assigned once to Mokdong',()=>{
+  const approved=make('A15807606','양천구','신정동');
+  const other=make('other','양천구','신정동');
+  const directory=[approved,other];
+  const centers=aptLivingCenters(directory);
+  assert.equal(aptLivingAssignment(approved,centers),'목동');
+  assert.equal(aptLivingAssignment(other,centers),'신정');
+  const rows=aptLivingPriceRows({directory,months:month,prices:{[approved.id]:trades(71,220000),other:trades(71,100000)}}).rows;
+  assert.deepEqual(rows.find(r=>r.name==='목동')?.includedDongs,['신정동']);
+  assert.deepEqual(rows.find(r=>r.name==='신정')?.samples.map(s=>s.complex.id),['other']);
+});

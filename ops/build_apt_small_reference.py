@@ -9,6 +9,7 @@ import csv
 from math import asin,cos,radians,sin,sqrt
 from collections import defaultdict
 from datetime import datetime
+from statistics import median
 from decimal import Decimal
 from hashlib import sha256
 import json
@@ -174,6 +175,83 @@ def within_buffer(point,centers):
                for a,b in centers)
 
 
+# One scope per certified complex. Some Mokdong Shinshigaji addresses are in Sinjeong-dong.
+MOKDONG_PARCELS = {
+    '901-0':1, '902-0':2, '903-0':3, '904-0':4, '912-0':5, '911-0':6, '925-0':7,
+    '314-0':8, '312-0':9, '311-0':10, '325-0':11, '326-0':12, '327-0':13, '329-0':14,
+}
+
+
+def clean_small_sales(records):
+    by_complex = defaultdict(list)
+    for row in records:
+        date = datetime.strptime(row[4], '%Y%m%d').toordinal()
+        by_complex[row[:3]].append((row,date,row[6]/row[5]))
+    for rows in by_complex.values():
+        for row,date,unit in rows:
+            peers = [p for other,when,p in rows if other != row and abs(other[5]-row[5]) <= Decimal('0.5')
+                     and abs(when-date)<=90 and min(other[7],2)==min(row[7],2)]
+            if len(peers)<3 or unit > median(peers)*Decimal('0.8'):
+                yield row
+
+
+def build_large_reference(args, directory):
+    by_parcel = defaultdict(list)
+    for r in directory:
+        if r.get('homes',0)<1000 or r.get('details',{}).get('rentalShare')==100:
+            continue
+        by_parcel[(r['district'],r['dong'],parcel_key(r.get('parcel','')))].append(r)
+    matched = defaultdict(lambda: [set(),set()])
+    types = defaultdict(lambda: [set(),set()])
+    for path in sorted(args.xls):
+        sheet = xlrd.open_workbook(path).sheet_by_index(0)
+        header = sheet.row_values(0)
+        cols = [header.index(x) for x in ['시군구','번지','건물명','계약일','거래금액(만원)','건물전용면적(㎡)','층','계약해제일','거래유형']]
+        for i in range(1,sheet.nrows):
+            dd,raw_parcel,name,date,amount,area,floor,cancel,dealing = [str(sheet.cell_value(i,col)).strip() for col in cols]
+            if len(dd.split())!=2 or not args.start<=date<=args.end:
+                continue
+            district,dong=dd.split()
+            try:
+                sale=(datetime.strptime(date,'%Y%m%d').strftime('%Y-%m-%d'),float(area),int(amount.replace(',','')),int(floor))
+                if not 59<=sale[1]<85 or sale[2]<=0 or sale[3]<=0:
+                    continue
+            except (ValueError,OverflowError):
+                continue
+            # Exclude source-confirmed direct sales even if the transaction name
+            # uses a different label. Do not suppress a distinct brokerage sale
+            # with the same tuple in that dong.
+            if cancel in ('','-') and dealing in ('직거래','중개거래'):
+                types[(district,dong)][dealing=='중개거래'].add(sale)
+            parcel, normalized = parcel_key(raw_parcel), name_key(name)
+            if not parcel:
+                continue
+            candidates=by_parcel.get((district,dong,parcel),[])
+            # Both labels use the same official apartment address: 고산자로32길 78.
+            if (district,dong,parcel,normalized)==('동대문구','용두동','798-0','청량리역한양수자인그라시엘'):
+                candidates=[r for r in by_parcel.get((district,dong,'39-1'),[])
+                            if r['id']=='A10023188' and '고산자로32길 78' in r['address']]
+            ids=[]
+            for r in candidates:
+                expected=name_key(r['name'])
+                mok = MOKDONG_PARCELS.get(parcel) if district=='양천구' and dong in ('목동','신정동') else None
+                mok_match = bool(mok and normalized==f'목동신시가지{mok}' and expected in (f'목동{mok}단지',f'목동신시가지{mok}단지'))
+                if expected==normalized or mok_match:
+                    ids.append(r['id'])
+            if len(ids)!=1:
+                continue
+            if cancel not in ('','-') or dealing=='직거래':
+                matched[ids[0]][1].add(sale)
+            elif dealing=='중개거래':
+                matched[ids[0]][0].add(sale)
+    sales = {key: sorted(a-b) for key,(a,b) in sorted(matched.items()) if a-b}
+    excluded = {key:sorted(b) for key,(_,b) in sorted(matched.items()) if b}
+    known_direct = {district+'/'+dong:sorted(d-b) for (district,dong),(d,b) in sorted(types.items()) if d-b}
+    body = dict(asOf=args.as_of,start=args.start,end=args.end,sales=sales,excluded=excluded,direct=known_direct)
+    args.large_output.write_text(json.dumps(body,ensure_ascii=False,separators=(',',':'))+'\n')
+    print(json.dumps(dict(large_reference_complexes=len(sales),large_reference_sales=sum(map(len,sales.values())),
+                          direct_rows=sum(map(len,known_direct.values())),matched_exclusions=sum(map(len,excluded.values())))))
+
 def build(args):
     catalog = official_catalog(args.seoul_kapt)
     reviewed = json.loads((Path(__file__).resolve().parents[1] / 'src/housing/aptYongsanReviewedTargets.json').read_text())
@@ -184,21 +262,24 @@ def build(args):
     located = coordinate_book(args.points)
     centers = [tuple(map(radians,p)) for p in json.loads(args.centers.read_text())] if args.centers else []
     positions = {}
+    trade_labels = defaultdict(set)
     places = {(entry["district"], dong) for entry in json.loads(args.places.read_text()) for dong in entry["dongs"]}
     directory = json.loads(args.directory.read_text())['directory']
+    if args.large_output:
+        build_large_reference(args,directory)
     large = {(row['district'], row['dong'], parcel_key(row.get('parcel', ''))) for row in directory if row.get('homes',0) >= 1000}
     sales = set()
     cancelled = set()
     files = []
     for path in sorted(args.xls):
         sheet = xlrd.open_workbook(path).sheet_by_index(0)
-        fields = ['시군구', '번지', '건물명', '계약일', '거래금액(만원)', '건물전용면적(㎡)', '층', '계약해제일']
+        fields = ['시군구', '번지', '건물명', '계약일', '거래금액(만원)', '건물전용면적(㎡)', '층', '계약해제일', '거래유형']
         header = sheet.row_values(0)
         cols = [header.index(field) for field in fields]
         files.append(Path(path).stem)
         for i in range(1, sheet.nrows):
             cells = [str(sheet.cell_value(i,col)).strip() for col in cols]
-            district_dong, parcel, name, date, amount, area, floor, cancelled_on = cells
+            district_dong, parcel, name, date, amount, area, floor, cancelled_on, dealing = cells
             parts = district_dong.split()
             if len(parts) != 2:
                 continue
@@ -240,21 +321,27 @@ def build(args):
             except (ArithmeticError,ValueError):
                 continue
             key = (*identity,catalog_name,date,a,price,int(floor))
-            (cancelled if cancelled_on not in ('','-') else sales).add(key)
+            if cancelled_on not in ('','-') or dealing=='직거래':
+                cancelled.add(key)
+            elif dealing=='중개거래':
+                sales.add(key)
+                trade_labels[identity].add(str(name).strip())
     groups = defaultdict(lambda: [[0, Decimal(0)] for _ in SIZE_BANDS])
     point_by_id = {}
+    label_by_id = {}
     retained = 0
-    for district,dong,parcel,name,date,area,price,floor in sales - cancelled:
+    for district,dong,parcel,name,date,area,price,floor in clean_small_sales(sales - cancelled):
         band = next((i for i,(low,high) in enumerate(SIZE_BANDS) if low <= area < high),None)
         if band is None:
             continue
         identity = sha256(f"{district}/{dong}/{parcel}".encode()).hexdigest()[:24]
         point_by_id[identity]=positions.get((district,dong,parcel))
+        label_by_id[identity]=sorted(trade_labels[(district,dong,parcel)],key=lambda n:(len(n),n))[0]
         group = groups[(district,dong,date[:6],identity)]
         group[band][0]+=1
         group[band][1]+=price * Decimal(59) / area
         retained += 1
-    rows = [[district,dong,month,identity,[[count,round(float(total),5)] for count,total in buckets],point_by_id[identity]]
+    rows = [[district,dong,month,identity,[[count,round(float(total),5)] for count,total in buckets],point_by_id[identity],label_by_id[identity]]
             for (district,dong,month,identity),buckets in sorted(groups.items())]
     result = dict(asOf=args.as_of,start=args.start,end=args.end,districtFiles=files,rows=rows)
     args.output.write_text(json.dumps(result,ensure_ascii=False,separators=(',',':'))+'\n')
@@ -270,6 +357,7 @@ if __name__=='__main__':
     p.add_argument('--centers',type=Path)
     p.add_argument('--xls',nargs='+',required=True)
     p.add_argument('--output',type=Path,required=True)
+    p.add_argument('--large-output',type=Path)
     p.add_argument('--start',required=True)
     p.add_argument('--end',required=True)
     p.add_argument('--as-of',required=True)

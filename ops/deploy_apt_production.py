@@ -359,6 +359,8 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
             and len(tier_map["months"]) == 12 and len(tier_rows) == 68
             and tier_rows.get("반포", {}).get("price")
             and {"전농동", "용두동"}.issubset(tier_rows["청량리"]["includedDongs"])
+            and {"목동", "신정동"}.issubset(tier_rows["목동"]["includedDongs"])
+            and bool(tier_map.get("officialSeoulDealingThrough"))
             and len(tier_sample_ids) == len(set(tier_sample_ids))
             and sum(row["referenceDeals"] for row in tier_rows.values()) > 0
             and "신천" in tier_rows and tier_rows["압구정"]["score"] == 1
@@ -367,6 +369,9 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
             and all((row["price"] is not None) == (row["deals"] >= 10 and row["complexCount"] >= 5)
                     and sum(item["sales"] for item in row["samples"]) + row["referenceDeals"] == row["deals"]
                     and row["complexCount"] == len(row["samples"]) + row["referenceComplexes"]
+                    and 0 <= row["complexCount"] <= 5 and row["candidateComplexes"] >= row["complexCount"]
+                    and len(row["rankedComparisons"]) == row["complexCount"]
+                    and all(c["name"] != "참고 단지" for c in row["rankedComparisons"])
                     and (row["areaBasis"]["minimum"], row["areaBasis"]["maximum"])
                     == {"standard": (59, 60), "alternate": (84, 85), "mixed": (59, 85)}.get(row["basis"])
                     and (row["basis"] == "mixed" or row["price"] is not None)

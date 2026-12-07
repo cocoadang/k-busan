@@ -1,10 +1,10 @@
 import yongsanTargets from './aptYongsanReviewedTargets.json';
-import { isReviewedAptSaleExclusion, type Sale } from './aptBudgetSales';
+import { excludeUnusuallyLowSales, type Sale } from './aptBudgetSales';
 
 type Place = { name: string; district: string; dongs: readonly string[]; };
 export type AptTierComplex = { id: string; name: string; district: string; dong: string; coordinates?: [number, number] };
 type ReferenceBuckets=readonly (readonly [count:number,total59:number])[];
-export type AptSmallReferenceRow=readonly [district:string,dong:string,month:string,identity:string,buckets:ReferenceBuckets,coordinates?:[number,number]|null];
+export type AptSmallReferenceRow=readonly [district:string,dong:string,month:string,identity:string,buckets:ReferenceBuckets,coordinates?:[number,number]|null,name?:string];
 type Feed<T extends AptTierComplex> = {
   directory: T[]; prices: Record<string, Sale[]>; months: string[];
   smallReference?: readonly AptSmallReferenceRow[];
@@ -82,7 +82,10 @@ export function aptLivingPriceMonths(now: number) {
 }
 
 export const aptLivingCrossDongRadius = 1000;
-type Location = Pick<AptTierComplex,'district'|'dong'|'coordinates'>;
+// Yangcheon official project scope: Mokdong Shinshigaji 1–14, including 8–14 in Sinjeong-dong.
+const mokdongIds = new Set(['A15875101','A15875102','A15805003','A15805503','A15805504','A15875103',
+  'A15805115','A15807604','A15807101','A15873701','A15807705','A15807706','A15807605','A15807606']);
+type Location = Pick<AptTierComplex,'district'|'dong'|'coordinates'> & {id?:string};
 export type AptLivingCenters = Readonly<Record<string,[number,number] | null>>;
 
 export function aptLivingCenters(directory: readonly Location[]): AptLivingCenters {
@@ -109,6 +112,7 @@ export function aptLivingDistance(a:[number,number],b:[number,number]) {
 }
 
 export function aptLivingAssignment(location: Location, centers: AptLivingCenters) {
+  if (location.district==='양천구' && location.id && mokdongIds.has(location.id)) return '목동';
   const named = aptReferenceLivingPlaces.find(p=>p.district===location.district && p.dongs.includes(location.dong))?.name;
   const coordinates = location.coordinates;
   if (!isAptPoint(coordinates)) return named;
@@ -158,53 +162,57 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
     const members = memberGroups.get(place.name) ?? [];
     const references = referenceGroups.get(place.name) ?? [];
     const records = members.flatMap(complex => {
-      const unique = new Map((feed.prices[complex.id] ?? []).map(sale => [sale.join('|'), sale] as const));
-      return [...unique].flatMap(([key,[date,area,price,floor]]) =>
-        window.has(date.slice(0,7).replace('-','')) && Number.isFinite(area) && area > 0 &&
-        Number.isSafeInteger(price) && price > 0 && floor > 0 && !isReviewedAptSaleExclusion(complex.id,key)
-        ? [{complex,area,amount:price * aptLivingPriceArea / area}] : []);
+      const cleaned = excludeUnusuallyLowSales(complex.id, (feed.prices[complex.id] ?? []).filter(([date,area,price,floor])=>
+        window.has(date.slice(0,7).replace('-','')) && Number.isFinite(area) && area >= 59 && area < 85
+          && Number.isSafeInteger(price) && price > 0 && floor > 0));
+      return cleaned.map(([,area,price])=>({complex,area,amount:price * aptLivingPriceArea / area}));
     });
-    const compare = (basis: "standard" | "alternate" | "mixed", [minimum,maximum]: readonly [number,number], bands: readonly number[]) => {
-      const large = new Map<string,{complex:T;sales:number;sum:number}>();
+    type Stat = {key:string;complex?:T;name?:string;sales:number;sum:number};
+    const statistics = ([minimum,maximum]:readonly [number,number], bands:readonly number[]) => {
+      const values = new Map<string,Stat>();
       for (const {complex,amount,area} of records) {
         if (area < minimum || area >= maximum) continue;
-        const current = large.get(complex.id) ?? {complex,sales:0,sum:0};
+        const key = 'large:'+complex.id;
+        const current = values.get(key) ?? {key,complex,sales:0,sum:0};
         current.sales++;
         current.sum+=amount;
-        large.set(complex.id,current);
+        values.set(key,current);
       }
-      const largeDeals = [...large.values()].reduce((n,x)=>n+x.sales,0);
-      const reference = new Map<string,{count:number;sum:number}>();
-      if (large.size < aptLivingComplexMinimum || largeDeals < aptLivingPriceMinimum) {
-        for (const [,,,identity,buckets] of references) {
-          const [count,sum] = bands.reduce(([n,total],band)=>{
-            const [bandCount,bandTotal] = buckets[band] ?? [0,0];
-            return [n+bandCount,total+bandTotal];
-          },[0,0]);
-          if (!count) continue;
-          const partial = reference.get(identity) ?? {count:0,sum:0};
-          partial.count+=count;
-          partial.sum+=sum;
-          reference.set(identity,partial);
-        }
+      for (const [,,,identity,buckets,,name] of references) {
+        const [count,sum] = bands.reduce(([n,total],band)=>{
+          const [bandCount,bandTotal] = buckets[band] ?? [0,0];
+          return [n+bandCount,total+bandTotal];
+        },[0,0]);
+        if (!count) continue;
+        const key = 'reference:'+identity;
+        const current = values.get(key) ?? {key,name,sales:0,sum:0};
+        current.sales+=count;
+        current.sum+=sum;
+        values.set(key,current);
       }
-      const referenceDeals = [...reference.values()].reduce((n,x)=>n+x.count,0);
-      const deals = largeDeals+referenceDeals;
-      const complexCount = large.size+reference.size;
-      const valid = deals>=aptLivingPriceMinimum && complexCount>=aptLivingComplexMinimum;
-      // Each complex contributes one mean; the busiest development cannot dominate the locality.
-      const means = [...[...large.values()].map(x=>x.sum/x.sales), ...[...reference.values()].map(x=>x.sum/x.count)];
-      const price = valid ? Math.round(means.reduce((n,value)=>n+value,0)/complexCount) : null;
-      const samples = [...large.values()].map(({complex,sales,sum})=>({complex,sales,price:Math.round(sum/sales)}))
-        .sort((a,b)=>b.sales-a.sales || a.complex.name.localeCompare(b.complex.name,'ko'));
-      return {samples,price,deals,referenceDeals,complexCount,referenceComplexes:reference.size,basis,areaBasis:{minimum,maximum}};
+      return [...values.values()].sort((a,b)=>b.sum/b.sales-a.sum/a.sales || b.sales-a.sales || a.key.localeCompare(b.key));
     };
-    const standard = compare('standard',[59,60],[0]);
-    const alternate = compare('alternate',[84,85],[1]);
-    const mixed = standard.price===null && alternate.price===null
-      ? compare('mixed',[59,85],[0,1,2])
-      : null;
-    const chosen = standard.price!==null ? standard : alternate.price!==null ? alternate : mixed!;
+    const allCandidates = statistics([59,85],[0,1,2]);
+    const top = allCandidates.slice(0,aptLivingComplexMinimum);
+    const selectedKeys = new Set(top.map(row=>row.key));
+    const compare = (basis:"standard"|"alternate"|"mixed", [minimum,maximum]:readonly [number,number], values:Stat[]) => {
+      const complexCount=values.length;
+      const deals=values.reduce((n,row)=>n+row.sales,0);
+      const small=values.filter(row=>!row.complex);
+      const price=complexCount===aptLivingComplexMinimum && deals>=aptLivingPriceMinimum
+        ? Math.round(values.reduce((n,row)=>n+row.sum/row.sales,0)/complexCount) : null;
+      const samples=values.flatMap(row=>row.complex ? [{complex:row.complex,sales:row.sales,price:Math.round(row.sum/row.sales)}] : []);
+      const rankedComparisons=values.map(row=>({id:row.complex?.id,name:row.complex?.name ?? row.name ?? '참고 단지',
+        sales:row.sales,price:Math.round(row.sum/row.sales)}));
+      return {samples,rankedComparisons,price,deals,referenceDeals:small.reduce((n,row)=>n+row.sales,0),complexCount,referenceComplexes:small.length,
+        basis,areaBasis:{minimum,maximum}};
+    };
+    // Choose the exact same five superior complexes first, then prefer a
+    // common 59㎡ or 84㎡ band within that set without swapping in cheaper stock.
+    const standard=compare('standard',[59,60],statistics([59,60],[0]).filter(row=>selectedKeys.has(row.key)));
+    const alternate=compare('alternate',[84,85],statistics([84,85],[1]).filter(row=>selectedKeys.has(row.key)));
+    const mixed=standard.price===null && alternate.price===null ? compare('mixed',[59,85],top) : null;
+    const chosen=standard.price!==null ? standard : alternate.price!==null ? alternate : mixed!;
     const estimated = chosen.price!==null && chosen.basis!=='standard';
     const anchor = centers[place.name] ?? null;
     const includedDongs = [...new Set([...members.map(c=>c.dong),...references.map(r=>r[1])])]
@@ -215,7 +223,7 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
         : references.filter(r=>r[3]===t.referenceId).reduce((total,r)=>total+r[4].reduce((count,b)=>count+b[0],0),0);
       return {name:t.name,homes:t.homes,sales};
     }) : undefined;
-    return {...place,...chosen,anchor,includedDongs,eligibleComplexes:members.length,reviewedTargets,
+    return {...place,...chosen,anchor,includedDongs,eligibleComplexes:members.length,candidateComplexes:allCandidates.length,reviewedTargets,
       estimated,coverage:{standard:[standard.complexCount,standard.deals],alternate:[alternate.complexCount,alternate.deals],mixed:mixed ? [mixed.complexCount,mixed.deals] : null}};
 
   }).sort((a,b)=>Number(b.name===aptLivingRankAnchor)-Number(a.name===aptLivingRankAnchor)

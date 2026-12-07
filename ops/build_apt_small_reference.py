@@ -8,6 +8,7 @@ import argparse
 from collections import defaultdict
 from datetime import datetime
 from decimal import Decimal
+from hashlib import sha256
 import json
 from pathlib import Path
 import re
@@ -16,7 +17,7 @@ import unicodedata
 from lxml import html
 import xlrd
 
-SIZE_BANDS = [(59, 60), (50, 70), (40, 85)]
+SIZE_BANDS = [(59, 60), (84, 85)]
 
 
 def name_key(name):
@@ -73,7 +74,7 @@ def build(args):
             if any(homes >= 1000 for _, homes in claims):
                 continue
             candidates = {(listed, homes) for listed, homes in claims if listed == name_key(name)}
-            if len(candidates) != 1 or not 0 < next(iter(candidates))[1] < 1000:
+            if len(claims) != 1 or len(candidates) != 1 or not 0 < next(iter(candidates))[1] < 1000:
                 continue
             try:
                 if not args.start <= datetime.strptime(date,'%Y%m%d').strftime('%Y%m%d') <= args.end:
@@ -85,18 +86,22 @@ def build(args):
                 continue
             key = (*identity,name_key(name),date,a,price,int(floor))
             (cancelled if cancelled_on not in ('','-') else sales).add(key)
-    groups = defaultdict(lambda: [[0, Decimal(0)] for _ in range(4)])
+    groups = defaultdict(lambda: [[0, Decimal(0)] for _ in SIZE_BANDS])
+    retained = 0
     for district,dong,parcel,name,date,area,price,floor in sales - cancelled:
-        group = groups[(district,dong,date[:6])]
-        value = price * Decimal(59) / area
-        for index in [3,*[i for i,(low,high) in enumerate(SIZE_BANDS) if low<=area<high]]:
-            group[index][0]+=1
-            group[index][1]+=value
-    rows = [[district,dong,month,[[count,round(float(total),5)] for count,total in buckets]]
-            for (district,dong,month),buckets in sorted(groups.items())]
+        band = next((i for i,(low,high) in enumerate(SIZE_BANDS) if low <= area < high),None)
+        if band is None:
+            continue
+        identity = sha256(f"{district}/{dong}/{parcel}".encode()).hexdigest()[:24]
+        group = groups[(district,dong,date[:6],identity)]
+        group[band][0]+=1
+        group[band][1]+=price * Decimal(59) / area
+        retained += 1
+    rows = [[district,dong,month,identity,[[count,round(float(total),5)] for count,total in buckets]]
+            for (district,dong,month,identity),buckets in sorted(groups.items())]
     result = dict(asOf=args.as_of,start=args.start,end=args.end,districtFiles=files,rows=rows)
     args.output.write_text(json.dumps(result,ensure_ascii=False,separators=(',',':'))+'\n')
-    print(json.dumps(dict(files=len(files),catalog_parcels=len(catalog),retained=len(sales-cancelled),excluded_cancellations=len(sales&cancelled),rows=len(rows)),ensure_ascii=False))
+    print(json.dumps(dict(files=len(files),catalog_parcels=len(catalog),retained=retained,excluded_cancellations=len(sales&cancelled),rows=len(rows)),ensure_ascii=False))
 
 
 if __name__=='__main__':

@@ -2,6 +2,42 @@
   "schoolZones": "https://schoolzone.emac.kr/publicData/publicDataList.do",
   "walkNetwork": "https://www.openstreetmap.org/copyright",
   "complexes": {
+    "A15609005": {
+      "routes": [
+        {
+          "name": "서울남성초등학교",
+          "crossings": 0,
+          "adjacent": true,
+          "approach": "단지 남동측 1~3동 쪽에서 학교 후문으로 이어지는 보행 접근",
+          "reference": "https://www.zigbang.com/home/apt/item-catalog?areaHoId=5453449&tranType=trade"
+        }
+      ],
+      "note": "서울남성초 공식 통학구역. Apt 단지 윤곽과 학교 공개 지도 경계(© OpenStreetMap contributors, way 419522013)가 맞닿음. 현지 중개사의 차도 없는 통학로 안내와 주민의 후문 접근 기록(m.richgo.ai/realty/danji/a0GeIMK?priceType=meme&pyeongType=24)을 대조. 정문 거리나 전체 동의 통학거리를 뜻하지 않으며 후문 개방 시간은 미확인."
+    },
+    "A15681503": {
+      "routes": [
+        {
+          "name": "서울삼일초등학교",
+          "meters": 40,
+          "distanceKind": "straight",
+          "approach": "삼일초 측 단지 경계에서 공공데이터 학교 위치(B000002311)까지 최단 직선거리",
+          "reference": "https://www.data.go.kr/data/15021148/standard.do"
+        }
+      ],
+      "note": "운영 자료의 서울삼일초 공식 통학구역 연결을 유지. Apt 단지 경계와 공공데이터의 2026-10-01 학교 위치를 EPSG:5186으로 대조. 기존 1,713m 보행망은 출입구·보행 연결 근거가 약해 제외. 교문·실제 횡단 횟수 및 동별 배정은 추가 확인 필요."
+    },
+    "A15180705": {
+      "routes": [
+        {
+          "name": "서울구암초등학교",
+          "meters": 189,
+          "distanceKind": "straight",
+          "approach": "구암초 측 단지 경계에서 공공데이터 학교 위치(B000002341)까지 최단 직선거리",
+          "reference": "https://www.data.go.kr/data/15021148/standard.do"
+        }
+      ],
+      "note": "서울구암초 공식 통학구역. Apt 단지 경계와 공공데이터의 2026-10-01 학교 위치를 EPSG:5186으로 대조. 기존 543m 경로는 단지·학교 출입구 근거가 약해 제외. 구암길과 교문을 포함한 정확한 통학 동선 및 차도 횡단 횟수는 미확인."
+    },
     "A10026232": {
       "routes": [
         {

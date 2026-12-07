@@ -23,6 +23,7 @@ type Feed<T extends AptTierComplex> = {
   householdWeight?:boolean;
   referenceHouseholds?: Readonly<Record<string,number>>;
   verifiedSupplement?: readonly AptTierVerifiedRow[];
+  representativeLocations?: Readonly<Record<string, number[]>>;
   referencePeaks?: Readonly<Record<number,readonly number[]>>;
   priceBasis?: 'highest-unit-price';
 };
@@ -123,7 +124,7 @@ export function aptLivingCenters(directory: readonly Location[]): AptLivingCente
   }));
 }
 
-function isAptPoint(point: Location['coordinates']): point is [number,number] {
+function isAptPoint(point?: readonly number[]): point is [number,number] {
   return !!point && point.length === 2 && point.every(Number.isFinite)
     && point[0]>=33 && point[0]<=39 && point[1]>=124 && point[1]<=132;
 }
@@ -280,8 +281,10 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
   const yongsanTargetIds = new Set(yongsanTargets.filter(t=>!t.aptId).map(t=>t.referenceId));
   const referenceGroups = new Map<string,{row:AptSmallReferenceRow;index:number}[]>();
   const referencePlaceByID = new Map<string,string | undefined>();
+  const referencePoints = new Map<string,[number, number]>();
   for (const [index,row] of (feed.smallReference ?? []).entries()) {
     const [district,dong,month,identity,,coordinates] = row;
+    if (isAptPoint(coordinates ?? undefined)) referencePoints.set('reference:'+identity,coordinates!);
     if (!window.has(month)) continue;
     if (!referencePlaceByID.has(identity)) {
       referencePlaceByID.set(identity,district==='용산구' && yongsanTargetIds.has(identity)
@@ -426,8 +429,11 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
     const price=complexCount===aptLivingComplexMinimum && (highest || deals>=aptLivingPriceMinimum) && !missingHouseholds
       ? Math.round(top.reduce((n,row)=>n+unit(row)*weight(row),0)) : null;
     const samples=top.flatMap(row=>row.complex ? [{complex:row.complex,sales:row.sales,price:Math.round(unit(row))}] : []);
-    const rankedComparisons=top.map(row=>({id:row.complex?.id,name:row.complex?.name ?? row.name ?? '참고 단지',
-      sales:row.sales,price:Math.round(unit(row)),tradeKind:highest ? row.peakKind ?? 0 : undefined,homes:registeredHomes(row),weight:price!==null && feed.householdWeight ? weight(row) : undefined,representativeArea:row.band,areaSource:row.areaSource,representativeHomes:row.representativeHomes}));
+    const rankedComparisons=top.map(row=>{
+      const point = row.complex?.coordinates ?? referencePoints.get(row.key) ?? feed.representativeLocations?.[row.key];
+      return {id:row.complex?.id, coordinates:isAptPoint(point) ? point : undefined, name:row.complex?.name ?? row.name ?? '참고 단지',
+      sales:row.sales,price:Math.round(unit(row)),tradeKind:highest ? row.peakKind ?? 0 : undefined,homes:registeredHomes(row),weight:price!==null && feed.householdWeight ? weight(row) : undefined,representativeArea:row.band,areaSource:row.areaSource,representativeHomes:row.representativeHomes};
+    });
     const byBand = (band:SizeBand) => top.filter(row=>bandIdentity(row.band)===bandIdentity(band));
     const coverageFor = (rows:typeof top) => [rows.length,rows.reduce((n,row)=>n+row.sales,0)];
     const standard = coverageFor(byBand(band59)), alternate = coverageFor(byBand(band84));

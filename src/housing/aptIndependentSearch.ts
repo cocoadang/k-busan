@@ -29,6 +29,7 @@ import { aptLivingPriceMonths, aptLivingPriceRows, aptLivingAssignment, aptLivin
 import smallReference from './aptSmallReference.json';
 import referencePeaks from './aptSmallReferencePeaks.json';
 import verifiedTierSupplement from './aptTierVerifiedSupplements.json';
+import tierRepresentativeLocations from './aptTierRepresentativeLocations.json';
 import verifiedTierHouseholds from './aptLivingVerifiedHouseholds.json';
 import verifiedTierSales from './aptTierSeoulVerifiedSales.json';
 import officialStock from './aptOfficialRepresentativeStock.json';
@@ -737,7 +738,7 @@ export function createAptLivingPriceHandler(makeDb = firestore): RequestHandler 
           seoulRightsSnapshot:verifiedTierSupplement.seoulRightsSnapshot,
           gyeonggiRightsSnapshot:verifiedTierSupplement.gyeonggiRightsSnapshot,
           officialSeoulDealingThrough:verifiedTierSales.end,
-          ...aptLivingPriceRows({directory,prices,months,centers,officialStock,priceBasis:'highest-unit-price',householdWeight:true,referencePeaks:referencePeaks.rows,referenceHouseholds:verifiedTierHouseholds.reference,verifiedSupplement:verifiedTierSupplement.rows as unknown as AptTierVerifiedRow[],smallReference:smallReference.rows as unknown as AptSmallReferenceRow[]})};
+          ...aptLivingPriceRows({directory,prices,months,centers,officialStock,priceBasis:'highest-unit-price',householdWeight:true,referencePeaks:referencePeaks.rows,referenceHouseholds:verifiedTierHouseholds.reference,representativeLocations:tierRepresentativeLocations.coordinates,verifiedSupplement:verifiedTierSupplement.rows as unknown as AptTierVerifiedRow[],smallReference:smallReference.rows as unknown as AptSmallReferenceRow[]})};
       })();
       cache = {key,expiresAt:now+30*60_000,value};
       void value.catch(()=>{if(cache?.value===value)cache=undefined;});

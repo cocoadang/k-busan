@@ -214,7 +214,7 @@ def build_large_reference(args, directory):
             district,dong=dd.split()
             try:
                 sale=(datetime.strptime(date,'%Y%m%d').strftime('%Y-%m-%d'),float(area),int(amount.replace(',','')),int(floor))
-                if not 59<=sale[1]<85 or sale[2]<=0 or sale[3]<=0:
+                if not 0<sale[1]<1000 or sale[2]<=0 or sale[3]<=0:
                     continue
             except (ValueError,OverflowError):
                 continue
@@ -231,6 +231,9 @@ def build_large_reference(args, directory):
             if (district,dong,parcel,normalized)==('동대문구','용두동','798-0','청량리역한양수자인그라시엘'):
                 candidates=[r for r in by_parcel.get((district,dong,'39-1'),[])
                             if r['id']=='A10023188' and '고산자로32길 78' in r['address']]
+            if (district,dong,parcel,normalized)==('용산구','한강로3가','98-0','센트럴파크'):
+                candidates=[r for r in by_parcel.get((district,dong,'63-70'),[]) if r['id']=='A10024691']
+                normalized='용산센트럴파크'
             ids=[]
             for r in candidates:
                 expected=name_key(r['name'])
@@ -327,21 +330,30 @@ def build(args):
                 sales.add(key)
                 trade_labels[identity].add(str(name).strip())
     groups = defaultdict(lambda: [[0, Decimal(0)] for _ in SIZE_BANDS])
+    other_areas_by_row = defaultdict(lambda: defaultdict(lambda: [0, Decimal(0)]))
     point_by_id = {}
     label_by_id = {}
     retained = 0
     for district,dong,parcel,name,date,area,price,floor in clean_small_sales(sales - cancelled):
         band = next((i for i,(low,high) in enumerate(SIZE_BANDS) if low <= area < high),None)
-        if band is None:
+        if not 0 < area < 1000:
             continue
         identity = sha256(f"{district}/{dong}/{parcel}".encode()).hexdigest()[:24]
         point_by_id[identity]=positions.get((district,dong,parcel))
         label_by_id[identity]=sorted(trade_labels[(district,dong,parcel)],key=lambda n:(len(n),n))[0]
-        group = groups[(district,dong,date[:6],identity)]
-        group[band][0]+=1
-        group[band][1]+=price * Decimal(59) / area
+        row_key = district,dong,date[:6],identity
+        group = groups[row_key]
+        equivalent = price * Decimal(59) / area
+        if band is not None:
+            group[band][0]+=1
+            group[band][1]+=equivalent
+        if band not in (0,1):
+            other = other_areas_by_row[row_key][int(area)]
+            other[0] += 1
+            other[1] += equivalent
         retained += 1
-    rows = [[district,dong,month,identity,[[count,round(float(total),5)] for count,total in buckets],point_by_id[identity],label_by_id[identity]]
+    rows = [[district,dong,month,identity,[[count,round(float(total),5)] for count,total in buckets],point_by_id[identity],label_by_id[identity],
+             [[area,count,round(float(total),5)] for area,(count,total) in sorted(other_areas_by_row[(district,dong,month,identity)].items())]]
             for (district,dong,month,identity),buckets in sorted(groups.items())]
     result = dict(asOf=args.as_of,start=args.start,end=args.end,districtFiles=files,rows=rows)
     args.output.write_text(json.dumps(result,ensure_ascii=False,separators=(',',':'))+'\n')

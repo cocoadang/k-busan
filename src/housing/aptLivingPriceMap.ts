@@ -4,7 +4,8 @@ import { excludeUnusuallyLowSales, type Sale } from './aptBudgetSales';
 type Place = { name: string; district: string; dongs: readonly string[]; };
 export type AptTierComplex = { id: string; name: string; district: string; dong: string; coordinates?: [number, number] };
 type ReferenceBuckets=readonly (readonly [count:number,total59:number])[];
-export type AptSmallReferenceRow=readonly [district:string,dong:string,month:string,identity:string,buckets:ReferenceBuckets,coordinates?:[number,number]|null,name?:string];
+export type AptSmallReferenceRow=readonly [district:string,dong:string,month:string,identity:string,buckets:ReferenceBuckets,coordinates?:[number,number]|null,name?:string,
+  otherBands?:readonly (readonly [area:number,count:number,total59:number])[]];
 type Feed<T extends AptTierComplex> = {
   directory: T[]; prices: Record<string, Sale[]>; months: string[];
   smallReference?: readonly AptSmallReferenceRow[];
@@ -130,6 +131,39 @@ export function aptLivingAssignment(location: Location, centers: AptLivingCenter
   return nearest.name;
 }
 
+type SizeBand = {minimum:number;maximum:number};
+type AreaStat = {sales:number;sum:number;band:SizeBand};
+const band59 = {minimum:59,maximum:60} as const;
+const band84 = {minimum:84,maximum:85} as const;
+const reviewedRepresentative: Readonly<Record<string,SizeBand>> = {
+  // Lotte's unit table: 84A–J together total 1,232 residential units.
+  // https://www.lottecastle.co.kr/APT/AT00174/1449/summary/view.do
+  A10023083: band84,
+  // Same supply-type group per the owner's reference, using the verified sale areas.
+  A15805115: {minimum:66,maximum:75},
+};
+const bandIdentity=(b:SizeBand)=>`${b.minimum}/${b.maximum}`;
+export function aptRepresentativeBandText(b:SizeBand) {
+  return b.maximum===b.minimum+1 ? `${b.minimum}㎡대` : `${b.minimum}~${b.maximum-1}㎡대`;
+}
+
+export function chooseAptRepresentativeArea(areas:readonly AreaStat[], review?:SizeBand): (AreaStat & {areaSource:'reviewed'|'sales'}) | undefined {
+  if (review) {
+    const possible=areas.filter(r=>r.band.minimum>=review.minimum && r.band.maximum<=review.maximum);
+    const sales=possible.reduce((n,x)=>n+x.sales,0);
+    if (sales) return {band:review,sales,sum:possible.reduce((n,x)=>n+x.sum,0),areaSource:'reviewed'};
+    // A known main type with no qualifying sale must not be priced from a rare other type.
+    return undefined;
+  }
+  // When verified housing supply composition is unavailable, choose the most
+  // observed clean apartment sale band, independent of standard-size labels.
+  // One isolated sale cannot establish a usual type. The smaller area wins an
+  // exact count tie; the price is not a tiebreaker.
+  const choice=areas.filter(row=>row.sales>=2).sort((a,b)=>b.sales-a.sales ||
+    a.band.minimum-b.band.minimum || a.band.maximum-b.band.maximum)[0];
+  return choice ? {...choice,areaSource:'sales'} : undefined;
+}
+
 export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
   const months = [...new Set(feed.months)].sort();
   const window = new Set(months);
@@ -163,68 +197,75 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
     const references = referenceGroups.get(place.name) ?? [];
     const records = members.flatMap(complex => {
       const cleaned = excludeUnusuallyLowSales(complex.id, (feed.prices[complex.id] ?? []).filter(([date,area,price,floor])=>
-        window.has(date.slice(0,7).replace('-','')) && Number.isFinite(area) && area >= 59 && area < 85
+        window.has(date.slice(0,7).replace('-','')) && Number.isFinite(area) && area > 0 && area < 1000
           && Number.isSafeInteger(price) && price > 0 && floor > 0));
       return cleaned.map(([,area,price])=>({complex,area,amount:price * aptLivingPriceArea / area}));
     });
-    type Stat = {key:string;complex?:T;name?:string;sales:number;sum:number};
-    const statistics = ([minimum,maximum]:readonly [number,number], bands:readonly number[]) => {
-      const values = new Map<string,Stat>();
-      for (const {complex,amount,area} of records) {
-        if (area < minimum || area >= maximum) continue;
-        const key = 'large:'+complex.id;
-        const current = values.get(key) ?? {key,complex,sales:0,sum:0};
-        current.sales++;
-        current.sum+=amount;
-        values.set(key,current);
-      }
-      for (const [,,,identity,buckets,,name] of references) {
-        const [count,sum] = bands.reduce(([n,total],band)=>{
-          const [bandCount,bandTotal] = buckets[band] ?? [0,0];
-          return [n+bandCount,total+bandTotal];
-        },[0,0]);
-        if (!count) continue;
-        const key = 'reference:'+identity;
-        const current = values.get(key) ?? {key,name,sales:0,sum:0};
-        current.sales+=count;
-        current.sum+=sum;
-        values.set(key,current);
-      }
-      return [...values.values()].sort((a,b)=>b.sum/b.sales-a.sum/a.sales || b.sales-a.sales || a.key.localeCompare(b.key));
+    type ComplexStats = {key:string;complex?:T;name?:string;areas:Map<string,AreaStat>};
+    const byComplex = new Map<string, ComplexStats>();
+    const gather = (key:string,band:SizeBand,sales:number,sum:number,complex?:T,name?:string) => {
+      if (!sales) return;
+      const entry = byComplex.get(key) ?? {key,complex,name,areas:new Map<string,AreaStat>()};
+      const id = bandIdentity(band);
+      const area = entry.areas.get(id) ?? {band,sales:0,sum:0};
+      area.sales+=sales;
+      area.sum+=sum;
+      entry.areas.set(id,area);
+      byComplex.set(key,entry);
     };
-    const allCandidates = statistics([59,85],[0,1,2]);
+    for (const {complex,amount,area} of records) {
+      const floor = Math.floor(area);
+      gather('large:'+complex.id,{minimum:floor,maximum:floor+1},1,amount,complex);
+    }
+    for (const [,,,identity,buckets,,name,otherBands] of references) {
+      const key='reference:'+identity;
+      for (const [i,band] of [band59,band84].entries()) {
+        const [count,sum] = buckets[i] ?? [0,0];
+        gather(key,band,count,sum,undefined,name);
+      }
+      for (const [area,count,sum] of otherBands ?? []) {
+        if (Number.isInteger(area) && area>=0 && area<1000 && area!==59 && area!==84)
+          gather(key,{minimum:area,maximum:area+1},count,sum,undefined,name);
+      }
+      if (!otherBands) {
+        // Backward-compatible: older sources can attest only to a combined range.
+        const [count,sum] = buckets[2] ?? [0,0];
+        gather(key,{minimum:60,maximum:84},count,sum,undefined,name);
+      }
+    }
+    const allCandidates = [...byComplex.values()].flatMap(entry=>{
+      const primary = chooseAptRepresentativeArea([...entry.areas.values()],entry.complex?.id ? reviewedRepresentative[entry.complex.id] : undefined);
+      return primary ? [{...entry,...primary}] : [];
+    }).sort((a,b)=>b.sum/b.sales-a.sum/a.sales || b.sales-a.sales || a.key.localeCompare(b.key));
     const top = allCandidates.slice(0,aptLivingComplexMinimum);
-    const selectedKeys = new Set(top.map(row=>row.key));
-    const compare = (basis:"standard"|"alternate"|"mixed", [minimum,maximum]:readonly [number,number], values:Stat[]) => {
-      const complexCount=values.length;
-      const deals=values.reduce((n,row)=>n+row.sales,0);
-      const small=values.filter(row=>!row.complex);
-      const price=complexCount===aptLivingComplexMinimum && deals>=aptLivingPriceMinimum
-        ? Math.round(values.reduce((n,row)=>n+row.sum/row.sales,0)/complexCount) : null;
-      const samples=values.flatMap(row=>row.complex ? [{complex:row.complex,sales:row.sales,price:Math.round(row.sum/row.sales)}] : []);
-      const rankedComparisons=values.map(row=>({id:row.complex?.id,name:row.complex?.name ?? row.name ?? '참고 단지',
-        sales:row.sales,price:Math.round(row.sum/row.sales)}));
-      return {samples,rankedComparisons,price,deals,referenceDeals:small.reduce((n,row)=>n+row.sales,0),complexCount,referenceComplexes:small.length,
-        basis,areaBasis:{minimum,maximum}};
-    };
-    // Choose the exact same five superior complexes first, then prefer a
-    // common 59㎡ or 84㎡ band within that set without swapping in cheaper stock.
-    const standard=compare('standard',[59,60],statistics([59,60],[0]).filter(row=>selectedKeys.has(row.key)));
-    const alternate=compare('alternate',[84,85],statistics([84,85],[1]).filter(row=>selectedKeys.has(row.key)));
-    const mixed=standard.price===null && alternate.price===null ? compare('mixed',[59,85],top) : null;
-    const chosen=standard.price!==null ? standard : alternate.price!==null ? alternate : mixed!;
+    const complexCount=top.length;
+    const deals=top.reduce((n,row)=>n+row.sales,0);
+    const small=top.filter(row=>!row.complex);
+    const price=complexCount===aptLivingComplexMinimum && deals>=aptLivingPriceMinimum
+      ? Math.round(top.reduce((n,row)=>n+row.sum/row.sales,0)/complexCount) : null;
+    const samples=top.flatMap(row=>row.complex ? [{complex:row.complex,sales:row.sales,price:Math.round(row.sum/row.sales)}] : []);
+    const rankedComparisons=top.map(row=>({id:row.complex?.id,name:row.complex?.name ?? row.name ?? '참고 단지',
+      sales:row.sales,price:Math.round(row.sum/row.sales),representativeArea:row.band,areaSource:row.areaSource}));
+    const byBand = (band:SizeBand) => top.filter(row=>bandIdentity(row.band)===bandIdentity(band));
+    const coverageFor = (rows:typeof top) => [rows.length,rows.reduce((n,row)=>n+row.sales,0)];
+    const standard = coverageFor(byBand(band59)), alternate = coverageFor(byBand(band84));
+    const basis = price===null ? 'mixed' : standard[0]===top.length ? 'standard' : alternate[0]===top.length ? 'alternate' : 'mixed';
+    const chosen = {samples,rankedComparisons,price,deals,referenceDeals:small.reduce((n,row)=>n+row.sales,0),
+      complexCount,referenceComplexes:small.length,basis,areaBasis:top.length
+        ? {minimum:Math.min(...top.map(r=>r.band.minimum)),maximum:Math.max(...top.map(r=>r.band.maximum))}
+        : {minimum:0,maximum:0}};
     const estimated = chosen.price!==null && chosen.basis!=='standard';
     const anchor = centers[place.name] ?? null;
     const includedDongs = [...new Set([...members.map(c=>c.dong),...references.map(r=>r[1])])]
       .sort((a,b)=>a.localeCompare(b,'ko'));
+    const candidatesByKey = new Map(allCandidates.map(c=>[c.key,c]));
     const reviewedTargets = place.name==='한강로' ? yongsanTargets.map(t=>{
-      const sales = t.aptId
-        ? records.filter(r=>r.complex.id===t.aptId && r.area>=59 && r.area<85).length
-        : references.filter(r=>r[3]===t.referenceId).reduce((total,r)=>total+r[4].reduce((count,b)=>count+b[0],0),0);
-      return {name:t.name,homes:t.homes,sales};
+      const match=candidatesByKey.get(t.aptId ? 'large:'+t.aptId : 'reference:'+t.referenceId);
+      return {name:t.name,homes:t.homes,sales:match?.sales ?? 0,representativeArea:match?.band,
+        price:match ? Math.round(match.sum/match.sales) : null};
     }) : undefined;
     return {...place,...chosen,anchor,includedDongs,eligibleComplexes:members.length,candidateComplexes:allCandidates.length,reviewedTargets,
-      estimated,coverage:{standard:[standard.complexCount,standard.deals],alternate:[alternate.complexCount,alternate.deals],mixed:mixed ? [mixed.complexCount,mixed.deals] : null}};
+      estimated,coverage:{standard,alternate,mixed:basis==='mixed' ? coverageFor(top) : null}};
 
   }).sort((a,b)=>Number(b.name===aptLivingRankAnchor)-Number(a.name===aptLivingRankAnchor)
     || (b.price ?? -1)-(a.price ?? -1) || a.name.localeCompare(b.name,'ko'));

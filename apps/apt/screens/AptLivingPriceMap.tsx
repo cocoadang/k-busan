@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { loadAptKakaoMaps } from './AptKakaoMap';
 import {
-  aptLivingPriceColor, aptLivingComplexMinimum, aptLivingPriceMinimum, aptLivingPriceText, aptLivingRankText, type AptLivingPriceResult,
+  aptLivingPriceColor, aptLivingComplexMinimum, aptLivingPriceMinimum, aptLivingPriceText, aptRepresentativeBandText, aptLivingRankText, type AptLivingPriceResult,
 } from '../../../src/housing/aptLivingPriceMap';
 
 type Row = AptLivingPriceResult['rows'][number];
@@ -156,7 +156,7 @@ export default function AptLivingPriceMap() {
       <h2 className="font-bold text-slate-900">생활권별 가격 순서</h2>
       {result?.months.length ? <span className="text-xs text-slate-600">{monthText(result.months[0])}~{monthText(result.months.at(-1)!)} 계약 · 저장된 신고분</span> : null}
       <p className="w-full text-xs text-slate-600">압구정 1.0 기준 · ㎡당 가격 상위 5개 단지 · 거래 10건 이상</p>
-      <p className="w-full text-xs text-slate-600">상위 5곳에서 59㎡대 → 84㎡대 → 혼합 순으로 59㎡ 환산 · 0.5억 단위 동점</p>
+      <p className="w-full text-xs text-slate-600">단지별 대표 면적의 실거래가를 59㎡로 환산 · 0.5억 단위 동점</p>
       <p className="w-full text-xs text-slate-600">기존 생활권을 유지하고, 주변 단지는 가장 가까운 중심점 1km 안에서 한 곳에만 배정</p>
       <div aria-label="가격 범례" className="mt-2 flex flex-wrap gap-1.5">
         <span className="rounded bg-rose-100 px-1.5 py-0.5 text-xs font-semibold text-rose-900">상위</span>
@@ -176,20 +176,20 @@ export default function AptLivingPriceMap() {
           <p className="text-xs text-slate-600">{detail.district}{detail.includedDongs.length ? ` · ${detail.includedDongs.join('·')}` : ''}</p>
           <p className="text-xs text-slate-600">실거래 {detail.deals}건 · 비교 단지 {detail.complexCount}곳 (후보 {detail.candidateComplexes}곳)</p>
           {detail.referenceDeals > 0 && <p className="text-xs text-slate-600">1,000세대 미만 {detail.referenceComplexes}곳의 참고 거래 {detail.referenceDeals}건 포함</p>}
-          {detail.estimated && <p className="text-xs text-slate-600">{detail.basis==='mixed' ? '59~84㎡대 혼합' : '84㎡대'} · ㎡당 실거래가를 59㎡로 환산</p>}
-          {detail.price===null && <p className="text-xs text-slate-600">{detail.includedDongs.length ? `59㎡대 ${detail.coverage.standard[0]}곳·${detail.coverage.standard[1]}건 / 84㎡대 ${detail.coverage.alternate[0]}곳·${detail.coverage.alternate[1]}건 / 혼합 ${detail.coverage.mixed?.[0] ?? 0}곳·${detail.coverage.mixed?.[1] ?? 0}건 · 최소 ${aptLivingComplexMinimum}곳·${aptLivingPriceMinimum}건` : '생활권에 포함할 단지가 확인되지 않았습니다.'}</p>}
+          {detail.estimated && <p className="text-xs text-slate-600">{detail.basis==='mixed' ? '단지별 대표 면적 비교' : '84㎡대'} · ㎡당 실거래가를 59㎡로 환산</p>}
+          {detail.price===null && <p className="text-xs text-slate-600">{detail.includedDongs.length ? `대표 면적 기준으로 최소 ${aptLivingComplexMinimum}곳·${aptLivingPriceMinimum}건` : '생활권에 포함할 단지가 확인되지 않았습니다.'}</p>}
           {!!detail.reviewedTargets?.length && <section aria-label="용산역 주상복합 비교 단지" className="mt-2 border-t border-slate-200 pt-2">
             <h4 className="text-xs font-semibold">용산역 주상복합 {detail.reviewedTargets.length}곳</h4>
             <ul className="mt-1 grid grid-cols-1 gap-x-3 gap-y-1 text-xs sm:grid-cols-2 lg:grid-cols-1">
               {detail.reviewedTargets.map(t=><li key={t.name} className="flex justify-between gap-2">
-                <span>{t.name}</span><span className="shrink-0 tabular-nums text-slate-600">{t.sales ? `${t.sales}건` : '해당 면적 거래 없음'}</span>
+                <span>{t.name}</span><span className="shrink-0 tabular-nums text-slate-600">{t.representativeArea ? `${aptRepresentativeBandText(t.representativeArea)} · ${t.sales}건` : '매매 표본 없음'}</span>
               </li>)}
             </ul>
           </section>}
           {!!detail.rankedComparisons?.length && <ol aria-label="급지 산정에 사용한 단지" className="mt-1 max-h-40 space-y-1 overflow-auto text-xs">
             {detail.rankedComparisons.map((s,index)=><li key={index} className="flex justify-between gap-2">
               {s.id ? <a className="text-blue-800 underline" href={`/?view=map&complex=${encodeURIComponent(s.id)}`}>{s.name}</a> : <span>{s.name}</span>}
-              <span className="shrink-0 tabular-nums">{aptLivingPriceText(s.price)} · {s.sales}건</span>
+              <span className="shrink-0 tabular-nums">{aptRepresentativeBandText(s.representativeArea)} · {aptLivingPriceText(s.price)} · {s.sales}건</span>
             </li>)}
           </ol>}
         </section>}
@@ -200,7 +200,7 @@ export default function AptLivingPriceMap() {
             return <li key={row.name}><button type="button" aria-pressed={selected===row.name} onClick={()=>select(row.name)} className="flex w-full justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-slate-50 aria-pressed:bg-blue-50">
               <span className="min-w-0">
                 <strong className="block truncate">{row.name}{row.reviewedTargets?.length ? " · 용산역" : ""}<small className="ml-1 font-normal text-slate-500">{row.district}</small></strong>
-                <small className="block text-slate-600">{aptLivingPriceText(row.price)}{row.estimated ? (row.basis==='mixed' ? ' 혼합 환산' : ' 84㎡ 환산') : ''} · {row.complexCount}곳·{row.deals}건</small>
+                <small className="block text-slate-600">{aptLivingPriceText(row.price)}{row.estimated ? (row.basis==='mixed' ? ' 대표 면적 환산' : ' 84㎡ 환산') : ''} · {row.complexCount}곳·{row.deals}건</small>
               </span>
               <span className="shrink-0 self-center whitespace-nowrap rounded px-1.5 py-1 text-xs font-semibold tabular-nums" style={{color:band.fg,backgroundColor:band.bg}}>{aptLivingRankText(row.score)}</span>
             </button></li>;

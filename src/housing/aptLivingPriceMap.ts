@@ -260,8 +260,10 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
       .sort((a,b)=>a.localeCompare(b,'ko'));
     const candidatesByKey = new Map(allCandidates.map(c=>[c.key,c]));
     const reviewedTargets = place.name==='한강로' ? yongsanTargets.map(t=>{
-      const match=candidatesByKey.get(t.aptId ? 'large:'+t.aptId : 'reference:'+t.referenceId);
-      return {name:t.name,homes:t.homes,sales:match?.sales ?? 0,representativeArea:match?.band,
+      const key=t.aptId ? 'large:'+t.aptId : 'reference:'+t.referenceId;
+      const match=candidatesByKey.get(key);
+      const cleanSales=[...(byComplex.get(key)?.areas.values() ?? [])].reduce((n,row)=>n+row.sales,0);
+      return {name:t.name,homes:t.homes,sales:match?.sales ?? 0,cleanSales,representativeArea:match?.band,
         price:match ? Math.round(match.sum/match.sales) : null};
     }) : undefined;
     return {...place,...chosen,anchor,includedDongs,eligibleComplexes:members.length,candidateComplexes:allCandidates.length,reviewedTargets,

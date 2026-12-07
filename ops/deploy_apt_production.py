@@ -296,11 +296,21 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
                 and school.get("adjacentSchool") is True
                 and "차도 횡단 없음" in (school.get("label") or ""),
                 f"Verified adjacent school crossing score is missing for {apt_id}")
+    reviewed_straight = {}
+    for apt_id, meters in (("A15681503", 40), ("A15180705", 189)):
+        school = by_id[apt_id]["grades"][5]
+        require(any(route.get("distanceKind") == "straight" and route.get("meters") == meters
+                    for route in reviewed_routes[apt_id]["routes"])
+                and school.get("score") == 8 and school.get("crossings") is None
+                and f"직선거리 {meters}m" in (school.get("label") or ""),
+                f"Verified school distance fallback is missing for {apt_id}")
+        reviewed_straight[apt_id] = meters
     for field, axis in (("station", 1), ("school", 5)):
         covered = {row["id"] for row in directory if "최단 보행망" in (row["grades"][axis].get("label") or "")}
         if field == "school":
             # A reviewed passage can supersede the saved distance without reporting a measurement.
-            covered.update(apt_id for apt_id in adjacent_schools if walks["complexes"].get(apt_id, {}).get("school"))
+            covered.update(apt_id for apt_id in adjacent_schools | reviewed_straight.keys()
+                           if walks["complexes"].get(apt_id, {}).get("school"))
         # The walking artifact still retains the two sites kept for historical reference.
         excluded_with_walk = {apt_id for apt_id in below_minimum if walks["complexes"].get(apt_id, {}).get(field)}
         require(len(covered) >= walks["audit"][field] - len(excluded_with_walk) - 12,
@@ -330,10 +340,15 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     require({row["id"] for row in map_directory["directory"]} == set(by_id) and "prices" not in map_directory,
             "Apt map directory is incomplete or contains transaction history")
     map_by_id = {row["id"]: row for row in map_directory["directory"]}
-    for apt_id in sorted(adjacent_schools):
+    for apt_id in sorted(adjacent_schools | reviewed_straight.keys()):
         require(map_by_id[apt_id]["grades"][5] == by_id[apt_id]["grades"][5],
                 f"Apt map and search differ for the school score of {apt_id}")
     print(f"Verified {len(adjacent_schools)} adjacent school scores in map and search", flush=True)
+    expected_outlines = json.loads((Path(__file__).resolve().parents[1] /
+                                    "src/housing/aptGwangmyeongMapOutlines.json").read_text(encoding="utf-8"))["complexes"]
+    require(all(map_by_id[apt_id].get("outline") for apt_id in expected_outlines),
+            "Gwangmyeong map directory lacks a reviewed apartment boundary")
+    print(f"Verified {len(expected_outlines)} Gwangmyeong map boundaries", flush=True)
     market = json.loads(read(origin, "/api/apt/market-history?complex=A13405201"))
     require(len(market.get("rows", [])) >= 100 and market.get("asks"),
             "Apt map history or verified asking prices are missing")

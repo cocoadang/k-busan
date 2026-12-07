@@ -521,3 +521,24 @@ test('applies the reviewed Dogok, Sincheon and Bangbae selections before tier pr
   assert.deepEqual(selected('방배').rankedComparisons.map(row=>row.name),['디에이치방배','래미안 원페를라']);
   assert.equal(selected('방배').price,250000);
 });
+
+test('Garak, Bangi and Dunchon compute tier prices and pins solely from their selected complexes',()=>{
+  const controls=[
+    ['가락','가락동','A10025850','헬리오시티아파트'],
+    ['방이','방이동','A13805002','올림픽선수기자촌아파트'],
+    ['둔촌','둔촌동','A10021122','올림픽파크포레온'],
+  ] as const;
+  const directory=controls.flatMap(([,dong,id,name])=>[
+    {...make(id,'송파구',dong),district:dong==='둔촌동'?'강동구':'송파구',name,homes:5000},
+    {...make('other-'+id,'송파구',dong),district:dong==='둔촌동'?'강동구':'송파구',homes:6000},
+  ]);
+  const {rows}=aptLivingPriceRows({directory,
+    months:month,minimumHouseholds:400,householdWeight:true,priceBasis:'highest-unit-price',
+    prices:Object.fromEntries(directory.map(c=>[c.id,trades(59,c.id.startsWith('other-')?999999:250000,1)])),
+  });
+  for (const [area,,id] of controls) {
+    const row=rows.find(r=>r.name===area)!;
+    assert.equal(row.price,250000);
+    assert.deepEqual(row.rankedComparisons.map(c=>[c.id,c.weight,c.coordinates]),[[id,1,[37.52,127.00]]]);
+  }
+});

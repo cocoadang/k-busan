@@ -343,7 +343,7 @@ test('rights can qualify an existing complex once, with the peak type shown',()=
 
 test('verified supplemental data independently prices Deogeun and admits the reviewed Samsung I-Park',async()=>{
   const {default:data}=await import('../housing/aptTierVerifiedSupplements.json');
-  const {rows}=aptLivingPriceRows({directory:[],months:aptLivingPriceMonths(Date.parse('2026-12-07T04:00Z')),priceBasis:'highest-unit-price',
+  const {rows}=aptLivingPriceRows({directory:[],prices:{},months:aptLivingPriceMonths(Date.parse('2026-12-07T04:00Z')),priceBasis:'highest-unit-price',
     verifiedSupplement:data.rows as unknown as import('../housing/aptLivingPriceMap').AptTierVerifiedRow[]});
   const d=rows.find(r=>r.name==='덕은')!;
   assert.equal(d.candidateComplexes,8);

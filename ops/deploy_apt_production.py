@@ -349,6 +349,15 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     require(all(map_by_id[apt_id].get("outline") for apt_id in expected_outlines),
             "Gwangmyeong map directory lacks a reviewed apartment boundary")
     print(f"Verified {len(expected_outlines)} Gwangmyeong map boundaries", flush=True)
+    supplement = Path(__file__).resolve().parents[1] / "src/housing/apt-map-outlines"
+    supplemental_ids = {apt_id for file in supplement.glob("osm-*.json")
+                        for apt_id in json.loads(file.read_text(encoding="utf-8"))}
+    if supplemental_ids:
+        require("A42270608" in supplemental_ids and "A10023362" in supplemental_ids
+                and len(supplemental_ids) >= 300, "The reviewed map supplement is incomplete")
+        for apt_id in supplemental_ids & map_by_id.keys():
+            require(bool(map_by_id[apt_id].get("outline")), f"Apt map boundary missing for {apt_id}")
+        print(f"Verified {len(supplemental_ids & map_by_id.keys())} supplemental map boundaries", flush=True)
     market = json.loads(read(origin, "/api/apt/market-history?complex=A13405201"))
     require(len(market.get("rows", [])) >= 100 and market.get("asks"),
             "Apt map history or verified asking prices are missing")

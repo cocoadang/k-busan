@@ -176,11 +176,11 @@ export default function AptLivingPriceMap() {
           <p className="text-xs text-slate-600">{detail.district}{detail.includedDongs.length ? ` · ${detail.includedDongs.join('·')}` : ''}</p>
           <p className="text-xs text-slate-600">실거래 {detail.deals}건 · 비교 단지 {detail.complexCount}곳 (후보 {detail.candidateComplexes}곳)</p>
           {detail.referenceDeals > 0 && <p className="text-xs text-slate-600">1,000세대 미만 {detail.referenceComplexes}곳의 참고 거래 {detail.referenceDeals}건 포함</p>}
-          {detail.estimated && <p className="text-xs text-slate-600">아래 단지 금액은 모두 전용 59㎡ 환산가</p>}
+          {detail.price!==null && <p className="text-xs text-slate-600">아래 단지 금액은 모두 전용 59㎡ 환산가</p>}
           {detail.price===null && <p className="text-xs text-slate-600">{detail.includedDongs.length ? `가격을 확인한 서로 다른 단지 최소 ${aptLivingComplexMinimum}곳 필요` : '생활권에 포함할 단지가 확인되지 않았습니다.'}</p>}
           {!!detail.missingReferencePeaks && <p className="text-xs text-slate-600">개별 금액 미확인 참고 거래 {detail.missingReferencePeaks}건은 최고가 산정에서 제외</p>}
           {detail.assessment && <section aria-label="산정 제외 사유" className="mt-2 space-y-1 text-xs text-slate-600">
-            <p>59㎡ 이상 거래 없음 {detail.assessment.counts.sample_short}곳 · 매매 없음 {detail.assessment.counts.no_sales}곳</p>
+            <p>59㎡ 이상 가격 확인 불가 {detail.assessment.counts.sample_short}곳 · 매매 없음 {detail.assessment.counts.no_sales}곳</p>
             {!detail.reviewedTargets?.length && detail.assessment.sampleExamples.map(row=><p key={row.name}>
               {row.name} · {aptRepresentativeBandText(row.representativeArea)} {row.sales}건 / 전체 {row.cleanSales}건
             </p>)}
@@ -209,7 +209,7 @@ export default function AptLivingPriceMap() {
             return <li key={row.name}><button type="button" aria-pressed={selected===row.name} onClick={()=>select(row.name)} className="flex w-full justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-slate-50 aria-pressed:bg-blue-50">
               <span className="min-w-0">
                 <strong className="block truncate">{row.name}{row.reviewedTargets?.length ? " · 용산역" : ""}<small className="ml-1 font-normal text-slate-500">{row.district}</small></strong>
-                <small className="block text-slate-600">{aptLivingPriceText(row.price)}{row.estimated ? (row.basis==='mixed' ? ' 대표 면적 환산' : ' 84㎡ 환산') : ''} · {row.complexCount}곳·{row.deals}건</small>
+                <small className="block text-slate-600">{aptLivingPriceText(row.price)}{row.price!==null ? ' (59㎡ 환산)' : ''} · {row.complexCount}곳·{row.deals}건</small>
               </span>
               <span className="shrink-0 self-center whitespace-nowrap rounded px-1.5 py-1 text-xs font-semibold tabular-nums" style={{color:band.fg,backgroundColor:band.bg}}>{aptLivingRankText(row.score)}</span>
             </button></li>;

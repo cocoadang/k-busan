@@ -377,6 +377,9 @@ test('a matching official living area outranks the legal dong without merging di
   const jangwi={...make('jangwi','성북구','장위동'),planningArea:'장위석관'};
   const mapper=aptLivingCenters([]);
   assert.equal(aptLivingAssignment(jegi,mapper),'청량리');
+  assert.equal(aptLivingAssignment(make('A10023083','동대문구','전농동'),mapper),'청량리');
+  assert.equal(aptLivingAssignment(make('A10023188','동대문구','용두동'),mapper),'청량리');
+  assert.equal(aptLivingAssignment({id:'reference:598ce860ac986c697efa8996',district:'노원구',dong:'월계동'},mapper),'광운대');
   assert.equal(aptLivingAssignment(jangwi,mapper),undefined);
   assert.equal(aptLivingAssignment({...make('banpo','서초구','잠원동'),planningArea:'반포'},mapper),'잠원');
   assert.equal(aptLivingAssignment({...make('A13509009','강남구','삼성동'),planningArea:'압구정청담'},mapper),'청담');

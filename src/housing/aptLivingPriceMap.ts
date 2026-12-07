@@ -144,6 +144,14 @@ const verifiedSameLivingAreas: Readonly<Record<string,string>> = {
 
 export function aptLivingAssignment(location: Location, centers: AptLivingCenters) {
   if (location.district==='강남구' && location.dong==='삼성동' && location.id && cheongdamEdgeIds.has(location.id)) return '청담';
+  // Cheongnyangni station renewal sites straddle Jeonnong and Yongdu.
+  if (location.district==='동대문구' && (
+      (location.id==='A10023083' && location.dong==='전농동') ||
+      (location.id==='A10023188' && location.dong==='용두동'))) return '청량리';
+  // Nowon designates the former rail logistics site (Wolgye 85-7) as the
+  // Gwangundae station mixed-use development: nowon.kr/www/info/info8/info8_2.jsp.
+  if (location.district==='노원구' && location.dong==='월계동'
+      && location.id==='reference:598ce860ac986c697efa8996') return '광운대';
   if (location.district==='양천구' && location.id && mokdongIds.has(location.id)) return '목동';
   const planningTier=location.planningArea ? verifiedSameLivingAreas[location.planningArea] : undefined;
   if (planningTier && aptReferenceLivingPlaces.some(p=>p.name===planningTier && p.district===location.district)) return planningTier;

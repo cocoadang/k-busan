@@ -17,6 +17,8 @@ const verifiedIdentities: Readonly<Partial<Record<string, ComplexIdentity>>> = {
   A10024891: { homes: 913, source: "https://soco.seoul.go.kr/youth/pgm/home/yohome/view.do?homeCode=20000353&menuNo=400002" },
   A13879102: { homes: 3930, source: "https://openapt.seoul.go.kr/openApt/index.do?aptCode=A13879102" },
   A14319012: { homes: 1177, source: "https://www.kbland.kr/se/c/16424" },
+  // Seoul apartment management register OA-15818, matched by ID and 대흥로 175.
+  A10025003: { coordinates: [37.55557,126.94451], source: "https://data.seoul.go.kr/dataList/OA-15818/S/1/datasetView.do" },
   A13822002: { coordinates: [37.5083905,127.0895562], source: "https://openapt.seoul.go.kr/openApt/index.do?aptCode=A13822002" },
   A14007002: { coordinates: [37.5380983,126.9554472], source: "https://openapt.seoul.go.kr/openApt/index.do?aptCode=A14007002" },
   A15286809: { coordinates: [37.4935926,126.8755006], address: "서울특별시 구로구 구일로4길 65", source: "https://openapt.seoul.go.kr/openApt/index.do?aptCode=A15286809" },

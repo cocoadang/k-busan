@@ -158,6 +158,9 @@ export function aptLivingAssignment(location: Location, centers: AptLivingCenter
   if (scope && scope[0]===location.district && scope[1]===location.dong) return '위례';
   if (location.district==='송파구' && location.dong==='거여동' &&
       (location.id==='A10023887' || location.id==='A10024787')) return '거여·마천';
+  // Reviewed representative swaps: these two stay in Mapo only; their legal address is unchanged.
+  if (location.district==='마포구' && location.dong==='아현동' &&
+      (location.id==='A12175203' || location.id==='A10023508')) return '마포';
   if (location.district==='강남구' && location.dong==='삼성동' && location.id && cheongdamEdgeIds.has(location.id)) return '청담';
   // Cheongnyangni station renewal sites straddle Jeonnong and Yongdu.
   if (location.district==='동대문구' && (

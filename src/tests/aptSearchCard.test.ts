@@ -37,6 +37,8 @@ test('search card shows score breakdown, both commutes and school radar without 
   assert.match(html, /aria-label="종합 [\d.]+점"/);
   assert.match(html, /가격<\/dt>.*통근<\/dt>.*육각형<\/dt>/);
   assert.match(html, /회사 1.*약 38분.*환승 없음.*회사 2.*약 63분.*환승 1회/);
+  assert.match(html, /통근 40.5점/);
+  assert.doesNotMatch(html, /[−-]\d+(?:\.\d+)?점|탑승 감점/);
   assert.match(html, /aria-label="브역대신평초 6각형:[^"]*초등학교 6\/10"/);
   assert.match(html, /<text[^>]*>초 6<\/text>/);
   assert.doesNotMatch(html, /<dt[^>]*>초등학교<\/dt>/);

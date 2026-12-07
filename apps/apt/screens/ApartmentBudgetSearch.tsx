@@ -34,8 +34,8 @@ function commuteDetails(trip?: AptCommute | null) {
     }
   }
   if (trip.comparedEntrances && trip.comparedEntrances > 1) times.push(`출입구 ${trip.comparedEntrances}곳 비교`);
-  const { points, deducted } = aptCommuteScore(trip);
-  times.push(`통근 ${formatScore(points)}점` + (deducted > 0 ? ` (−${formatScore(deducted)}점)` : ''));
+  const { points } = aptCommuteScore(trip);
+  times.push(`통근 ${formatScore(points)}점`);
   return times.join(' · ');
 }
 
@@ -178,20 +178,13 @@ export function ApartmentSearchResultCard({ match, workplaces, rank }: {
       {workplaces.length > 0 && <dl aria-label="회사별 통근" className="grid min-w-0 gap-1.5 text-xs">
         {workplaces.map(({ number, place }, index) => {
           const trip = commutes[index];
-          const { railPenalty, busPenalty } = aptCommuteScore(trip);
-          const deductions = [
-            railPenalty && `지하철 ${railPenalty / 10}회 탑승 −${railPenalty}점`,
-            busPenalty && `버스 ${busPenalty / 20}회 탑승 −${busPenalty}점`,
-          ].filter(Boolean).join(' · ');
-          const penaltyTitle = trip?.mode === 'mixed' && !trip.boardings && deductions
-            ? '확인 가능한 최소 탑승 감점 · ' + deductions : deductions;
           return <div key={number} className="min-w-0">
             <dt title={place.address || place.label} className="flex flex-wrap items-baseline gap-x-1.5 font-semibold text-slate-800">
               <span className="whitespace-nowrap">회사 {number}</span>
               <span className="whitespace-nowrap tabular-nums text-blue-800">{trip ? `약 ${Math.round(trip.minutes)}분` : '경로 미확인'}</span>
               {trip && <span className="font-normal text-slate-600">{commuteMode[trip.mode]}{trip.source === 'kakao' ? '' : ' · 추정'}</span>}
             </dt>
-            {trip && <dd className="mt-0.5 break-keep leading-snug tabular-nums text-slate-700" title={penaltyTitle || undefined}>{commuteDetails(trip)}</dd>}
+            {trip && <dd className="mt-0.5 break-keep leading-snug tabular-nums text-slate-700">{commuteDetails(trip)}</dd>}
           </div>;
         })}
       </dl>}

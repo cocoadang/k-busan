@@ -76,7 +76,6 @@ export function WorkplaceField({ number, value, onChange }: {
           {hub.hub}
         </button>
       ))}
-      {value.selected?.hub && <span className="self-center text-xs text-slate-600">노선망 추정</span>}
     </div>
     {error && <p role="alert" className="mt-1 text-xs text-red-700">{error}</p>}
     {candidates.length > 0 && <ul aria-label={'회사 ' + number + ' 위치 후보'} className="mt-1 max-h-44 divide-y divide-slate-100 overflow-auto rounded-lg border border-slate-200">

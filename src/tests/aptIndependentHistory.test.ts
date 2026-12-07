@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { projectAptHistoryMonth, projectSales } from '../housing/aptIndependentSearch';
+import { projectAptHistoryMonth, projectSales, reconcileTierSales } from '../housing/aptIndependentSearch';
 
 test('Apt history uses saved summaries when official rows could not be matched', () => {
   const id = 'A42703002';
@@ -46,4 +46,20 @@ test('a new Gyeonggi complex without a lot number can match its exact named road
   assert.equal(projectSales([{ ...row, roadNmBubun: '00001' }], catalog, '202610').sales[id], undefined);
   assert.equal(projectSales([{ ...row, aptNm: '다른 아파트' }], catalog, '202610').sales[id], undefined);
   assert.equal(projectSales([row], [{ ...catalog[0], details: { rentalShare: 100 } }], '202610').sales[id], undefined);
+});
+
+test('keeps direct trades in history but removes them and cancellations from tier benchmarks',()=>{
+  const id = 'fixture-tier';
+  const catalog = [{id,lawd:'99999',dong:'시험동',name:'시험아파트',parcel:'10-0'}];
+  const input = {aptNm:'시험아파트',umdNm:'시험동',jibun:'10',dealYear:'2026',dealMonth:'11',
+    excluUseAr:'59.95',dealAmount:'100,000',floor:'8'};
+  const result=projectSales([
+    {...input,dealDay:'1',dealingGbn:'직거래'},
+    {...input,dealDay:'2',dealingGbn:'중개거래'},
+    {...input,dealDay:'3',dealingGbn:'중개거래',cdealType:'O'},
+  ],catalog,'202611');
+  assert.equal(result.sales[id].length,2);
+  const stale: [string,number,number,number]=['2026-11-03',59.95,100000,8];
+  assert.deepEqual(reconcileTierSales(id,'시험구','시험동','202611',[...result.sales[id],stale],
+    result.direct[id],result.cancelled[id]),[['2026-11-02',59.95,100000,8]]);
 });

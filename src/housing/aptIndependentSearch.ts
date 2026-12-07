@@ -27,6 +27,7 @@ import { aptSearchSales, isNewerAptSale, type Sale } from './aptBudgetSales';
 import { scoreAptLocation, type AptLocationGrade } from './aptLocationScores';
 import { aptLivingPriceMonths, aptLivingPriceRows, aptLivingAssignment, aptLivingCenters, type AptSmallReferenceRow, type AptTierComplex } from './aptLivingPriceMap';
 import smallReference from './aptSmallReference.json';
+import verifiedTierSales from './aptTierSeoulVerifiedSales.json';
 import { aptLivingArea } from './aptLivingAreas';
 import { aptSchoolBoundaryGrade, selectAptReviewedSchool } from './aptSchoolBoundaryDistances';
 
@@ -36,7 +37,7 @@ type Complex = { id: string; region: string; lawd: string; name: string; dong: s
   homes: number; parcel: string; address: string; approvalDate: string | null; grades: Grades; seedSalesJson: string; outlineJson?: string;
   coordinates?: number[]; locationSource?: string;
   details?: { coverageRatio?: number; floorAreaRatio?: number; parkingPerHome?: number; rentalShare?: number; source?: string }; buildingWalks?: BuildingWalk[]; unitTypes?: AptUnitType[] };
-type Month = { lawd: string; month: string; salesJson: string; cancelledJson?: string; fetchedAt: string; unresolved: string[] };
+type Month = { lawd: string; month: string; salesJson: string; cancelledJson?: string; directJson?: string; fetchedAt: string; unresolved: string[] };
 type Manifest = { asOf: string; through: string; count: number; revision: string };
 type CadastralOutline = {
   outline: number[][][][]; address?: string; coordinates?: number[];
@@ -338,6 +339,7 @@ export function projectSales(rows: Record<string, string>[], complexes: TradeCom
   }
   const sales: Record<string, Sale[]> = {};
   const cancelled: Record<string, string[]> = {};
+  const direct: Record<string, string[]> = {};
   const unresolved = new Set<string>();
   for (const row of rows) {
     const parcel = parcelKey(row.jibun);
@@ -373,9 +375,10 @@ export function projectSales(rows: Record<string, string>[], complexes: TradeCom
       (cancelled[id] ??= []).push(sale.join('|'));
     } else {
       (sales[id] ??= []).push(sale);
+      if (String(row.dealingGbn ?? '').trim()==='직거래') (direct[id] ??= []).push(sale.join('|'));
     }
   }
-  return { sales, cancelled, unresolved: [...unresolved] };
+  return { sales, cancelled, direct, unresolved: [...unresolved] };
 }
 
 export async function refreshAptSales(db = firestore(), now = Date.now()) {
@@ -411,7 +414,7 @@ export async function refreshAptSales(db = firestore(), now = Date.now()) {
         const didWrite = await db.runTransaction(async transaction => {
           const existing = await transaction.get(ref);
           if (existing.exists && String(existing.get('fetchedAt') ?? '') >= fetchedAt) return false;
-          transaction.set(ref, { lawd, month, fetchedAt, unresolved: latest.unresolved, salesJson: JSON.stringify(latest.sales), cancelledJson: JSON.stringify(latest.cancelled) });
+          transaction.set(ref, { lawd, month, fetchedAt, unresolved: latest.unresolved, salesJson: JSON.stringify(latest.sales), cancelledJson: JSON.stringify(latest.cancelled), directJson: JSON.stringify(latest.direct) });
           return true;
         });
         if (didWrite) written++;
@@ -479,7 +482,8 @@ function collectedSalesByDistrictMonth(documents: DocumentSnapshot[]) {
   return new Map(documents.map(doc => {
     const report = doc.data() as Month;
     return [doc.id, { ...report, sales: JSON.parse(report.salesJson) as Record<string, Sale[]>,
-      cancelled: JSON.parse(report.cancelledJson ?? '{}') as Record<string, string[]> }] as const;
+      cancelled: JSON.parse(report.cancelledJson ?? '{}') as Record<string, string[]>,
+      direct: JSON.parse(report.directJson ?? '{}') as Record<string,string[]> }] as const;
   }));
 }
 
@@ -667,6 +671,16 @@ export function createAptSearchHandler(): RequestHandler {
 
 
 // A small public summary; no per-complex browser requests or calls to the external MOLIT API.
+const tierOfficialBroker = verifiedTierSales.sales as unknown as Record<string,Sale[]>;
+const tierOfficialExcluded = verifiedTierSales.excluded as unknown as Record<string,Sale[]>;
+const tierOfficialDirect = verifiedTierSales.direct as unknown as Record<string,Sale[]>;
+export function reconcileTierSales(id:string, district:string, dong:string, month:string, saved:Sale[], direct:readonly string[], cancelled:readonly string[]): Sale[] {
+  const removed = new Set([...direct,...cancelled,...(tierOfficialExcluded[id] ?? []).map(row=>row.join('|')),
+    ...(tierOfficialDirect[district+'/'+dong] ?? []).map(row=>row.join('|'))]);
+  const supplement = (tierOfficialBroker[id] ?? []).filter(row=>row[0].slice(0,7).replace('-','')===month);
+  return [...new Map([...saved,...supplement].map(row=>[row.join('|'),row])).entries()].filter(([key])=>!removed.has(key)).map(([,row])=>row);
+}
+
 export function createAptLivingPriceHandler(makeDb = firestore): RequestHandler {
   let db: Firestore | undefined;
   let cache: {key:string; expiresAt:number; value:Promise<unknown>} | undefined;
@@ -709,12 +723,14 @@ export function createAptLivingPriceHandler(makeDb = firestore): RequestHandler 
             const archive = official.get(month);
             const cancelled = new Set(archive?.cancelled[id]);
             const saved = [...(seed.get(month) ?? []), ...(archive?.sales[id] ?? [])].filter(row=>!cancelled.has(row.join('|')));
-            return reconcileAptMonth(id,parcel,saved,report?.sales[id] ?? [],report?.cancelled[id] ?? [],report?.unresolved).rows;
+            const reconciled = reconcileAptMonth(id,parcel,saved,report?.sales[id] ?? [],report?.cancelled[id] ?? [],report?.unresolved).rows;
+            return reconcileTierSales(id,district,dong,month,reconciled,report?.direct[id] ?? [],[...cancelled,...(report?.cancelled[id] ?? [])]);
           });
           return {id,name,district,dong,coordinates};
         });
         return {source:'APT_FIRESTORE',revision:manifest.revision,checkedAt:new Date(now).toISOString(),
           smallReferenceAsOf:smallReference.asOf,
+          officialSeoulDealingThrough:verifiedTierSales.end,
           ...aptLivingPriceRows({directory,prices,months,centers,smallReference:smallReference.rows as unknown as AptSmallReferenceRow[]})};
       })();
       cache = {key,expiresAt:now+30*60_000,value};

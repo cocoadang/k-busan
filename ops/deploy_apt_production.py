@@ -371,15 +371,23 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
                     and row["complexCount"] == len(row["samples"]) + row["referenceComplexes"]
                     and 0 <= row["complexCount"] <= 5 and row["candidateComplexes"] >= row["complexCount"]
                     and len(row["rankedComparisons"]) == row["complexCount"]
-                    and all(c["name"] != "참고 단지" for c in row["rankedComparisons"])
-                    and (row["areaBasis"]["minimum"], row["areaBasis"]["maximum"])
-                    == {"standard": (59, 60), "alternate": (84, 85), "mixed": (59, 85)}.get(row["basis"])
+                    and all(c["name"] != "참고 단지" and c["sales"] > 0
+                            and 0 <= c["representativeArea"]["minimum"] < c["representativeArea"]["maximum"] <= 1000
+                            and c["areaSource"] in ("reviewed", "sales") for c in row["rankedComparisons"])
+                    and (row["areaBasis"]["minimum"],row["areaBasis"]["maximum"]) == (
+                        min((c["representativeArea"]["minimum"] for c in row["rankedComparisons"]),default=0),
+                        max((c["representativeArea"]["maximum"] for c in row["rankedComparisons"]),default=0))
                     and (row["basis"] == "mixed" or row["price"] is not None)
                     and (row["basis"] != "mixed" or all(
                         count < 5 or deals < 10 for count, deals in
                         (row["coverage"]["standard"], row["coverage"]["alternate"])))
                     for row in tier_rows.values()),
             "Apt living-area tier coverage or minimum sample count is incorrect")
+    l65 = next((c for c in tier_rows["청량리"]["rankedComparisons"] if c.get("id") == "A10023083"), None)
+    mok7 = next((c for c in tier_rows["목동"]["rankedComparisons"] if c.get("id") == "A15805115"), None)
+    require((l65 is None or l65["representativeArea"] == {"minimum":84,"maximum":85})
+            and (mok7 is None or mok7["representativeArea"] == {"minimum":66,"maximum":75}),
+            "The verified representative types for L65 and Mokdong 7 are not being used")
     yongsan_targets = tier_rows["한강로"]["reviewedTargets"]
     require(len(yongsan_targets) == 8 and len({row["name"] for row in yongsan_targets}) == 8
             and all(row["sales"] >= 0 for row in yongsan_targets)

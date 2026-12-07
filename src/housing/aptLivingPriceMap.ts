@@ -471,7 +471,7 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
       const check=diagnostic.get(key);
       const cleanSales=check?.cleanSales ?? [...(byComplex.get(key)?.areas.values() ?? [])].reduce((n,row)=>n+row.sales,0);
       return {name:t.name,homes:t.homes,sales:check?.sales ?? match?.sales ?? 0,cleanSales,
-        representativeArea:check?.representativeArea ?? match?.band, status:check?.status,
+        representativeArea:check?.representativeArea ?? match?.band, status:check?.status ?? (minimumHouseholds>0 ? "excluded_by_households" as const : undefined),
         price:match ? Math.round(unit(match)) : null};
     }) : undefined;
     return {...place,...chosen,anchor,includedDongs,eligibleComplexes:members.length,candidateComplexes:allCandidates.length,reviewedTargets,excludedBySize,

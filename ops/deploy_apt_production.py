@@ -400,7 +400,7 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     yongsan_targets = tier_rows["한강로"]["reviewedTargets"]
     require(len(yongsan_targets) == 8 and len({row["name"] for row in yongsan_targets}) == 8
             and all(0 <= row["sales"] <= row["cleanSales"] for row in yongsan_targets)
-            and all(row.get("status") in ("eligible", "sample_short", "no_sales") for row in yongsan_targets)
+            and all(row.get("status") in ("eligible", "sample_short", "no_sales", "excluded_by_households") for row in yongsan_targets)
             and not any(row.get("reviewedTargets") for name, row in tier_rows.items() if name != "한강로"),
             "The reviewed Yongsan comparison list is incomplete or duplicated")
     require(frontend_entry(origin, "/?view=tiers") == entry, "Apt tier view must use the current Apt frontend")

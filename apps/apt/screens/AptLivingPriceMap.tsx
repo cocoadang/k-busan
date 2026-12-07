@@ -229,7 +229,7 @@ export default function AptLivingPriceMap() {
   const result = feed;
   const detail = result?.rows.find(r=>r.name===selected);
   const minimumHomes=result?.minimumHouseholds ?? aptLivingMinimumHouseholds;
-  const reviewedTargets=detail?.reviewedTargets?.filter(row=>row.homes>=minimumHomes) ?? [];
+  const reviewedTargets=detail?.reviewedTargets?.filter(row=>row.homes>=minimumHomes && row.status!=='excluded_by_households') ?? [];
   const list = result?.rows.filter(row=>[row.name,row.district,...(row.reviewedTargets?.length ? ['용산역','신용산역'] : []),...row.dongs,...row.includedDongs].some(label=>label.includes(query.trim())));
   const select = useCallback((name:string) => {
     setSelected(name);

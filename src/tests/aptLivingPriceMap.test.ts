@@ -542,3 +542,18 @@ test('Garak, Bangi and Dunchon compute tier prices and pins solely from their se
     assert.deepEqual(row.rankedComparisons.map(c=>[c.id,c.weight,c.coordinates]),[[id,1,[37.52,127.00]]]);
   }
 });
+
+test('Ilwon replaces the two excluded identities with the verified Pureun and Mokryeon candidates',()=>{
+  const id='A10024216', refId='4d5d338b3fc778b610de5d8b';
+  const {rows}=aptLivingPriceRows({
+    directory:[{...make(id,'강남구','일원동'),name:'디에이치 자이 개포',homes:1996}],
+    prices:{[id]:trades(59,900000,1)},
+    smallReference:[['강남구','일원동','202611',refId,[[1,880000]],null,'우성7']],
+    referenceHouseholds:{[refId]:802},
+    months:aptLivingPriceMonths(Date.parse('2026-12-07T04:00:00Z')),
+    minimumHouseholds:400,householdWeight:true,priceBasis:'highest-unit-price',
+  });
+  const ilwon=rows.find(row=>row.name==='일원')!;
+  assert.deepEqual(ilwon.rankedComparisons.map(c=>[c.name,c.homes,c.price]),
+    [['푸른마을',930,234480],['목련타운',650,187719]]);
+});

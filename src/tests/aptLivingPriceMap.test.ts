@@ -121,12 +121,18 @@ test('registers eight Yongsan mixed-use apartment targets without duplicating Pa
   const targetSmallReference:AptSmallReferenceRow[]=[
     ['용산구','용산동5가','202611','3dc7839829b50407a5a49d6b',[[0,0],[2,450000],[0,0]]],
     ['용산구','용산동5가','202610','3dc7839829b50407a5a49d6b',[[0,0],[2,450000],[0,0]]],
+    ['용산구','한강로3가','202610','5b9531f1f4c6cca38cab5d27',[[0,0],[0,0],[0,0]],null,'용산시티파크 2단지',[[117,1,140000],[124,1,180000]]],
   ];
   const result=aptLivingPriceRows({directory:[central],prices,smallReference:targetSmallReference,months:['202610','202611']});
   const yongsan=result.rows.find(r=>r.name==='한강로')!;
   assert.equal(yongsan.reviewedTargets?.length,8);
   assert.equal(yongsan.reviewedTargets?.find(r=>r.name==='용산센트럴파크')?.sales,8);
   assert.equal(yongsan.reviewedTargets?.find(r=>r.name==='용산 파크타워')?.sales,4);
+  const dispersed=yongsan.reviewedTargets?.find(r=>r.name==='용산시티파크 2단지');
+  assert.equal(dispersed?.sales,0);
+  assert.equal(dispersed?.cleanSales,2);
+  assert.equal(dispersed?.price,null);
+  assert.equal(yongsan.reviewedTargets?.find(r=>r.name==='용산호반써밋 에이디션')?.cleanSales,0);
   assert.equal(yongsan.complexCount,2);
   assert.equal(yongsan.deals,12);
   assert.equal(yongsan.price,null);

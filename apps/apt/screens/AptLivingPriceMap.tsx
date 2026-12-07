@@ -181,8 +181,8 @@ export default function AptLivingPriceMap() {
           {!!detail.reviewedTargets?.length && <section aria-label="용산역 주상복합 비교 단지" className="mt-2 border-t border-slate-200 pt-2">
             <h4 className="text-xs font-semibold">용산역 주상복합 {detail.reviewedTargets.length}곳</h4>
             <ul className="mt-1 grid grid-cols-1 gap-x-3 gap-y-1 text-xs sm:grid-cols-2 lg:grid-cols-1">
-              {detail.reviewedTargets.map(t=><li key={t.name} className="flex justify-between gap-2">
-                <span>{t.name}</span><span className="shrink-0 tabular-nums text-slate-600">{t.representativeArea ? `${aptRepresentativeBandText(t.representativeArea)} · ${t.sales}건` : '매매 표본 없음'}</span>
+              {detail.reviewedTargets.map(t=><li key={t.name} className="flex flex-wrap justify-between gap-x-2">
+                <span>{t.name}</span><span className="shrink-0 tabular-nums text-slate-600">{t.representativeArea ? `${aptRepresentativeBandText(t.representativeArea)} · ${t.sales}건` : t.cleanSales ? `대표 타입 표본 부족 · 매매 ${t.cleanSales}건` : '매매 표본 없음'}</span>
               </li>)}
             </ul>
           </section>}

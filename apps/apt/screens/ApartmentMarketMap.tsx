@@ -9,7 +9,7 @@ import { aptOfficialComplexFacts } from '../../../src/housing/aptOfficialComplex
 import AptMarketPrices from './AptMarketPrices';
 import { RaemianSurFloorPlans } from './RaemianSurFloorPlans';
 import floorPlanCatalog from '../../../src/housing/largeApartmentCatalog.json';
-import { aptProjectStatusUrl, aptRedevelopmentPlaces } from '../../../src/housing/aptRedevelopmentPlaces';
+import { aptProjectTimelineUrl, aptRedevelopmentPlaces } from '../../../src/housing/aptRedevelopmentPlaces';
 
 function usablePoint(complex: Complex): complex is Complex & { coordinates: [number, number] } {
   const point = complex.coordinates;
@@ -64,8 +64,8 @@ function ComplexMap({ complexes, selected, onSelect }: {
       const name = document.createElement('span');
       name.textContent = project.name;
       const marker = L.marker(point, { icon: projectStyle, title: project.name, keyboard: true, riseOnHover: true })
-        .bindTooltip(name).on('click', () => window.location.assign(aptProjectStatusUrl(project.id))).addTo(instance);
-      marker.getElement()?.setAttribute('aria-label', project.name + ' 사업현황 보기');
+        .bindTooltip(name).on('click', () => window.location.assign(aptProjectTimelineUrl(project.id))).addTo(instance);
+      marker.getElement()?.setAttribute('aria-label', project.name + ' 진행이력 보기');
     }
     map.current = instance;
     markers.current = items;

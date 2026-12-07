@@ -1,16 +1,14 @@
 import { curateNewsDocuments } from '../../../src/analyzer/relatednessGate.ts';
 import React, { useState, useEffect, Suspense, lazy } from 'react';
-import { LayoutDashboard, History, Newspaper, Building, Calculator } from 'lucide-react';
+import { History, Newspaper, Building, Calculator } from 'lucide-react';
 import { ExtractedEvent, RedevelopmentProject } from '../../../src/types/redevelopment.ts';
 import { REDEVELOPMENT_SEED_PROJECTS } from '../../../src/registry/redevelopmentRegistry.ts';
 
 const UnitPlanView = lazy(() => import('./UnitPlanView.tsx').then(m => ({ default: m.UnitPlanView })));
 const HousingMapView = lazy(() => import('./HousingMapView.tsx').then(m => ({ default: m.HousingMapView })));
 
-const loadProjectStatusView = () => import('./ProjectStatusView.tsx');
 const loadProjectTimelineView = () => import('./ProjectTimelineView.tsx');
 const loadProjectNewsView = () => import('./ProjectNewsView.tsx');
-const ProjectStatusView = lazy(() => loadProjectStatusView().then((m) => ({ default: m.ProjectStatusView })));
 const ProjectTimelineView = lazy(() => loadProjectTimelineView().then((m) => ({ default: m.ProjectTimelineView })));
 const ProjectNewsView = lazy(() => loadProjectNewsView().then((m) => ({ default: m.ProjectNewsView })));
 const SubscriptionStrategyView = lazy(() =>
@@ -19,7 +17,7 @@ const SubscriptionStrategyView = lazy(() =>
 // Warm the small tab chunks once the first screen is idle so switching tabs normally does not
 // show the loading fallback. Failures are ignored here; lazy() retries when the tab is opened.
 function prefetchTabViews() {
-  for (const load of [loadProjectStatusView, loadProjectTimelineView, loadProjectNewsView]) {
+  for (const load of [loadProjectTimelineView, loadProjectNewsView]) {
     load().catch(() => {});
   }
 }
@@ -28,26 +26,27 @@ const TabLoading: React.FC<{ label: string }> = ({ label }) => (
   <div role="status" className="p-6 text-sm text-slate-500">{label} 화면을 불러오는 중입니다…</div>
 );
 
-export type MainTabType = 'housing' | 'plans' | 'status' | 'timeline' | 'news' | 'strategy';
+export type MainTabType = 'housing' | 'plans' | 'timeline' | 'news' | 'strategy';
 
 const MAIN_TABS: ReadonlyArray<{ id: MainTabType; label: string; Icon: React.ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' }> }> = [
   { id: 'plans', label: '단지계획', Icon: Building },
-  { id: 'status', label: '사업현황', Icon: LayoutDashboard },
   { id: 'timeline', label: '진행이력', Icon: History },
   { id: 'news', label: '뉴스', Icon: Newspaper },
   { id: 'strategy', label: '청약전략', Icon: Calculator },
 ];
 
-const TAB_IDS = new Set<MainTabType>(['housing', 'plans', 'status', 'timeline', 'news', 'strategy']);
+const TAB_IDS = new Set<MainTabType>(['housing', 'plans', 'timeline', 'news', 'strategy']);
 const DEFAULT_PROJECT_ID = 'chokjin-3';
 const KNOWN_PROJECT_IDS = new Set(REDEVELOPMENT_SEED_PROJECTS.map((p) => p.id));
 
 /** Reads "#/<tab>/<projectId>" so tabs survive refresh, sharing and the back button. */
 export function parseDashboardHash(hash: string): { tab: MainTabType; projectId: string } {
   const [rawTab, rawProject] = hash.split('?')[0].replace(/^#\/?/, '').split('/');
-  const tab = TAB_IDS.has(rawTab as MainTabType) ? (rawTab as MainTabType) : 'plans';
-  const projectId = rawProject && KNOWN_PROJECT_IDS.has(decodeURIComponent(rawProject))
-    ? decodeURIComponent(rawProject) : DEFAULT_PROJECT_ID;
+  const tab = rawTab === 'status' ? 'timeline'
+    : TAB_IDS.has(rawTab as MainTabType) ? (rawTab as MainTabType) : 'plans';
+  let decodedProject: string | undefined;
+  try { decodedProject = rawProject && decodeURIComponent(rawProject); } catch { /* invalid shared URL */ }
+  const projectId = decodedProject && KNOWN_PROJECT_IDS.has(decodedProject) ? decodedProject : DEFAULT_PROJECT_ID;
   return { tab, projectId };
 }
 
@@ -63,7 +62,7 @@ export const Phase3Dashboard: React.FC = () => {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [overviewData, setOverviewData] = useState<any | null>(null);
 
-  // Main Tabs: [단지계획] [사업현황] [진행이력] [뉴스] (기본 탭: 단지계획)
+  // Main Tabs: [단지계획] [진행이력] [뉴스] (기본 탭: 단지계획)
   const [activeTab, setActiveTabState] = useState<MainTabType>(() => initialRoute().tab);
 
   // Selected project for [단지계획], [진행이력] tabs
@@ -86,7 +85,11 @@ export const Phase3Dashboard: React.FC = () => {
       const route = parseDashboardHash(window.location.hash);
       setActiveTabState(route.tab);
       setSelectedTimelineProjectState(route.projectId);
+      if (/^#\/?status(?:[/?]|$)/.test(window.location.hash)) {
+        window.history.replaceState(window.history.state, '', formatDashboardHash('timeline', route.projectId));
+      }
     };
+    sync();
     window.addEventListener('popstate', sync);
     window.addEventListener('hashchange', sync);
     return () => {
@@ -144,17 +147,9 @@ export const Phase3Dashboard: React.FC = () => {
   const events: ExtractedEvent[] = overviewData?.events || [];
   const documents = curateNewsDocuments(overviewData?.documents || [], REDEVELOPMENT_SEED_PROJECTS);
 
-  // Handler for "[진행이력 보기]" button on ProjectStatusView cards
-  const handleSelectProjectTimeline = (projectId: string) => {
-    setSelectedTimelineProjectState(projectId);
-    setActiveTabState('timeline');
-    window.history.pushState(null, '', formatDashboardHash('timeline', projectId));
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
   return (
     <div id="main-dashboard-container" className="space-y-4">
-      {/* Main Navigation Tabs: [단지계획] [사업현황] [진행이력] [뉴스] [청약전략] */}
+      {/* Main Navigation Tabs: [단지계획] [진행이력] [뉴스] [청약전략] */}
       <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-1.5 sm:p-2">
         <nav
           id="main-navigation-tabs"
@@ -197,17 +192,6 @@ export const Phase3Dashboard: React.FC = () => {
           </div>
         )}
         {activeTab === 'housing' && <Suspense fallback={<TabLoading label="지도·시세" />}><HousingMapView events={events} /></Suspense>}
-        {activeTab === 'status' && (
-          <Suspense fallback={<TabLoading label="사업현황" />}>
-            <ProjectStatusView
-              projects={projects}
-              events={events}
-              selectedProjectId={selectedTimelineProject}
-              onSelectProjectTimeline={handleSelectProjectTimeline}
-            />
-          </Suspense>
-        )}
-
         {activeTab === 'timeline' && (
           <Suspense fallback={<TabLoading label="진행이력" />}>
             <ProjectTimelineView

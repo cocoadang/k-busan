@@ -1,3 +1,6 @@
+import {createElement} from 'react';
+import {renderToStaticMarkup} from 'react-dom/server';
+import {ProjectTimelineView} from '../../apps/redevelopment/screens/ProjectTimelineView';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {getHousingLink,getHousingMapLink,getHousingApartmentLink} from '../utils/housingLinks';
@@ -28,7 +31,12 @@ test('map menu has a shareable route without changing the existing default or pr
  assert.deepEqual(parseDashboardHash('#/housing/samik-beach?place=busan_centum_park_1'), {tab:'housing',projectId:'samik-beach'});
  assert.equal(formatDashboardHash('housing','samik-beach'),'#/housing/samik-beach');
  assert.equal(parseDashboardHash('').tab,'plans');
- assert.deepEqual(parseDashboardHash('#/status/samik-beach'),{tab:'status',projectId:'samik-beach'});
+ for(const id of ['chokjin-3','samik-beach','gwacheon-89']){
+   const migrated=parseDashboardHash('#/status/'+id);
+   assert.deepEqual(migrated,{tab:'timeline',projectId:id});
+   assert.equal(formatDashboardHash(migrated.tab,migrated.projectId),'#/timeline/'+id);
+ }
+ assert.deepEqual(parseDashboardHash('#/status/%C0'),{tab:'timeline',projectId:'chokjin-3'});
 });
 
 test('all 31 apartment destinations point to registered price selections; each region opens the map', () => {
@@ -46,4 +54,13 @@ test('all 31 apartment destinations point to registered price selections; each r
  assert.equal(getHousingApartmentLink('udong-3'),null);
  assert.equal(getHousingApartmentLink('chokjin-3'),null);
  assert.equal(getHousingApartmentLink('unknown'),null);
+});
+
+test('the timeline labels project type and preserves only applicable analysis links', () => {
+ const render = (id: string) => renderToStaticMarkup(createElement(ProjectTimelineView,{
+   selectedProjectId:id, onSelectProject:()=>{}, events:[],
+ }));
+ assert.match(render('chokjin-3'), />재개발<.*사업성 분석 보기/);
+ assert.match(render('samik-beach'), />재건축<.*실거래가 분석 보기/);
+ assert.doesNotMatch(render('udong-3'), /사업성 분석 보기|실거래가 분석 보기/);
 });

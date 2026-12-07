@@ -13,7 +13,7 @@ import { aptOfficialComplexFacts } from '../../../src/housing/aptOfficialComplex
 import { aptComplexGroup, aptDisplayName } from '../../../src/housing/aptComplexNames';
 
 type Grades = AptLocationGrade[];
-export type Complex = { id: string; name: string; dong: string; district: string; region: string; homes: number; address: string; approvalDate?: string | null; coordinates?: [number, number]; routeEntrances?: [number, number][]; outline?: AptOutline; outlineSource?: AptOutlineSource; outlineReference?: string; unitTypes?: AptUnitType[]; details?: CardDetails; grades: Grades };
+export type Complex = { id: string; name: string; dong: string; district: string; region: string; livingArea?: string; homes: number; address: string; approvalDate?: string | null; coordinates?: [number, number]; routeEntrances?: [number, number][]; outline?: AptOutline; outlineSource?: AptOutlineSource; outlineReference?: string; unitTypes?: AptUnitType[]; details?: CardDetails; grades: Grades };
 export type SearchFeed = AptSearchFeed<Complex>;
 const pageSize = 24;
 const commuteMode = { rail: '지하철', walk: '도보', bus: '버스', mixed: '지하철·버스' };
@@ -157,7 +157,7 @@ export function ApartmentSearchResultCard({ match, workplaces, rank }: {
           <a className="min-w-0 break-keep py-0.5 text-blue-800 [overflow-wrap:anywhere] hover:underline" href={`/?view=map&complex=${encodeURIComponent(complex.id)}&area=${area}`}>{name}</a>
         </h3>
         <p className="mt-0.5 text-xs tabular-nums text-slate-600">
-          {complex.homes.toLocaleString('ko-KR')}세대{aptComplexGroup(complex.id) ? ' · 통합 관리' : ''}
+          {complex.livingArea && <>{complex.livingArea} 생활권 · </>}{complex.homes.toLocaleString('ko-KR')}세대{aptComplexGroup(complex.id) ? ' · 통합 관리' : ''}
         </p>
       </div>
       <div role="group" className="whitespace-nowrap text-right leading-none text-blue-900" aria-label={`종합 ${formatScore(priority)}점`}>

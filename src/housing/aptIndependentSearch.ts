@@ -25,6 +25,8 @@ import reviewedUnitTypes from './aptReviewedUnitTypes.json';
 import type { AptUnitType } from './aptSearchMatches';
 import { aptSearchSales, isNewerAptSale, type Sale } from './aptBudgetSales';
 import { scoreAptLocation, type AptLocationGrade } from './aptLocationScores';
+import { aptLivingArea } from './aptLivingAreas';
+import { aptSchoolBoundaryGrade } from './aptSchoolBoundaryDistances';
 
 type Grade = AptLocationGrade;
 type Grades = Grade[];
@@ -524,8 +526,11 @@ function aptPublicComplex(complex: Omit<Complex, 'seedSalesJson'>) {
   if (reviewedSchool && (reviewedSchool.adjacentSchool || locationEvidence[5].crossings !== 1)) {
     locationEvidence[5] = reviewedSchool;
   }
+  locationEvidence[5] = aptSchoolBoundaryGrade(locationEvidence[5], complex.id);
+  const livingArea = aptLivingArea(complex.id, complex.lawd);
   return {
     ...complex, homes, address,
+    ...(livingArea ? { livingArea } : {}),
     ...(coordinates ? { coordinates } : {}),
     details: { ...complex.details, ...official, rentalShare: official.rentalShare ?? complex.details?.rentalShare },
     grades: scoreAptLocation(locationEvidence, homes, age),

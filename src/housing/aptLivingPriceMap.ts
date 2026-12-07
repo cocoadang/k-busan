@@ -168,6 +168,9 @@ export function aptLivingAssignment(location: Location, centers: AptLivingCenter
   if (location.district==='송파구' && location.dong==='문정동' &&
       (location.id==='A13820201' || location.id==='reference:1e53571385fb07e3a6ec72fc'))
     return '올림픽훼밀리타운';
+  // User-reviewed transfer: Prestige Xi is counted in Ahyeon only.
+  if (location.district==='마포구' && location.dong==='염리동' &&
+      (location.id==='A10024347' || location.id==='reference:527fb3df7a67b4a44cca174a')) return '아현';
   // User-reviewed riverfront complexes join Mapo without changing legal addresses.
   if (location.district==='마포구' && location.id && reviewedTiers.complexes.some(c=>
       'tier' in c && c.tier==='마포' && c.dong===location.dong &&

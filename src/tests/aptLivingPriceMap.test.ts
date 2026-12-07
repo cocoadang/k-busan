@@ -521,3 +521,67 @@ test('applies the reviewed Dogok, Sincheon and Bangbae selections before tier pr
   assert.deepEqual(selected('방배').rankedComparisons.map(row=>row.name),['디에이치방배','래미안 원페를라']);
   assert.equal(selected('방배').price,250000);
 });
+
+test('Garak, Bangi and Dunchon compute tier prices and pins solely from their selected complexes',()=>{
+  const controls=[
+    ['가락','가락동','A10025850','헬리오시티아파트'],
+    ['방이','방이동','A13805002','올림픽선수기자촌아파트'],
+    ['둔촌','둔촌동','A10021122','올림픽파크포레온'],
+  ] as const;
+  const directory=controls.flatMap(([,dong,id,name])=>[
+    {...make(id,'송파구',dong),district:dong==='둔촌동'?'강동구':'송파구',name,homes:5000},
+    {...make('other-'+id,'송파구',dong),district:dong==='둔촌동'?'강동구':'송파구',homes:6000},
+  ]);
+  const {rows}=aptLivingPriceRows({directory,
+    months:month,minimumHouseholds:400,householdWeight:true,priceBasis:'highest-unit-price',
+    prices:Object.fromEntries(directory.map(c=>[c.id,trades(59,c.id.startsWith('other-')?999999:250000,1)])),
+  });
+  for (const [area,,id] of controls) {
+    const row=rows.find(r=>r.name===area)!;
+    assert.equal(row.price,250000);
+    assert.deepEqual(row.rankedComparisons.map(c=>[c.id,c.weight,c.coordinates]),[[id,1,[37.52,127.00]]]);
+  }
+});
+
+test('Ilwon replaces the two excluded identities with the verified Pureun and Mokryeon candidates',()=>{
+  const id='A10024216', refId='4d5d338b3fc778b610de5d8b';
+  const {rows}=aptLivingPriceRows({
+    directory:[{...make(id,'강남구','일원동'),name:'디에이치 자이 개포',homes:1996}],
+    prices:{[id]:trades(59,900000,1)},
+    smallReference:[['강남구','일원동','202611',refId,[[1,880000]],null,'우성7']],
+    referenceHouseholds:{[refId]:802},
+    months:aptLivingPriceMonths(Date.parse('2026-12-07T04:00:00Z')),
+    minimumHouseholds:400,householdWeight:true,priceBasis:'highest-unit-price',
+  });
+  const ilwon=rows.find(row=>row.name==='일원')!;
+  assert.deepEqual(ilwon.rankedComparisons.map(c=>[c.name,c.homes,c.price]),
+    [['푸른마을',930,234480],['목련타운',650,187719]]);
+});
+
+test('Ichon joins the official Hangang Mansion sale parcel and excludes only Hangang Daewoo',()=>{
+  const id='A14003105';
+  const {rows}=aptLivingPriceRows({
+    directory:[{...make(id,'용산구','이촌동'),name:'한강대우',homes:834}],
+    prices:{[id]:trades(59,900000,1)},
+    months:aptLivingPriceMonths(Date.parse('2026-12-07T04:00:00Z')),
+    minimumHouseholds:400,householdWeight:true,priceBasis:'highest-unit-price',
+  });
+  const ichon=rows.find(row=>row.name==='이촌')!;
+  assert.deepEqual(ichon.rankedComparisons.map(c=>[c.name,c.homes,c.coordinates]),
+    [['한강맨션',660,[37.5182077,126.9747156]]]);
+});
+
+test('Yeouido replaces Lotte Castle Empire with verified Daegyo trade evidence',()=>{
+  const id='A15088614', refId='d235ec8be60a9ab6d5cd3831';
+  const {rows}=aptLivingPriceRows({
+    directory:[{...make(id,'영등포구','여의도동'),name:'롯데캐슬엠파이어',homes:406}],
+    prices:{[id]:trades(59,900000,1)},
+    smallReference:[['영등포구','여의도동','202611',refId,[[1,888888]],null,'롯데캐슬엠파이어']],
+    referenceHouseholds:{[refId]:406},
+    months:aptLivingPriceMonths(Date.parse('2026-12-07T04:00:00Z')),
+    minimumHouseholds:400,householdWeight:true,priceBasis:'highest-unit-price',
+  });
+  const yeouido=rows.find(row=>row.name==='여의도')!;
+  assert.deepEqual(yeouido.rankedComparisons.map(c=>[c.name,c.homes,c.price]),
+    [['여의도대교',576,210052]]);
+});

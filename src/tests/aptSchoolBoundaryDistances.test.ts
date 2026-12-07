@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { aptSchoolBoundaryGrade } from '../housing/aptSchoolBoundaryDistances';
+import { aptSchoolBoundaryGrade, selectAptReviewedSchool } from '../housing/aptSchoolBoundaryDistances';
 import { scoreAptLocation, type AptLocationGrade } from '../housing/aptLocationScores';
 import evidence from '../housing/aptSchoolBoundaryDistances.json';
 
@@ -30,4 +30,15 @@ test('does not overwrite verified paths, a changed school or a newer walk distan
     { ...old, label: old.label!.replace('최단 보행망', '등록 출입구 기준 · 최단 보행망') }]) {
     assert.equal(aptSchoolBoundaryGrade(row, id), row);
   }
+});
+
+test('a straight-line review applies only until an entrance-to-gate route is available', () => {
+  const straight: AptLocationGrade = { grade: 4, label: `${name} · 직선거리 40m` };
+  const checked: AptLocationGrade = { grade: 3, label: `${name} · 등록 출입구 기준 · 최단 보행망 425m` };
+  assert.equal(selectAptReviewedSchool(old, straight), straight);
+  assert.equal(selectAptReviewedSchool(checked, straight), checked);
+  const oneCrossing: AptLocationGrade = { ...checked, crossings: 1 };
+  assert.equal(selectAptReviewedSchool(oneCrossing, straight), oneCrossing);
+  const direct: AptLocationGrade = { ...checked, crossings: 0, adjacentSchool: true };
+  assert.equal(selectAptReviewedSchool(checked, direct), direct);
 });

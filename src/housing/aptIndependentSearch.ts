@@ -1,3 +1,5 @@
+import { addAptGtxA } from './aptGtxA';
+import type { AptTransitNetwork } from './aptTransitRouting';
 import { createHash } from 'node:crypto';
 import { Firestore, type DocumentSnapshot } from '@google-cloud/firestore';
 import type { RequestHandler } from 'express';
@@ -688,8 +690,8 @@ export function reconcileTierSales(id:string, district:string, dong:string, mont
 
 export function createAptLivingPriceHandler(makeDb = firestore): RequestHandler {
   let db: Firestore | undefined;
-  let cache: {key:string; expiresAt:number; value:Promise<unknown>} | undefined;
-  return async (_req,res) => {
+  let cache: {key:string; expiresAt:number; value:Promise<{full: object; recommendation: object}>} | undefined;
+  return async (req,res) => {
     const now = Date.now();
     const months = aptLivingPriceMonths(now);
     const key = months.at(-1)!;
@@ -733,12 +735,15 @@ export function createAptLivingPriceHandler(makeDb = firestore): RequestHandler 
           });
           return {id,name,district,dong,coordinates,homes,planningArea};
         });
-        return {source:'APT_FIRESTORE',revision:manifest.revision,checkedAt:new Date(now).toISOString(),
+        const {recommendationTiers, ...livingPrices} = aptLivingPriceRows({directory,prices,months,centers,officialStock,priceBasis:'highest-unit-price',householdWeight:true,minimumHouseholds:aptLivingMinimumHouseholds,referencePeaks:referencePeaks.rows,referenceHouseholds:verifiedTierHouseholds.reference,representativeLocations:tierRepresentativeLocations.coordinates,verifiedSupplement:verifiedTierSupplement.rows as unknown as AptTierVerifiedRow[],smallReference:smallReference.rows as unknown as AptSmallReferenceRow[]});
+        const info = {source:'APT_FIRESTORE',revision:manifest.revision,checkedAt:new Date(now).toISOString()};
+        const full = {...info,
           smallReferenceAsOf:smallReference.asOf,
           seoulRightsSnapshot:verifiedTierSupplement.seoulRightsSnapshot,
           gyeonggiRightsSnapshot:verifiedTierSupplement.gyeonggiRightsSnapshot,
           officialSeoulDealingThrough:verifiedTierSales.end,
-          ...aptLivingPriceRows({directory,prices,months,centers,officialStock,priceBasis:'highest-unit-price',householdWeight:true,minimumHouseholds:aptLivingMinimumHouseholds,referencePeaks:referencePeaks.rows,referenceHouseholds:verifiedTierHouseholds.reference,representativeLocations:tierRepresentativeLocations.coordinates,verifiedSupplement:verifiedTierSupplement.rows as unknown as AptTierVerifiedRow[],smallReference:smallReference.rows as unknown as AptSmallReferenceRow[]})};
+          ...livingPrices};
+        return { full, recommendation: {...info, tiers: recommendationTiers} };
       })();
       cache = {key,expiresAt:now+30*60_000,value};
       void value.catch(()=>{if(cache?.value===value)cache=undefined;});
@@ -746,7 +751,7 @@ export function createAptLivingPriceHandler(makeDb = firestore): RequestHandler 
     try {
       const result = await cache.value;
       res.setHeader('Cache-Control','public, max-age=120, s-maxage=300');
-      res.json(result);
+      res.json(req.query.view === 'recommendation' ? result.recommendation : result.full);
     } catch {
       res.status(503).json({error:'APT_LIVING_PRICE_UNAVAILABLE'});
     }
@@ -848,7 +853,7 @@ export function createAptTransitNetworkHandler(makeDb = firestore): RequestHandl
       const payload = snapshot.get('payloadJson');
       if (typeof payload !== 'string') throw Error('APT_TRANSIT_NETWORK_NOT_READY');
       res.setHeader('Cache-Control', 'public, max-age=600, s-maxage=1800');
-      res.type('application/json').send(payload);
+      res.json(addAptGtxA(JSON.parse(payload) as AptTransitNetwork));
     } catch {
       res.status(503).json({ error: 'APT_TRANSIT_NETWORK_UNAVAILABLE' });
     } finally {

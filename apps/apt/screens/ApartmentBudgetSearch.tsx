@@ -7,14 +7,15 @@ import { WorkplaceField, type WorkplaceInput } from './AptWorkplaceField';
 import { findAptMatches, type AptSearchFeed, type AptUnitType, type SearchQuery } from '../../../src/housing/aptSearchMatches';
 import type { AptCommute, AptTransitNetwork } from '../../../src/housing/aptTransitRouting';
 import { aptWorkplaceHubForText, kakaoOfficeSelection, restoreAptOfficeOrder } from '../../../src/housing/aptWorkplaceHubs';
-import { aptCommuteScore } from '../../../src/housing/aptWorkplaceRanking';
+import { aptCommuteScore, type AptRecommendationTiers } from '../../../src/housing/aptWorkplaceRanking';
 import apartmentDetails from '../../../src/housing/aptCardDetails.json';
 import { aptOfficialComplexFacts } from '../../../src/housing/aptOfficialComplexFacts';
 import { aptComplexGroup, aptDisplayName } from '../../../src/housing/aptComplexNames';
 
 type Grades = AptLocationGrade[];
 export type Complex = { id: string; name: string; dong: string; district: string; region: string; livingArea?: string; homes: number; address: string; approvalDate?: string | null; coordinates?: [number, number]; routeEntrances?: [number, number][]; outline?: AptOutline; outlineSource?: AptOutlineSource; outlineReference?: string; unitTypes?: AptUnitType[]; details?: CardDetails; grades: Grades };
-export type SearchFeed = AptSearchFeed<Complex>;
+export type SearchFeed = AptSearchFeed<Complex> & { revision?: string };
+type TierFeed = { revision: string; tiers: AptRecommendationTiers };
 const pageSize = 24;
 const commuteMode = { rail: '지하철', walk: '도보', bus: '버스', mixed: '지하철·버스' };
 function commuteDetails(trip?: AptCommute | null) {
@@ -141,13 +142,14 @@ type AptSearchMatch = ReturnType<typeof findAptMatches<Complex>>[number];
 export function ApartmentSearchResultCard({ match, workplaces, rank }: {
   match: AptSearchMatch; workplaces: SearchQuery['workplaces']; rank: number;
 }) {
-  const { complex, listing: [date, area, price], commutes, points, priority, usesOlderSale } = match;
+  const { complex, listing: [date, area, price], commutes, points, priority, usesOlderSale, tier } = match;
   const name = aptDisplayName(complex);
   const top = rank <= 3;
   const components = [
-    ['가격', points.price],
-    ...(workplaces.length ? [['통근', points.commute] as const] : []),
-    ['육각형', points.location],
+    ['급지', points.tier, tier ? tier.name + ' · ' + tier.rank.toFixed(1) + '급지' : '확인된 생활권 급지 없음'],
+    ['가격', points.price, '입력 예산을 기준으로 5,000만원당 1점 차이, 최대 20점'],
+    ...(workplaces.length ? [['통근', points.commute, undefined] as const] : []),
+    ['육각형', points.location, undefined],
   ] as const;
   return <li className={`@container min-w-0 rounded-xl border p-3 sm:p-3.5 ${top ? 'border-blue-300 bg-blue-50/50' : 'border-slate-200 bg-white'}`}>
     <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2">
@@ -160,8 +162,8 @@ export function ApartmentSearchResultCard({ match, workplaces, rank }: {
           {complex.livingArea && <>{complex.livingArea} 생활권 · </>}{complex.homes.toLocaleString('ko-KR')}세대{aptComplexGroup(complex.id) ? ' · 통합 관리' : ''}
         </p>
       </div>
-      <div role="group" className="whitespace-nowrap text-right leading-none text-blue-900" aria-label={`종합 ${formatScore(priority)}점`}>
-        <strong className="text-lg tabular-nums">{formatScore(priority)}</strong><span className="ml-0.5 text-xs">점</span>
+      <div role="group" className="whitespace-nowrap text-right leading-none text-blue-900" aria-label={points.verifiedWeight < 100 ? `확인 점수 ${formatScore(priority)}점, 확인 항목 배점 ${points.verifiedWeight}점` : `종합 ${formatScore(priority)}점`}>
+        <strong className="text-lg tabular-nums">{formatScore(priority)}</strong><span className="ml-0.5 text-xs">{points.verifiedWeight < 100 ? `/${points.verifiedWeight}점` : '점'}</span>
       </div>
     </div>
     <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 tabular-nums">
@@ -170,9 +172,9 @@ export function ApartmentSearchResultCard({ match, workplaces, rank }: {
       {usesOlderSale && <time dateTime={date} className="text-xs text-slate-600">{date} 계약</time>}
     </div>
     <dl aria-label="종합 점수 구성" className="mt-1.5 flex flex-wrap gap-1.5 text-xs tabular-nums">
-      {components.map(([label, value]) => <div key={label} className="inline-flex items-baseline gap-1 rounded-md bg-slate-100 px-1.5 py-0.5">
+      {components.map(([label, value, title]) => <div key={label} title={title} className="inline-flex items-baseline gap-1 rounded-md bg-slate-100 px-1.5 py-0.5">
         <dt className="text-slate-700">{label}</dt>
-        <dd className="font-semibold text-slate-900">{formatScore(value)}점</dd>
+        <dd className="font-semibold text-slate-900">{value === null ? '미확인' : `${formatScore(value)}점`}</dd>
       </div>)}
     </dl>
     <div className={`mt-2 grid min-w-0 items-center gap-y-1 border-t border-slate-200 pt-1.5 ${workplaces.length ? '@[21rem]:grid-cols-[minmax(0,1fr)_8rem] @[21rem]:gap-x-2' : ''}`}>
@@ -227,13 +229,16 @@ export default function ApartmentBudgetSearch() {
   const [query, setQuery] = useState<SearchQuery | null>(null);
   const [salesError, setSalesError] = useState(false);
   const [feed, setFeed] = useState<SearchFeed | null>(null);
+  const [tierFeed, setTierFeed] = useState<TierFeed | null>(null);
+  const [tierCheckedAt, setTierCheckedAt] = useState(0);
   const [network, setNetwork] = useState<AptTransitNetwork | null>(null);
   const [measured, setMeasured] = useState<Map<string, (AptCommute | null)[]> | undefined>();
   const [networkError, setNetworkError] = useState(false);
   const [checkedAt, setCheckedAt] = useState(0);
   const [loading, setLoading] = useState(false);
   const [rangeError, setRangeError] = useState(false);
-  const matches = useMemo(() => query ? findAptMatches<Complex>(query, feed, network, measured) : [], [query, feed, network, measured]);
+  const tiers = tierFeed && feed?.revision === tierFeed.revision ? tierFeed.tiers : undefined;
+  const matches = useMemo(() => query ? findAptMatches<Complex>(query, feed, network, measured, tiers) : [], [query, feed, network, measured, tiers]);
   const pageCount = Math.ceil(matches.length / pageSize);
   const firstRank = (page - 1) * pageSize + 1;
   const shown = matches.slice(firstRank - 1, page * pageSize);
@@ -260,9 +265,11 @@ export default function ApartmentBudgetSearch() {
     setMeasured(undefined);
     let sales = feed;
     let transit = network;
+    let ranked = tierFeed;
+    const needTiers = !tierFeed || Date.now() - tierCheckedAt >= 60_000 || tierFeed.revision !== feed?.revision;
     const needSales = !feed || Date.now() - checkedAt >= 60_000;
     const needNetwork = selectedWorkplaces.length > 0 && !network;
-    if (!needSales && !needNetwork && !selectedWorkplaces.length) return;
+    if (!needSales && !needNetwork && !needTiers && !selectedWorkplaces.length) return;
     setLoading(true);
     const requests: Promise<void>[] = [];
     if (needSales) requests.push(fetch('/api/apt/search', { signal: AbortSignal.timeout(20_000) })
@@ -273,6 +280,15 @@ export default function ApartmentBudgetSearch() {
         setSalesError(false);
         setCheckedAt(Date.now());
       }).catch(() => setSalesError(true)));
+    if (needTiers) requests.push(fetch('/api/apt/living-prices?view=recommendation', { signal: AbortSignal.timeout(20_000) })
+      .then(async response => {
+        if (!response.ok) throw Error('APT_TIER_UNAVAILABLE');
+        const payload = await response.json() as TierFeed;
+        if (typeof payload.revision !== 'string' || !payload.tiers || typeof payload.tiers !== 'object' || Array.isArray(payload.tiers)) throw Error('APT_TIER_INVALID');
+        ranked = payload;
+        setTierFeed(payload);
+        setTierCheckedAt(Date.now());
+      }).catch(() => { /* Rank only verified coverage if the living-price feed is unavailable. */ }));
     if (needNetwork) {
       setNetworkError(false);
       requests.push(fetch('/api/apt/transit-network', { signal: AbortSignal.timeout(15_000) })
@@ -284,7 +300,7 @@ export default function ApartmentBudgetSearch() {
     }
     await Promise.all(requests);
     if (sales && kakaoOffices.coordinates.length) {
-      const candidates = findAptMatches<Complex>(nextQuery, sales, transit)
+      const candidates = findAptMatches<Complex>(nextQuery, sales, transit, undefined, ranked && ranked.revision === sales.revision ? ranked.tiers : undefined)
         .filter(({ complex }) => Array.isArray(complex.coordinates)).slice(0, 8);
       if (candidates.length) {
         try {
@@ -345,7 +361,7 @@ export default function ApartmentBudgetSearch() {
           <section aria-labelledby="apartment-search-results" className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
             <h2 id="apartment-search-results" className="text-lg font-bold">검색 결과 <span className="text-sm font-normal text-slate-600">{matches.length}개 단지 · 전용 {aptSearchArea.minimum}~{aptSearchArea.maximum}㎡</span></h2>
             {salesError && feed && <p role="status" className="mt-1 text-sm text-amber-800">실거래 갱신에 실패해 직전에 불러온 자료를 표시합니다.</p>}
-            {query.workplaces.length > 0 && networkError && !measured?.size && <p role="status" className="mt-1 text-sm text-amber-800">지하철 노선망을 불러오지 못해 매매가와 6각형 점수로 정렬했습니다. 다시 검색하면 재시도합니다.</p>}
+            {query.workplaces.length > 0 && networkError && !measured?.size && <p role="status" className="mt-1 text-sm text-amber-800">지하철 노선망을 불러오지 못해 확인된 항목으로 정렬했습니다. 다시 검색하면 재시도합니다.</p>}
             {!feed && <p role="alert" className="mt-2 text-sm text-red-700">Apt 검색 데이터를 불러오지 못했습니다. 잠시 후 다시 검색해 주세요.</p>}
             {matches.length ? <ol start={firstRank} className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {shown.map((match, index) => <Fragment key={match.complex.id}>

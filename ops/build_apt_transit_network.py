@@ -46,7 +46,11 @@ class Metro(osmium.SimpleHandler):
         net = tags.get('network') or ''
         if tags.get('type') != 'route' or mode not in {'subway', 'light_rail', 'train'}:
             return
-        if '수도권' not in net and '인천도시철도' not in net and 'GTX' not in (ref + name):
+        # The currently operating GTX-A topology is a separately verified overlay.
+        # Do not inherit planned through-service from OSM relations.
+        if 'GTX' in (ref + name).upper():
+            return
+        if '수도권' not in net and '인천도시철도' not in net:
             return
         if re.search(r'급행|직통|특급|express', name + ' ' + (tags.get('service') or ''), re.I):
             return

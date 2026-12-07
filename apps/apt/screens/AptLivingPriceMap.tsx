@@ -158,7 +158,7 @@ export default function AptLivingPriceMap() {
       <p className="w-full text-xs text-slate-600">압구정 1.0 기준 · ㎡당 가격 상위 5개 단지</p>
       <p className="w-full text-xs text-slate-600">전용 59㎡ 이상 · 단지별 최고 ㎡당 실거래가 · 확인된 거래 1건부터</p>
       <p className="w-full text-xs text-slate-600">일반 매매와 확인된 입주권·분양권 포함 · 경기도 권리 거래는 원본 확인 후 반영</p>
-      <p className="w-full text-xs text-slate-600">기존 생활권을 유지하고, 주변 단지는 가장 가까운 중심점 1km 안에서 한 곳에만 배정</p>
+      <p className="w-full text-xs text-slate-600">생활권 기준으로 한 곳에만 배정 · 법정동 주소와 다를 수 있음</p>
       <div aria-label="가격 범례" className="mt-2 flex flex-wrap gap-1.5">
         <span className="rounded bg-rose-100 px-1.5 py-0.5 text-xs font-semibold text-rose-900">상위</span>
         <span className="rounded bg-amber-100 px-1.5 py-0.5 text-xs font-semibold text-amber-900">중간</span>

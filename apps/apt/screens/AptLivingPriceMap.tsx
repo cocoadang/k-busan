@@ -178,7 +178,7 @@ function PriceMap({ rows, highestScore, selected, onSelect, onFocus }: { rows: R
     {failed ? <div role="alert" className="p-4 text-sm text-slate-700">카카오 지도를 불러오지 못했습니다. 생활권 목록은 이용할 수 있습니다.</div> :
       <div ref={host} aria-label="카카오맵 생활권 59㎡ 실거래 지도" aria-busy={level === null}
         className="relative z-0 h-[50vh] min-h-[340px] overflow-hidden bg-slate-100 lg:h-[64vh]" />}
-    {!failed && selectedRow && selectedRow.rankedComparisons.length>0 && <div className="flex flex-wrap items-center justify-between gap-x-2 border-t border-slate-200 px-3 py-2 text-xs">
+    {!failed && level!==null && selectedRow && selectedRow.rankedComparisons.length>0 && <div className="flex flex-wrap items-center justify-between gap-x-2 border-t border-slate-200 px-3 py-2 text-xs">
       <span role="status" className="text-slate-700">{focused ? `${pin!.index+1}위 ${focused.name} · ${aptLivingPriceText(focused.price)}` :
         `${selectedRow.name} 대표 단지 ${located}곳 표시${located<selectedRow.rankedComparisons.length ? ` · 위치 미확인 ${selectedRow.rankedComparisons.length-located}곳` : ''}`}</span>
       {located>0 && <button type="button" onClick={()=>fit.current()} className="font-semibold text-blue-800 underline">대표 단지 다시 보기</button>}
@@ -261,7 +261,7 @@ export default function AptLivingPriceMap() {
           <p className="text-xs text-slate-600">실거래 {detail.deals}건 · 비교 단지 {detail.complexCount}곳 (후보 {detail.candidateComplexes}곳)</p>
           <AptTierRepresentativeList rows={detail.rankedComparisons} active={focused?.area===detail.name ? focused.index : undefined}/>
           {detail.referenceDeals > 0 && <p className="text-xs text-slate-600">별도 수집 단지 {detail.referenceComplexes}곳의 거래 {detail.referenceDeals}건 포함</p>}
-          {detail.price!==null && <p className="text-xs text-slate-600">아래 단지 금액은 모두 전용 59㎡ 환산가</p>}
+          {detail.price!==null && <p className="text-xs text-slate-600">대표 단지 금액은 모두 전용 59㎡ 환산가</p>}
           {detail.price===null && <p className="text-xs text-slate-600">{detail.missingHouseholds && detail.complexCount===aptLivingComplexMinimum ? `대표 단지 ${detail.missingHouseholds}곳 세대수 확인 중` : detail.includedDongs.length ? `가격을 확인한 서로 다른 단지 최소 ${aptLivingComplexMinimum}곳 필요` : '생활권에 포함할 단지가 확인되지 않았습니다.'}</p>}
           {!!detail.missingReferencePeaks && <p className="text-xs text-slate-600">개별 금액 미확인 참고 거래 {detail.missingReferencePeaks}건은 최고가 산정에서 제외</p>}
           {detail.assessment && <section aria-label="산정 제외 사유" className="mt-2 space-y-1 text-xs text-slate-600">

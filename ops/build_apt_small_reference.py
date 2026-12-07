@@ -5,6 +5,8 @@ Usage: python ops/build_apt_small_reference.py --seoul-kapt catalog.html \
 Deps: xlrd, lxml. Unmatched or ambiguous identities and large-complex parcels are excluded.
 """
 import argparse
+import csv
+from math import asin,cos,radians,sin,sqrt
 from collections import defaultdict
 from datetime import datetime
 from decimal import Decimal
@@ -55,8 +57,40 @@ def official_catalog(path):
     return data
 
 
+def coordinate_book(path):
+    matches = defaultdict(set)
+    if not path:
+        return matches
+    raw = path.read_bytes()
+    try:
+        decoded = raw.decode('utf-8-sig')
+    except UnicodeDecodeError:
+        decoded = raw.decode('cp949')
+    for row in csv.DictReader(decoded.splitlines()):
+        try:
+            lat, lng = float(row['좌표Y']), float(row['좌표X'])
+            homes = int(row['k-전체세대수'].replace(',', ''))
+        except (ValueError,KeyError,AttributeError):
+            continue
+        if 37.40 <= lat <= 37.72 and 126.74 <= lng <= 127.20:
+            key = (row['주소(시군구)'].strip(),row['주소(읍면동)'].strip(),name_key(row['k-아파트명']),homes)
+            matches[key].add((round(lat,6),round(lng,6)))
+    return matches
+
+
+def within_buffer(point,centers):
+    if not point:
+        return False
+    lat,lng = map(radians,point)
+    return any(12_742_000*asin(sqrt(sin((lat-a)/2)**2+cos(lat)*cos(a)*sin((lng-b)/2)**2))<=1100
+               for a,b in centers)
+
+
 def build(args):
     catalog = official_catalog(args.seoul_kapt)
+    located = coordinate_book(args.points)
+    centers = [tuple(map(radians,p)) for p in json.loads(args.centers.read_text())] if args.centers else []
+    positions = {}
     places = {(entry["district"], dong) for entry in json.loads(args.places.read_text()) for dong in entry["dongs"]}
     directory = json.loads(args.directory.read_text())['directory']
     large = {(row['district'], row['dong'], parcel_key(row.get('parcel', ''))) for row in directory if row.get('homes',0) >= 1000}
@@ -76,8 +110,6 @@ def build(args):
             if len(parts) != 2:
                 continue
             district, dong = parts
-            if (district,dong) not in places:
-                continue
             identity = (district,dong,parcel_key(parcel))
             if not identity[2] or identity in large:
                 continue
@@ -90,6 +122,12 @@ def build(args):
             candidates = {(listed, homes) for listed, homes in claims if listed == catalog_name}
             if len(claims) != 1 or len(candidates) != 1 or not 0 < next(iter(candidates))[1] < 1000:
                 continue
+            homes = next(iter(candidates))[1]
+            known_points = located.get((district,dong,catalog_name,homes),set())
+            point = next(iter(known_points)) if len(known_points)==1 else None
+            if (district,dong) not in places and not within_buffer(point,centers):
+                continue
+            positions[identity] = point
             try:
                 if not args.start <= datetime.strptime(date,'%Y%m%d').strftime('%Y%m%d') <= args.end:
                     continue
@@ -101,17 +139,19 @@ def build(args):
             key = (*identity,catalog_name,date,a,price,int(floor))
             (cancelled if cancelled_on not in ('','-') else sales).add(key)
     groups = defaultdict(lambda: [[0, Decimal(0)] for _ in SIZE_BANDS])
+    point_by_id = {}
     retained = 0
     for district,dong,parcel,name,date,area,price,floor in sales - cancelled:
         band = next((i for i,(low,high) in enumerate(SIZE_BANDS) if low <= area < high),None)
         if band is None:
             continue
         identity = sha256(f"{district}/{dong}/{parcel}".encode()).hexdigest()[:24]
+        point_by_id[identity]=positions.get((district,dong,parcel))
         group = groups[(district,dong,date[:6],identity)]
         group[band][0]+=1
         group[band][1]+=price * Decimal(59) / area
         retained += 1
-    rows = [[district,dong,month,identity,[[count,round(float(total),5)] for count,total in buckets]]
+    rows = [[district,dong,month,identity,[[count,round(float(total),5)] for count,total in buckets],point_by_id[identity]]
             for (district,dong,month,identity),buckets in sorted(groups.items())]
     result = dict(asOf=args.as_of,start=args.start,end=args.end,districtFiles=files,rows=rows)
     args.output.write_text(json.dumps(result,ensure_ascii=False,separators=(',',':'))+'\n')
@@ -123,6 +163,8 @@ if __name__=='__main__':
     p.add_argument('--seoul-kapt',type=Path,required=True)
     p.add_argument('--directory',type=Path,required=True)
     p.add_argument("--places",type=Path,required=True)
+    p.add_argument('--points',type=Path)
+    p.add_argument('--centers',type=Path)
     p.add_argument('--xls',nargs='+',required=True)
     p.add_argument('--output',type=Path,required=True)
     p.add_argument('--start',required=True)

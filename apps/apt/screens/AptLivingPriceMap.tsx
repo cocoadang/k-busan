@@ -148,7 +148,7 @@ export default function AptLivingPriceMap() {
   },[attempt]);
   const result = feed;
   const detail = result?.rows.find(r=>r.name===selected);
-  const list = result?.rows.filter(row=>[row.name,row.district,...row.dongs].some(label=>label.includes(query.trim())));
+  const list = result?.rows.filter(row=>[row.name,row.district,...row.dongs,...row.includedDongs].some(label=>label.includes(query.trim())));
   const select = useRef((name:string)=>setSelected(name)).current;
   return <section aria-label="생활권 급지" className="space-y-3">
     <div className="flex flex-wrap items-baseline gap-x-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
@@ -156,6 +156,7 @@ export default function AptLivingPriceMap() {
       {result?.months.length ? <span className="text-xs text-slate-600">{monthText(result.months[0])}~{monthText(result.months.at(-1)!)} 계약 · 저장된 신고분</span> : null}
       <p className="w-full text-xs text-slate-600">압구정 1.0 기준 · 59㎡ 우선, 부족하면 84㎡ 환산 · 단지 5곳·거래 10건 이상</p>
       <p className="w-full text-xs text-slate-600">단지별 평균가를 같은 비중으로 비교 · 0.5억 단위 반올림 값이 같으면 동점</p>
+      <p className="w-full text-xs text-slate-600">기존 생활권을 유지하고, 주변 단지는 가장 가까운 중심점 1km 안에서 한 곳에만 배정</p>
       <div aria-label="가격 범례" className="mt-2 flex flex-wrap gap-1.5">
         <span className="rounded bg-rose-100 px-1.5 py-0.5 text-xs font-semibold text-rose-900">상위</span>
         <span className="rounded bg-amber-100 px-1.5 py-0.5 text-xs font-semibold text-amber-900">중간</span>
@@ -171,11 +172,11 @@ export default function AptLivingPriceMap() {
       <aside className="min-w-0 space-y-2 rounded-xl border border-slate-200 bg-white p-3">
         {detail && <section aria-label="선택한 생활권" className="rounded-lg bg-slate-50 p-2">
           <h3 className="font-bold">{aptLivingRankText(detail.score)} · {detail.name} · {aptLivingPriceText(detail.price)}</h3>
-          <p className="text-xs text-slate-600">{detail.district}{detail.dongs.length ? ` · ${detail.dongs.join('·')}` : ''}</p>
+          <p className="text-xs text-slate-600">{detail.district}{detail.includedDongs.length ? ` · ${detail.includedDongs.join('·')}` : ''}</p>
           <p className="text-xs text-slate-600">실거래 {detail.deals}건 · 비교 단지 {detail.complexCount}곳</p>
           {detail.referenceDeals > 0 && <p className="text-xs text-slate-600">1,000세대 미만 {detail.referenceComplexes}곳의 참고 거래 {detail.referenceDeals}건 포함</p>}
           {detail.estimated && <p className="text-xs text-slate-600">84㎡대 ㎡당 실거래가를 59㎡로 환산</p>}
-          {detail.price===null && <p className="text-xs text-slate-600">{detail.dongs.length ? `59㎡대 ${detail.coverage.standard[0]}곳·${detail.coverage.standard[1]}건 / 84㎡대 ${detail.coverage.alternate[0]}곳·${detail.coverage.alternate[1]}건 · 각 면적별 최소 ${aptLivingComplexMinimum}곳·${aptLivingPriceMinimum}건` : '생활권에 포함할 단지가 확인되지 않았습니다.'}</p>}
+          {detail.price===null && <p className="text-xs text-slate-600">{detail.includedDongs.length ? `59㎡대 ${detail.coverage.standard[0]}곳·${detail.coverage.standard[1]}건 / 84㎡대 ${detail.coverage.alternate[0]}곳·${detail.coverage.alternate[1]}건 · 각 면적별 최소 ${aptLivingComplexMinimum}곳·${aptLivingPriceMinimum}건` : '생활권에 포함할 단지가 확인되지 않았습니다.'}</p>}
           {detail.samples.length>0 && <ul className="mt-1 max-h-40 space-y-1 overflow-auto text-xs">
             {detail.samples.map(s=><li key={s.complex.id} className="flex justify-between gap-2">
               <a className="text-blue-800 underline" href={`/?view=map&complex=${encodeURIComponent(s.complex.id)}`}>{s.complex.name}</a>

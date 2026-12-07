@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { aptLivingPriceColor, aptLivingPriceMonths, aptLivingPriceRows, aptLivingRankText, aptReferenceLivingPlaces, type AptSmallReferenceRow } from '../housing/aptLivingPriceMap';
+import { aptLivingAssignment, aptLivingCenters, aptLivingPriceColor, aptLivingPriceMonths, aptLivingPriceRows, aptLivingRankText, aptReferenceLivingPlaces, type AptSmallReferenceRow } from '../housing/aptLivingPriceMap';
 import type { Sale } from '../housing/aptBudgetSales';
 
 const make=(id:string,district:string,dong:string)=>({id,name:id,district,dong,coordinates:[37.52,127.00] as [number,number]});
@@ -81,4 +81,22 @@ test('uses the twelve prior calendar months in Korea',()=>{
   assert.equal(months[0],'202512');
   assert.equal(months.at(-1),'202611');
   assert.equal(aptLivingPriceMonths(Date.parse('2026-12-31T15:00:00Z')).at(-1),'202612');
+});
+
+test('a named area can include neighboring legal dongs only once, with distinct Wolgye station areas',()=>{
+  const a={...make('a','동대문구','전농동'),coordinates:[37.579017,127.045164] as [number,number]};
+  const b={...make('b','동대문구','용두동'),coordinates:[37.577416,127.043596] as [number,number]};
+  const c={...make('c','노원구','월계동'),coordinates:[37.622,127.0613] as [number,number]};
+  const d={...make('d','노원구','월계동'),coordinates:[37.631,127.0603] as [number,number]};
+  const e={...make('e','동대문구','전농동'),coordinates:[37.5601,127.0634] as [number,number]};
+  const centers=aptLivingCenters([a,b,c,d,e]);
+  assert.equal(aptLivingAssignment(a,centers),'청량리');
+  assert.equal(aptLivingAssignment(b,centers),'청량리');
+  assert.equal(aptLivingAssignment(c,centers),'광운대');
+  assert.equal(aptLivingAssignment(d,centers),'월계');
+  assert.equal(aptLivingAssignment(e,centers),undefined);
+  const {rows}=aptLivingPriceRows({directory:[a,b,c,d,e,a],centers,prices:{a:trades(59,300000),b:trades(59,300000),c:trades(59,100000),d:trades(59,100000)},months:month});
+  const sampleIds=rows.flatMap(r=>r.samples.map(s=>s.complex.id));
+  assert.equal(sampleIds.length,new Set(sampleIds).size);
+  assert.deepEqual(rows.find(r=>r.name==='청량리')?.includedDongs,['용두동','전농동']);
 });

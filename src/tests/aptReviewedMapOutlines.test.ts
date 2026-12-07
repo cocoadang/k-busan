@@ -25,3 +25,12 @@ test('Gwangmyeong directory polygons cover Haan, Cheolsan and Gwangmyeong withou
   assert.equal(reviewedAptMapOutline('A42383806')?.outline[0].length, 2);
   assert.equal(reviewedAptMapOutline('A00000000'), undefined);
 });
+
+test('shown Bucheon example and verified multi-part complexes have saved source outlines', () => {
+  for (const [id, parts] of [['A42270608', 1], ['A10023362', 4], ['A42081209', 3]] as const) {
+    const result = reviewedAptMapOutline(id);
+    assert.ok(result, id);
+    assert.equal(result.outline.length, parts, id);
+    assert.equal(result.outlineSource, 'osm');
+  }
+});

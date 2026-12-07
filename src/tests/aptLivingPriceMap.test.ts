@@ -604,3 +604,15 @@ test('Mapo uses the requested substitutions once and corrects the Grand Xi compl
     new Set(['A12175203','A10023508','A10025003']));
   assert.equal(rows.find(r=>r.name==='아현')?.rankedComparisons.length,0);
 });
+
+test('Oksu uses Oksu Heights and drops Oksu Hyundai without dropping Hannam Heights',()=>{
+  const hyundai={...make('A13376702','성동구','옥수동'),homes:566};
+  const hannam={...make('A13375901','성동구','옥수동'),name:'한남하이츠',homes:535};
+  const {rows}=aptLivingPriceRows({
+    directory:[hyundai,hannam],prices:{[hyundai.id]:trades(59,900000,1),[hannam.id]:trades(59,180000,1)},
+    months:aptLivingPriceMonths(Date.parse('2026-12-07T04:00:00Z')),
+    minimumHouseholds:400,householdWeight:true,priceBasis:'highest-unit-price',
+  });
+  const oksu=rows.find(row=>row.name==='옥수')!;
+  assert.deepEqual(oksu.rankedComparisons.map(c=>[c.name,c.homes]),[['옥수하이츠',536],['한남하이츠',535]]);
+});

@@ -17,6 +17,7 @@ type Feed<T extends AptTierComplex> = {
   smallReference?: readonly AptSmallReferenceRow[];
   centers?: AptLivingCenters;
   officialStock?: AptOfficialStock;
+  priceBasis?: 'highest-unit-price';
 };
 type Definition = [district: string, names: Record<string, string[]>];
 // The labels follow the reference map. A legal dong or a named planning area
@@ -190,6 +191,26 @@ export function aptStockSample(areas:readonly AreaStat[], stock:StockRow|undefin
     sum:rows.reduce((n,row)=>n+row.sum,0)} as const;
 }
 
+// A documented multi-metre type (e.g. 84.94–85.00㎡) is pooled once;
+// all other types compete independently using each sale's exact area.
+export function aptHighestUnitPriceSample(areas:readonly AreaStat[], stock:StockRow|undefined) {
+  const verified=officialBand(stock);
+  const inside=(r:AreaStat)=>Boolean(verified && r.band.minimum>=verified.minimum && r.band.maximum<=verified.maximum);
+  const types=verified && verified.maximum>verified.minimum+1
+    ? [...areas.filter(r=>!inside(r)), {
+      band:verified,sales:areas.filter(inside).reduce((n,r)=>n+r.sales,0),
+      sum:areas.filter(inside).reduce((n,r)=>n+r.sum,0),
+    }] : [...areas];
+  const best=types.filter(r=>r.sales>=aptRepresentativeSaleMinimum)
+    .sort((a,b)=>b.sum/b.sales-a.sum/a.sales || b.sales-a.sales || a.band.minimum-b.band.minimum)[0];
+  const cleanSales=areas.reduce((n,r)=>n+r.sales,0);
+  const status=best ? 'eligible' : cleanSales ? 'sample_short' : 'no_sales';
+  const bestAvailable=types.slice().sort((a,b)=>b.sales-a.sales || a.band.minimum-b.band.minimum)[0];
+  return {representativeArea:(best ?? bestAvailable)?.band,sales:(best ?? bestAvailable)?.sales ?? 0,
+    cleanSales,status,homes:best && verified && bandIdentity(best.band)===bandIdentity(verified)
+      ? stock?.[2] : undefined, sum:best?.sum ?? 0} as const;
+}
+
 export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
   const months = [...new Set(feed.months)].sort();
   const window = new Set(months);
@@ -260,8 +281,9 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
       }
     }
     const stock=feed.officialStock;
+    const highest=feed.priceBasis==='highest-unit-price';
     const diagnostic=new Map<string,ReturnType<typeof aptStockSample>>();
-    if (stock) {
+    if (stock || highest) {
       // Keep all mapped large complexes, even without any market rows. Include
       // small references observed in the window and the explicit Yongsan targets.
       for (const complex of members) {
@@ -279,13 +301,15 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
     }
     type Candidate=ComplexStats & AreaStat & {areaSource:'official'|'reviewed'|'sales';representativeHomes?:number};
     const allCandidates = [...byComplex.values()].flatMap<Candidate>(entry=>{
-      if (stock) {
+      if (stock || highest) {
         const [category,id]=entry.key.split(':');
-        const check=aptStockSample([...entry.areas.values()], category==='large' ? stock.large[id] : stock.reference[id]);
+        const houseCounts= category==='large' ? stock?.large[id] : stock?.reference[id];
+        const check=highest ? aptHighestUnitPriceSample([...entry.areas.values()],houseCounts)
+          : aptStockSample([...entry.areas.values()],houseCounts);
         diagnostic.set(entry.key,check);
         if (check.status!=='eligible' || !check.representativeArea) return [];
         return [{...entry,band:check.representativeArea,sales:check.sales,sum:check.sum,
-          areaSource:'official' as const,representativeHomes:check.homes}];
+          areaSource: highest && !check.homes ? 'sales' as const : 'official' as const,representativeHomes:check.homes}];
       }
       const primary = chooseAptRepresentativeArea([...entry.areas.values()],entry.complex?.id ? reviewedRepresentative[entry.complex.id] : undefined);
       return primary ? [{...entry,...primary,representativeHomes:undefined}] : [];
@@ -330,7 +354,7 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
         price:match ? Math.round(match.sum/match.sales) : null};
     }) : undefined;
     return {...place,...chosen,anchor,includedDongs,eligibleComplexes:members.length,candidateComplexes:allCandidates.length,reviewedTargets,
-      assessment:stock ? {counts:coverageByReason,sampleExamples} : undefined,
+      assessment:stock || highest ? {counts:coverageByReason,sampleExamples} : undefined,
       estimated,coverage:{standard,alternate,mixed:basis==='mixed' ? coverageFor(top) : null}};
 
   }).sort((a,b)=>Number(b.name===aptLivingRankAnchor)-Number(a.name===aptLivingRankAnchor)
@@ -345,7 +369,7 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
     previous=band;
     return {...row,score:tick/10};
   });
-  return {months,rows:ranked,highestScore:tick/10,representativeStockAsOf:feed.officialStock?.asOf};
+  return {months,rows:ranked,highestScore:tick/10,representativeStockAsOf:feed.officialStock?.asOf,priceBasis:feed.priceBasis};
 }
 export type AptLivingPriceResult = ReturnType<typeof aptLivingPriceRows<AptTierComplex>>;
 export function aptLivingPriceText(price: number | null) {

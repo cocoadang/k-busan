@@ -244,3 +244,27 @@ test('uses the verified cross-integer Gwacheon Summit group, but not neighboring
   const r=result.rows.find(x=>x.name==='과천')!;
   assert.deepEqual(r.rankedComparisons.map(c=>[c.id,c.sales,c.representativeHomes]),[[summit.id,4,581],[sur.id,3,1678]]);
 });
+
+test('highest ㎡ price uses the best type mean, not the biggest sale, largest stock or single deal',()=>{
+  const a=make('a','양천구','목동'), b=make('b','양천구','목동');
+  const result=aptLivingPriceRows({directory:[a,b],months:month,priceBasis:'highest-unit-price',
+    officialStock:{asOf:'2026-01-01',large:{a:[84,85,700,900]},reference:{}},
+    prices:{a:[...trades(59.96,230000,2),...trades(84.95,300000,7),...trades(135,900000,1)],
+      b:[...trades(59.98,160000,2),...trades(84.95,249000,3)]}});
+  const row=result.rows.find(x=>x.name==='목동')!;
+  assert.equal(result.priceBasis,'highest-unit-price');
+  assert.deepEqual(row.rankedComparisons.map(c=>[c.id,c.representativeArea.minimum,c.sales,c.areaSource]),[
+    ['a',59,2,'sales'],['b',84,3,'sales']]);
+  assert.equal(row.rankedComparisons[0].price,Math.round(230000*59/59.96));
+  assert.equal(row.assessment?.counts.type_unverified,0);
+});
+
+test('an established cross-integer group is compared as one type and singleton-only types do not qualify',()=>{
+  const a=make('a','과천시','중앙동'),b=make('b','과천시','부림동');
+  const row=aptLivingPriceRows({directory:[a,b],months:month,priceBasis:'highest-unit-price',
+    officialStock:{asOf:'2026-01-01',large:{a:[84,86,581,1571]},reference:{}},
+    prices:{a:[...trades(84.98,280000,1),...trades(85,280000,1),...trades(59.99,190000,5)],
+      b:[...trades(59.95,210000,1),...trades(84.95,300000,1)]}}).rows.find(x=>x.name==='과천')!;
+  assert.deepEqual(row.rankedComparisons.map(r=>[r.id,r.representativeArea,r.sales]),[['a',{minimum:84,maximum:86},2]]);
+  assert.equal(row.assessment?.counts.sample_short,1);
+});

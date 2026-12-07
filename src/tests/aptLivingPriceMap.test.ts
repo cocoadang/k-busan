@@ -13,7 +13,7 @@ const zone=(prefix:string,district:string,dong:string)=>[0,1,2,3,4].map(i=>make(
 const month=['202611'];
 
 test('keeps the reference area identities and the rank anchor',()=>{
-  assert.equal(new Set(aptReferenceLivingPlaces.map(x=>x.name)).size,69);
+  assert.equal(new Set(aptReferenceLivingPlaces.map(x=>x.name)).size,71);
   const keys=aptReferenceLivingPlaces.flatMap(p=>p.dongs.map(d=>p.district+'/'+d));
   assert.equal(new Set(keys).size,keys.length);
   const directory=[make('a','송파구','잠실동'),make('b','송파구','신천동')];
@@ -583,26 +583,29 @@ test('Yeouido replaces Lotte Castle Empire with verified Daegyo trade evidence',
   });
   const yeouido=rows.find(row=>row.name==='여의도')!;
   assert.deepEqual(yeouido.rankedComparisons.map(c=>[c.name,c.homes,c.price]),
-    [['여의도대교',576,210052]]);
+    [['여의도대교',576,210052],['여의도광장',744,191383]]);
 });
 
-test('Mapo uses the requested substitutions once and corrects the Grand Xi complex point',async()=>{
+test('Mapo includes reviewed representatives with the cap and keeps Ahyeon apartments in Ahyeon',async()=>{
   const {aptVerifiedComplexIdentity}=await import('../housing/aptOfficialComplexFacts');
-  const grandPoint=aptVerifiedComplexIdentity('A10025003')?.coordinates;
-  assert.deepEqual(grandPoint,[37.55557,126.94451]);
+  assert.deepEqual(aptVerifiedComplexIdentity('A10025003')?.coordinates,[37.55557,126.94451]);
+  assert.deepEqual(aptVerifiedComplexIdentity('A10027714')?.coordinates,[37.5433497,126.9354096]);
   const directory=[
     ...['A12175203','A10023508'].map(id=>({...make(id,'마포구','아현동'),homes:1500})),
-    {...make('A10025003','마포구','대흥동'),homes:1248,coordinates:grandPoint},
+    ...['keep1','keep2','other'].map(id=>({...make(id,'마포구','대흥동'),homes:1200})),
+    {...make('A12109001','마포구','염리동'),homes:534},
     {...make('A10024974','마포구','신수동'),homes:1015},
     {...make('A12172401','마포구','대흥동'),homes:558},
   ];
   const {rows}=aptLivingPriceRows({directory,
-    prices:Object.fromEntries(directory.map(c=>[c.id,trades(59,250000,1)])),
-    months:month,minimumHouseholds:400,householdWeight:true,priceBasis:'highest-unit-price',
+    prices:Object.fromEntries(directory.map(c=>[c.id,trades(59,c.id==='A12109001'?150000:c.id==='other'?230000:250000,1)])),
+    months:aptLivingPriceMonths(Date.parse('2026-12-07T04:00:00Z')),
+    minimumHouseholds:400,householdWeight:true,priceBasis:'highest-unit-price',
   });
-  assert.deepEqual(new Set(rows.find(r=>r.name==='마포')?.rankedComparisons.map(c=>c.id)),
-    new Set(['A12175203','A10023508','A10025003']));
-  assert.equal(rows.find(r=>r.name==='아현')?.rankedComparisons.length,0);
+  assert.deepEqual(new Set(rows.find(r=>r.name==='마포')?.rankedComparisons.map(c=>c.name)),
+    new Set(['keep1','keep2','A12109001','한강밤섬자이','래미안 웰스트림']));
+  assert.deepEqual(new Set(rows.find(r=>r.name==='아현')?.rankedComparisons.map(c=>c.id)),
+    new Set(['A12175203','A10023508']));
 });
 
 test('Oksu uses Oksu Heights and drops Oksu Hyundai without dropping Hannam Heights',()=>{
@@ -615,4 +618,38 @@ test('Oksu uses Oksu Heights and drops Oksu Hyundai without dropping Hannam Heig
   });
   const oksu=rows.find(row=>row.name==='옥수')!;
   assert.deepEqual(oksu.rankedComparisons.map(c=>[c.name,c.homes]),[['옥수하이츠',536],['한남하이츠',535]]);
+});
+
+test('keeps Family Town and Jongno distinct, without annexing neighbors by distance',()=>{
+  const gyeong={...make('A10027118','종로구','홍파동'),name:'경희궁자이2단지 아파트',homes:1148,coordinates:[37.569205424,126.964152408] as [number,number]};
+  const family={...make('A13820201','송파구','문정동'),name:'올림픽훼밀리타운',homes:4494,coordinates:[37.4885215,127.1143761] as [number,number]};
+  const nearby={...family,id:'other',name:'다른 문정 단지'};
+  const dok={...make('A12008003','서대문구','현저동'),name:'독립문극동',homes:1300};
+  const directory=[gyeong,family,nearby,dok];
+  const {rows}=aptLivingPriceRows({directory,
+    prices:Object.fromEntries(directory.map(c=>[c.id,trades(59,240000,1)])),
+    months:aptLivingPriceMonths(Date.parse('2026-12-07T04:00:00Z')),
+    minimumHouseholds:400,householdWeight:true,priceBasis:'highest-unit-price'});
+  const get=(area:string)=>rows.find(r=>r.name===area)!;
+  assert.deepEqual(get('올림픽훼밀리타운').rankedComparisons.map(c=>c.id),[family.id]);
+  assert.deepEqual(get('문정').rankedComparisons.map(c=>c.id),[nearby.id]);
+  assert.deepEqual(get('종로').rankedComparisons.map(c=>c.name),['경희궁자이2단지 아파트','경희궁자이3단지']);
+  assert.ok(!get('북아현').rankedComparisons.some(c=>c.id===gyeong.id || c.id===dok.id));
+});
+
+test('new reviewed replacements stay eligible before selection in Yeouido, Gwangjang and Gaepo',()=>{
+  const dir=[
+    {...make('A15076302','영등포구','여의도동'),name:'여의도자이',homes:580},
+    {...make('A14380211','광진구','광장동'),name:'워커힐',homes:576},
+    {...make('A10022859','강남구','개포동'),name:'디에이치 퍼스티어 아이파크',homes:6702},
+    ...[1,2,3,4,5].map(i=>({...make('other'+i,'강남구','개포동'),homes:500})),
+  ];
+  const {rows}=aptLivingPriceRows({directory:dir,months:aptLivingPriceMonths(Date.parse('2026-12-07T04:00:00Z')),
+    minimumHouseholds:400,householdWeight:true,priceBasis:'highest-unit-price',
+    prices:Object.fromEntries(dir.map(c=>[c.id,trades(59,c.id==='A10022859'?260000:300000,1)]))});
+  const get=(area:string)=>rows.find(r=>r.name===area)!;
+  assert.deepEqual(get('여의도').rankedComparisons.map(c=>c.name),['여의도대교','여의도광장']);
+  assert.deepEqual(get('광장').rankedComparisons.map(c=>c.name),['광장현대5단지','광장극동1차']);
+  assert.equal(get('개포').rankedComparisons.at(-1)?.id,'A10022859');
+  assert.equal(get('개포').rankedComparisons.length,5);
 });

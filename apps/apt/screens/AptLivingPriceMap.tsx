@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { loadAptKakaoMaps } from './AptKakaoMap';
 import {
   aptLivingPriceColor, aptLivingComplexMinimum, aptLivingPriceText, aptRepresentativeBandText, aptLivingRankText, type AptLivingPriceResult,
@@ -128,13 +128,37 @@ function PriceMap({ rows, highestScore, selected, onSelect }: { rows: Row[]; hig
         className="relative z-0 h-[50vh] min-h-[340px] overflow-hidden bg-slate-100 lg:h-[64vh]" />}
   </div>;
 }
+export function AptTierRepresentativeList({ rows }: { rows: Row['rankedComparisons'] }) {
+  if (!rows.length) return null;
+  return <section aria-label="급지 대표 단지" className="mt-2">
+    <h4 className="text-sm font-semibold text-slate-900">대표 단지 {rows.length}곳</h4>
+    <ol aria-label="급지 산정에 사용한 단지와 면적" className="mt-1 divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white">
+      {rows.map((s,index)=><li key={s.id ?? s.name} className="grid min-w-0 grid-cols-[1.25rem_minmax(0,1fr)_auto] gap-x-2 px-2 py-1.5 text-xs">
+        <span aria-hidden="true" className="pt-px text-center font-semibold tabular-nums text-slate-500">{index+1}</span>
+        <span className="min-w-0 break-words font-medium text-slate-900">
+          {s.id ? <a className="text-blue-800 underline" href={`/?view=map&complex=${encodeURIComponent(s.id)}`}>{s.name}</a> : s.name}
+        </span>
+        <strong className="self-start whitespace-nowrap text-right tabular-nums">{aptLivingPriceText(s.price)}</strong>
+        <span className="col-span-2 col-start-2 break-words text-slate-600">
+          {s.tradeKind===1 ? '입주권' : s.tradeKind===2 ? '분양권' : '매매'} · {aptRepresentativeBandText(s.representativeArea)}
+          {s.homes ? ' · '+s.homes.toLocaleString('ko-KR')+'세대' : ''}{s.weight!==undefined ? ' ('+Math.round(s.weight*100)+'%)' : ''}
+        </span>
+      </li>)}
+    </ol>
+  </section>;
+}
+
 const monthText = (x: string) => x.slice(0,4)+'.'+x.slice(4);
 export default function AptLivingPriceMap() {
   const [feed,setFeed] = useState<AptLivingPriceResult|null>(null);
   const [error,setError] = useState(false);
   const [attempt,setAttempt] = useState(0);
   const [selected,setSelected] = useState<string|null>(()=>
-    new URLSearchParams(window.location.search).get('area')==='한강로' ? '한강로' : null);
+    new URLSearchParams(window.location.search).get('area'));
+  const detailTop = useRef<HTMLElement>(null);
+  const requestedReveal = useRef(false);
+  const currentSelection=useRef(selected);
+  currentSelection.current=selected;
   const [query,setQuery] = useState('');
   useEffect(()=>{
     const stop = new AbortController();
@@ -150,7 +174,23 @@ export default function AptLivingPriceMap() {
   const result = feed;
   const detail = result?.rows.find(r=>r.name===selected);
   const list = result?.rows.filter(row=>[row.name,row.district,...(row.reviewedTargets?.length ? ['용산역','신용산역'] : []),...row.dongs,...row.includedDongs].some(label=>label.includes(query.trim())));
-  const select = useRef((name:string)=>setSelected(name)).current;
+  const revealDetail = useCallback(() => {
+    const element=detailTop.current;
+    if (!element) return;
+    const {top}=element.getBoundingClientRect();
+    if (top < 72 || top > window.innerHeight * .72) element.scrollIntoView({block:'start'});
+  },[]);
+  useEffect(()=>{
+    if (requestedReveal.current && detail) {
+      requestedReveal.current=false;
+      revealDetail();
+    }
+  },[detail,revealDetail]);
+  const select = useCallback((name:string) => {
+    if (name===currentSelection.current) {revealDetail();return;}
+    requestedReveal.current=true;
+    setSelected(name);
+  },[revealDetail]);
   return <section aria-label="생활권 급지" className="space-y-3">
     <div className="flex flex-wrap items-baseline gap-x-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
       <h2 className="font-bold text-slate-900">생활권별 가격 순서</h2>
@@ -172,10 +212,11 @@ export default function AptLivingPriceMap() {
     {result && <div className="grid min-w-0 gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(16rem,22rem)]">
       <PriceMap rows={result.rows} highestScore={result.highestScore} selected={selected} onSelect={select}/>
       <aside className="min-w-0 space-y-2 rounded-xl border border-slate-200 bg-white p-3">
-        {detail && <section aria-label="선택한 생활권" className="rounded-lg bg-slate-50 p-2">
+        {detail && <section ref={detailTop} aria-label="선택한 생활권" className="scroll-mt-20 rounded-lg bg-slate-50 p-2">
           <h3 className="font-bold">{aptLivingRankText(detail.score)} · {detail.name} · {aptLivingPriceText(detail.price)}</h3>
           <p className="text-xs text-slate-600">{detail.district}{detail.includedDongs.length ? ` · ${detail.includedDongs.join('·')}` : ''}</p>
           <p className="text-xs text-slate-600">실거래 {detail.deals}건 · 비교 단지 {detail.complexCount}곳 (후보 {detail.candidateComplexes}곳)</p>
+          <AptTierRepresentativeList rows={detail.rankedComparisons}/>
           {detail.referenceDeals > 0 && <p className="text-xs text-slate-600">별도 수집 단지 {detail.referenceComplexes}곳의 거래 {detail.referenceDeals}건 포함</p>}
           {detail.price!==null && <p className="text-xs text-slate-600">아래 단지 금액은 모두 전용 59㎡ 환산가</p>}
           {detail.price===null && <p className="text-xs text-slate-600">{detail.missingHouseholds && detail.complexCount===aptLivingComplexMinimum ? `대표 단지 ${detail.missingHouseholds}곳 세대수 확인 중` : detail.includedDongs.length ? `가격을 확인한 서로 다른 단지 최소 ${aptLivingComplexMinimum}곳 필요` : '생활권에 포함할 단지가 확인되지 않았습니다.'}</p>}
@@ -196,12 +237,6 @@ export default function AptLivingPriceMap() {
               </li>)}
             </ul>
           </section>}
-          {!!detail.rankedComparisons?.length && <ol aria-label="급지 산정에 사용한 단지와 면적" className="mt-1 max-h-40 space-y-1 overflow-auto text-xs">
-            {detail.rankedComparisons.map((s,index)=><li key={index} className="flex justify-between gap-2">
-              {s.id ? <a className="text-blue-800 underline" href={`/?view=map&complex=${encodeURIComponent(s.id)}`}>{s.name}</a> : <span>{s.name}</span>}
-              <span className="shrink-0 tabular-nums">{s.tradeKind===1 ? '입주권' : s.tradeKind===2 ? '분양권' : '매매'} · {aptRepresentativeBandText(s.representativeArea)} · 환산 {aptLivingPriceText(s.price)}{s.homes ? ' · '+s.homes.toLocaleString('ko-KR')+'세대' : ''}{s.weight!==undefined ? ' ('+Math.round(s.weight*100)+'%)' : ''}</span>
-            </li>)}
-          </ol>}
         </section>}
         <input type="search" aria-label="생활권 이름 검색" placeholder="생활권 이름 검색" value={query} onChange={e=>setQuery(e.target.value)} className="w-full rounded-md border border-slate-300 px-2 py-2 text-sm"/>
         <ul aria-label="생활권 급지 목록" className="max-h-[40vh] space-y-1 overflow-auto">

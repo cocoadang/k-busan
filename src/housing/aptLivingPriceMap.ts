@@ -21,6 +21,7 @@ type Feed<T extends AptTierComplex> = {
   centers?: AptLivingCenters;
   officialStock?: AptOfficialStock;
   householdWeight?:boolean;
+  minimumHouseholds?:number;
   referenceHouseholds?: Readonly<Record<string,number>>;
   verifiedSupplement?: readonly AptTierVerifiedRow[];
   representativeLocations?: Readonly<Record<string, number[]>>;
@@ -91,7 +92,8 @@ const median = (values: number[]) => {
 export const aptLivingPriceMinimum = 10;
 export const aptRepresentativeSaleMinimum = 2; // legacy stock-only preview
 export const aptLivingTypeSaleMinimum = 1;
-export const aptLivingComplexMinimum = 5;
+export const aptLivingRepresentativeLimit = 5;
+export const aptLivingMinimumHouseholds = 400;
 export const aptLivingTieBand = 5000; // 0.5억원 expressed in 만원.
 export const aptLivingPriceArea = 59;
 export const aptLivingMinimumArea = 59;
@@ -403,7 +405,14 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
         : feed.referenceHouseholds?.[id] ?? stock?.reference[id]?.[3];
       return typeof raw==='number' && Number.isSafeInteger(raw) && raw>0 ? raw : undefined;
     };
+    const minimumHouseholds=feed.minimumHouseholds ?? 0;
+    const excludedBySize={belowMinimum:0,unknown:0};
     const allCandidates = [...byComplex.values()].flatMap<Candidate>(entry=>{
+      if (minimumHouseholds>0) {
+        const homes=registeredHomes(entry);
+        if (homes===undefined) {excludedBySize.unknown++;return [];}
+        if (homes<minimumHouseholds) {excludedBySize.belowMinimum++;return [];}
+      }
       if (stock || highest) {
         const [category,id]=entry.key.split(':');
         const houseCounts= category==='large' ? stock?.large[id] : stock?.reference[id];
@@ -419,14 +428,15 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
     });
     const unit=(row:Candidate)=>highest ? row.peak! : row.sum/row.sales;
     allCandidates.sort((a,b)=>unit(b)-unit(a) || (highest ? (registeredHomes(b) ?? 0)-(registeredHomes(a) ?? 0) : 0) || b.sales-a.sales || a.key.localeCompare(b.key));
-    const top = allCandidates.slice(0,aptLivingComplexMinimum);
+    const top = allCandidates.slice(0,aptLivingRepresentativeLimit);
     const complexCount=top.length;
     const deals=top.reduce((n,row)=>n+row.sales,0);
     const small=top.filter(row=>!row.complex);
     const totalHomes=top.reduce((n,row)=>n+(registeredHomes(row) ?? 0),0);
     const missingHouseholds=feed.householdWeight ? top.filter(row=>registeredHomes(row)===undefined).length : 0;
     const weight=(row:Candidate)=>feed.householdWeight ? (registeredHomes(row) ?? 0)/totalHomes : 1/complexCount;
-    const price=complexCount===aptLivingComplexMinimum && (highest || deals>=aptLivingPriceMinimum) && !missingHouseholds
+    const enoughComparisons=minimumHouseholds>0 ? complexCount>0 : complexCount===aptLivingRepresentativeLimit;
+    const price=enoughComparisons && (highest || deals>=aptLivingPriceMinimum) && !missingHouseholds
       ? Math.round(top.reduce((n,row)=>n+unit(row)*weight(row),0)) : null;
     const samples=top.flatMap(row=>row.complex ? [{complex:row.complex,sales:row.sales,price:Math.round(unit(row))}] : []);
     const rankedComparisons=top.map(row=>{
@@ -464,7 +474,7 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
         representativeArea:check?.representativeArea ?? match?.band, status:check?.status,
         price:match ? Math.round(unit(match)) : null};
     }) : undefined;
-    return {...place,...chosen,anchor,includedDongs,eligibleComplexes:members.length,candidateComplexes:allCandidates.length,reviewedTargets,
+    return {...place,...chosen,anchor,includedDongs,eligibleComplexes:members.length,candidateComplexes:allCandidates.length,reviewedTargets,excludedBySize,
       assessment:stock || highest ? {counts:coverageByReason,sampleExamples} : undefined,
       estimated,missingHouseholds,missingReferencePeaks:highest ? missingReferencePeaks : undefined,coverage:{standard,alternate,mixed:basis==='mixed' ? coverageFor(top) : null}};
 
@@ -473,8 +483,9 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
   let tick=10;
   let previous: number | null=null;
   const ranked = rows.map(row=>{
-    if (row.name===aptLivingRankAnchor) return {...row,score:1};
+    if (row.name===aptLivingRankAnchor && !feed.minimumHouseholds) return {...row,score:1};
     if (row.price===null) return {...row,score:null};
+    if (row.name===aptLivingRankAnchor) return {...row,score:1};
     const band = Math.round(row.price / aptLivingTieBand);
     if (band!==previous) tick++;
     previous=band;
@@ -485,6 +496,7 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
     livingPriceWeight:feed.householdWeight ? 'households-100pct' as const : 'equal' as const,
     saleStatistic:feed.priceBasis==='highest-unit-price' ? 'highest-confirmed-sale' as const : undefined,
     minimumArea:feed.priceBasis==='highest-unit-price' ? aptLivingMinimumArea : undefined,
+    minimumHouseholds:feed.minimumHouseholds,representativeLimit:aptLivingRepresentativeLimit,
     minimumTypeSales:feed.priceBasis==='highest-unit-price' ? aptLivingTypeSaleMinimum : undefined};
 }
 export type AptLivingPriceResult = ReturnType<typeof aptLivingPriceRows<AptTierComplex>>;

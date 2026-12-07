@@ -13,7 +13,7 @@ const zone=(prefix:string,district:string,dong:string)=>[0,1,2,3,4].map(i=>make(
 const month=['202611'];
 
 test('keeps the reference area identities and the rank anchor',()=>{
-  assert.equal(new Set(aptReferenceLivingPlaces.map(x=>x.name)).size,68);
+  assert.equal(new Set(aptReferenceLivingPlaces.map(x=>x.name)).size,69);
   const keys=aptReferenceLivingPlaces.flatMap(p=>p.dongs.map(d=>p.district+'/'+d));
   assert.equal(new Set(keys).size,keys.length);
   const directory=[make('a','송파구','잠실동'),make('b','송파구','신천동')];
@@ -408,4 +408,34 @@ test('official Gyeonggi rights enter the defined Gwacheon tier without changing 
   assert.equal(r.candidateComplexes,2);
   assert.deepEqual(r.rankedComparisons.map(c=>[c.name,c.homes,c.tradeKind]),[['프레스티어자이',1445,1],['디에이치 아델스타',880,1]]);
   assert.equal(rows.find(r=>r.name==='덕은')?.price,92660);
+});
+
+test('weights the five selected units by total households, and withholds undocumented weights',()=>{
+  const d=zone('households','송파구','둔촌동').map((c,i)=>({...c,district:'강동구',homes:[1000,200,100,150,50][i]}));
+  const prices=Object.fromEntries(d.map((c,i)=>[c.id,trades(59,[500000,300000,250000,200000,100000][i],1)]));
+  const resolve=()=>aptLivingPriceRows({directory:d,prices,months:month,priceBasis:'highest-unit-price',householdWeight:true}).rows.find(r=>r.name==='둔촌')!;
+  assert.equal(resolve().price,413333);
+  assert.deepEqual(resolve().rankedComparisons.map(c=>c.weight),[1000/1500,200/1500,100/1500,150/1500,50/1500]);
+  d[4].homes=0;
+  assert.equal(resolve().price,null);
+  assert.equal(resolve().missingHouseholds,1);
+});
+
+test('only verified project membership groups Wirye, and large fringes honor the 2 km cutoff',()=>{
+  const centers={위례:[37.474,127.146] as [number,number], '거여·마천':[37.495,127.148] as [number,number], 갑:[37.5,127] as [number,number], 을:[37.5,127.04] as [number,number]};
+  assert.equal(aptLivingAssignment(make('A10024247','하남시','학암동'),centers),'위례');
+  assert.equal(aptLivingAssignment(make('A10024152','송파구','거여동'),centers),'위례');
+  assert.equal(aptLivingAssignment(make('A10024787','송파구','거여동'),centers),'거여·마천');
+  const a={...make('candidate','다른구','다른동'),coordinates:[37.511,127] as [number,number]};
+  assert.equal(aptLivingAssignment({...a,homes:999},centers),undefined);
+  assert.equal(aptLivingAssignment({...a,homes:1000},centers),'갑');
+  assert.equal(aptLivingAssignment({...a,homes:1000,coordinates:[37.521,127]},centers),undefined);
+});
+
+test('covered Wirye transactions do not count twice through both raw and standard feeds',()=>{
+  const a=make('A10024152','송파구','거여동');
+  const x=aptLivingPriceRows({directory:[a],months:month,prices:{[a.id]:trades(59,153000,1)},priceBasis:'highest-unit-price',
+    verifiedSupplement:[['송파구','거여동','large:A10024152','포레나송파','202611',59,0,1,153000]]});
+  assert.equal(x.rows.find(r=>r.name==='위례')?.deals,1);
+  assert.equal(x.rows.find(r=>r.name==='거여·마천')?.deals,0);
 });

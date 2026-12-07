@@ -1,4 +1,5 @@
 import yongsanTargets from './aptYongsanReviewedTargets.json';
+import wiryeVerified from './aptWiryeVerifiedScope.json';
 import { excludeUnusuallyLowSales, type Sale } from './aptBudgetSales';
 
 type Place = { name: string; district: string; dongs: readonly string[]; };
@@ -19,6 +20,7 @@ type Feed<T extends AptTierComplex> = {
   smallReference?: readonly AptSmallReferenceRow[];
   centers?: AptLivingCenters;
   officialStock?: AptOfficialStock;
+  householdWeight?:boolean;
   referenceHouseholds?: Readonly<Record<string,number>>;
   verifiedSupplement?: readonly AptTierVerifiedRow[];
   referencePeaks?: Readonly<Record<number,readonly number[]>>;
@@ -30,7 +32,7 @@ type Definition = [district: string, names: Record<string, string[]>];
 const definitions: Definition[] = [
  ['강남구', { 압구정:['압구정동'], 청담:['청담동'], 삼성:['삼성동'], 역삼:['역삼동'], 대치:['대치동'], 도곡:['도곡동'], 개포:['개포동'], 일원:['일원동'], 자곡:['자곡동'] }],
  ['서초구', { 반포:['반포동'], 잠원:['잠원동'], 서초:['서초동'], 방배:['방배동'] }],
- ['송파구', { 잠실:['잠실동'], 신천:['신천동'], 방이:['방이동'], 가락:['가락동'], 문정:['문정동'], 거여:['거여동','마천동'] }],
+ ['송파구', { 잠실:['잠실동'], 신천:['신천동'], 방이:['방이동'], 가락:['가락동'], 문정:['문정동'], '거여·마천':['거여동','마천동'] }],
  ['강동구', { 고덕:['고덕동'], 명일:['명일동'], 둔촌:['둔촌동'], 암사:['암사동'], 천호:['천호동','성내동'] }],
  ['광진구', { 자양:['자양동'], 구의:['구의동'], 광장:['광장동'] }],
  ['성동구', { 성수:['성수동1가','성수동2가'], 옥수:['옥수동'], 금호:['금호동1가','금호동2가','금호동3가','금호동4가'], 왕십리:['행당동','하왕십리동','상왕십리동'] }],
@@ -52,7 +54,7 @@ const definitions: Definition[] = [
  ['과천시', { 과천:['별양동','부림동','원문동','중앙동','갈현동','문원동','주암동'] }],
 ];
 export const aptReferenceLivingPlaces: readonly Place[] = definitions.flatMap(([district, names]) =>
-  Object.entries(names).map(([name,dongs]) => ({name,district,dongs})));
+  Object.entries(names).map(([name,dongs]) => ({name,district,dongs}))).concat([{name:'위례',district:'송파·성남·하남',dongs:[]}]);
 
 // Label anchors only: the four rail stations and the publicly listed 덕은10 park.
 // These do not assign membership, add transactions, or describe market boundaries.
@@ -63,6 +65,8 @@ const labelAnchors: Partial<Record<string,[number,number]>> = {
   월계:[37.632992,127.058866], // Apt transit network, Gyeongwon line station
   청량리:[37.580096,127.044893], // Apt transit network, Line 1 station
   염창:[37.5470335,126.8753972], // https://www.openstreetmap.org/node/9181579790
+  위례:[37.4739395,127.145714], // median of the 12 verified registry anchors
+  '거여·마천':[37.495211,127.148414], // median of 거여2-1/2-2 licensed-project positions
   덕은:[37.578062,126.863956], // https://fcyk.purpleo.co.kr/view/6229
 };
 
@@ -99,10 +103,13 @@ export function aptLivingPriceMonths(now: number) {
 }
 
 export const aptLivingCrossDongRadius = 1000;
+export const aptLivingLargeFringeRadius = 2000;
+export const aptLivingLargeFringeHomes = 1000;
+const wiryeMembers:Readonly<Record<string,string[]>>=wiryeVerified.members;
 // Yangcheon official project scope: Mokdong Shinshigaji 1–14, including 8–14 in Sinjeong-dong.
 const mokdongIds = new Set(['A15875101','A15875102','A15805003','A15805503','A15805504','A15875103',
   'A15805115','A15807604','A15807101','A15873701','A15807705','A15807706','A15807605','A15807606']);
-type Location = Pick<AptTierComplex,'district'|'dong'|'coordinates'|'planningArea'> & {id?:string};
+type Location = Pick<AptTierComplex,'district'|'dong'|'coordinates'|'planningArea'|'homes'> & {id?:string};
 export type AptLivingCenters = Readonly<Record<string,[number,number] | null>>;
 
 export function aptLivingCenters(directory: readonly Location[]): AptLivingCenters {
@@ -138,11 +145,15 @@ const cheongdamEdgeIds = new Set(['A10020826','A13509009',
 // identifies the same tier unambiguously. Composite plans like 반포/잠원,
 // 개포/일원 and 잠실's distinct zones are intentionally not collapsed.
 const verifiedSameLivingAreas: Readonly<Record<string,string>> = {
-  '가락':'가락','가좌생활권':'가재울','거여마천':'거여','길음':'길음','노량진':'노량진','당산':'당산',
+  '가락':'가락','가좌생활권':'가재울','거여마천':'거여·마천','길음':'길음','노량진':'노량진','당산':'당산',
   '왕십리행당':'왕십리','용강생활권':'마포','이문휘경':'이문','천호성내':'천호','청량리':'청량리',
 };
 
 export function aptLivingAssignment(location: Location, centers: AptLivingCenters) {
+  const scope=location.id ? wiryeMembers[location.id.startsWith('reference:') ? location.id : 'large:'+location.id] : undefined;
+  if (scope && scope[0]===location.district && scope[1]===location.dong) return '위례';
+  if (location.district==='송파구' && location.dong==='거여동' &&
+      (location.id==='A10023887' || location.id==='A10024787')) return '거여·마천';
   if (location.district==='강남구' && location.dong==='삼성동' && location.id && cheongdamEdgeIds.has(location.id)) return '청담';
   // Cheongnyangni station renewal sites straddle Jeonnong and Yongdu.
   if (location.district==='동대문구' && (
@@ -159,9 +170,11 @@ export function aptLivingAssignment(location: Location, centers: AptLivingCenter
   const coordinates = location.coordinates;
   if (!isAptPoint(coordinates)) return named;
   const candidates = Object.entries(centers).flatMap(([name,center])=>{
-    if (!center) return [];
+    // The overlapping development areas use verified project membership, not a radius.
+    if (!center || name==='위례' || (name==='거여·마천' && location.district!=='송파구')) return [];
     const distance = aptLivingDistance(coordinates,center);
-    return distance<=aptLivingCrossDongRadius ? [{name,distance}] : [];
+    const radius=(location.homes ?? 0)>=aptLivingLargeFringeHomes ? aptLivingLargeFringeRadius : aptLivingCrossDongRadius;
+    return distance<=radius ? [{name,distance}] : [];
   }).sort((a,b)=>a.distance-b.distance || a.name.localeCompare(b.name,'ko'));
   const nearest = candidates[0];
   if (!nearest) return named;
@@ -272,7 +285,7 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
     if (!window.has(month)) continue;
     if (!referencePlaceByID.has(identity)) {
       referencePlaceByID.set(identity,district==='용산구' && yongsanTargetIds.has(identity)
-        ? '한강로' : aptLivingAssignment({district,dong,id:'reference:'+identity,coordinates:coordinates ?? undefined},centers));
+        ? '한강로' : aptLivingAssignment({district,dong,id:'reference:'+identity,homes:feed.referenceHouseholds?.[identity] ?? feed.officialStock?.reference[identity]?.[3],coordinates:coordinates ?? undefined},centers));
     }
     const name = referencePlaceByID.get(identity);
     if (!name) continue;
@@ -296,12 +309,14 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
   }
   const rows = aptReferenceLivingPlaces.map(place => {
     const members = memberGroups.get(place.name) ?? [];
-    const references = referenceGroups.get(place.name) ?? [];
+    const verifiedWiryeMonths=new Set(wiryeVerified.archiveMonths);
+    const useWiryeArchive=place.name==='위례' && (supplementGroups.get(place.name)?.length ?? 0)>0;
+    const references = (referenceGroups.get(place.name) ?? []).filter(({row})=>!useWiryeArchive || !verifiedWiryeMonths.has(row[2]));
     const supplements = supplementGroups.get(place.name) ?? [];
     const memberById=new Map(members.map(c=>[c.id,c]));
     const records = members.flatMap(complex => {
       const cleaned = excludeUnusuallyLowSales(complex.id, (feed.prices[complex.id] ?? []).filter(([date,area,price,floor])=>
-        window.has(date.slice(0,7).replace('-','')) && Number.isFinite(area) && area > 0 && area < 1000
+        window.has(date.slice(0,7).replace('-','')) && (!useWiryeArchive || !verifiedWiryeMonths.has(date.slice(0,7).replace('-',''))) && Number.isFinite(area) && area > 0 && area < 1000
           && Number.isSafeInteger(price) && price > 0 && floor > 0));
       return cleaned.map(([,area,price])=>({complex,area,amount:price * aptLivingPriceArea / area}));
     });
@@ -405,11 +420,14 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
     const complexCount=top.length;
     const deals=top.reduce((n,row)=>n+row.sales,0);
     const small=top.filter(row=>!row.complex);
-    const price=complexCount===aptLivingComplexMinimum && (highest || deals>=aptLivingPriceMinimum)
-      ? Math.round(top.reduce((n,row)=>n+unit(row),0)/complexCount) : null;
+    const totalHomes=top.reduce((n,row)=>n+(registeredHomes(row) ?? 0),0);
+    const missingHouseholds=feed.householdWeight ? top.filter(row=>registeredHomes(row)===undefined).length : 0;
+    const weight=(row:Candidate)=>feed.householdWeight ? (registeredHomes(row) ?? 0)/totalHomes : 1/complexCount;
+    const price=complexCount===aptLivingComplexMinimum && (highest || deals>=aptLivingPriceMinimum) && !missingHouseholds
+      ? Math.round(top.reduce((n,row)=>n+unit(row)*weight(row),0)) : null;
     const samples=top.flatMap(row=>row.complex ? [{complex:row.complex,sales:row.sales,price:Math.round(unit(row))}] : []);
     const rankedComparisons=top.map(row=>({id:row.complex?.id,name:row.complex?.name ?? row.name ?? '참고 단지',
-      sales:row.sales,price:Math.round(unit(row)),tradeKind:highest ? row.peakKind ?? 0 : undefined,homes:registeredHomes(row),representativeArea:row.band,areaSource:row.areaSource,representativeHomes:row.representativeHomes}));
+      sales:row.sales,price:Math.round(unit(row)),tradeKind:highest ? row.peakKind ?? 0 : undefined,homes:registeredHomes(row),weight:price!==null && feed.householdWeight ? weight(row) : undefined,representativeArea:row.band,areaSource:row.areaSource,representativeHomes:row.representativeHomes}));
     const byBand = (band:SizeBand) => top.filter(row=>bandIdentity(row.band)===bandIdentity(band));
     const coverageFor = (rows:typeof top) => [rows.length,rows.reduce((n,row)=>n+row.sales,0)];
     const standard = coverageFor(byBand(band59)), alternate = coverageFor(byBand(band84));
@@ -442,7 +460,7 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
     }) : undefined;
     return {...place,...chosen,anchor,includedDongs,eligibleComplexes:members.length,candidateComplexes:allCandidates.length,reviewedTargets,
       assessment:stock || highest ? {counts:coverageByReason,sampleExamples} : undefined,
-      estimated,missingReferencePeaks:highest ? missingReferencePeaks : undefined,coverage:{standard,alternate,mixed:basis==='mixed' ? coverageFor(top) : null}};
+      estimated,missingHouseholds,missingReferencePeaks:highest ? missingReferencePeaks : undefined,coverage:{standard,alternate,mixed:basis==='mixed' ? coverageFor(top) : null}};
 
   }).sort((a,b)=>Number(b.name===aptLivingRankAnchor)-Number(a.name===aptLivingRankAnchor)
     || (b.price ?? -1)-(a.price ?? -1) || a.name.localeCompare(b.name,'ko'));
@@ -458,6 +476,7 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
   });
   return {months,rows:ranked,highestScore:tick/10,representativeStockAsOf:feed.officialStock?.asOf,priceBasis:feed.priceBasis,
     representativeOrder:feed.priceBasis==='highest-unit-price' ? 'unit-price-then-households' as const : undefined,
+    livingPriceWeight:feed.householdWeight ? 'households-100pct' as const : 'equal' as const,
     saleStatistic:feed.priceBasis==='highest-unit-price' ? 'highest-confirmed-sale' as const : undefined,
     minimumArea:feed.priceBasis==='highest-unit-price' ? aptLivingMinimumArea : undefined,
     minimumTypeSales:feed.priceBasis==='highest-unit-price' ? aptLivingTypeSaleMinimum : undefined};

@@ -156,9 +156,9 @@ export default function AptLivingPriceMap() {
       <h2 className="font-bold text-slate-900">생활권별 가격 순서</h2>
       {result?.months.length ? <span className="text-xs text-slate-600">{monthText(result.months[0])}~{monthText(result.months.at(-1)!)} 계약 · 저장된 신고분</span> : null}
       <p className="w-full text-xs text-slate-600">압구정 1.0 기준 · ㎡당 가격 상위 5개 단지 · 동가일 때 세대수순</p>
-      <p className="w-full text-xs text-slate-600">전용 59㎡ 이상 · 단지별 최고 ㎡당 실거래가 · 확인된 거래 1건부터</p>
+      <p className="w-full text-xs text-slate-600">전용 59㎡ 이상 · 단지별 최고 ㎡당 실거래가 · 급지 가격은 세대수 비례 100%</p>
       <p className="w-full text-xs text-slate-600">일반 매매와 서울·경기 입주권·분양권 확인분 포함</p>
-      <p className="w-full text-xs text-slate-600">생활권 기준으로 한 곳에만 배정 · 법정동 주소와 다를 수 있음</p>
+      <p className="w-full text-xs text-slate-600">중심 1km · 대단지는 최대 2km · 확인된 사업구역 우선</p>
       <div aria-label="가격 범례" className="mt-2 flex flex-wrap gap-1.5">
         <span className="rounded bg-rose-100 px-1.5 py-0.5 text-xs font-semibold text-rose-900">상위</span>
         <span className="rounded bg-amber-100 px-1.5 py-0.5 text-xs font-semibold text-amber-900">중간</span>
@@ -178,7 +178,7 @@ export default function AptLivingPriceMap() {
           <p className="text-xs text-slate-600">실거래 {detail.deals}건 · 비교 단지 {detail.complexCount}곳 (후보 {detail.candidateComplexes}곳)</p>
           {detail.referenceDeals > 0 && <p className="text-xs text-slate-600">별도 수집 단지 {detail.referenceComplexes}곳의 거래 {detail.referenceDeals}건 포함</p>}
           {detail.price!==null && <p className="text-xs text-slate-600">아래 단지 금액은 모두 전용 59㎡ 환산가</p>}
-          {detail.price===null && <p className="text-xs text-slate-600">{detail.includedDongs.length ? `가격을 확인한 서로 다른 단지 최소 ${aptLivingComplexMinimum}곳 필요` : '생활권에 포함할 단지가 확인되지 않았습니다.'}</p>}
+          {detail.price===null && <p className="text-xs text-slate-600">{detail.missingHouseholds && detail.complexCount===aptLivingComplexMinimum ? `대표 단지 ${detail.missingHouseholds}곳 세대수 확인 중` : detail.includedDongs.length ? `가격을 확인한 서로 다른 단지 최소 ${aptLivingComplexMinimum}곳 필요` : '생활권에 포함할 단지가 확인되지 않았습니다.'}</p>}
           {!!detail.missingReferencePeaks && <p className="text-xs text-slate-600">개별 금액 미확인 참고 거래 {detail.missingReferencePeaks}건은 최고가 산정에서 제외</p>}
           {detail.assessment && <section aria-label="산정 제외 사유" className="mt-2 space-y-1 text-xs text-slate-600">
             <p>59㎡ 이상 가격 확인 불가 {detail.assessment.counts.sample_short}곳 · 매매 없음 {detail.assessment.counts.no_sales}곳</p>
@@ -199,7 +199,7 @@ export default function AptLivingPriceMap() {
           {!!detail.rankedComparisons?.length && <ol aria-label="급지 산정에 사용한 단지와 면적" className="mt-1 max-h-40 space-y-1 overflow-auto text-xs">
             {detail.rankedComparisons.map((s,index)=><li key={index} className="flex justify-between gap-2">
               {s.id ? <a className="text-blue-800 underline" href={`/?view=map&complex=${encodeURIComponent(s.id)}`}>{s.name}</a> : <span>{s.name}</span>}
-              <span className="shrink-0 tabular-nums">{s.tradeKind===1 ? '입주권' : s.tradeKind===2 ? '분양권' : '매매'} · {aptRepresentativeBandText(s.representativeArea)} · 환산 {aptLivingPriceText(s.price)}{s.homes ? ' · '+s.homes.toLocaleString('ko-KR')+'세대' : ''}</span>
+              <span className="shrink-0 tabular-nums">{s.tradeKind===1 ? '입주권' : s.tradeKind===2 ? '분양권' : '매매'} · {aptRepresentativeBandText(s.representativeArea)} · 환산 {aptLivingPriceText(s.price)}{s.homes ? ' · '+s.homes.toLocaleString('ko-KR')+'세대' : ''}{s.weight!==undefined ? ' ('+Math.round(s.weight*100)+'%)' : ''}</span>
             </li>)}
           </ol>}
         </section>}

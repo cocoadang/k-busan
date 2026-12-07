@@ -356,7 +356,7 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     tier_rows = {row["name"]: row for row in tier_map["rows"]}
     tier_sample_ids = [item["complex"]["id"] for row in tier_rows.values() for item in row["samples"]]
     require(tier_map["revision"] == search["revision"] and tier_map["source"] == "APT_FIRESTORE"
-            and len(tier_map["months"]) == 12 and len(tier_rows) == 68
+            and len(tier_map["months"]) == 12 and len(tier_rows) == 69
             and tier_rows.get("반포", {}).get("price")
             and {"전농동", "용두동"}.issubset(tier_rows["청량리"]["includedDongs"])
             and {"목동", "신정동"}.issubset(tier_rows["목동"]["includedDongs"])
@@ -367,6 +367,8 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
             and tier_map.get("representativeOrder") == "unit-price-then-households"
             and bool(tier_map.get("seoulRightsSnapshot"))
             and bool(tier_map.get("gyeonggiRightsSnapshot"))
+            and tier_map.get("livingPriceWeight") == "households-100pct"
+            and bool(tier_rows.get("위례", {}).get("price"))
             and tier_map.get("minimumArea") == 59
             and tier_map.get("minimumTypeSales") == 1
             and len(tier_sample_ids) == len(set(tier_sample_ids))
@@ -374,7 +376,7 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
             and "신천" in tier_rows and tier_rows["압구정"]["score"] == 1
             and tier_map["rows"][0]["name"] == "압구정"
             and all(row["score"] is not None for row in tier_rows.values() if row["price"] is not None)
-            and all((row["price"] is not None) == (row["complexCount"] == 5)
+            and all((row["price"] is not None) == (row["complexCount"] == 5 and not row["missingHouseholds"])
                     and sum(item["sales"] for item in row["samples"]) + row["referenceDeals"] == row["deals"]
                     and row["complexCount"] == len(row["samples"]) + row["referenceComplexes"]
                     and 0 <= row["complexCount"] <= 5 and row["candidateComplexes"] >= row["complexCount"]

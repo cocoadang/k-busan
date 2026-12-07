@@ -439,3 +439,20 @@ test('covered Wirye transactions do not count twice through both raw and standar
   assert.equal(x.rows.find(r=>r.name==='위례')?.deals,1);
   assert.equal(x.rows.find(r=>r.name==='거여·마천')?.deals,0);
 });
+
+test('ranked complex pins keep true directory and reference locations, never fall back to a zone center',()=>{
+  const large = {id:'pin-large',name:'대표대단지',district:'서초구',dong:'반포동',coordinates:[37.503,127.001] as [number,number]};
+  const saved = [37.501,127.003] as [number,number];
+  const join = [37.502,127.005] as [number,number];
+  const {rows}=aptLivingPriceRows({directory:[large],months:month,priceBasis:'highest-unit-price',
+    prices:{[large.id]:trades(59,100000,1)},
+    smallReference:[
+      ['서초구','반포동','202611','saved',[[1,220000],[0,0],[0,0]],saved,'좌표있음'],
+      ['서초구','반포동','202611','unknown',[[1,210000],[0,0],[0,0]],[0,0],'좌표미확인'],
+    ],
+    representativeLocations:{'reference:joined':join},
+    verifiedSupplement:[['서초구','반포동','reference:joined','주소자료로 연결','202611',74,1,1,180000]]});
+  const row=rows.find(r=>r.name==='반포')!;
+  const pins=Object.fromEntries(row.rankedComparisons.map(c=>[c.name,c.coordinates]));
+  assert.deepEqual(pins,{좌표있음:saved,좌표미확인:undefined,'주소자료로 연결':join,대표대단지:large.coordinates});
+});

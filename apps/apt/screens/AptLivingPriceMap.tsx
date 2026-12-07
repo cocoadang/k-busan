@@ -28,12 +28,14 @@ const closest = 2;
 const farthest = 12;
 const sliderValue = (level: number) => farthest - level + closest;
 
-function PriceMap({ rows, highestScore, selected, onSelect }: { rows: Row[]; highestScore: number; selected: string | null; onSelect: (name: string) => void }) {
+function PriceMap({ rows, highestScore, selected, onSelect, onFocus }: { rows: Row[]; highestScore: number; selected: string | null; onSelect: (name: string) => void; onFocus: (area: string, index: number) => void }) {
   const host = useRef<HTMLDivElement>(null);
   const active = useRef<MapView | null>(null);
   const selectedName = useRef(selected);
   selectedName.current = selected;
   const update = useRef<() => void>(() => {});
+  const [pin,setPin] = useState<{area:string;index:number} | null>(null);
+  const fit = useRef<() => void>(() => {});
   const [sdk,setSdk] = useState<Maps | null>(null);
   const [failed,setFailed] = useState(false);
   const [level,setLevel] = useState<number | null>(null);
@@ -69,6 +71,52 @@ function PriceMap({ rows, highestScore, selected, onSelect }: { rows: Row[]; hig
       });
       if (markers.length) map.setBounds(bounds,36);
 
+      let shownArea: string | null = null;
+      let representatives: {position:InstanceType<Maps['LatLng']>; overlay: InstanceType<Maps['CustomOverlay']>}[] = [];
+      const clearPins = () => {
+        for (const item of representatives) item.overlay.setMap(null);
+        representatives = [];
+      };
+      const showPins = () => {
+        const name = selectedName.current;
+        if (name === shownArea) return;
+        shownArea = name;
+        clearPins();
+        if (!name) return;
+        const row = rows.find(x=>x.name===name);
+        row?.rankedComparisons.forEach((item,index)=>{
+          if (!item.coordinates) return;
+          const position = new sdk.LatLng(...item.coordinates);
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'grid size-8 cursor-pointer place-items-center rounded-full border-2 border-white bg-blue-700 text-sm font-bold text-white shadow-md hover:bg-blue-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-900';
+          button.textContent = String(index+1);
+          button.title = item.name;
+          button.setAttribute('aria-label',`대표 단지 ${index+1}위 ${item.name}`);
+          button.addEventListener('click',()=>{
+            setPin({area:name,index});
+            onFocus(name,index);
+          });
+          const overlay = new sdk.CustomOverlay({position,content:button,clickable:true,zIndex:20});
+          overlay.setMap(map);
+          representatives.push({position,overlay});
+        });
+      };
+      fit.current = () => {
+        showPins();
+        const row = rows.find(x=>x.name===selectedName.current);
+        if (representatives.length > 1) {
+          const region = new sdk.LatLngBounds();
+          representatives.forEach(item=>region.extend(item.position));
+          map.setBounds(region,46);
+        } else if (representatives.length === 1) {
+          map.setCenter(representatives[0].position);
+          map.setLevel(4);
+        } else if (row?.anchor) {
+          const point = new sdk.LatLng(...row.anchor);
+          if (!map.getBounds().contain(point)) map.setCenter(point);
+        }
+      };
       function paint() {
         setLevel(map.getLevel());
         const occupied: Array<{x:number;y:number}> = [];
@@ -78,9 +126,13 @@ function PriceMap({ rows, highestScore, selected, onSelect }: { rows: Row[]; hig
           Number(b.row.price!==null)-Number(a.row.price!==null) || b.row.deals-a.row.deals);
         for (const item of ordered) {
           const xy = projection.containerPointFromCoords(item.position);
+          const nearPin = representatives.some(pin=>{
+            const p=projection.containerPointFromCoords(pin.position);
+            return Math.abs(p.x-xy.x)<44 && Math.abs(p.y-xy.y)<32;
+          });
           const chosen = item.row.name===selectedName.current;
           const show = xy.x >= 8 && xy.y >= 8 && xy.x <= element!.clientWidth-8 && xy.y <= element!.clientHeight-8 &&
-            (chosen || !occupied.some(p=>Math.abs(p.x-xy.x)<62 && Math.abs(p.y-xy.y)<36));
+            !nearPin && (chosen || !occupied.some(p=>Math.abs(p.x-xy.x)<62 && Math.abs(p.y-xy.y)<36));
           item.button.setAttribute('aria-pressed',String(chosen));
           if (show) occupied.push(xy);
           if (show !== item.shown) {
@@ -93,6 +145,7 @@ function PriceMap({ rows, highestScore, selected, onSelect }: { rows: Row[]; hig
       const observer = new ResizeObserver(()=>{map.relayout();paint();});
       release = () => {
         observer.disconnect();
+        clearPins();
         sdk.event.removeListener(map,'idle',paint);
         sdk.event.removeListener(map,'zoom_changed',paint);
         markers.forEach(item=>{if (item.shown) item.overlay.setMap(null);});
@@ -104,17 +157,16 @@ function PriceMap({ rows, highestScore, selected, onSelect }: { rows: Row[]; hig
     } catch {
       setFailed(true);
     }
-    return ()=>{release();active.current=null;update.current=()=>{};element.replaceChildren();};
-  },[rows,onSelect,sdk,highestScore]);
+    return ()=>{release();active.current=null;update.current=()=>{};fit.current=()=>{};element.replaceChildren();};
+  },[rows,onSelect,onFocus,sdk,highestScore]);
   useEffect(()=>{
-    const row = rows.find(x=>x.name===selected);
-    const map = active.current;
-    if (row?.anchor && map && sdk) {
-      const point = new sdk.LatLng(...row.anchor);
-      if (!map.getBounds().contain(point)) map.setCenter(point);
-    }
+    setPin(null);
+    fit.current();
     update.current();
   },[selected,rows,sdk]);
+  const selectedRow = rows.find(x=>x.name===selected);
+  const focused = pin?.area===selected ? selectedRow?.rankedComparisons[pin.index] : undefined;
+  const located = selectedRow?.rankedComparisons.filter(item=>item.coordinates).length ?? 0;
   return <div className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white">
     {level !== null && !failed && <label className="flex items-center gap-3 px-3 py-2 text-xs text-slate-600">
       <span>축소</span>
@@ -126,14 +178,19 @@ function PriceMap({ rows, highestScore, selected, onSelect }: { rows: Row[]; hig
     {failed ? <div role="alert" className="p-4 text-sm text-slate-700">카카오 지도를 불러오지 못했습니다. 생활권 목록은 이용할 수 있습니다.</div> :
       <div ref={host} aria-label="카카오맵 생활권 59㎡ 실거래 지도" aria-busy={level === null}
         className="relative z-0 h-[50vh] min-h-[340px] overflow-hidden bg-slate-100 lg:h-[64vh]" />}
+    {!failed && level!==null && selectedRow && selectedRow.rankedComparisons.length>0 && <div className="flex flex-wrap items-center justify-between gap-x-2 border-t border-slate-200 px-3 py-2 text-xs">
+      <span role="status" className="text-slate-700">{focused ? `${pin!.index+1}위 ${focused.name} · ${aptLivingPriceText(focused.price)}` :
+        `${selectedRow.name} 대표 단지 ${located}곳 표시${located<selectedRow.rankedComparisons.length ? ` · 위치 미확인 ${selectedRow.rankedComparisons.length-located}곳` : ''}`}</span>
+      {located>0 && <button type="button" onClick={()=>fit.current()} className="font-semibold text-blue-800 underline">대표 단지 다시 보기</button>}
+    </div>}
   </div>;
 }
-export function AptTierRepresentativeList({ rows }: { rows: Row['rankedComparisons'] }) {
+export function AptTierRepresentativeList({ rows, active }: { rows: Row['rankedComparisons']; active?: number }) {
   if (!rows.length) return null;
   return <section aria-label="급지 대표 단지" className="mt-2">
     <h4 className="text-sm font-semibold text-slate-900">대표 단지 {rows.length}곳</h4>
     <ol aria-label="급지 산정에 사용한 단지와 면적" className="mt-1 divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white">
-      {rows.map((s,index)=><li key={s.id ?? s.name} className="grid min-w-0 grid-cols-[1.25rem_minmax(0,1fr)_auto] gap-x-2 px-2 py-1.5 text-xs">
+      {rows.map((s,index)=><li key={s.id ?? s.name} className={`grid min-w-0 grid-cols-[1.25rem_minmax(0,1fr)_auto] gap-x-2 px-2 py-1.5 text-xs ${active===index ? "bg-blue-50" : ""}`}>
         <span aria-hidden="true" className="pt-px text-center font-semibold tabular-nums text-slate-500">{index+1}</span>
         <span className="min-w-0 break-words font-medium text-slate-900">
           {s.id ? <a className="text-blue-800 underline" href={`/?view=map&complex=${encodeURIComponent(s.id)}`}>{s.name}</a> : s.name}
@@ -155,10 +212,8 @@ export default function AptLivingPriceMap() {
   const [attempt,setAttempt] = useState(0);
   const [selected,setSelected] = useState<string|null>(()=>
     new URLSearchParams(window.location.search).get('area'));
-  const detailTop = useRef<HTMLElement>(null);
-  const requestedReveal = useRef(false);
-  const currentSelection=useRef(selected);
-  currentSelection.current=selected;
+  const mapTop = useRef<HTMLDivElement>(null);
+  const [focused,setFocused] = useState<{area:string;index:number} | null>(null);
   const [query,setQuery] = useState('');
   useEffect(()=>{
     const stop = new AbortController();
@@ -174,23 +229,11 @@ export default function AptLivingPriceMap() {
   const result = feed;
   const detail = result?.rows.find(r=>r.name===selected);
   const list = result?.rows.filter(row=>[row.name,row.district,...(row.reviewedTargets?.length ? ['용산역','신용산역'] : []),...row.dongs,...row.includedDongs].some(label=>label.includes(query.trim())));
-  const revealDetail = useCallback(() => {
-    const element=detailTop.current;
-    if (!element) return;
-    const {top}=element.getBoundingClientRect();
-    if (top < 72 || top > window.innerHeight * .72) element.scrollIntoView({block:'start'});
-  },[]);
-  useEffect(()=>{
-    if (requestedReveal.current && detail) {
-      requestedReveal.current=false;
-      revealDetail();
-    }
-  },[detail,revealDetail]);
   const select = useCallback((name:string) => {
-    if (name===currentSelection.current) {revealDetail();return;}
-    requestedReveal.current=true;
     setSelected(name);
-  },[revealDetail]);
+    setFocused(null);
+  },[]);
+  const focus = useCallback((area:string,index:number)=>setFocused({area,index}),[]);
   return <section aria-label="생활권 급지" className="space-y-3">
     <div className="flex flex-wrap items-baseline gap-x-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
       <h2 className="font-bold text-slate-900">생활권별 가격 순서</h2>
@@ -210,15 +253,15 @@ export default function AptLivingPriceMap() {
     {!result && !error && <p role="status">저장된 매매 실거래를 불러오는 중입니다.</p>}
     {result && !result.months.length && <p role="status">저장된 실거래 자료가 없습니다.</p>}
     {result && <div className="grid min-w-0 gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(16rem,22rem)]">
-      <PriceMap rows={result.rows} highestScore={result.highestScore} selected={selected} onSelect={select}/>
+      <div ref={mapTop} className="min-w-0 scroll-mt-20"><PriceMap rows={result.rows} highestScore={result.highestScore} selected={selected} onSelect={select} onFocus={focus}/></div>
       <aside className="min-w-0 space-y-2 rounded-xl border border-slate-200 bg-white p-3">
-        {detail && <section ref={detailTop} aria-label="선택한 생활권" className="scroll-mt-20 rounded-lg bg-slate-50 p-2">
+        {detail && <section aria-label="선택한 생활권" className="scroll-mt-20 rounded-lg bg-slate-50 p-2">
           <h3 className="font-bold">{aptLivingRankText(detail.score)} · {detail.name} · {aptLivingPriceText(detail.price)}</h3>
           <p className="text-xs text-slate-600">{detail.district}{detail.includedDongs.length ? ` · ${detail.includedDongs.join('·')}` : ''}</p>
           <p className="text-xs text-slate-600">실거래 {detail.deals}건 · 비교 단지 {detail.complexCount}곳 (후보 {detail.candidateComplexes}곳)</p>
-          <AptTierRepresentativeList rows={detail.rankedComparisons}/>
+          <AptTierRepresentativeList rows={detail.rankedComparisons} active={focused?.area===detail.name ? focused.index : undefined}/>
           {detail.referenceDeals > 0 && <p className="text-xs text-slate-600">별도 수집 단지 {detail.referenceComplexes}곳의 거래 {detail.referenceDeals}건 포함</p>}
-          {detail.price!==null && <p className="text-xs text-slate-600">아래 단지 금액은 모두 전용 59㎡ 환산가</p>}
+          {detail.price!==null && <p className="text-xs text-slate-600">대표 단지 금액은 모두 전용 59㎡ 환산가</p>}
           {detail.price===null && <p className="text-xs text-slate-600">{detail.missingHouseholds && detail.complexCount===aptLivingComplexMinimum ? `대표 단지 ${detail.missingHouseholds}곳 세대수 확인 중` : detail.includedDongs.length ? `가격을 확인한 서로 다른 단지 최소 ${aptLivingComplexMinimum}곳 필요` : '생활권에 포함할 단지가 확인되지 않았습니다.'}</p>}
           {!!detail.missingReferencePeaks && <p className="text-xs text-slate-600">개별 금액 미확인 참고 거래 {detail.missingReferencePeaks}건은 최고가 산정에서 제외</p>}
           {detail.assessment && <section aria-label="산정 제외 사유" className="mt-2 space-y-1 text-xs text-slate-600">
@@ -242,7 +285,7 @@ export default function AptLivingPriceMap() {
         <ul aria-label="생활권 급지 목록" className="max-h-[40vh] space-y-1 overflow-auto">
           {list?.map(row=>{
             const band=aptLivingPriceColor(row.score,result.highestScore);
-            return <li key={row.name}><button type="button" aria-pressed={selected===row.name} onClick={()=>select(row.name)} className="flex w-full justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-slate-50 aria-pressed:bg-blue-50">
+            return <li key={row.name}><button type="button" aria-pressed={selected===row.name} onClick={()=>{select(row.name);mapTop.current?.scrollIntoView({block:"nearest"});}} className="flex w-full justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-slate-50 aria-pressed:bg-blue-50">
               <span className="min-w-0">
                 <strong className="block truncate">{row.name}{row.reviewedTargets?.length ? " · 용산역" : ""}<small className="ml-1 font-normal text-slate-500">{row.district}</small></strong>
                 <small className="block text-slate-600">{aptLivingPriceText(row.price)}{row.price!==null ? ' (59㎡ 환산)' : ''} · {row.complexCount}곳·{row.deals}건</small>

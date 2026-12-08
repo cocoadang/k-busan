@@ -405,6 +405,9 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
                         (row["coverage"]["standard"], row["coverage"]["alternate"])))
                     for row in tier_rows.values()),
             "Apt living-area tier coverage or minimum sample count is incorrect")
+    if tier_map["months"][0] <= "202512" and tier_map["months"][-1] >= "202611":
+        require(all(tier_rows[name]["price"] is not None for name in ("미금", "태전", "고등")),
+                "The confirmed December gap-fill tiers must have prices in their verified window")
     for name, tier in tier_rows.items():
         points = [c["coordinates"] for c in tier["rankedComparisons"] if c.get("coordinates")]
         if points:

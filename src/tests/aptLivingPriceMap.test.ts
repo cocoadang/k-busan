@@ -401,7 +401,7 @@ test('a matching official living area outranks the legal dong without merging di
 
 test('keeps Jangwi complexes out of Gwangundae in the map, reference transactions, and recommendation',()=>{
   const forest={...make('A10024488','성북구','장위동'),name:'꿈의숲아이파크아파트',homes:1711,coordinates:[37.618701,127.050152] as [number,number]};
-  const rail={...make('rail','노원구','월계동'),homes:2400,coordinates:[37.622,127.0613] as [number,number]};
+  const rail={...make('A13984005','노원구','월계동'),homes:2400,coordinates:[37.622,127.0613] as [number,number]};
   const located=[forest,rail];
   const centers=aptLivingCenters(located);
   assert.deepEqual(centers.장위,forest.coordinates);
@@ -409,7 +409,7 @@ test('keeps Jangwi complexes out of Gwangundae in the map, reference transaction
   assert.equal(aptLivingAssignment(rail,centers),'광운대');
   const result=aptLivingPriceRows({directory:located,centers,months:month,
     minimumHouseholds:400,priceBasis:'highest-unit-price',householdWeight:true,
-    prices:{[forest.id]:trades(59,146751,1),rail:trades(59,120000,1)},
+    prices:{[forest.id]:trades(59,146751,1),[rail.id]:trades(59,120000,1)},
     verifiedSupplement:[['성북구','장위동','reference:jangwi-right','장위 검증 분양권','202611',59,1,1,125000]],
     referenceHouseholds:{'jangwi-right':701},
   });
@@ -417,9 +417,9 @@ test('keeps Jangwi complexes out of Gwangundae in the map, reference transaction
   const railZone=result.rows.find(row=>row.name==='광운대')!;
   assert.deepEqual(jangwi.rankedComparisons.map(c=>c.name),[forest.name,'장위 검증 분양권','푸르지오 라디우스 파크']);
   assert.equal(jangwi.rankedComparisons.find(c=>c.name==='푸르지오 라디우스 파크')?.homes,1637);
-  assert.deepEqual(railZone.rankedComparisons.map(c=>c.id),['rail']);
+  assert.deepEqual(railZone.rankedComparisons.map(c=>c.id),[rail.id]);
   assert.equal(result.recommendationTiers[forest.id].name,'장위');
-  assert.equal(result.recommendationTiers.rail.name,'광운대');
+  assert.equal(result.recommendationTiers[rail.id].name,'광운대');
   assert.equal(railZone.includedDongs.includes('장위동'),false);
 });
 
@@ -817,4 +817,21 @@ test('confirmed MOLIT refresh adds distinct Banghwa and Jayang candidates and ca
     ['롯데캐슬 리버파크 시그니처',878,170079],['자양우성7차',625,160936],
   ]);
   assert.deepEqual(tier('개포').rankedComparisons.map(c=>[c.id,c.tradeKind,c.price]),[['A10022859',1,293159]]);
+});
+
+test('keeps one Grangville and adds the requested Wolgye and Jangwi representatives',()=>{
+  const complex=(id:string,district:string,dong:string,homes:number,lat:number,lng:number)=>({...make(id,district,dong),homes,coordinates:[lat,lng] as [number,number]});
+  const rail=[complex('A13984004','노원구','월계동',3003,37.61897,127.06807),complex('A13984005','노원구','월계동',3930,37.624,127.0658),
+    complex('A13905105','노원구','월계동',1281,37.619,127.062),complex('A13615003','성북구','석관동',1998,37.61379,127.06719),
+    complex('taereung','노원구','공릉동',1308,37.627,127.070)];
+  const {rows,recommendationTiers}=aptLivingPriceRows({directory:rail,
+    prices:Object.fromEntries(rail.map(complex=>[complex.id,trades(59,150000,1)])),
+    months:aptLivingPriceMonths(Date.parse('2026-12-08T00:00Z')),priceBasis:'highest-unit-price',minimumHouseholds:400,householdWeight:true});
+  const reps=(n:string)=>rows.find(r=>r.name===n)!.rankedComparisons;
+  assert.deepEqual(reps('광운대').map(r=>r.id),['A13984005','A13984004','A13905105']);
+  assert.deepEqual(reps('광운대').slice(0,2).map(r=>r.name),['월계미성·미륭·삼호','한화그랑빌']);
+  assert.equal(recommendationTiers.A13984005.name,'광운대');
+  assert.deepEqual(reps('장위').map(r=>[r.name,r.price,r.homes]),[
+    ['푸르지오 라디우스 파크',147574,1637],['장위자이 레디언트',138673,2840],
+  ]);
 });

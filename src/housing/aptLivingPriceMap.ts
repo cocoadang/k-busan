@@ -214,7 +214,7 @@ export function aptLivingAssignment(location: Location, centers: AptLivingCenter
   // Nowon designates the former rail logistics site (Wolgye 85-7) as the
   // Gwangundae station mixed-use development: nowon.kr/www/info/info8/info8_2.jsp.
   if (location.district==='노원구' && location.dong==='월계동'
-      && location.id==='reference:598ce860ac986c697efa8996') return '광운대';
+      && (location.id==='reference:598ce860ac986c697efa8996' || location.id==='A13984005')) return '광운대';
   if (location.district==='양천구' && location.id && mokdongIds.has(location.id)) return '목동';
   const planningTier=location.planningArea ? verifiedSameLivingAreas[location.planningArea] : undefined;
   if (planningTier && aptReferenceLivingPlaces.some(p=>p.name===planningTier && p.district===location.district)) return planningTier;
@@ -316,6 +316,11 @@ export function aptHighestUnitPriceSample(areas:readonly AreaStat[], stock:Stock
     cleanSales,status,homes:best && verified && bandIdentity(best.band)===bandIdentity(verified)
       ? stock?.[2] : undefined, sum:best?.sum ?? 0,peak:best?.peak,peakKind:best?.peakKind} as const;
 }
+
+const tierDisplayNames: Readonly<Record<string,string>> = {
+  A13984004:'한화그랑빌',
+  A13984005:'월계미성·미륭·삼호',
+};
 
 export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
   const months = [...new Set(feed.months)].sort();
@@ -551,7 +556,7 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
     const samples=top.flatMap(row=>row.complex ? [{complex:row.complex,sales:row.sales,price:Math.round(unit(row))}] : []);
     const rankedComparisons=top.map(row=>{
       const point = row.complex?.coordinates ?? scopedTradeEvidence.get(row.key)?.coordinates ?? referencePoints.get(row.key) ?? feed.representativeLocations?.[row.key];
-      return {id:row.complex?.id, coordinates:isAptPoint(point) ? point : undefined, name:row.complex?.name ?? row.name ?? '참고 단지',
+      return {id:row.complex?.id, coordinates:isAptPoint(point) ? point : undefined, name:(row.complex?.id ? tierDisplayNames[row.complex.id] : undefined) ?? row.complex?.name ?? row.name ?? '참고 단지',
       sales:row.sales,price:Math.round(unit(row)),tradeKind:highest ? row.peakKind ?? 0 : undefined,homes:registeredHomes(row),weight:price!==null && feed.householdWeight ? weight(row) : undefined,representativeArea:row.band,areaSource:row.areaSource,representativeHomes:row.representativeHomes};
     });
     const byBand = (band:SizeBand) => top.filter(row=>bandIdentity(row.band)===bandIdentity(band));

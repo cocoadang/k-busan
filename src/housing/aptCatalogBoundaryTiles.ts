@@ -1,0 +1,53 @@
+import type { AptOutline } from './aptComplexOutline';
+
+export const catalogBoundaryStep = .1;
+export const catalogBoundaryCoverage = '/apt-catalog-outlines/20261208/index.json';
+export type CatalogBounds = [south: number, west: number, north: number, east: number];
+export type CatalogBoundary = [
+  key: string, name: string, point: [number, number], bounds: CatalogBounds, outline: AptOutline,
+];
+type Index = { count: number; tiles: Record<string,[pack: number,start: number,length: number]> };
+const paths = new Map<string, Promise<CatalogBoundary[]>>();
+const references = { current: undefined as Promise<Index> | undefined };
+export const boundaryInView = (a: CatalogBounds, b: CatalogBounds) =>
+  a[0] <= b[2] && a[2] >= b[0] && a[1] <= b[3] && a[3] >= b[1];
+
+export function catalogBoundaryTileIds(bounds: CatalogBounds): string[] {
+  const [s,w,n,e] = bounds;
+  if (!bounds.every(Number.isFinite) || n<s || e<w || n-s>.11 || e-w>.16) return [];
+  const tiles: string[] = [];
+  for (let y=Math.floor(s/catalogBoundaryStep);y<=Math.floor(n/catalogBoundaryStep);++y)
+    for (let x=Math.floor(w/catalogBoundaryStep);x<=Math.floor(e/catalogBoundaryStep);++x) tiles.push(y+'_'+x);
+  return tiles;
+}
+
+export async function catalogBoundaries(bounds: CatalogBounds): Promise<CatalogBoundary[]> {
+  const keys = catalogBoundaryTileIds(bounds);
+  if (!keys.length) return [];
+  references.current ??= fetch(catalogBoundaryCoverage,{signal:AbortSignal.timeout(8_000)}).then(r=>{
+    if(!r.ok) throw Error('APT_CATALOG_OUTLINES_UNAVAILABLE');
+    return r.json() as Promise<Index>;
+  }).catch(err=>{references.current=undefined;throw err;});
+  const index = await references.current;
+  const parts = await Promise.all(keys.filter(key=>Object.hasOwn(index.tiles,key)).map(key=>{
+    let p=paths.get(key);
+    if (!p) {
+      const [pack,start,length]=index.tiles[key];
+      p=fetch('/apt-catalog-outlines/20261208/'+pack+'.pack',{
+        headers:{Range:'bytes='+start+'-'+(start+length-1)},signal:AbortSignal.timeout(10_000),
+      }).then(async r=>{
+        if(!r.ok || !r.body) throw Error('APT_CATALOG_OUTLINE_TILE_UNAVAILABLE');
+        const file=await r.arrayBuffer();
+        // A local dev server or intermediate cache may return the full pack.
+        const portion=r.status===206 ? file : file.slice(start,start+length);
+        if(portion.byteLength!==length)throw Error('APT_OUTLINE_TILE_PARTIAL');
+        return new Response(new Blob([portion]).stream().pipeThrough(new DecompressionStream('gzip'))).json() as Promise<CatalogBoundary[]>;
+      }).catch(err=>{paths.delete(key);throw err;});
+      paths.set(key,p);
+      if(paths.size>28) paths.delete(paths.keys().next().value!);
+    }
+    return p;
+  }));
+  return [...new Map(parts.flat().filter(item=>boundaryInView(item[3],bounds)).map(item=>[item[0],item])).values()]
+    .sort((a,b)=>a[0].localeCompare(b[0])).slice(0,240);
+}

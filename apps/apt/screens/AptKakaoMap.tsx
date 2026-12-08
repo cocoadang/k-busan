@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { outlineAttribution, loadAptComplexOutline, type AptOutline, type AptOutlineSource } from '../../../src/housing/aptComplexOutline';
+import { aptOutlineLabelPoint, outlineAttribution, loadAptComplexOutline, type AptOutline, type AptOutlineSource } from '../../../src/housing/aptComplexOutline';
+import { catalogBoundaries, type CatalogBounds } from '../../../src/housing/aptCatalogBoundaryTiles';
 import { aptDisplayName } from '../../../src/housing/aptComplexNames';
 import { aptProjectTimelineUrl, aptRedevelopmentPlaces } from '../../../src/housing/aptRedevelopmentPlaces';
 
 type Point = [number, number];
 type Position = { getLat(): number; getLng(): number };
-type Bounds = { extend(point: Position): void; contain(point: Position): boolean };
+type Bounds = { extend(point: Position): void; contain(point: Position): boolean; getSouthWest(): Position; getNorthEast(): Position };
 type Overlay = { setMap(map: KakaoMap | null): void };
 type KakaoMap = {
   setCenter(point: Position): void;
@@ -26,10 +27,10 @@ type KakaoMaps = {
   LatLngBounds: new () => Bounds;
   Map: new (element: HTMLElement, options: { center: Position; level: number }) => KakaoMap;
   CustomOverlay: new (options: { position: Position; content: HTMLElement; clickable: boolean; zIndex: number }) => Overlay & { setPosition(position: Position): void };
-  Polygon: new (options: { path: Position[][]; strokeColor: string; strokeWeight: number; fillColor: string; fillOpacity: number }) => Overlay;
+  Polygon: new (options: { path: Position[][]; strokeColor: string; strokeWeight: number; fillColor: string; fillOpacity: number; zIndex?: number }) => Overlay;
   event: {
-    addListener(map: KakaoMap, event: 'idle' | 'zoom_changed' | 'click', fn: () => void): void;
-    removeListener(map: KakaoMap, event: 'idle' | 'zoom_changed' | 'click', fn: () => void): void;
+    addListener(target: KakaoMap | Overlay, event: 'idle' | 'zoom_changed' | 'click', fn: () => void): void;
+    removeListener(target: KakaoMap | Overlay, event: 'idle' | 'zoom_changed' | 'click', fn: () => void): void;
   };
 };
 type ComplexPoint = { id: string; name: string; coordinates?: Point | null; outline?: AptOutline; outlineSource?: AptOutlineSource; outlineReference?: string };
@@ -76,6 +77,8 @@ export function AptKakaoMap({ sdk, complexes, selected, onSelect, onFailure }: {
   const host = useRef<HTMLDivElement>(null);
   const activeMap = useRef<KakaoMap | null>(null);
   const buttons = useRef(new Map<string, HTMLButtonElement>());
+  const catalogPins = useRef(new Map<string, InstanceType<KakaoMaps['CustomOverlay']>>());
+  const [catalogVisible,setCatalogVisible] = useState(false);
   const initialSelection = useRef(selected);
   initialSelection.current = selected;
   const [hasOutline, setHasOutline] = useState(false);
@@ -88,11 +91,15 @@ export function AptKakaoMap({ sdk, complexes, selected, onSelect, onFailure }: {
     const bounds = new sdk.LatLngBounds();
     const point = (coordinates: Point) => new sdk.LatLng(...coordinates);
     let observer: ResizeObserver | undefined;
+    let releaseCatalog = () => {};
+    let positionSequence = 0;
     try {
       const initial = initialSelection.current;
-      const map = new sdk.Map(element, { center: point(initial?.coordinates ?? [37.48, 127.03]), level: initial ? 3 : 9 });
+      const map = new sdk.Map(element, { center: point(aptOutlineLabelPoint(initial?.outline) ?? initial?.coordinates ?? [37.48, 127.03]), level: initial ? 3 : 9 });
       activeMap.current = map;
       buttons.current = markers;
+      const pinOverlays = new Map<string, InstanceType<KakaoMaps['CustomOverlay']>>();
+      catalogPins.current = pinOverlays;
       function pin(position: Position, title: string, project: boolean, action: () => void) {
         const button = document.createElement('button');
         button.type = 'button';
@@ -105,18 +112,65 @@ export function AptKakaoMap({ sdk, complexes, selected, onSelect, onFailure }: {
         const overlay = new sdk.CustomOverlay({ position, content: button, clickable: true, zIndex: 5 });
         overlay.setMap(map);
         overlays.push(overlay);
-        return button;
+        return {button,overlay};
       }
       complexes.forEach(complex => {
-        const position = point(complex.coordinates);
+        const position = point(aptOutlineLabelPoint(complex.outline) ?? complex.coordinates);
         bounds.extend(position);
-        markers.set(complex.id, pin(position, aptDisplayName(complex), false, () => onSelect(complex.id)));
+        const marker = pin(position,aptDisplayName(complex),false,()=>onSelect(complex.id));
+        markers.set(complex.id,marker.button);
+        pinOverlays.set(complex.id,marker.overlay);
       });
       aptRedevelopmentPlaces.forEach(project => {
         const position = point([project.latitude, project.longitude]);
         if (project.id.startsWith('gwacheon-')) bounds.extend(position);
         pin(position, project.name + ' 진행이력 보기', true, () => window.location.assign(aptProjectTimelineUrl(project.id)));
       });
+      const liveIds = new Set(complexes.map(x=>x.id));
+      let shapes: {overlay:Overlay; click:()=>void}[] = [];
+      let tooltip: Overlay | undefined;
+      const hideTooltip = () => {tooltip?.setMap(null);tooltip=undefined;};
+      const clearShapes = () => {
+        hideTooltip();
+        for(const {overlay,click} of shapes) {sdk.event.removeListener(overlay,'click',click);overlay.setMap(null);}
+        shapes=[];
+      };
+      const updateCatalog = () => {
+        const sequence=++positionSequence;
+        const b=map.getBounds(), sw=b.getSouthWest(), ne=b.getNorthEast();
+        const view: CatalogBounds=[sw.getLat(),sw.getLng(),ne.getLat(),ne.getLng()];
+        if(map.getLevel()>5){clearShapes();setCatalogVisible(false);return;}
+        void catalogBoundaries(view).then(rows=>{
+          if(sequence!==positionSequence)return;
+          clearShapes();
+          for(const [id,name,coords,,outline] of rows){
+            const click=()=>{
+              hideTooltip();
+              if(liveIds.has(id)){onSelect(id);return;}
+              const label=document.createElement('span');
+              label.className='rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-medium shadow-sm';
+              label.textContent=name+' · 시세 미연결';
+              tooltip=new sdk.CustomOverlay({position:point(coords),content:label,clickable:false,zIndex:6});
+              tooltip.setMap(map);
+            };
+            for(const poly of outline){
+              const overlay=new sdk.Polygon({path:poly.map(ring=>ring.map(point)),strokeColor:'#64748b',strokeWeight:1,fillColor:'#cbd5e1',fillOpacity:.12,zIndex:0});
+              sdk.event.addListener(overlay,'click',click);
+              overlay.setMap(map);shapes.push({overlay,click});
+            }
+          }
+          setCatalogVisible(shapes.length>0);
+        }).catch(()=>{if(sequence===positionSequence){clearShapes();setCatalogVisible(false);}});
+      };
+      sdk.event.addListener(map,'idle',updateCatalog);
+      sdk.event.addListener(map,'click',hideTooltip);
+      releaseCatalog=()=>{
+        ++positionSequence;
+        sdk.event.removeListener(map,'idle',updateCatalog);
+        sdk.event.removeListener(map,'click',hideTooltip);
+        clearShapes();
+      };
+      updateCatalog();
       if (!initial && complexes.length) map.setBounds(bounds, 30);
       observer = new ResizeObserver(() => map.relayout());
       observer.observe(element);
@@ -125,6 +179,7 @@ export function AptKakaoMap({ sdk, complexes, selected, onSelect, onFailure }: {
     }
     return () => {
       observer?.disconnect();
+      releaseCatalog();
       overlays.forEach(overlay => overlay.setMap(null));
       activeMap.current = null;
       element.replaceChildren();
@@ -136,7 +191,7 @@ export function AptKakaoMap({ sdk, complexes, selected, onSelect, onFailure }: {
     buttons.current.forEach((button, id) => button.setAttribute('aria-pressed', String(id === selected?.id)));
     const map = activeMap.current;
     if (!map || !selected) return;
-    const position = new sdk.LatLng(...selected.coordinates);
+    const position = new sdk.LatLng(...(aptOutlineLabelPoint(selected.outline) ?? selected.coordinates));
     map.setCenter(position);
     map.setLevel(3);
     const controller = new AbortController();
@@ -147,13 +202,15 @@ export function AptKakaoMap({ sdk, complexes, selected, onSelect, onFailure }: {
       if (signal.aborted || !polygons.length) return;
       const bounds = new sdk.LatLngBounds();
       bounds.extend(position);
+      const middle = aptOutlineLabelPoint(polygons);
+      if(middle)catalogPins.current.get(selected.id)?.setPosition(new sdk.LatLng(...middle));
       polygons.forEach(polygon => {
         const path = polygon.map(ring => ring.map(([lat, lng]) => {
           const vertex = new sdk.LatLng(lat, lng);
           bounds.extend(vertex);
           return vertex;
         }));
-        const shape = new sdk.Polygon({ path, strokeColor: '#1d4ed8', strokeWeight: 3, fillColor: '#1d4ed8', fillOpacity: 0.10 });
+        const shape = new sdk.Polygon({ path, strokeColor: '#1d4ed8', strokeWeight: 3, fillColor: '#1d4ed8', fillOpacity: 0.10, zIndex:3 });
         shapes.push(shape);
         shape.setMap(map);
       });
@@ -171,6 +228,7 @@ export function AptKakaoMap({ sdk, complexes, selected, onSelect, onFailure }: {
   const attribution = outlineAttribution(selected?.outlineSource, selected?.outlineReference);
   return <div className="relative h-full min-w-0">
     <div ref={host} aria-label="카카오맵 아파트와 정비사업 지도" className="relative z-0 h-full overflow-hidden bg-slate-100" />
+    {catalogVisible && <a className="absolute right-2 bottom-6 z-10 rounded bg-white/90 px-1 text-[10px] text-slate-700" href={outlineAttribution('vworld').href}>단지 경계 · 브이월드</a>}
     {hasOutline && <a className="absolute left-2 top-2 z-10 rounded bg-white/90 px-1 text-[10px] text-slate-700" href={attribution.href}>{attribution.label}</a>}
   </div>;
 }

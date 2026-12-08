@@ -25,7 +25,7 @@ export function SiteLayout({ page, children }: { page: Page; children: ReactNode
         </div>
       </nav>
 
-      <main className={`mx-auto w-full min-w-0 flex-1 ${page === 'tiers' ? 'max-w-7xl p-2 sm:p-4 lg:h-[calc(100dvh-var(--main-nav-space))] lg:max-w-none lg:p-0' : 'max-w-7xl space-y-4 px-4 py-4 sm:px-6 sm:py-6 lg:px-8'}`} aria-labelledby={activePage ? 'apt-page-title' : undefined}>
+      <main className={`mx-auto w-full min-w-0 flex-1 ${page === 'tiers' ? 'max-w-7xl p-2 sm:p-4 lg:h-[calc(100dvh-var(--main-nav-space))] lg:max-w-none lg:flex-none lg:p-0' : 'max-w-7xl space-y-4 px-4 py-4 sm:px-6 sm:py-6 lg:px-8'}`} aria-labelledby={activePage ? 'apt-page-title' : undefined}>
         {activePage && <h1 id="apt-page-title" className="sr-only">{activePage.label}</h1>}
         {children}
       </main>

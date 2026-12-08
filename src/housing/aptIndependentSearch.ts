@@ -555,6 +555,16 @@ function aptPublicComplex(complex: Omit<Complex, 'seedSalesJson'>) {
   };
 }
 
+function publicMapOutline(complex: Pick<Complex, 'id' | 'outlineJson'>) {
+  const parcel = reviewedOutline(complex);
+  if (parcel) return {
+    outline: parcel.outline, outlineSource: parcel.outlineSource ?? 'vworld',
+    ...(parcel.outlineSource === 'plan' && parcel.reference ? { outlineReference: parcel.reference } : {}),
+  };
+  if (complex.outlineJson) return { outline: JSON.parse(complex.outlineJson) };
+  return reviewedAptMapOutline(complex.id);
+}
+
 export function createAptDirectoryHandler(makeDb = firestore): RequestHandler {
   let cached: { expiresAt: number; data: Promise<unknown> } | undefined;
   let db: Firestore | undefined;
@@ -563,13 +573,7 @@ export function createAptDirectoryHandler(makeDb = firestore): RequestHandler {
       const data = readDirectory(db ??= makeDb()).then(({ manifest, complexes }) => ({
         ...manifest, directory: complexes.map(({ seedSalesJson: _seed, buildingWalks: _walks, ...complex }) => {
           const { outlineJson, ...display } = aptPublicComplex(complex);
-          const parcel = reviewedOutline(complex);
-          if (parcel) return {
-            ...display, outline: parcel.outline, outlineSource: parcel.outlineSource ?? 'vworld',
-            ...(parcel.outlineSource === 'plan' && parcel.reference ? { outlineReference: parcel.reference } : {}),
-          };
-          if (outlineJson) return { ...display, outline: JSON.parse(outlineJson) };
-          return { ...display, ...reviewedAptMapOutline(complex.id) };
+          return { ...display, ...publicMapOutline({ id: complex.id, outlineJson }) };
         }),
       }));
       cached = { expiresAt: Date.now() + 300_000, data };
@@ -753,12 +757,20 @@ export function createAptLivingPriceHandler(makeDb = firestore): RequestHandler 
         });
         const {recommendationTiers, ...livingPrices} = aptLivingPriceRows({directory,prices,months,centers,officialStock,priceBasis:'highest-unit-price',householdWeight:true,minimumHouseholds:aptLivingMinimumHouseholds,referencePeaks:referencePeaks.rows,referenceHouseholds:{...expansionComparables.homes,...expansionGapComparables.homes,...verifiedTierHouseholds.reference},representativeLocations:{...(expansionComparables.coordinates as unknown as Record<string,[number,number]>),...tierRepresentativeLocations.coordinates,...indeogwonTierReview.coordinates,...expansionRepresentativeLocations.coordinates},verifiedSupplement:[...tierSupplementRows,...(expansionComparables.rows as unknown as AptTierVerifiedRow[]),...(expansionGapComparables.rows as unknown as AptTierVerifiedRow[])],smallReference:smallReference.rows as unknown as AptSmallReferenceRow[]});
         const info = {source:'APT_FIRESTORE',revision:manifest.revision,checkedAt:new Date(now).toISOString()};
+        const byId = new Map(complexes.map(complex => [complex.id, complex]));
+        const rows = livingPrices.rows.map(row => ({
+          ...row,
+          rankedComparisons: row.rankedComparisons.map(item => {
+            const complex = item.id ? byId.get(item.id) : undefined;
+            return complex ? { ...item, ...publicMapOutline(complex) } : item;
+          }),
+        }));
         const full = {...info,
           smallReferenceAsOf:smallReference.asOf,
           seoulRightsSnapshot:verifiedTierSupplement.seoulRightsSnapshot,
           gyeonggiRightsSnapshot:verifiedTierSupplement.gyeonggiRightsSnapshot,
           officialSeoulDealingThrough:verifiedTierSales.end,
-          ...livingPrices};
+          ...livingPrices, rows};
         return { full, recommendation: {...info, tiers: recommendationTiers} };
       })();
       cache = {key,expiresAt:now+30*60_000,value};

@@ -34,3 +34,22 @@ test('shown Bucheon example and verified multi-part complexes have saved source 
     assert.equal(result.outlineSource, 'osm');
   }
 });
+
+test('new Gyeonggi outline supplements use address-matched, closed residential geometry', () => {
+  const examples = [
+    ['A10023717', '675072217'],
+    ['A10024611', '808999873'],
+  ];
+  for (const [id, osmWay] of examples) {
+    const result = reviewedAptMapOutline(id);
+    assert.equal(result?.outlineSource, 'osm');
+    assert.equal(result?.outlineReference, `https://www.openstreetmap.org/way/${osmWay}`);
+    assert.ok(result?.outline.length);
+    for (const part of result.outline) for (const ring of part) {
+      assert.ok(ring.length >= 4);
+      assert.deepEqual(ring[0], ring.at(-1));
+    }
+  }
+  // One block of a multi-block complex is not the complex's outline.
+  assert.equal(reviewedAptMapOutline('A44277306'), undefined);
+});

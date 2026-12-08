@@ -20,6 +20,21 @@ interface UnitPlanViewProps {
   onSelectProject: (projectId: string) => void;
 }
 
+function ExternalPlanLinks({ links, id }: { links: readonly { label: string; url: string }[]; id: string }) {
+  return (
+    <ul id={id} className="grid gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
+      {links.map(link => (
+        <li key={link.url}>
+          <a href={link.url} target="_blank" rel="noopener noreferrer"
+            className="flex min-h-11 items-center rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-blue-700 hover:bg-blue-50">
+            {link.label}
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function getDefaultType(config: ProjectPlanConfig | null): string {
   if (!config?.capabilities.hasUnitPlans) return '';
   const groups = [...(config.areaGroups ?? [])].sort((a, b) => (b.totalUnits || 0) - (a.totalUnits || 0));
@@ -404,7 +419,8 @@ export const UnitPlanView: React.FC<UnitPlanViewProps> = ({
         >
           {projects.map((project) => {
             const config = getProjectPlanConfig(project.id);
-            const isPrepared = config?.capabilities?.hasSitePlan || config?.capabilities?.hasUnitPlans;
+            const isPrepared = config?.capabilities?.hasSitePlan || config?.capabilities?.hasUnitPlans
+              || config?.externalPlanLinks?.sitePlan?.length || config?.externalPlanLinks?.unitPlans?.length;
             return <option key={project.id} value={project.id}>{config?.displayName || project.name}{!isPrepared && ' (준비중)'}</option>;
           })}
         </select>
@@ -501,6 +517,8 @@ export const UnitPlanView: React.FC<UnitPlanViewProps> = ({
                 zoomLevel={zoomLevel}
                 onZoomChange={setZoomLevel}
               />
+            ) : planConfig?.externalPlanLinks?.sitePlan?.length ? (
+              <ExternalPlanLinks id="site-plan-source-links" links={planConfig.externalPlanLinks.sitePlan} />
             ) : (
               <div id="site-plan-empty-state" className="p-8 sm:p-12 text-center">
                 <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-slate-100 flex items-center justify-center text-slate-400">
@@ -804,6 +822,8 @@ export const UnitPlanView: React.FC<UnitPlanViewProps> = ({
                   </div>
                 )}
               </>
+            ) : planConfig?.externalPlanLinks?.unitPlans?.length ? (
+              <ExternalPlanLinks id="unit-plan-source-links" links={planConfig.externalPlanLinks.unitPlans} />
             ) : (
               <div id="unit-plan-empty-state" className="bg-white rounded-xl border border-slate-200 p-8 sm:p-12 text-center shadow-xs">
                 <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-slate-100 flex items-center justify-center text-slate-400">

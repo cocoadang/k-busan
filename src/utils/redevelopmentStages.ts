@@ -1,3 +1,4 @@
+import { HANNAM3_HISTORICAL_EVENTS } from '../data/projects/hannam3/history.ts';
 import { GWACHEON_HISTORICAL_EVENTS } from '../data/gwacheonHistoricalEvents.ts';
 /**
  * Phase 4A: 한국 정비사업 표준 단계 및 단계 전이 규칙
@@ -76,6 +77,7 @@ export function getHistoricalEventsForProject(projectId: string): readonly BaseT
   if (projectId === 'chokjin-3') return CHOKJIN3_HISTORICAL_EVENTS;
   if (projectId === 'udong-3') return UDONG3_HISTORICAL_EVENTS;
   if (projectId === 'samik-beach') return SAMIK_BEACH_HISTORICAL_EVENTS;
+  if (projectId === 'hannam-3') return HANNAM3_HISTORICAL_EVENTS;
   return GWACHEON_HISTORICAL_EVENTS.filter(e => e.projectId === projectId);
 }
 
@@ -171,6 +173,7 @@ export function resolveProjectStatutoryStage(
   // (3) 착공 (착공신고, 착공 완료) - 반드시 verified Evidence 필요
   const constructionEvt = sorted.find(
     (e) =>
+      !(projectId === 'hannam-3' && [e.eventType, e.title].some(value => /기반시설|착공식/.test(value || ''))) &&
       (e.eventType?.includes('착공') || e.title?.includes('착공')) &&
       !e.title?.includes('착공 준비') &&
       !e.title?.includes('착공 계획') &&
@@ -187,6 +190,17 @@ export function resolveProjectStatutoryStage(
       hasDemolitionEvidence: true,
       hasConstructionEvidence: true,
     };
+  }
+
+  if (projectId === 'hannam-3') {
+    const infrastructure = sorted.find(e => e.eventType === '기반시설 공사 착공');
+    if (infrastructure) {
+      return {
+        currentStage: '기반시설 공사 착공', currentStandardStep: 8, nextStage: '공동주택 건축공사',
+        lastVerifiedLegalEvent: infrastructure, allVerifiedEvents: verifiedEvents,
+        hasRelocationEvidence: true, hasDemolitionEvidence: true, hasConstructionEvidence: true,
+      };
+    }
   }
 
   // (4) 철거 (멸실신고, 철거 완료) - 반드시 verified Evidence 필요

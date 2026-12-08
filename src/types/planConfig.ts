@@ -155,6 +155,8 @@ export interface ProjectPlanConfig {
   documentStatus?: PlanDocumentStatus;
   /** Phase 4E-7: 원천 근거 자료(Evidence) 참조 목록 */
   evidenceSources?: PlanEvidenceReference[];
+  /** 링크로만 제공하는 원본 도면. 정규화된 현행 도면과 구분합니다. */
+  externalPlanLinks?: Partial<Record<'sitePlan' | 'unitPlans', readonly { label: string; url: string }[]>>;
   /** 도면 계획안 버전 메타데이터 (미확보 시 null) */
   planVersion?: FirestorePlanVersionDoc | null;
   /** 면적군 정의 목록 (59㎡, 84㎡ 등) */

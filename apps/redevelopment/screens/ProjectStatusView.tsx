@@ -45,7 +45,7 @@ export const ProjectStatusView: React.FC<ProjectStatusViewProps> = ({
               ? '우동3구역'
               : project.id === 'samik-beach'
               ? '삼익비치'
-              : project.name;
+              : project.shortName || project.name;
 
           // 2. 지역
           const location =
@@ -115,6 +115,9 @@ export const ProjectStatusView: React.FC<ProjectStatusViewProps> = ({
                         <span className="font-medium text-slate-700 shrink-0">지역:</span>
                         <span>{location}</span>
                       </p>
+                      {project.id === 'hannam-3' && (
+                        <p>5,970세대 계획 · 준공 목표 2030년 말</p>
+                      )}
                       {project.generalSaleStatus && (
                         <p className="flex items-center gap-1.5 break-keep">
                           <span className="font-medium text-slate-700 shrink-0">일반분양:</span>

@@ -13,5 +13,6 @@ export const SEED_PROJECT_STAGES: Readonly<Record<string, { readonly currentStag
   'samik-beach': { currentStage: '사업시행계획(변경)인가 완료', nextStage: '관리처분계획인가' },
   'gwacheon-5': { currentStage: '관리처분계획인가 완료', nextStage: '이주' },
   'gwacheon-89': { currentStage: '관리처분계획인가 완료', nextStage: '이주' },
+  'hannam-3': { currentStage: '기반시설 공사 착공', nextStage: '공동주택 건축공사' },
   'gwacheon-10': { currentStage: '통합심의 조건부 의결 (사업시행인가 준비)', nextStage: '사업시행인가' },
 };

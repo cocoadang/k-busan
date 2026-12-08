@@ -13,7 +13,7 @@ const zone=(prefix:string,district:string,dong:string)=>[0,1,2,3,4].map(i=>make(
 const month=['202611'];
 
 test('keeps the reference area identities and the rank anchor',()=>{
-  assert.equal(new Set(aptReferenceLivingPlaces.map(x=>x.name)).size,71);
+  assert.equal(new Set(aptReferenceLivingPlaces.map(x=>x.name)).size,72);
   const keys=aptReferenceLivingPlaces.flatMap(p=>p.dongs.map(d=>p.district+'/'+d));
   assert.equal(new Set(keys).size,keys.length);
   const directory=[make('a','송파구','잠실동'),make('b','송파구','신천동')];
@@ -394,9 +394,32 @@ test('a matching official living area outranks the legal dong without merging di
   assert.equal(aptLivingAssignment(make('A10023083','동대문구','전농동'),mapper),'청량리');
   assert.equal(aptLivingAssignment(make('A10023188','동대문구','용두동'),mapper),'청량리');
   assert.equal(aptLivingAssignment({id:'reference:598ce860ac986c697efa8996',district:'노원구',dong:'월계동'},mapper),'광운대');
-  assert.equal(aptLivingAssignment(jangwi,mapper),undefined);
+  assert.equal(aptLivingAssignment(jangwi,mapper),'장위');
   assert.equal(aptLivingAssignment({...make('banpo','서초구','잠원동'),planningArea:'반포'},mapper),'잠원');
   assert.equal(aptLivingAssignment({...make('A13509009','강남구','삼성동'),planningArea:'압구정청담'},mapper),'청담');
+});
+
+test('keeps Jangwi complexes out of Gwangundae in the map, reference transactions, and recommendation',()=>{
+  const forest={...make('A10024488','성북구','장위동'),name:'꿈의숲아이파크아파트',homes:1711,coordinates:[37.618701,127.050152] as [number,number]};
+  const rail={...make('rail','노원구','월계동'),homes:2400,coordinates:[37.622,127.0613] as [number,number]};
+  const located=[forest,rail];
+  const centers=aptLivingCenters(located);
+  assert.deepEqual(centers.장위,forest.coordinates);
+  assert.equal(aptLivingAssignment(forest,centers),'장위');
+  assert.equal(aptLivingAssignment(rail,centers),'광운대');
+  const result=aptLivingPriceRows({directory:located,centers,months:month,
+    minimumHouseholds:400,priceBasis:'highest-unit-price',householdWeight:true,
+    prices:{[forest.id]:trades(59,146751,1),rail:trades(59,120000,1)},
+    verifiedSupplement:[['성북구','장위동','reference:jangwi-right','장위 검증 분양권','202611',59,1,1,125000]],
+    referenceHouseholds:{'jangwi-right':701},
+  });
+  const jangwi=result.rows.find(row=>row.name==='장위')!;
+  const railZone=result.rows.find(row=>row.name==='광운대')!;
+  assert.deepEqual(jangwi.rankedComparisons.map(c=>c.name),[forest.name,'장위 검증 분양권']);
+  assert.deepEqual(railZone.rankedComparisons.map(c=>c.id),['rail']);
+  assert.equal(result.recommendationTiers[forest.id].name,'장위');
+  assert.equal(result.recommendationTiers.rail.name,'광운대');
+  assert.equal(railZone.includedDongs.includes('장위동'),false);
 });
 
 test('uses households as the secondary ranking, not as a higher priority than the price',()=>{

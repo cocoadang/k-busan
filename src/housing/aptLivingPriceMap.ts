@@ -46,7 +46,7 @@ const definitions: Definition[] = [
  ['서대문구', { 북아현:['북아현동'], 가재울:['남가좌동','북가좌동'], 홍제:['홍제동'] }],
  ['은평구', { 연신내:['대조동','갈현동','불광동'], 녹번:['녹번동'] }],
  ['노원구', { 월계:['월계동'], 광운대:[] }],
- ['성북구', { 길음:['길음동'], 보문:['보문동1가','보문동2가','보문동3가','보문동4가','보문동5가','보문동6가','보문동7가'] }],
+ ['성북구', { 장위:['장위동'], 길음:['길음동'], 보문:['보문동1가','보문동2가','보문동3가','보문동4가','보문동5가','보문동6가','보문동7가'] }],
  ['동대문구', { 이문:['이문동'], 청량리:['청량리동'], 답십리:['답십리동'] }],
  ['중랑구', { 상봉:['상봉동'] }],
  ['종로구', { 종로:[] }],
@@ -62,7 +62,7 @@ const definitions: Definition[] = [
 export const aptReferenceLivingPlaces: readonly Place[] = definitions.flatMap(([district, names]) =>
   Object.entries(names).map(([name,dongs]) => ({name,district,dongs}))).concat([{name:'위례',district:'송파·성남·하남',dongs:[]}]);
 
-// Label anchors only: the four rail stations and the publicly listed 덕은10 park.
+// Label anchors only; otherwise the center is derived from located members.
 // These do not assign membership, add transactions, or describe market boundaries.
 const labelAnchors: Partial<Record<string,[number,number]>> = {
   성수:[37.54457,127.05610], // https://mapcarta.com/25946648
@@ -218,8 +218,8 @@ export function aptLivingAssignment(location: Location, centers: AptLivingCenter
   const coordinates = location.coordinates;
   if (!isAptPoint(coordinates)) return named;
   const candidates = Object.entries(centers).flatMap(([name,center])=>{
-    // The overlapping development areas use verified project membership, not a radius.
-    if (!center || ['위례','종로','올림픽훼밀리타운'].includes(name) || (name==='거여·마천' && location.district!=='송파구')) return [];
+    // Avoid drawing neighbors into tightly scoped areas just because a center is close.
+    if (!center || ['위례','종로','올림픽훼밀리타운','장위'].includes(name) || (name==='거여·마천' && location.district!=='송파구')) return [];
     const distance = aptLivingDistance(coordinates,center);
     const radius=(location.homes ?? 0)>=aptLivingLargeFringeHomes ? aptLivingLargeFringeRadius : aptLivingCrossDongRadius;
     return distance<=radius ? [{name,distance}] : [];

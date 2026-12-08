@@ -1,3 +1,4 @@
+import indeogwonTheFirstSales from './aptIndeogwonTheFirstSales.json';
 import { aptCatalogMarketHistory, aptCatalogMarketTierLink, cleanKnownAptOutlineOverlap, officialAptTierBoundary } from './aptOfficialTierMarket';
 import { verifiedAptBatchBoundary, verifiedAptBatchReferenceBoundary } from './aptBatchMapBoundaries';
 import { addAptGtxA } from './aptGtxA';
@@ -281,6 +282,7 @@ async function loadMonth(key: string, lawd: string, month: string) {
 
 // MOLIT publishes the ownership complex names separately from K-apt management names.
 const molitNames: Record<string, string> = {
+  A43770703: '의왕내손e편한세상',
   A10045302: '남산타운',
   A13185607: '건영2차아파트',
   A13307204: '대림e-편한세상',
@@ -864,7 +866,9 @@ export function createAptMarketHistoryHandler(makeDb = firestore): RequestHandle
       const saved = JSON.parse(complex.seedSalesJson) as Sale[];
       const additional = JSON.parse(supplement.get('salesJson') ?? '[]') as Sale[];
       const cancelled = new Set<string>(supplement.get('cancelledKeys') ?? []);
-      const fallback = [...saved.filter(row => !cancelled.has(row.join('|'))), ...additional];
+      const archive = id === indeogwonTheFirstSales.id ? indeogwonTheFirstSales : undefined;
+      const archivedRows = (archive?.rows ?? []) as Sale[];
+      const fallback = [...saved, ...archivedRows].filter(row => !cancelled.has(row.join('|'))).concat(additional);
       const rows = new Map<string, Sale>();
       const completeMonths: string[] = [];
       for (const [index, month] of months.entries()) {
@@ -874,8 +878,9 @@ export function createAptMarketHistoryHandler(makeDb = firestore): RequestHandle
       }
       const asks = JSON.parse(supplement.get('asksJson') ?? '[]');
       res.setHeader('Cache-Control', 'public, max-age=120, s-maxage=300');
-      res.json({ rows: [...rows.values()], completeMonths, asks, historySource: supplement.get('historySource') ?? null,
-        officialThrough: supplement.get('officialTo') ?? null });
+      res.json({ rows: [...rows.values()], completeMonths, asks, historySource: supplement.get('historySource') ?? archive?.source ?? null,
+        officialThrough: supplement.get('officialTo') ?? archive?.officialThrough ?? null,
+        ...(archive ? {officialSince:archive.officialSince} : {}) });
     } catch {
       res.status(503).json({ error: 'APT_MARKET_HISTORY_UNAVAILABLE' });
     } finally {

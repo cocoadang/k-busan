@@ -7,7 +7,7 @@ export type CatalogBoundary = [
   key: string, name: string, point: [number, number], bounds: CatalogBounds, outline: AptOutline,
 ];
 type Tile = [pack: number,start: number,length: number];
-type Index = { count: number; tiles: Record<string,Tile>; extra?: Record<string,Tile>; precision?: Record<string,Tile>; withdrawn?: string[] };
+type Index = { count: number; tiles: Record<string,Tile>; extra?: Record<string,Tile>; precision?: Record<string,Tile>; withdrawn?: string[]; aliases?: Record<string,string> };
 const paths = new Map<string, Promise<CatalogBoundary[]>>();
 const fullPacks = new Map<number, ArrayBuffer>();
 const references = { current: undefined as Promise<Index> | undefined };
@@ -23,14 +23,23 @@ export function catalogBoundaryTileIds(bounds: CatalogBounds): string[] {
   return tiles;
 }
 
-export async function catalogBoundaries(bounds: CatalogBounds): Promise<CatalogBoundary[]> {
-  const keys = catalogBoundaryTileIds(bounds);
-  if (!keys.length) return [];
+function catalogBoundaryIndex() {
   references.current ??= fetch(catalogBoundaryCoverage,{signal:AbortSignal.timeout(8_000)}).then(r=>{
     if(!r.ok) throw Error('APT_CATALOG_OUTLINES_UNAVAILABLE');
     return r.json() as Promise<Index>;
   }).catch(err=>{references.current=undefined;throw err;});
-  const index = await references.current;
+  return references.current;
+}
+
+export async function canonicalAptMapId(id: string): Promise<string> {
+  if (!/^catalog-[a-f0-9]{24}$/.test(id)) return id;
+  return (await catalogBoundaryIndex()).aliases?.[id] ?? id;
+}
+
+export async function catalogBoundaries(bounds: CatalogBounds): Promise<CatalogBoundary[]> {
+  const keys = catalogBoundaryTileIds(bounds);
+  if (!keys.length) return [];
+  const index = await catalogBoundaryIndex();
   const descriptors=keys.flatMap(key=>[index.tiles[key],index.extra?.[key],index.precision?.[key]].filter((t): t is Tile=>!!t));
   const parts = await Promise.all(descriptors.map(([pack,start,length])=>{
     const key=pack+'_'+start;
@@ -57,6 +66,16 @@ export async function catalogBoundaries(bounds: CatalogBounds): Promise<CatalogB
     }
     return p;
   }));
-  return [...new Map(parts.flat().filter(item=>!index.withdrawn?.includes(item[0]) && boundaryInView(item[3],bounds)).map(item=>[item[0],item])).values()]
+  return [...new Map(parts.flat().filter(item=>!index.withdrawn?.includes(item[0]) && boundaryInView(item[3],bounds)).map(item => {
+    const id=index.aliases?.[item[0]] ?? item[0];
+    return [id, id === item[0] ? item : [id, ...item.slice(1)] as CatalogBoundary] as const;
+  })).values()]
     .sort((a,b)=>a[0].localeCompare(b[0])).slice(0,240);
+}
+
+/** Resolve just the clicked complex. Never substitute a neighbor's shape. */
+export async function catalogBoundaryForSelection(id: string, [lat,lng]: [number,number]): Promise<AptOutline | undefined> {
+  const view: CatalogBounds = [lat-.004,lng-.004,lat+.004,lng+.004];
+  const rows = await catalogBoundaries(view).catch(() => []);
+  return rows.find(row => row[0] === id)?.[4];
 }

@@ -15,9 +15,10 @@ test('official household and approval facts cover all collected Seoul and Gyeong
     }
   }
   assert.equal(all.size,8780);
-  assert.equal([...all.values()].filter(row=>row[5] === null).length,7);
+  assert.equal([...all.values()].filter(row=>row[5] === null).length,4);
   const confirmed = aptCatalogLocationGrades(1230,'2024-08-01',2026);
   assert.deepEqual(confirmed.map(x=>x.score),[null,null,4,10,null,null]);
   assert.deepEqual(aptCatalogLocationGrades(null,'2027-01-01',2026).map(x=>x.score),Array(6).fill(null));
   assert.equal(aptCatalogLocationGrades(50,'1990-01-01',2026)[2].score,0);
+  assert.equal(aptCatalogLocationGrades(482,'2010-01-01',2026,['현대건설(주)',2])[0].score,9);
 });

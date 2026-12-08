@@ -3,8 +3,9 @@ import L from 'leaflet';
 import { X } from 'lucide-react';
 import { AptKakaoMap, loadAptKakaoMaps } from './AptKakaoMap';
 import { aptOutlineLabelPoint, outlineAttribution, loadAptComplexOutline, type AptOutline } from '../../../src/housing/aptComplexOutline';
-import { aptCatalogLocationGrades, fetchAptCatalogFacts, type AptCatalogFacts } from '../../../src/housing/aptCatalogFacts';
-import { catalogBoundaries, type CatalogBoundary } from '../../../src/housing/aptCatalogBoundaryTiles';
+import { aptCatalogLocationGrades, fetchAptCatalogFacts, fetchAptMapBrandGrade, type AptCatalogFacts } from '../../../src/housing/aptCatalogFacts';
+import { catalogBoundaries, catalogBoundaryForSelection, canonicalAptMapId, type CatalogBoundary } from '../../../src/housing/aptCatalogBoundaryTiles';
+import { type AptLocationGrade } from '../../../src/housing/aptLocationScores';
 import { aptComplexGroup, aptDisplayName } from '../../../src/housing/aptComplexNames';
 import 'leaflet/dist/leaflet.css';
 import { ApartmentFacts, LocationRadar, type Complex } from './ApartmentBudgetSearch';
@@ -39,6 +40,8 @@ function ComplexMap({ complexes, selected, onSelect }: {
   const map = useRef<L.Map | null>(null);
   const markers = useRef(new Map<string, L.CircleMarker>());
   const outlines = useRef(new Map<string, AptOutline>());
+  const cadastral = useRef(new Set<string>());
+  const [showVerifiedCadastre,setShowVerifiedCadastre] = useState(false);
   const previous = useRef<string | undefined>(undefined);
   const selection = useRef(selected);
   selection.current = selected;
@@ -71,36 +74,31 @@ function ComplexMap({ complexes, selected, onSelect }: {
         .bindTooltip(name).on('click', () => window.location.assign(aptProjectTimelineUrl(project.id))).addTo(instance);
       marker.getElement()?.setAttribute('aria-label', project.name + ' 진행이력 보기');
     }
-    const basePane=instance.createPane('complex-boundary-catalog');
-    basePane.style.zIndex='350';
-    const baseShapes=L.layerGroup().addTo(instance);
-    const vworldCredit='<a href="'+outlineAttribution('vworld').href+'">단지 경계 · 브이월드</a>';
-    let catalogSequence=0, credited=false;
+    const supplementalMarkers=L.layerGroup().addTo(instance);
+    const supplementalIcon=L.divIcon({
+      className: '',
+      html: '<span class="block size-3 rounded-full border-2 border-white bg-slate-600 shadow-sm" aria-hidden="true"></span>',
+      iconSize: [12,12], iconAnchor: [6,6],
+    });
+    let catalogSequence=0;
     const updateCatalog=()=>{
       const sequence=++catalogSequence;
-      if(instance.getZoom()<13){
-        baseShapes.clearLayers();
-        if(credited)instance.attributionControl?.removeAttribution(vworldCredit);
-        credited=false;return;
-      }
+      if (instance.getZoom()<13) { supplementalMarkers.clearLayers(); return; }
       const bounds=instance.getBounds();
       void catalogBoundaries([bounds.getSouth(),bounds.getWest(),bounds.getNorth(),bounds.getEast()]).then(rows=>{
-        if(sequence!==catalogSequence)return;
-        baseShapes.clearLayers();
-        if(Boolean(rows.length)!==credited){
-          if(rows.length)instance.attributionControl?.addAttribution(vworldCredit);
-          else instance.attributionControl?.removeAttribution(vworldCredit);
-          credited=Boolean(rows.length);
-        }
-        for(const shape of rows){
-          const [id,name,,,outline]=shape;
+        if (sequence!==catalogSequence) return;
+        supplementalMarkers.clearLayers();
+        for (const shape of rows) {
+          const [id,name,coordinates]=shape;
+          if (items.has(id)) continue;
           const label=document.createElement('span');
           label.textContent=name;
-          const layer=L.polygon(outline,{pane:'complex-boundary-catalog',color:'#64748b',weight:1,fillOpacity:.12}).bindTooltip(label);
-          layer.on('click',()=>onSelect(id,shape));
-          baseShapes.addLayer(layer);
+          const marker=L.marker(coordinates, {icon:supplementalIcon,title:name,keyboard:true})
+            .bindTooltip(label).on('click',()=>onSelect(id,shape));
+          supplementalMarkers.addLayer(marker);
+          marker.getElement()?.setAttribute('aria-label',name);
         }
-      }).catch(()=>{if(sequence===catalogSequence)baseShapes.clearLayers();});
+      }).catch(()=>{if(sequence===catalogSequence)supplementalMarkers.clearLayers();});
     };
     instance.on('moveend',updateCatalog);
     map.current = instance;
@@ -123,6 +121,7 @@ function ComplexMap({ complexes, selected, onSelect }: {
   }, [complexes, onSelect]);
 
   useEffect(() => {
+    setShowVerifiedCadastre(false);
     if (previous.current) markers.current.get(previous.current)?.setStyle(normal);
     previous.current = selected?.id;
     if (!selected || !usablePoint(selected)) return;
@@ -143,29 +142,38 @@ function ComplexMap({ complexes, selected, onSelect }: {
       instance.fitBounds(outline.getBounds(), { padding: [24, 24], maxZoom: 17, animate: false });
     }
     const cached = selected.outline ?? outlines.current.get(selected.id);
-    if (cached) showOutline(cached);
-    else void loadAptComplexOutline(selected.name, selected.coordinates,
-      AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]))
+    if (cached) {
+      setShowVerifiedCadastre(cadastral.current.has(selected.id));
+      showOutline(cached);
+    }
+    else void catalogBoundaryForSelection(selected.id, selected.coordinates)
+      .then(official => {
+        if (controller.signal.aborted) return [];
+        if(official){cadastral.current.add(selected.id);setShowVerifiedCadastre(true);return official;}
+        return loadAptComplexOutline(selected.name, selected.coordinates, AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]));
+      })
       .then(polygons => { if (!controller.signal.aborted) { outlines.current.set(selectedId, polygons); showOutline(polygons); } })
       .catch(() => { /* Keep the selected map marker when boundary data is unavailable. */ });
     return () => { controller.abort(); outline?.remove(); };
   }, [complexes, selected]);
 
 
-  const attribution = outlineAttribution(selected?.outlineSource, selected?.outlineReference);
+  const attribution = outlineAttribution(showVerifiedCadastre ? 'vworld' : selected?.outlineSource, selected?.outlineReference);
   return <div className="relative h-full min-w-0">
     <div ref={host} aria-label="아파트와 정비사업 지도" className="relative z-0 h-full bg-slate-100" />
-    {selected?.outlineSource && <a className="absolute left-2 top-2 z-10 rounded bg-white/90 px-1 text-[10px] text-slate-700" href={attribution.href}>{attribution.label}</a>}
+    {selected && (selected.outlineSource || showVerifiedCadastre) && <a className="absolute left-2 top-2 z-10 rounded bg-white/90 px-1 text-[10px] text-slate-700" href={attribution.href}>{attribution.label}</a>}
   </div>;
 }
 
-function MarketDetails({ complex, preferredArea, facts, catalogOnly, catalogMarketState }: {
-  complex: Complex; preferredArea: number | null; facts?: AptCatalogFacts; catalogOnly?: boolean; catalogMarketState?: 'loading' | 'unavailable' | 'ready';
+function MarketDetails({ complex, preferredArea, facts, catalogOnly, catalogMarketState, brand }: {
+  complex: Complex; preferredArea: number | null; facts?: AptCatalogFacts; catalogOnly?: boolean; catalogMarketState?: 'loading' | 'unavailable' | 'ready'; brand?: AptLocationGrade;
 }) {
   const groupName = aptComplexGroup(complex.id);
   const name = aptDisplayName(complex);
   const kstYear = Number(new Intl.DateTimeFormat('en', { year:'numeric',timeZone:'Asia/Seoul' }).format(new Date()));
   const catalogGrades = complex.marketOnly ? aptCatalogLocationGrades(facts?.[5] ?? null, facts?.[6] ?? null, kstYear) : null;
+  const grades = catalogGrades ?? complex.grades;
+  const displayGrades = brand && grades.length === 6 && (complex.marketOnly || grades[0].grade === null) ? [brand,...grades.slice(1)] : grades;
   return <article className="rounded-xl border border-slate-200 bg-white p-4" aria-labelledby="market-complex">
     <h2 id="market-complex" className="flex items-baseline gap-2 pr-10 text-lg font-bold">
       <span className="min-w-0 truncate" title={name}>{name}</span>
@@ -175,7 +183,7 @@ function MarketDetails({ complex, preferredArea, facts, catalogOnly, catalogMark
     {!complex.marketOnly && groupName && <p className="mt-1 text-xs text-slate-600">세대수는 {complex.name} 통합 관리 기준입니다.</p>}
     {!catalogOnly && !usablePoint(complex) && <p className="mt-1 text-xs text-slate-600">지도 위치 확인 중</p>}
     {!complex.marketOnly && <ApartmentFacts complex={complex} />}
-    <LocationRadar grades={catalogGrades ?? complex.grades} />
+    <LocationRadar grades={displayGrades} />
     {floorPlanNames.has(complex.name) && <RaemianSurFloorPlans name={complex.name}
       preferredArea={preferredArea === null ? undefined : String(Math.floor(preferredArea))} />}
     {catalogOnly ? <p className="mt-3 border-t pt-2 text-sm text-slate-600">{catalogMarketState === 'loading' ? '실거래를 확인하는 중입니다.' : catalogMarketState === 'unavailable' ? '실거래 목록을 불러오지 못했습니다.' : '연결된 실거래가 없습니다.'}</p> : <AptMarketPrices id={complex.id} preferredArea={preferredArea} marketOnly={complex.marketOnly} />}
@@ -233,7 +241,26 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
     return () => stop.abort();
   }, [attempt]);
 
+  useEffect(() => {
+    if (!selectedId?.startsWith('catalog-')) return;
+    let current=true;
+    void canonicalAptMapId(selectedId).then(canonical=>{
+      if (!current || canonical === selectedId) return;
+      setSelectedId(canonical);
+      const url=new URL(window.location.href);
+      url.searchParams.set('complex',canonical);
+      window.history.replaceState(null,'',url);
+    }).catch(()=>{});
+    return ()=>{current=false;};
+  },[selectedId]);
   const liveSelection = visibleDirectory.find(complex => complex.id === selectedId);
+  const [brandResult,setBrandResult] = useState<{id:string;grade?:AptLocationGrade}>();
+  useEffect(() => {
+    if (!selectedId) return;
+    let current=true;
+    void fetchAptMapBrandGrade(selectedId).then(grade=>{if(current)setBrandResult({id:selectedId,grade});}).catch(()=>{});
+    return ()=>{current=false;};
+  },[selectedId]);
   const [catalogResult, setCatalogResult] = useState<{id: string;facts?: AptCatalogFacts;error?: boolean}>();
   useEffect(() => {
     if (!selectedId?.startsWith('catalog-')) return;
@@ -271,7 +298,7 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
         <div className="pointer-events-none sticky top-0 z-10 flex h-0 justify-end pr-2">
           <button type="button" aria-label="아파트 상세 닫기" onClick={clearSelection} className="pointer-events-auto mt-2 grid size-10 place-items-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm"><X aria-hidden="true" className="size-5"/></button>
         </div>
-        <MarketDetails complex={selected} preferredArea={preferredArea} facts={facts} catalogOnly={!liveSelection} catalogMarketState={extraLoading ? 'loading' : extraFailed ? 'unavailable' : 'ready'} />
+        <MarketDetails complex={selected} preferredArea={preferredArea} facts={facts} catalogOnly={!liveSelection} brand={brandResult?.id === selectedId ? brandResult?.grade : undefined} catalogMarketState={extraLoading ? 'loading' : extraFailed ? 'unavailable' : 'ready'} />
       </aside>}
     </div>}
   </div>;

@@ -1,3 +1,4 @@
+import { verifiedAptBatchBoundary, verifiedAptBatchReferenceBoundary } from './aptBatchMapBoundaries';
 import { addAptGtxA } from './aptGtxA';
 import type { AptTransitNetwork } from './aptTransitRouting';
 import { createHash } from 'node:crypto';
@@ -562,7 +563,7 @@ function publicMapOutline(complex: Pick<Complex, 'id' | 'outlineJson'>) {
     ...(parcel.outlineSource === 'plan' && parcel.reference ? { outlineReference: parcel.reference } : {}),
   };
   if (complex.outlineJson) return { outline: JSON.parse(complex.outlineJson) };
-  return reviewedAptMapOutline(complex.id);
+  return reviewedAptMapOutline(complex.id) ?? verifiedAptBatchBoundary(complex.id);
 }
 
 export function createAptDirectoryHandler(makeDb = firestore): RequestHandler {
@@ -762,7 +763,7 @@ export function createAptLivingPriceHandler(makeDb = firestore): RequestHandler 
           ...row,
           rankedComparisons: row.rankedComparisons.map(item => {
             const complex = item.id ? byId.get(item.id) : undefined;
-            const geometry = complex ? publicMapOutline(complex) : reviewedAptTierReferenceOutline(row.name, item);
+            const geometry = complex ? publicMapOutline(complex) : (reviewedAptTierReferenceOutline(row.name, item) ?? verifiedAptBatchReferenceBoundary(row.name,item.name,item.coordinates));
             return geometry ? { ...item, ...geometry } : item;
           }),
         }));

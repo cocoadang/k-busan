@@ -17,7 +17,7 @@ type KakaoMap = {
   setDraggable(enabled: boolean): void;
   setZoomable(enabled: boolean): void;
   getProjection(): { containerPointFromCoords(point: Position): {x: number; y: number} };
-  setBounds(bounds: Bounds, padding: number): void;
+  setBounds(bounds: Bounds, paddingTop: number, paddingRight?: number, paddingBottom?: number, paddingLeft?: number): void;
   addControl(control: object, position: number): void;
   relayout(): void;
 };

@@ -26,10 +26,12 @@ type Maps = NonNullable<Awaited<ReturnType<typeof loadAptKakaoMaps>>>;
 const closest = 2;
 const farthest = 12;
 
-function PriceMap({ rows, highestScore, selected, onSelect, onFocus }: { rows: Row[]; highestScore: number; selected: string | null; onSelect: (name: string) => void; onFocus: (area: string, index: number) => void }) {
+function PriceMap({ rows, highestScore, selected, panelOpen, onSelect, onFocus }: { rows: Row[]; highestScore: number; selected: string | null; panelOpen: boolean; onSelect: (name: string) => void; onFocus: (area: string, index: number) => void }) {
   const host = useRef<HTMLDivElement>(null);
   const selectedName = useRef(selected);
   selectedName.current = selected;
+  const leftPanelOpen = useRef(panelOpen);
+  leftPanelOpen.current = panelOpen;
   const update = useRef<() => void>(() => {});
   const [pin,setPin] = useState<{area:string;index:number} | null>(null);
   const fit = useRef<() => void>(() => {});
@@ -65,7 +67,9 @@ function PriceMap({ rows, highestScore, selected, onSelect, onFocus }: { rows: R
         const overlay = new sdk.CustomOverlay({position, content:button, clickable:true, zIndex:5});
         return [{row,position,button,overlay,shown:false}];
       });
-      if (markers.length) map.setBounds(bounds,36);
+      const leftPadding = (outer: number) => leftPanelOpen.current && element.clientWidth >= 1024
+        ? outer + Math.min(384, Math.ceil(element.clientWidth * 0.36)) + 12 : outer;
+      if (markers.length) map.setBounds(bounds,36,36,36,leftPadding(36));
 
       let shownArea: string | null = null;
       let representatives: {position:InstanceType<Maps['LatLng']>; overlay: InstanceType<Maps['CustomOverlay']>}[] = [];
@@ -104,7 +108,7 @@ function PriceMap({ rows, highestScore, selected, onSelect, onFocus }: { rows: R
         if (representatives.length > 1) {
           const region = new sdk.LatLngBounds();
           representatives.forEach(item=>region.extend(item.position));
-          map.setBounds(region,46);
+          map.setBounds(region,46,46,46,leftPadding(46));
         } else if (representatives.length === 1) {
           map.setCenter(representatives[0].position);
           map.setLevel(4);
@@ -163,11 +167,11 @@ function PriceMap({ rows, highestScore, selected, onSelect, onFocus }: { rows: R
   const selectedRow = rows.find(x=>x.name===selected);
   const focused = pin?.area===selected ? selectedRow?.rankedComparisons[pin.index] : undefined;
   const located = selectedRow?.rankedComparisons.filter(item=>item.coordinates).length ?? 0;
-  return <div className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white">
+  return <div className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white lg:relative lg:h-full lg:rounded-none lg:border-0">
     {failed ? <div role="alert" className="p-4 text-sm text-slate-700">카카오 지도를 불러오지 못했습니다. 생활권 목록은 이용할 수 있습니다.</div> :
       <div ref={host} aria-label="카카오맵 생활권 59㎡ 실거래 지도" aria-busy={!ready}
-        className="relative z-0 h-[50vh] min-h-[340px] overflow-hidden bg-slate-100 lg:h-[64vh]" />}
-    {!failed && ready && selectedRow && selectedRow.rankedComparisons.length>0 && <div className="flex flex-wrap items-center justify-between gap-x-2 border-t border-slate-200 px-3 py-2 text-xs">
+        className="relative z-0 h-[50vh] min-h-[340px] overflow-hidden bg-slate-100 lg:h-full lg:min-h-0" />}
+    {!failed && ready && selectedRow && selectedRow.rankedComparisons.length>0 && <div className="flex flex-wrap items-center justify-between gap-x-2 border-t border-slate-200 px-3 py-2 text-xs lg:absolute lg:bottom-9 lg:right-3 lg:z-10 lg:max-w-[55%] lg:rounded-md lg:border lg:bg-white lg:shadow-sm">
       <span role="status" className="text-slate-700">{focused ? `${pin!.index+1}위 ${focused.name} · ${aptLivingPriceText(focused.price)}` :
         `${selectedRow.name} 대표 단지 ${located}곳 표시${located<selectedRow.rankedComparisons.length ? ` · 위치 미확인 ${selectedRow.rankedComparisons.length-located}곳` : ''}`}</span>
       {located>0 && <button type="button" onClick={()=>fit.current()} className="font-semibold text-blue-800 underline">대표 단지 다시 보기</button>}
@@ -194,7 +198,6 @@ export function AptTierRepresentativeList({ rows, active }: { rows: Row['rankedC
   </section>;
 }
 
-const monthText = (x: string) => x.slice(0,4)+'.'+x.slice(4);
 export default function AptLivingPriceMap() {
   const [feed,setFeed] = useState<AptLivingPriceResult|null>(null);
   const [error,setError] = useState(false);
@@ -204,6 +207,7 @@ export default function AptLivingPriceMap() {
   const mapTop = useRef<HTMLDivElement>(null);
   const [focused,setFocused] = useState<{area:string;index:number} | null>(null);
   const [query,setQuery] = useState('');
+  const [panelOpen,setPanelOpen] = useState(true);
   useEffect(()=>{
     const stop = new AbortController();
     const signal = AbortSignal.any([stop.signal,AbortSignal.timeout(25_000)]);
@@ -225,27 +229,27 @@ export default function AptLivingPriceMap() {
     setFocused(null);
   },[]);
   const focus = useCallback((area:string,index:number)=>setFocused({area,index}),[]);
-  return <section aria-label="생활권 급지" className="space-y-3">
-    <div className="flex flex-wrap items-baseline gap-x-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
-      <h2 className="font-bold text-slate-900">생활권별 가격 순서</h2>
-      {result?.months.length ? <span className="text-xs text-slate-600">{monthText(result.months[0])}~{monthText(result.months.at(-1)!)} 계약 · 저장된 신고분</span> : null}
-      <p className="w-full text-xs text-slate-600">압구정 1.0 고정 · 가격 비율 약 5% 구간 · 같은 구간은 동점</p>
-      <p className="w-full text-xs text-slate-600">{minimumHomes}세대 이상 · 전용 59㎡ 이상 · 단지별 최고 ㎡당 실거래가 · 세대수 비례</p>
-      <p className="w-full text-xs text-slate-600">일반 매매와 서울·경기 입주권·분양권 확인분 포함</p>
-      <p className="w-full text-xs text-slate-600">중심 1km · 대단지는 최대 2km · 확인된 사업구역 우선</p>
-      <div aria-label="가격 범례" className="mt-2 flex flex-wrap gap-1.5">
+  return <section aria-label="생활권 급지" className="space-y-2 lg:h-full lg:space-y-0">
+    {error && <p role="alert">생활권 시세를 불러오지 못했습니다. <button className="text-blue-800 underline" onClick={()=>{setError(false);setAttempt(attempt+1);}}>다시 시도</button></p>}
+    {!result && !error && <p role="status">저장된 매매 실거래를 불러오는 중입니다.</p>}
+    {result && !result.months.length && <p role="status">저장된 실거래 자료가 없습니다.</p>}
+    {result && <div className="relative grid min-w-0 gap-2 lg:block lg:h-full">
+      <div ref={mapTop} className="relative min-w-0 lg:h-full">
+        <PriceMap rows={result.rows} highestScore={result.highestScore} selected={selected} panelOpen={panelOpen} onSelect={select} onFocus={focus}/>
+      <div aria-label="가격 범례" className="pointer-events-none absolute right-3 top-3 z-10 flex flex-wrap gap-1 rounded-md bg-white/95 p-1.5 shadow-sm">
         <span className="rounded bg-rose-100 px-1.5 py-0.5 text-xs font-semibold text-rose-900">상위</span>
         <span className="rounded bg-amber-100 px-1.5 py-0.5 text-xs font-semibold text-amber-900">중간</span>
         <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-xs font-semibold text-emerald-900">하위</span>
         <span className="rounded bg-slate-100 px-1.5 py-0.5 text-xs font-semibold text-slate-600">표본 부족</span>
       </div>
-    </div>
-    {error && <p role="alert">생활권 시세를 불러오지 못했습니다. <button className="text-blue-800 underline" onClick={()=>{setError(false);setAttempt(attempt+1);}}>다시 시도</button></p>}
-    {!result && !error && <p role="status">저장된 매매 실거래를 불러오는 중입니다.</p>}
-    {result && !result.months.length && <p role="status">저장된 실거래 자료가 없습니다.</p>}
-    {result && <div className="grid min-w-0 gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(16rem,22rem)]">
-      <div ref={mapTop} className="min-w-0 scroll-mt-20"><PriceMap rows={result.rows} highestScore={result.highestScore} selected={selected} onSelect={select} onFocus={focus}/></div>
-      <aside className="min-w-0 space-y-2 rounded-xl border border-slate-200 bg-white p-3">
+      </div>
+      <div className="min-w-0 lg:pointer-events-none lg:absolute lg:inset-y-3 lg:left-3 lg:z-20 lg:flex lg:w-[min(24rem,36vw)] lg:flex-col">
+        <button type="button" aria-controls="apt-tier-sidebar" aria-expanded={panelOpen}
+          onClick={()=>setPanelOpen(value=>!value)}
+          className="pointer-events-auto mb-2 hidden self-start rounded-md border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-800 shadow-sm hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-700 lg:block">
+          {panelOpen ? '목록 숨기기' : '생활권 목록 보기'}
+        </button>
+        <aside id="apt-tier-sidebar" className={`min-w-0 space-y-2 rounded-xl border border-slate-200 bg-white p-3 lg:pointer-events-auto lg:min-h-0 lg:flex-col lg:overflow-y-auto lg:shadow-md ${panelOpen ? 'lg:flex' : 'lg:hidden'}`}>
         {detail && <section aria-label="선택한 생활권" className="scroll-mt-20 rounded-lg bg-slate-50 p-2">
           <h3 className="font-bold">{aptLivingRankText(detail.score)} · {detail.name} · {aptLivingPriceText(detail.price)}</h3>
           <p className="text-xs text-slate-600">{detail.district}{detail.includedDongs.length ? ` · ${detail.includedDongs.join('·')}` : ''}</p>
@@ -272,11 +276,11 @@ export default function AptLivingPriceMap() {
             </ul>
           </section>}
         </section>}
-        <input type="search" aria-label="생활권 이름 검색" placeholder="생활권 이름 검색" value={query} onChange={e=>setQuery(e.target.value)} className="w-full rounded-md border border-slate-300 px-2 py-2 text-sm"/>
-        <ul aria-label="생활권 급지 목록" className="max-h-[40vh] space-y-1 overflow-auto">
+        <input type="search" aria-label="생활권 이름 검색" placeholder="생활권 이름 검색" value={query} onChange={e=>setQuery(e.target.value)} className="w-full rounded-md border border-slate-300 bg-white px-2 py-2 text-sm lg:order-first lg:sticky lg:top-0 lg:z-10 lg:shrink-0"/>
+        <ul aria-label="생활권 급지 목록" className="max-h-[40vh] space-y-1 overflow-auto lg:max-h-none lg:shrink-0 lg:overflow-visible">
           {list?.map(row=>{
             const band=aptLivingPriceColor(row.score,result.highestScore);
-            return <li key={row.name}><button type="button" aria-pressed={selected===row.name} onClick={()=>{select(row.name);mapTop.current?.scrollIntoView({block:"nearest"});}} className="flex w-full justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-slate-50 aria-pressed:bg-blue-50">
+            return <li key={row.name}><button type="button" aria-pressed={selected===row.name} onClick={()=>{select(row.name);if (window.innerWidth<1024) mapTop.current?.scrollIntoView({block:"nearest"});}} className="flex w-full justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-slate-50 aria-pressed:bg-blue-50">
               <span className="min-w-0">
                 <strong className="block truncate">{row.name}{row.reviewedTargets?.length ? " · 용산역" : ""}<small className="ml-1 font-normal text-slate-500">{row.district}</small></strong>
                 <small className="block text-slate-600">{aptLivingPriceText(row.price)}{row.price!==null ? ' (59㎡ 환산)' : ''} · {row.complexCount}곳·{row.deals}건</small>
@@ -286,7 +290,8 @@ export default function AptLivingPriceMap() {
           })}
         </ul>
         {list?.length===0 && <p className="text-xs text-slate-600">일치하는 생활권이 없습니다.</p>}
-      </aside>
+        </aside>
+      </div>
     </div>}
   </section>;
 }

@@ -205,7 +205,7 @@ export default function AptLivingPriceMap() {
   const [attempt,setAttempt] = useState(0);
   const [selected,setSelected] = useState<string|null>(()=>{
     const area = new URLSearchParams(window.location.search).get('area');
-    return area==='올림픽훼밀리타운' ? '가락시장' : area;
+    return area==='올림픽훼밀리타운' ? '가락시장' : area==='의왕' ? '호계' : area;
   });
   const [mobileSearch,setMobileSearch] = useState(false);
   const [focused,setFocused] = useState<{area:string;index:number} | null>(null);
@@ -236,20 +236,19 @@ export default function AptLivingPriceMap() {
       detailPanel.current.parentElement?.scrollTo(0,0);
     }
   },[]);
-  const dismissMobile = useCallback(()=>{
-    if (window.matchMedia('(min-width: 1024px)').matches) return;
+  const dismissDetail = useCallback(()=>{
     setMobileSearch(false);
     setSelected(null);
     setFocused(null);
   },[]);
   const focus = useCallback((area:string,index:number)=>setFocused({area,index}),[]);
-  return <section aria-label="생활권 급지" className="h-full" onKeyDown={e=>{if(e.key==='Escape') dismissMobile();}}>
+  return <section aria-label="생활권 급지" className="h-full" onKeyDown={e=>{if(e.key==='Escape') dismissDetail();}}>
     {error && <p role="alert">생활권 시세를 불러오지 못했습니다. <button className="text-blue-800 underline" onClick={()=>{setError(false);setAttempt(attempt+1);}}>다시 시도</button></p>}
     {!result && !error && <p role="status">저장된 매매 실거래를 불러오는 중입니다.</p>}
     {result && !result.months.length && <p role="status">저장된 실거래 자료가 없습니다.</p>}
     {result && <div className="relative grid h-full min-h-0 min-w-0 grid-rows-[minmax(0,1fr)_auto] lg:block">
       <div className="relative h-full min-h-0 min-w-0">
-        <PriceMap rows={result.rows} highestScore={result.highestScore} selected={selected} onSelect={select} onFocus={focus} onMapClick={dismissMobile}/>
+        <PriceMap rows={result.rows} highestScore={result.highestScore} selected={selected} onSelect={select} onFocus={focus} onMapClick={dismissDetail}/>
       </div>
       <button type="button" aria-label="생활권 검색" aria-expanded={mobileSearch} aria-controls="apt-tier-sidebar"
         onClick={()=>setMobileSearch(value=>!value)}
@@ -258,7 +257,7 @@ export default function AptLivingPriceMap() {
       </button>
       <aside id="apt-tier-sidebar" className={`row-start-2 z-20 max-h-[min(76dvh,calc(100dvh-var(--main-nav-space)-5rem))] min-h-0 min-w-0 touch-pan-y flex-col overflow-y-auto overscroll-contain rounded-t-2xl border border-slate-200 bg-white p-2.5 shadow-md lg:absolute lg:inset-y-3 lg:left-3 lg:right-auto lg:flex lg:max-h-none lg:w-[min(24rem,36vw)] lg:space-y-2 lg:overflow-hidden lg:rounded-xl lg:p-3 ${mobileSearch || detail ? 'flex' : 'hidden'}`}>
         {detail && <section ref={detailPanel} aria-label={detail.name + " 대표 단지"} className={`relative shrink-0 rounded-lg bg-slate-50 px-2.5 pb-2 pt-2 lg:block lg:max-h-[52dvh] lg:overflow-y-auto lg:overscroll-contain lg:p-2 ${mobileSearch ? 'hidden' : 'block'}`}>
-          <button type="button" onClick={dismissMobile} aria-label="급지 상세 닫기" className="absolute right-2 top-1 grid size-10 place-items-center rounded-full text-slate-700 lg:hidden"><X aria-hidden="true" className="size-5"/></button>
+          <button type="button" onClick={dismissDetail} aria-label="급지 상세 닫기" className="absolute right-2 top-1 grid size-10 place-items-center rounded-full text-slate-700 lg:hidden"><X aria-hidden="true" className="size-5"/></button>
           <AptTierRepresentativeList rows={detail.rankedComparisons} active={focused?.area===detail.name ? focused.index : undefined}/>
           {!!reviewedTargets.length && <section aria-label="용산역 주상복합 비교 단지" className="mt-2 border-t border-slate-200 pt-2">
             <h4 className="text-xs font-semibold">용산역 주상복합 {reviewedTargets.length}곳</h4>

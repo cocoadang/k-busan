@@ -2,6 +2,10 @@ import { aptExpansionLivingArea, aptReferenceExpansion, isAptReferenceExpansion 
 import yongsanTargets from './aptYongsanReviewedTargets.json';
 import wiryeVerified from './aptWiryeVerifiedScope.json';
 import reviewedTiers from './aptReviewedTierSelection.json';
+import uiwangReview from './aptTierUiwangReview.json';
+import pyeongchon from './aptPyeongchonReviewed.json';
+import indeogwon from './aptTierIndeogwonReview.json';
+import bisan from './aptTierBisanReview.json';
 import seoulRefresh from './aptTierSeoulRefresh.json';
 import { excludeUnusuallyLowSales, type Sale } from './aptBudgetSales';
 
@@ -174,12 +178,12 @@ const verifiedSameLivingAreas: Readonly<Record<string,string>> = {
 
 type ExactComparison = {
   name:string; tier:string; district:string; dong:string; homes:number;
-  kaptId?:string; referenceId:string; coordinates?:[number,number]; canonicalRights?:boolean;
+  kaptId?:string; referenceId:string; coordinates?:[number,number]; canonicalRights?:boolean; canonicalOrdinary?:boolean;
   rows:readonly (readonly [date:string, area:number, price:number, floor:number, kind:AptTierTradeKind])[];
 };
 const exactComparisonArchive = {
   ...reviewedTiers.exactComparisons,
-  complexes: [...reviewedTiers.exactComparisons.complexes, ...seoulRefresh.exactComparisons],
+  complexes: [...reviewedTiers.exactComparisons.complexes, ...seoulRefresh.exactComparisons, ...uiwangReview.complexes,...pyeongchon.complexes,...indeogwon.complexes,...bisan.complexes],
 } as unknown as {
   start:string; end:string; complexes:readonly ExactComparison[];
 };
@@ -326,6 +330,8 @@ export function aptHighestUnitPriceSample(areas:readonly AreaStat[], stock:Stock
 
 const tierDisplayNames: Readonly<Record<string,string>> = {
   A10020716:'장위자이 레디언트',
+  A10022268:'평촌트리지아',
+  A43171701:'인덕원삼성',
   A13984004:'한화그랑빌',
   A13984005:'월계미성·미륭·삼호',
 };
@@ -378,17 +384,17 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
     const members = memberGroups.get(place.name) ?? [];
     const verifiedWiryeMonths=new Set(wiryeVerified.archiveMonths);
     const useWiryeArchive=place.name==='위례' && (supplementGroups.get(place.name)?.length ?? 0)>0;
-    const selectionRules: Record<string,{exclude?:string[];only?:string[];include?:string[][]}> = reviewedTiers.selection;
+    const selectionRules: Record<string,{exclude?:string[];only?:string[];include?:string[][]}> = {...reviewedTiers.selection,...uiwangReview.selection,...indeogwon.selection,...bisan.selection,평촌:pyeongchon.selection};
     const reviewedSelection = feed.priceBasis==='highest-unit-price' &&
       (feed.minimumHouseholds ?? 0)>=aptLivingMinimumHouseholds ? (selectionRules[place.name] ?? (seoulRefresh.exactComparisons.some(complex=>complex.tier===place.name) ? {} : undefined)) : undefined;
     const scopedExact = reviewedSelection ? exactComparisonArchive.complexes.filter(complex=>complex.tier===place.name) : [];
     const canonicalExactKeys = new Set(scopedExact.filter(complex=>
       members.some(member=>member.id===complex.kaptId)).map(exactComparisonKey));
-    const exactComparisons = scopedExact.filter(complex=>complex.canonicalRights || !canonicalExactKeys.has(exactComparisonKey(complex)));
+    const exactComparisons = scopedExact.filter(complex=>complex.canonicalRights || complex.canonicalOrdinary || !canonicalExactKeys.has(exactComparisonKey(complex)));
     const comparisonKey = (complex:ExactComparison) =>
       canonicalExactKeys.has(exactComparisonKey(complex)) ? 'large:'+complex.kaptId : exactComparisonKey(complex);
     const exactTreatments = new Map(exactComparisons.map(complex=>[
-      comparisonKey(complex), new Set(complex.rows.filter(row=>!comparisonKey(complex).startsWith('large:') || row[4]!==0).map(row=>row[4]===0 ? 'ordinary' : 'rights')),
+      comparisonKey(complex), new Set(complex.rows.filter(row=>!comparisonKey(complex).startsWith('large:') || complex.canonicalOrdinary || row[4]!==0).map(row=>row[4]===0 ? 'ordinary' : 'rights')),
     ]));
     const references = (referenceGroups.get(place.name) ?? []).filter(({row})=>
       (!useWiryeArchive || !verifiedWiryeMonths.has(row[2])) && !canonicalExactKeys.has('reference:'+row[3]) &&
@@ -402,7 +408,7 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
       scopedTradeEvidence.set(key,complex);
       const buckets = new Map<string,{month:string; band:number; kind:AptTierTradeKind; count:number; peak:number}>();
       for (const [date,area,price,floor,kind] of complex.rows) {
-        if (key.startsWith('large:') && kind===0) continue; // Canonical ordinary rows already enter through feed.prices.
+        if (key.startsWith('large:') && kind===0 && !complex.canonicalOrdinary) continue; // Prefer canonical ordinary rows unless the archive explicitly covers an identity gap.
         const month=date.slice(0,7).replace('-','');
         if (!window.has(month) || !includesExactMonth(month) || area<aptLivingMinimumArea || floor<=0) continue;
         const band=Math.floor(area);
@@ -436,7 +442,9 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
     const memberById=new Map(members.map(c=>[c.id,c]));
     const records = members.flatMap(complex => {
       const cleaned = excludeUnusuallyLowSales(complex.id, (feed.prices[complex.id] ?? []).filter(([date,area,price,floor])=>
-        window.has(date.slice(0,7).replace('-','')) && (!useWiryeArchive || !verifiedWiryeMonths.has(date.slice(0,7).replace('-',''))) && Number.isFinite(area) && area > 0 && area < 1000
+        window.has(date.slice(0,7).replace('-',''))
+          && !(exactTreatments.get('large:'+complex.id)?.has('ordinary') && includesExactMonth(date.slice(0,7).replace('-','')))
+          && (!useWiryeArchive || !verifiedWiryeMonths.has(date.slice(0,7).replace('-',''))) && Number.isFinite(area) && area > 0 && area < 1000
           && Number.isSafeInteger(price) && price > 0 && floor > 0));
       return cleaned.map(([,area,price])=>({complex,area,amount:price * aptLivingPriceArea / area}));
     });

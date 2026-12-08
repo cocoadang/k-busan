@@ -14,7 +14,7 @@ const zone=(prefix:string,district:string,dong:string)=>[0,1,2,3,4].map(i=>make(
 const month=['202611'];
 
 test('keeps the reference area identities and the rank anchor',()=>{
-  assert.equal(new Set(aptReferenceLivingPlaces.map(x=>x.name)).size,103);
+  assert.equal(new Set(aptReferenceLivingPlaces.map(x=>x.name)).size,104);
   const keys=aptReferenceLivingPlaces.flatMap(p=>p.dongs.map(d=>p.district+'/'+d));
   assert.equal(new Set(keys).size,keys.length);
   const directory=[make('a','송파구','잠실동'),make('b','송파구','신천동')];
@@ -915,4 +915,38 @@ test('the verified price archive gives Godeung distinct eligible smaller complex
   assert.notEqual(godeung.price,null);
   assert.deepEqual(new Set(godeung.rankedComparisons.map(row=>row.homes)),new Set([543,603,768]));
   assert.ok(godeung.rankedComparisons.every(row=>!row.id && row.representativeArea.minimum>=59));
+});
+
+test('publishes separate Hogye and Uiwang city hall reps with verified prices and plotted points', async ()=>{
+  const {default: locations}=await import('../housing/aptTierRepresentativeLocations.json');
+  const modern={id:'A43777024',name:'모락산현대',district:'의왕시',dong:'오전동',homes:1614,coordinates:[37.3616823,126.9691789] as [number,number]};
+  const months=aptLivingPriceMonths(Date.UTC(2026,11,8));
+  const {rows}=aptLivingPriceRows({directory:[modern], prices:{[modern.id]:trades(79,73000)},
+    months,priceBasis:'highest-unit-price',minimumHouseholds:400,householdWeight:true,
+    verifiedSupplement:expansionComparables.rows as unknown as AptTierVerifiedRow[],
+    referenceHouseholds:expansionComparables.homes,representativeLocations:locations.coordinates});
+  assert.ok(!rows.some(r=>r.name==='의왕'));
+  const hogye=rows.find(r=>r.name==='호계')!;
+  const hall=rows.find(r=>r.name==='의왕시청')!;
+  assert.deepEqual(new Set(hogye.rankedComparisons.map(r=>r.name)),new Set(['래미안에버하임','의왕상록','모락산현대','의왕더샵캐슬','의왕센트라인데시앙']));
+  assert.deepEqual(new Set(hall.rankedComparisons.map(r=>r.name)),new Set(['e편한세상고천파크루체','의왕시청역 SK VIEW IPARK','의왕시청역 풍경채어바니티','고천지구 대방디에트르센트럴']));
+  assert.equal(hall.rankedComparisons.find(r=>r.name==='의왕시청역 SK VIEW IPARK')?.tradeKind,1);
+  assert.ok([...hogye.rankedComparisons,...hall.rankedComparisons].every(r=>r.coordinates?.length===2 && r.price>0));
+  assert.ok(hall.anchor && hall.anchor[0]>37.345 && hall.anchor[0]<37.35);
+});
+
+test('keeps four requested Bisan representatives and excludes both Eunhasu complexes', ()=>{
+  const directory=['A10024077','A10023993','A10022506'].map(id=>({
+    ...make(id,'안양시 동안구','비산동'),homes:1000,
+  }));
+  const {rows}=aptLivingPriceRows({directory,prices:Object.fromEntries(directory.map(c=>[c.id,trades(59,100000)])),
+    months:aptLivingPriceMonths(Date.UTC(2026,11,8)),priceBasis:'highest-unit-price',minimumHouseholds:400,
+    verifiedSupplement:expansionComparables.rows as unknown as AptTierVerifiedRow[],referenceHouseholds:expansionComparables.homes});
+  const reps=rows.find(r=>r.name==='비산')!.rankedComparisons;
+  assert.equal(reps.length,4);
+  assert.ok(reps.every(r=>!r.name.includes('은하수')));
+  const xi=reps.find(r=>r.name==='평촌자이퍼스니티')!;
+  assert.equal(xi.homes,2737);
+  assert.equal(xi.tradeKind,1);
+  assert.deepEqual(xi.coordinates,[37.402427,126.945401]);
 });

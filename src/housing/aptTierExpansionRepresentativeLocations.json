@@ -1,0 +1,17 @@
+{
+  "source": "K-apt/MOLIT complex identity joined to verified road and parcel position sources",
+  "coordinates": {
+    "reference:3079eb4ba88649ffd1abdb5c": [37.3660646,126.9377706],
+    "reference:b1e20e32261abb07b7cca414": [37.364551,126.929],
+    "reference:da45d5d1db2c70315b8d1bcf": [37.3639874,126.9216863],
+    "reference:19c358e6193b9fede5ee1641": [37.3632089,126.9231866],
+    "reference:13d320899db87aa20ebdf629": [37.3620807,126.9224516]
+  },
+  "addressSources": {
+    "reference:3079eb4ba88649ffd1abdb5c": "https://findby.co.kr/details/15826-414103200005-st-652b5ef38c641f9e38a3dcb6",
+    "reference:b1e20e32261abb07b7cca414": "https://heyzip.kr/building/4141010400111210000",
+    "reference:da45d5d1db2c70315b8d1bcf": "https://findby.co.kr/details/15821-414104400013-st-652b5ef58c641f9e38a3dd21",
+    "reference:19c358e6193b9fede5ee1641": "https://findby.co.kr/details/15821-414104400013-st-652b5ef78c641f9e38a3dd60",
+    "reference:13d320899db87aa20ebdf629": "https://findby.co.kr/details/15822-414104400013-st-652b5ef78c641f9e38a3dd78"
+  }
+}

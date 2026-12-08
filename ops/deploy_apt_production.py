@@ -358,7 +358,7 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     tier_rows = {row["name"]: row for row in tier_map["rows"]}
     tier_sample_ids = [item["complex"]["id"] for row in tier_rows.values() for item in row["samples"]]
     require(tier_map["revision"] == search["revision"] and tier_map["source"] == "APT_FIRESTORE"
-            and len(tier_map["months"]) == 12 and len(tier_rows) == len(tier_map["rows"]) == 103
+            and len(tier_map["months"]) == 12 and len(tier_rows) == len(tier_map["rows"]) == 104
             and {"동판교", "서판교", "광교", "고등", "구동탄", "신동탄", "우면", "독산"}.issubset(tier_rows)
             and tier_rows.get("반포", {}).get("price")
             and tier_rows.get("장위", {}).get("price") and tier_rows.get("광운대", {}).get("price")
@@ -408,6 +408,20 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     if tier_map["months"][0] <= "202512" and tier_map["months"][-1] >= "202611":
         require(all(tier_rows[name]["price"] is not None for name in ("미금", "태전", "고등")),
                 "The confirmed December gap-fill tiers must have prices in their verified window")
+    if tier_map["months"][0] <= "202512" and tier_map["months"][-1] >= "202611":
+        expected_local_tiers = {
+            "호계": {"래미안에버하임", "의왕상록", "모락산현대", "의왕더샵캐슬", "의왕센트라인데시앙"},
+            "의왕시청": {"e편한세상고천파크루체", "의왕시청역 SK VIEW IPARK",
+                         "의왕시청역 풍경채어바니티", "고천지구 대방디에트르센트럴"},
+            "평촌": {"아크로베스티뉴", "향촌현대5차", "평촌트리지아", "귀인마을현대홈타운", "향촌현대4차"},
+            "인덕원": {"인덕원삼성", "인덕원삼호", "인덕원푸르지오 엘센트로아파트",
+                      "인덕원숲속마을4단지", "인덕원센트럴푸르지오"},
+            "비산": {"평촌래미안푸르지오아파트", "평촌자이아이파크", "평촌엘프라우드아파트", "평촌자이퍼스니티"},
+        }
+        for name, names in expected_local_tiers.items():
+            reps = tier_rows[name]["rankedComparisons"]
+            require({c["name"] for c in reps} == names and all(c.get("coordinates") for c in reps),
+                    f"Apt tier {name} is missing requested representative names or map pins")
     for name, tier in tier_rows.items():
         points = [c["coordinates"] for c in tier["rankedComparisons"] if c.get("coordinates")]
         if points:

@@ -36,3 +36,14 @@ test('removes only the known foreign southern component of Bukhan Mountain Prugi
   assert.deepEqual(cleanKnownAptOutlineOverlap('A10000001',[s,n]),[s,n]);
   assert.deepEqual(cleanKnownAptOutlineOverlap('A10027816',[s]),[s]);
 });
+
+
+test('Indeogwon The First uses its official MOLIT alias by verified lot, not the adjacent apartment', async () => {
+  const { projectSales } = await import('../housing/aptIndependentSearch');
+  const { default: archive } = await import('../housing/aptIndeogwonTheFirstSales.json');
+  const complex = {id:'A43770703', name:'이편한세상인덕원더퍼스트', dong:'내손동', parcel:'846',lawd:'41430',homes:2422};
+  const row = {aptNm:'의왕내손e편한세상', umdNm:'내손동',jibun:'846',dealYear:'2026',dealMonth:'11',dealDay:'28',excluUseAr:'84.92',dealAmount:'118,000',floor:'3'};
+  assert.equal(archive.rows.length,311);
+  const result = projectSales([row,{...row,aptNm:'인덕원퍼스비엘',jibun:'661'}],[complex],'202611');
+  assert.deepEqual(result.sales[complex.id],[['2026-11-28',84.92,118000,3]]);
+});

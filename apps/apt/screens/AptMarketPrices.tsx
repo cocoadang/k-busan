@@ -112,7 +112,7 @@ export default function AptMarketPrices({ id, preferredArea, marketOnly }: { id:
           className="rounded border border-slate-200 px-2 py-1 text-xs aria-pressed:bg-blue-50 aria-pressed:text-blue-800">{value/12}년</button>)}
       </div>
     </div>
-    {marketOnly && history?.officialSince && <p className="mt-2 text-xs text-slate-600">국토부 일반 매매 · {history.officialSince}~{history.officialThrough}</p>}
+    {history?.officialSince && <p className="mt-2 text-xs text-slate-600">국토부 일반 매매 · {history.officialSince}~{history.officialThrough}</p>}
     {error && <p role="status" className="mt-2 text-xs text-amber-800">실거래 이력을 불러오지 못했습니다.</p>}
     {!error && !history && <p role="status" className="mt-2 text-xs text-slate-600">실거래 이력을 불러오는 중입니다.</p>}
     {history && !history.officialThrough && history.completeMonths.filter(month => month >= start.slice(0, 7).replace('-', '')).length < period &&

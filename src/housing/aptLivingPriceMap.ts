@@ -38,7 +38,7 @@ type Definition = [district: string, names: Record<string, string[]>];
 const definitions: Definition[] = [
  ['강남구', { 압구정:['압구정동'], 청담:['청담동'], 삼성:['삼성동'], 역삼:['역삼동'], 대치:['대치동'], 도곡:['도곡동'], 개포:['개포동'], 일원:['일원동'], 자곡:['자곡동'] }],
  ['서초구', { 반포:['반포동'], 잠원:['잠원동'], 서초:['서초동'], 방배:['방배동'] }],
- ['송파구', { 잠실:['잠실동'], 신천:['신천동'], 방이:['방이동'], 가락:['가락동'], 문정:['문정동'], 올림픽훼밀리타운:[], '거여·마천':['거여동','마천동'] }],
+ ['송파구', { 잠실:['잠실동'], 신천:['신천동'], 방이:['방이동'], 가락:['가락동'], 문정:['문정동'], 가락시장:[], '거여·마천':['거여동','마천동'] }],
  ['강동구', { 고덕:['고덕동'], 명일:['명일동'], 둔촌:['둔촌동'], 암사:['암사동'], 천호:['천호동','성내동'] }],
  ['광진구', { 자양:['자양동'], 구의:['구의동'], 광장:['광장동'] }],
  ['성동구', { 성수:['성수동1가','성수동2가'], 옥수:['옥수동'], 금호:['금호동1가','금호동2가','금호동3가','금호동4가'], 왕십리:['행당동','하왕십리동','상왕십리동'] }],
@@ -75,7 +75,7 @@ const labelAnchors: Partial<Record<string,[number,number]>> = {
   위례:[37.4739395,127.145714], // median of the 12 verified registry anchors
   '거여·마천':[37.495211,127.148414], // median of 거여2-1/2-2 licensed-project positions
   종로:[37.569205424,126.964152408], // OA-15818, 경희궁자이 2단지
-  올림픽훼밀리타운:[37.4885215,127.1143761], // OA-15818, 해당 단지
+  가락시장:[37.4885215,127.1143761], // OA-15818, 해당 단지
   덕은:[37.578062,126.863956], // https://fcyk.purpleo.co.kr/view/6229
 };
 
@@ -198,7 +198,7 @@ export function aptLivingAssignment(location: Location, centers: AptLivingCenter
     return '종로';
   if (location.district==='송파구' && location.dong==='문정동' &&
       (location.id==='A13820201' || location.id==='reference:1e53571385fb07e3a6ec72fc'))
-    return '올림픽훼밀리타운';
+    return '가락시장';
   // User-reviewed transfer: Prestige Xi is counted in Ahyeon only.
   if (location.district==='마포구' && location.dong==='염리동' &&
       (location.id==='A10024347' || location.id==='reference:527fb3df7a67b4a44cca174a')) return '아현';
@@ -223,7 +223,7 @@ export function aptLivingAssignment(location: Location, centers: AptLivingCenter
   if (!isAptPoint(coordinates)) return named;
   const candidates = Object.entries(centers).flatMap(([name,center])=>{
     // Avoid drawing neighbors into tightly scoped areas just because a center is close.
-    if (!center || ['위례','종로','올림픽훼밀리타운','장위'].includes(name) || (name==='거여·마천' && location.district!=='송파구')) return [];
+    if (!center || ['위례','종로','가락시장','장위'].includes(name) || (name==='거여·마천' && location.district!=='송파구')) return [];
     const distance = aptLivingDistance(coordinates,center);
     const radius=(location.homes ?? 0)>=aptLivingLargeFringeHomes ? aptLivingLargeFringeRadius : aptLivingCrossDongRadius;
     return distance<=radius ? [{name,distance}] : [];
@@ -572,7 +572,10 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
         ? {minimum:Math.min(...top.map(r=>r.band.minimum)),maximum:Math.max(...top.map(r=>r.band.maximum))}
         : {minimum:0,maximum:0}};
     const estimated = chosen.price!==null && chosen.basis!=='standard';
-    const anchor = centers[place.name] ?? null;
+    // 가락 is deliberately a Helio City-only tier. Keep existing market
+    // assignment boundaries and put the visible tier label on its own complex.
+    const garakMarker = chosen.rankedComparisons.find(row=>row.id==='A10025850')?.coordinates;
+    const anchor = place.name==='가락' ? garakMarker ?? [37.497609869,127.10249742] as [number,number] : centers[place.name] ?? null;
     const includedDongs = [...new Set([...members.map(c=>c.dong),...references.map(({row})=>row[1]),...supplements.map(r=>r[1])])]
       .sort((a,b)=>a.localeCompare(b,'ko'));
     const candidatesByKey = new Map(allCandidates.map(c=>[c.key,c]));

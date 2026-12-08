@@ -26,12 +26,10 @@ type Maps = NonNullable<Awaited<ReturnType<typeof loadAptKakaoMaps>>>;
 const closest = 2;
 const farthest = 12;
 
-function PriceMap({ rows, highestScore, selected, panelOpen, onSelect, onFocus }: { rows: Row[]; highestScore: number; selected: string | null; panelOpen: boolean; onSelect: (name: string) => void; onFocus: (area: string, index: number) => void }) {
+function PriceMap({ rows, highestScore, selected, onSelect, onFocus }: { rows: Row[]; highestScore: number; selected: string | null; onSelect: (name: string) => void; onFocus: (area: string, index: number) => void }) {
   const host = useRef<HTMLDivElement>(null);
   const selectedName = useRef(selected);
   selectedName.current = selected;
-  const leftPanelOpen = useRef(panelOpen);
-  leftPanelOpen.current = panelOpen;
   const update = useRef<() => void>(() => {});
   const [pin,setPin] = useState<{area:string;index:number} | null>(null);
   const fit = useRef<() => void>(() => {});
@@ -67,7 +65,7 @@ function PriceMap({ rows, highestScore, selected, panelOpen, onSelect, onFocus }
         const overlay = new sdk.CustomOverlay({position, content:button, clickable:true, zIndex:5});
         return [{row,position,button,overlay,shown:false}];
       });
-      const leftPadding = (outer: number) => leftPanelOpen.current && element.clientWidth >= 1024
+      const leftPadding = (outer: number) => element.clientWidth >= 1024
         ? outer + Math.min(384, Math.ceil(element.clientWidth * 0.36)) + 12 : outer;
       if (markers.length) map.setBounds(bounds,36,36,36,leftPadding(36));
 
@@ -202,12 +200,14 @@ export default function AptLivingPriceMap() {
   const [feed,setFeed] = useState<AptLivingPriceResult|null>(null);
   const [error,setError] = useState(false);
   const [attempt,setAttempt] = useState(0);
-  const [selected,setSelected] = useState<string|null>(()=>
-    new URLSearchParams(window.location.search).get('area'));
+  const [selected,setSelected] = useState<string|null>(()=>{
+    const area = new URLSearchParams(window.location.search).get('area');
+    return area==='올림픽훼밀리타운' ? '가락시장' : area;
+  });
   const mapTop = useRef<HTMLDivElement>(null);
   const [focused,setFocused] = useState<{area:string;index:number} | null>(null);
   const [query,setQuery] = useState('');
-  const [panelOpen,setPanelOpen] = useState(true);
+  const detailPanel = useRef<HTMLElement>(null);
   useEffect(()=>{
     const stop = new AbortController();
     const signal = AbortSignal.any([stop.signal,AbortSignal.timeout(25_000)]);
@@ -223,10 +223,11 @@ export default function AptLivingPriceMap() {
   const detail = result?.rows.find(r=>r.name===selected);
   const minimumHomes=result?.minimumHouseholds ?? aptLivingMinimumHouseholds;
   const reviewedTargets=detail?.reviewedTargets?.filter(row=>row.homes>=minimumHomes && row.status!=='excluded_by_households') ?? [];
-  const list = result?.rows.filter(row=>[row.name,row.district,...(row.reviewedTargets?.length ? ['용산역','신용산역'] : []),...row.dongs,...row.includedDongs].some(label=>label.includes(query.trim())));
+  const list = result?.rows.filter(row=>[row.name,row.district,...(row.reviewedTargets?.length ? ['용산역','신용산역'] : []),...(row.name==='가락시장' ? ['올림픽훼밀리타운','올림픽훼미리타운'] : []),...row.dongs,...row.includedDongs].some(label=>label.includes(query.trim())));
   const select = useCallback((name:string) => {
     setSelected(name);
     setFocused(null);
+    if (detailPanel.current) detailPanel.current.scrollTop=0;
   },[]);
   const focus = useCallback((area:string,index:number)=>setFocused({area,index}),[]);
   return <section aria-label="생활권 급지" className="space-y-2 lg:h-full lg:space-y-0">
@@ -235,22 +236,10 @@ export default function AptLivingPriceMap() {
     {result && !result.months.length && <p role="status">저장된 실거래 자료가 없습니다.</p>}
     {result && <div className="relative grid min-w-0 gap-2 lg:block lg:h-full">
       <div ref={mapTop} className="relative min-w-0 lg:h-full">
-        <PriceMap rows={result.rows} highestScore={result.highestScore} selected={selected} panelOpen={panelOpen} onSelect={select} onFocus={focus}/>
-      <div aria-label="가격 범례" className="pointer-events-none absolute right-3 top-3 z-10 flex flex-wrap gap-1 rounded-md bg-white/95 p-1.5 shadow-sm">
-        <span className="rounded bg-rose-100 px-1.5 py-0.5 text-xs font-semibold text-rose-900">상위</span>
-        <span className="rounded bg-amber-100 px-1.5 py-0.5 text-xs font-semibold text-amber-900">중간</span>
-        <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-xs font-semibold text-emerald-900">하위</span>
-        <span className="rounded bg-slate-100 px-1.5 py-0.5 text-xs font-semibold text-slate-600">표본 부족</span>
+        <PriceMap rows={result.rows} highestScore={result.highestScore} selected={selected} onSelect={select} onFocus={focus}/>
       </div>
-      </div>
-      <div className="min-w-0 lg:pointer-events-none lg:absolute lg:inset-y-3 lg:left-3 lg:z-20 lg:flex lg:w-[min(24rem,36vw)] lg:flex-col">
-        <button type="button" aria-controls="apt-tier-sidebar" aria-expanded={panelOpen}
-          onClick={()=>setPanelOpen(value=>!value)}
-          className="pointer-events-auto mb-2 hidden self-start rounded-md border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-800 shadow-sm hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-700 lg:block">
-          {panelOpen ? '목록 숨기기' : '생활권 목록 보기'}
-        </button>
-        <aside id="apt-tier-sidebar" className={`min-w-0 space-y-2 rounded-xl border border-slate-200 bg-white p-3 lg:pointer-events-auto lg:min-h-0 lg:flex-col lg:overflow-y-auto lg:shadow-md ${panelOpen ? 'lg:flex' : 'lg:hidden'}`}>
-        {detail && <section aria-label="선택한 생활권" className="scroll-mt-20 rounded-lg bg-slate-50 p-2">
+      <aside id="apt-tier-sidebar" className="min-w-0 space-y-2 rounded-xl border border-slate-200 bg-white p-3 lg:absolute lg:inset-y-3 lg:left-3 lg:z-20 lg:flex lg:w-[min(24rem,36vw)] lg:flex-col lg:overflow-hidden lg:shadow-md">
+        {detail && <section ref={detailPanel} aria-label="선택한 생활권" className="scroll-mt-20 rounded-lg bg-slate-50 p-2 lg:max-h-[52dvh] lg:shrink-0 lg:overflow-y-auto">
           <h3 className="font-bold">{aptLivingRankText(detail.score)} · {detail.name} · {aptLivingPriceText(detail.price)}</h3>
           <p className="text-xs text-slate-600">{detail.district}{detail.includedDongs.length ? ` · ${detail.includedDongs.join('·')}` : ''}</p>
           <p className="text-xs text-slate-600">실거래 {detail.deals}건 · 비교 단지 {detail.complexCount}곳 (후보 {detail.candidateComplexes}곳)</p>
@@ -276,8 +265,8 @@ export default function AptLivingPriceMap() {
             </ul>
           </section>}
         </section>}
-        <input type="search" aria-label="생활권 이름 검색" placeholder="생활권 이름 검색" value={query} onChange={e=>setQuery(e.target.value)} className="w-full rounded-md border border-slate-300 bg-white px-2 py-2 text-sm lg:order-first lg:sticky lg:top-0 lg:z-10 lg:shrink-0"/>
-        <ul aria-label="생활권 급지 목록" className="max-h-[40vh] space-y-1 overflow-auto lg:max-h-none lg:shrink-0 lg:overflow-visible">
+        <input type="search" aria-label="생활권 이름 검색" placeholder="생활권 이름 검색" value={query} onChange={e=>setQuery(e.target.value)} className="w-full rounded-md border border-slate-300 bg-white px-2 py-2 text-sm lg:order-first lg:shrink-0"/>
+        <ul aria-label="생활권 급지 목록" className="max-h-[40vh] space-y-1 overflow-auto lg:min-h-0 lg:max-h-none lg:flex-1 lg:overflow-y-auto">
           {list?.map(row=>{
             const band=aptLivingPriceColor(row.score,result.highestScore);
             return <li key={row.name}><button type="button" aria-pressed={selected===row.name} onClick={()=>{select(row.name);if (window.innerWidth<1024) mapTop.current?.scrollIntoView({block:"nearest"});}} className="flex w-full justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-slate-50 aria-pressed:bg-blue-50">
@@ -290,8 +279,7 @@ export default function AptLivingPriceMap() {
           })}
         </ul>
         {list?.length===0 && <p className="text-xs text-slate-600">일치하는 생활권이 없습니다.</p>}
-        </aside>
-      </div>
+      </aside>
     </div>}
   </section>;
 }

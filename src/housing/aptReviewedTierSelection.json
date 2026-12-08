@@ -915,6 +915,62 @@
     "end": "202611",
     "complexes": [
       {
+        "name": "서울숲아이파크리버포레1차",
+        "tier": "성수",
+        "district": "성동구",
+        "dong": "성수동1가",
+        "parcel": "721-0",
+        "homes": 825,
+        "kaptId": "A10020907",
+        "coordinates": [37.549848468056, 127.04401666258],
+        "referenceId": "d7cb20836b614ce319ff24ea",
+        "householdSource": "https://openapt.seoul.go.kr/openApt/index.do?aptCode=A10020907",
+        "source": "https://rt.molit.go.kr/pt/xls/xls.do",
+        "sourceObservedAt": "2026-12-08",
+        "sourceLatestContract": "20261130",
+        "archiveSha256": "7984886fb1c97082786f59ac407ddb28cfbaef75bd207ef5c0460a4fa26c7d41",
+        "coordinateSource": "https://jusoga.com/b/1120011400106700027007494",
+        "identicalPublishedRowsExcluded": 1,
+        "rows": [
+          ["2026-04-06", 59.9304, 274000, 25, 0],
+          ["2026-11-09", 59.9925, 302000, 22, 0]
+        ]
+      },
+      {
+        "name": "방배롯데캐슬아르떼",
+        "tier": "방배",
+        "district": "서초구",
+        "dong": "방배동",
+        "parcel": "424-28",
+        "homes": 744,
+        "kaptId": "A13771001",
+        "coordinates": [37.482815719549, 126.98407676546],
+        "referenceId": "eca015ca363785e572049fc9",
+        "householdSource": "https://openapt.seoul.go.kr/openApt/index.do?aptCode=A13771001",
+        "source": "https://rt.molit.go.kr/pt/xls/xls.do",
+        "sourceObservedAt": "2026-12-08",
+        "sourceLatestContract": "20261130",
+        "archiveSha256": "7984886fb1c97082786f59ac407ddb28cfbaef75bd207ef5c0460a4fa26c7d41",
+        "coordinateSource": "https://jusoga.com/b/1165010100104270001024991",
+        "rows": [
+          ["2026-02-02", 84.9321, 320000, 16, 0],
+          ["2026-02-10", 84.9145, 310000, 9, 0],
+          ["2026-02-20", 121.6356, 335000, 2, 0],
+          ["2026-02-28", 121.6576, 344000, 10, 0],
+          ["2026-03-28", 147.7221, 371000, 9, 0],
+          ["2026-04-28", 121.6356, 348000, 13, 0],
+          ["2026-05-02", 216.2766, 460000, 11, 0],
+          ["2026-05-23", 121.6576, 300000, 1, 0],
+          ["2026-06-05", 121.6576, 363000, 11, 0],
+          ["2026-06-15", 121.6576, 347000, 14, 0],
+          ["2026-08-07", 84.9145, 309000, 3, 0],
+          ["2026-09-05", 147.7221, 372000, 11, 0],
+          ["2026-09-07", 121.6356, 339000, 7, 0],
+          ["2026-11-10", 84.974, 310000, 11, 0],
+          ["2026-11-21", 84.9321, 305000, 13, 0]
+        ]
+      },
+      {
         "name": "휘경SK뷰",
         "tier": "이문",
         "district": "동대문구",
@@ -996,10 +1052,15 @@
         "large:A13872502"
       ]
     },
+    "성수": {
+      "include": [["large:A10020907", "reference:d7cb20836b614ce319ff24ea"]]
+    },
     "방배": {
       "only": [
         "large:A10019911",
-        "large:A10020358"
+        "large:A10020358",
+        "large:A13771001",
+        "reference:eca015ca363785e572049fc9"
       ]
     },
     "가락": {

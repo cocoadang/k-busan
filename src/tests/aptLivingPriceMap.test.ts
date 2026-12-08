@@ -518,8 +518,16 @@ test('applies the reviewed Dogok, Sincheon and Bangbae selections before tier pr
     new Set(['도곡렉슬','타워팰리스1차','도곡개포한신','개포우성4차','도곡삼성래미안']));
   assert.equal(selected('신천').complexCount,4);
   assert.ok(!selected('신천').rankedComparisons.some(row=>row.name==='롯데캐슬골드'));
-  assert.deepEqual(selected('방배').rankedComparisons.map(row=>row.name),['디에이치방배','래미안 원페를라']);
-  assert.equal(selected('방배').price,250000);
+  const bangbae = selected('방배');
+  assert.deepEqual(bangbae.rankedComparisons.map(row=>row.name),['디에이치방배','래미안 원페를라','방배롯데캐슬아르떼']);
+  assert.equal(bangbae.price,239397);
+  const arte = bangbae.rankedComparisons.at(-1)!;
+  assert.equal(arte.price,222295);
+  assert.equal(arte.homes,744);
+  assert.equal(arte.tradeKind,0);
+  assert.deepEqual(arte.coordinates,[37.482815719549,126.98407676546]);
+  assert.equal(arte.weight,744/(600+600+744));
+  assert.equal(rows.flatMap(row=>row.rankedComparisons).filter(row=>row.name==='방배롯데캐슬아르떼').length,1);
 });
 
 test('Garak, Bangi and Dunchon compute tier prices and pins solely from their selected complexes',()=>{
@@ -733,4 +741,26 @@ test('never adds a second reference copy when the verified K-apt complex joins t
   });
   const rows = result.rows.flatMap(row=>row.rankedComparisons).filter(row=>row.name==='휘경SK뷰');
   assert.deepEqual(rows.map(row=>[row.id,row.price]), [[hw.id,144048]]);
+});
+
+test('adds only the first Seoul Forest IPark Riverforet phase to the Seongsu representatives',()=>{
+  const directory=['트리마제','강변건영','서울숲힐스테이트'].map((name,index)=>({
+    ...make('A'+index,'성동구','성수동1가'),name,homes:600,
+  }));
+  const result=aptLivingPriceRows({directory,
+    prices:Object.fromEntries(directory.map(c=>[c.id,trades(59,300000,1)])),
+    months:aptLivingPriceMonths(Date.parse('2026-12-07T04:00:00Z')),
+    minimumHouseholds:400,householdWeight:true,priceBasis:'highest-unit-price',
+  }).rows;
+  const representatives=result.find(row=>row.name==='성수')!.rankedComparisons;
+  assert.deepEqual(representatives.map(row=>row.name),[
+    '트리마제','강변건영','서울숲힐스테이트','서울숲아이파크리버포레1차',
+  ]);
+  const riverforet=representatives.at(-1)!;
+  assert.equal(riverforet.homes,825);
+  assert.equal(riverforet.price,297004);
+  assert.equal(riverforet.sales,2);
+  assert.equal(riverforet.tradeKind,0);
+  assert.deepEqual(riverforet.coordinates,[37.549848468056,127.04401666258]);
+  assert.equal(result.flatMap(row=>row.rankedComparisons).filter(row=>row.name.includes('서울숲아이파크리버포레')).length,1);
 });

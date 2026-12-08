@@ -53,10 +53,15 @@ test('Hannam project plans use distinct official source links, not synthetic pla
   assert.equal(cfg.unitTypes, undefined);
   assert.match(cfg.externalPlanLinks?.unitPlans?.[0].label || '', /2019\.03\.29 인가본/);
   assert.equal(cfg.externalPlanLinks?.unitPlans?.[0].url, HANNAM3_SOURCES.unitPlans);
+  const previews = cfg.externalPlanImages!;
+  assert.equal(previews.sitePlan?.images.length,1);
+  assert.equal(new Set(previews.unitPlans?.images).size,137);
+  assert.ok(previews.unitPlans?.images.every(u=>u.startsWith('https://cleanup.seoul.go.kr/servlet/image?url=/opendata/real/11170-900000100/205/')));
   const plan = renderToStaticMarkup(React.createElement(UnitPlanView, {
     projects: [...REDEVELOPMENT_SEED_PROJECTS], selectedProjectId: 'hannam-3', onSelectProject: () => {},
   }));
   assert.match(plan, /id="site-plan-source-links"/);
+  assert.match(plan, /<img [^>]*src="https:\/\/cleanup\.seoul\.go\.kr\/servlet\/image\/assc\//);
   assert.match(plan, /한남3구역<\/option>/);
   assert.match(plan, /seq=614678/);
   assert.doesNotMatch(plan, /id="site-plan-empty-state"/);

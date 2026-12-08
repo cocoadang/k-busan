@@ -35,6 +35,45 @@ function ExternalPlanLinks({ links, id }: { links: readonly { label: string; url
   );
 }
 
+function ExternalPlanPreview({ label, sourceUrl, images }: { label: string; sourceUrl: string; images: readonly string[] }) {
+  const [index,setIndex] = useState(0);
+  const [zoom,setZoom] = useState(false);
+  const [imageState,setImageState] = useState<{url:string; status:'loaded'|'error'} | null>(null);
+  const scrollArea = useRef<HTMLDivElement>(null);
+  const url = images[index];
+  const status = imageState?.url === url ? imageState.status : 'loading';
+  const goTo = (next:number) => {
+    setIndex(Math.max(0, Math.min(images.length-1,next)));
+    setZoom(false);
+    scrollArea.current?.scrollTo(0,0);
+  };
+  return <section aria-label="공개 도면 미리보기" className="min-w-0 space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <h3 className="text-sm font-semibold text-slate-900">{label}</h3>
+      <button type="button" aria-pressed={zoom} onClick={()=>{setZoom(value=>!value);scrollArea.current?.scrollTo(0,0);}}
+        className="min-h-10 rounded-md border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-800">
+        {zoom ? '화면에 맞춤' : '확대'}
+      </button>
+    </div>
+    {images.length>1 && <div className="flex items-center justify-between gap-2">
+      <button type="button" disabled={index===0} onClick={()=>goTo(index-1)} className="min-h-11 rounded-md border border-slate-300 bg-white px-3 text-sm disabled:opacity-40">이전</button>
+      <select aria-label="도면 페이지" value={index} onChange={event=>goTo(Number(event.target.value))}
+        className="min-h-11 min-w-0 flex-1 rounded-md border border-slate-300 bg-white p-2 text-sm">
+        {images.map((image,i)=><option key={image} value={i}>{i+1} / {images.length}장</option>)}
+      </select>
+      <button type="button" disabled={index===images.length-1} onClick={()=>goTo(index+1)} className="min-h-11 rounded-md border border-slate-300 bg-white px-3 text-sm disabled:opacity-40">다음</button>
+    </div>}
+    <div ref={scrollArea} aria-label="도면 확대 영역" tabIndex={zoom ? 0 : undefined}
+      className={`rounded-md border border-slate-200 bg-white ${zoom ? 'max-h-[65dvh] overflow-auto' : 'overflow-hidden'}`}>
+      {status==='error' ? <p role="status" className="p-4 text-sm">원본 이미지를 불러오지 못했습니다. <a href={sourceUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-blue-800 underline">원본에서 보기</a></p> :
+        <img key={url} src={url} alt={images.length===1 ? label : `${label} ${index+1}번째 이미지`}
+          decoding="async" onLoad={()=>setImageState({url,status:'loaded'})} onError={()=>setImageState({url,status:'error'})}
+          className={zoom ? 'block w-[185%] max-w-none' : 'mx-auto block max-h-[65dvh] w-full object-contain'} />}
+    </div>
+    {status==='loading' && <p role="status" className="text-xs text-slate-600">원본 도면을 불러오는 중입니다.</p>}
+  </section>;
+}
+
 function getDefaultType(config: ProjectPlanConfig | null): string {
   if (!config?.capabilities.hasUnitPlans) return '';
   const groups = [...(config.areaGroups ?? [])].sort((a, b) => (b.totalUnits || 0) - (a.totalUnits || 0));
@@ -518,7 +557,10 @@ export const UnitPlanView: React.FC<UnitPlanViewProps> = ({
                 onZoomChange={setZoomLevel}
               />
             ) : planConfig?.externalPlanLinks?.sitePlan?.length ? (
-              <ExternalPlanLinks id="site-plan-source-links" links={planConfig.externalPlanLinks.sitePlan} />
+              <div key={`${planConfig.projectId}-site`} className="space-y-2">
+                {planConfig.externalPlanImages?.sitePlan && <ExternalPlanPreview {...planConfig.externalPlanImages.sitePlan}/>}
+                <ExternalPlanLinks id="site-plan-source-links" links={planConfig.externalPlanLinks.sitePlan} />
+              </div>
             ) : (
               <div id="site-plan-empty-state" className="p-8 sm:p-12 text-center">
                 <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-slate-100 flex items-center justify-center text-slate-400">
@@ -823,7 +865,10 @@ export const UnitPlanView: React.FC<UnitPlanViewProps> = ({
                 )}
               </>
             ) : planConfig?.externalPlanLinks?.unitPlans?.length ? (
-              <ExternalPlanLinks id="unit-plan-source-links" links={planConfig.externalPlanLinks.unitPlans} />
+              <div key={`${planConfig.projectId}-units`} className="space-y-2">
+                {planConfig.externalPlanImages?.unitPlans && <ExternalPlanPreview {...planConfig.externalPlanImages.unitPlans}/>}
+                <ExternalPlanLinks id="unit-plan-source-links" links={planConfig.externalPlanLinks.unitPlans} />
+              </div>
             ) : (
               <div id="unit-plan-empty-state" className="bg-white rounded-xl border border-slate-200 p-8 sm:p-12 text-center shadow-xs">
                 <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-slate-100 flex items-center justify-center text-slate-400">

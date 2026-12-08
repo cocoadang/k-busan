@@ -157,6 +157,10 @@ export interface ProjectPlanConfig {
   evidenceSources?: PlanEvidenceReference[];
   /** 링크로만 제공하는 원본 도면. 정규화된 현행 도면과 구분합니다. */
   externalPlanLinks?: Partial<Record<'sitePlan' | 'unitPlans', readonly { label: string; url: string }[]>>;
+  /** 공개 원본 이미지를 직접 불러오는 보기 전용 도면. */
+  externalPlanImages?: Partial<Record<'sitePlan' | 'unitPlans', {
+    label: string; sourceUrl: string; images: readonly string[];
+  }>>;
   /** 도면 계획안 버전 메타데이터 (미확보 시 null) */
   planVersion?: FirestorePlanVersionDoc | null;
   /** 면적군 정의 목록 (59㎡, 84㎡ 등) */

@@ -1,5 +1,6 @@
 import type { ProjectPlanConfig } from '../../../types/planConfig.ts';
 import { HANNAM3_SOURCES } from './sourceLinks.ts';
+import publicPlanImages from './publicPlanImages.json';
 
 export const hannam3PlanConfig: ProjectPlanConfig = {
   projectId: 'hannam-3',
@@ -21,6 +22,10 @@ export const hannam3PlanConfig: ProjectPlanConfig = {
     unitPlans: [
       { label: '2019.03.29 인가본 · 단위세대 평면도', url: HANNAM3_SOURCES.unitPlans },
     ],
+  },
+  externalPlanImages: {
+    sitePlan: { label: '조합 공개 배치도', sourceUrl: HANNAM3_SOURCES.layout, images: publicPlanImages.sitePlan },
+    unitPlans: { label: '2019.03.29 인가본 · 단위세대 평면도', sourceUrl: HANNAM3_SOURCES.unitPlans, images: publicPlanImages.unitPlans },
   },
   documentStatus: 'historical',
   evidenceSources: [

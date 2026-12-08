@@ -169,7 +169,7 @@ const verifiedSameLivingAreas: Readonly<Record<string,string>> = {
 
 type ExactComparison = {
   name:string; tier:string; district:string; dong:string; homes:number;
-  kaptId?:string; referenceId:string; coordinates?:[number,number];
+  kaptId?:string; referenceId:string; coordinates?:[number,number]; canonicalRights?:boolean;
   rows:readonly (readonly [date:string, area:number, price:number, floor:number, kind:AptTierTradeKind])[];
 };
 const exactComparisonArchive = {
@@ -318,6 +318,7 @@ export function aptHighestUnitPriceSample(areas:readonly AreaStat[], stock:Stock
 }
 
 const tierDisplayNames: Readonly<Record<string,string>> = {
+  A10020716:'장위자이 레디언트',
   A13984004:'한화그랑빌',
   A13984005:'월계미성·미륭·삼호',
 };
@@ -376,9 +377,11 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
     const scopedExact = reviewedSelection ? exactComparisonArchive.complexes.filter(complex=>complex.tier===place.name) : [];
     const canonicalExactKeys = new Set(scopedExact.filter(complex=>
       members.some(member=>member.id===complex.kaptId)).map(exactComparisonKey));
-    const exactComparisons = scopedExact.filter(complex=>!canonicalExactKeys.has(exactComparisonKey(complex)));
+    const exactComparisons = scopedExact.filter(complex=>complex.canonicalRights || !canonicalExactKeys.has(exactComparisonKey(complex)));
+    const comparisonKey = (complex:ExactComparison) =>
+      canonicalExactKeys.has(exactComparisonKey(complex)) ? 'large:'+complex.kaptId : exactComparisonKey(complex);
     const exactTreatments = new Map(exactComparisons.map(complex=>[
-      exactComparisonKey(complex), new Set(complex.rows.map(row=>row[4]===0 ? 'ordinary' : 'rights')),
+      comparisonKey(complex), new Set(complex.rows.filter(row=>!comparisonKey(complex).startsWith('large:') || row[4]!==0).map(row=>row[4]===0 ? 'ordinary' : 'rights')),
     ]));
     const references = (referenceGroups.get(place.name) ?? []).filter(({row})=>
       (!useWiryeArchive || !verifiedWiryeMonths.has(row[2])) && !canonicalExactKeys.has('reference:'+row[3]) &&
@@ -388,10 +391,11 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
       (!exactTreatments.get(row[2])?.has(row[6]===0 ? 'ordinary' : 'rights') || !includesExactMonth(row[4])));
     const scopedTradeEvidence = new Map<string,(typeof reviewedTiers.complexes)[number] | ExactComparison>();
     for (const complex of exactComparisons) {
-      const key=exactComparisonKey(complex);
+      const key=comparisonKey(complex);
       scopedTradeEvidence.set(key,complex);
       const buckets = new Map<string,{month:string; band:number; kind:AptTierTradeKind; count:number; peak:number}>();
       for (const [date,area,price,floor,kind] of complex.rows) {
+        if (key.startsWith('large:') && kind===0) continue; // Canonical ordinary rows already enter through feed.prices.
         const month=date.slice(0,7).replace('-','');
         if (!window.has(month) || !includesExactMonth(month) || area<aptLivingMinimumArea || floor<=0) continue;
         const band=Math.floor(area);

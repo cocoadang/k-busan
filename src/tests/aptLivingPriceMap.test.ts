@@ -835,3 +835,15 @@ test('keeps one Grangville and adds the requested Wolgye and Jangwi representati
     ['푸르지오 라디우스 파크',147574,1637],['장위자이 레디언트',138673,2840],
   ]);
 });
+
+test('preserves official Jangwi Radiant rights when the canonical catalog already contains the complex',()=>{
+  const radiant={...make('A10020716','성북구','장위동'),name:'장위자이레디언트',homes:2840};
+  const months=aptLivingPriceMonths(Date.parse('2026-12-08T00:00Z'));
+  const result=aptLivingPriceRows({directory:[radiant],prices:{},months,priceBasis:'highest-unit-price',
+    householdWeight:true,minimumHouseholds:400,
+    verifiedSupplement:[['성북구','장위동','large:A10020716','장위자이레디언트','202609',59,1,1,138673.11218]],
+  });
+  const candidates=result.rows.find(r=>r.name==='장위')!.rankedComparisons.filter(c=>c.name==='장위자이 레디언트');
+  assert.deepEqual(candidates.map(c=>[c.id,c.price,c.sales,c.tradeKind]),[['A10020716',138673,1,1]]);
+  assert.equal(result.recommendationTiers.A10020716.name,'장위');
+});

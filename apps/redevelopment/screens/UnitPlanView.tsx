@@ -12,6 +12,7 @@ import { getProjectPlanConfig } from '../../../src/data/projects/planRegistry.ts
 import { usePlanGestures } from '../../../src/utils/planTouchGestures.ts';
 import { InteractiveSitePlan } from './InteractiveSitePlan.tsx';
 import { UnitTypeComparison } from './UnitTypeComparison.tsx';
+import { PublishedPlanSummary } from './PublishedPlanSummary.tsx';
 import { FirestoreUnitTypeDoc } from '../../../src/schema/firestoreSchema.ts';
 
 interface UnitPlanViewProps {
@@ -35,11 +36,17 @@ function ExternalPlanLinks({ links, id }: { links: readonly { label: string; url
   );
 }
 
-function ExternalPlanPreview({ label, sourceUrl, images }: { label: string; sourceUrl: string; images: readonly string[] }) {
+function ExternalPlanPreview({ label, sourceUrl, images, sheetLabels }: {
+  label: string; sourceUrl: string; images: readonly string[]; sheetLabels?: readonly { area: number; label: string }[];
+}) {
   const [index,setIndex] = useState(0);
+  const [area,setArea] = useState<number>();
   const [zoom,setZoom] = useState(false);
   const [imageState,setImageState] = useState<{url:string; status:'loaded'|'error'} | null>(null);
   const scrollArea = useRef<HTMLDivElement>(null);
+  const areas = Array.from(new Set(sheetLabels?.map(sheet=>sheet.area) ?? [])).sort((a,b)=>a-b);
+  const indices = images.flatMap((_,i)=>area === undefined || sheetLabels?.[i]?.area === area ? [i] : []);
+  const position = indices.indexOf(index);
   const url = images[index];
   const status = imageState?.url === url ? imageState.status : 'loading';
   const goTo = (next:number) => {
@@ -55,18 +62,30 @@ function ExternalPlanPreview({ label, sourceUrl, images }: { label: string; sour
         {zoom ? '화면에 맞춤' : '확대'}
       </button>
     </div>
-    {images.length>1 && <div className="flex items-center justify-between gap-2">
-      <button type="button" disabled={index===0} onClick={()=>goTo(index-1)} className="min-h-11 rounded-md border border-slate-300 bg-white px-3 text-sm disabled:opacity-40">이전</button>
-      <select aria-label="도면 페이지" value={index} onChange={event=>goTo(Number(event.target.value))}
-        className="min-h-11 min-w-0 flex-1 rounded-md border border-slate-300 bg-white p-2 text-sm">
-        {images.map((image,i)=><option key={image} value={i}>{i+1} / {images.length}장</option>)}
+    {!!areas.length && <div className="flex flex-wrap items-center gap-2">
+      <label htmlFor="external-plan-area" className="text-sm font-medium text-slate-700">전용면적</label>
+      <select id="external-plan-area" value={area ?? ''} onChange={e=>{
+        const next = e.target.value ? Number(e.target.value) : undefined;
+        setArea(next);
+        if (next !== undefined && sheetLabels?.[index]?.area !== next) goTo(sheetLabels?.findIndex(sheet=>sheet.area===next) ?? 0);
+      }} className="min-h-10 rounded-md border border-slate-300 bg-white px-2 text-sm">
+        <option value="">전체</option>
+        {areas.map(size=><option key={size} value={size}>{size}㎡</option>)}
       </select>
-      <button type="button" disabled={index===images.length-1} onClick={()=>goTo(index+1)} className="min-h-11 rounded-md border border-slate-300 bg-white px-3 text-sm disabled:opacity-40">다음</button>
+      <span className="text-xs text-slate-600">도면 {indices.length}장</span>
+    </div>}
+    {images.length>1 && <div className="flex items-center justify-between gap-2">
+      <button type="button" disabled={position<=0} onClick={()=>goTo(indices[position-1])} className="min-h-11 rounded-md border border-slate-300 bg-white px-3 text-sm disabled:opacity-40">이전</button>
+      <select aria-label={sheetLabels ? "타입 및 도면" : "도면 페이지"} value={index} onChange={event=>goTo(Number(event.target.value))}
+        className="min-h-11 min-w-0 flex-1 rounded-md border border-slate-300 bg-white p-2 text-sm">
+        {indices.map(i=><option key={images[i]} value={i}>{sheetLabels?.[i]?.label ?? `${i+1} / ${images.length}장`}</option>)}
+      </select>
+      <button type="button" disabled={position===indices.length-1} onClick={()=>goTo(indices[position+1])} className="min-h-11 rounded-md border border-slate-300 bg-white px-3 text-sm disabled:opacity-40">다음</button>
     </div>}
     <div ref={scrollArea} aria-label="도면 확대 영역" tabIndex={zoom ? 0 : undefined}
       className={`rounded-md border border-slate-200 bg-white ${zoom ? 'max-h-[65dvh] overflow-auto' : 'overflow-hidden'}`}>
       {status==='error' ? <p role="status" className="p-4 text-sm">원본 이미지를 불러오지 못했습니다. <a href={sourceUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-blue-800 underline">원본에서 보기</a></p> :
-        <img key={url} src={url} alt={images.length===1 ? label : `${label} ${index+1}번째 이미지`}
+        <img key={url} src={url} alt={sheetLabels?.[index]?.label ?? (images.length===1 ? label : `${label} ${index+1}번째 이미지`)}
           decoding="async" onLoad={()=>setImageState({url,status:'loaded'})} onError={()=>setImageState({url,status:'error'})}
           className={zoom ? 'block w-[185%] max-w-none' : 'mx-auto block max-h-[65dvh] w-full object-contain'} />}
     </div>
@@ -558,6 +577,7 @@ export const UnitPlanView: React.FC<UnitPlanViewProps> = ({
               />
             ) : planConfig?.externalPlanLinks?.sitePlan?.length ? (
               <div key={`${planConfig.projectId}-site`} className="space-y-2">
+                {planConfig.publishedPlan && <PublishedPlanSummary plan={planConfig.publishedPlan} view="site"/>}
                 {planConfig.externalPlanImages?.sitePlan && <ExternalPlanPreview {...planConfig.externalPlanImages.sitePlan}/>}
                 <ExternalPlanLinks id="site-plan-source-links" links={planConfig.externalPlanLinks.sitePlan} />
               </div>
@@ -866,6 +886,7 @@ export const UnitPlanView: React.FC<UnitPlanViewProps> = ({
               </>
             ) : planConfig?.externalPlanLinks?.unitPlans?.length ? (
               <div key={`${planConfig.projectId}-units`} className="space-y-2">
+                {planConfig.publishedPlan && <PublishedPlanSummary plan={planConfig.publishedPlan} view="units"/>}
                 {planConfig.externalPlanImages?.unitPlans && <ExternalPlanPreview {...planConfig.externalPlanImages.unitPlans}/>}
                 <ExternalPlanLinks id="unit-plan-source-links" links={planConfig.externalPlanLinks.unitPlans} />
               </div>

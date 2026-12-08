@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
+import { X } from 'lucide-react';
 import { AptKakaoMap, loadAptKakaoMaps } from './AptKakaoMap';
 import { outlineAttribution, loadAptComplexOutline, type AptOutline } from '../../../src/housing/aptComplexOutline';
 import { aptComplexGroup, aptDisplayName } from '../../../src/housing/aptComplexNames';
@@ -42,7 +43,7 @@ function ComplexMap({ complexes, selected, onSelect }: {
 
   useEffect(() => {
     if (!host.current) return;
-    const instance = L.map(host.current).setView([37.48, 127.03], 10);
+    const instance = L.map(host.current, { zoomControl: false }).setView([37.48, 127.03], 10);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
@@ -111,9 +112,9 @@ function ComplexMap({ complexes, selected, onSelect }: {
 
 
   const attribution = outlineAttribution(selected?.outlineSource, selected?.outlineReference);
-  return <div className="relative min-w-0">
-    <div ref={host} aria-label="아파트와 정비사업 지도" className="relative z-0 h-[48vh] min-h-[330px] rounded-xl border border-slate-200 bg-slate-100 lg:h-[72vh]" />
-    {selected?.outlineSource && <a className="absolute bottom-1 left-1 z-10 rounded bg-white/90 px-1 text-[10px] text-slate-700" href={attribution.href}>{attribution.label}</a>}
+  return <div className="relative h-full min-w-0">
+    <div ref={host} aria-label="아파트와 정비사업 지도" className="relative z-0 h-full bg-slate-100" />
+    {selected?.outlineSource && <a className="absolute left-2 top-2 z-10 rounded bg-white/90 px-1 text-[10px] text-slate-700" href={attribution.href}>{attribution.label}</a>}
   </div>;
 }
 
@@ -123,7 +124,7 @@ function MarketDetails({ complex, preferredArea }: {
   const groupName = aptComplexGroup(complex.id);
   const name = aptDisplayName(complex);
   return <article className="rounded-xl border border-slate-200 bg-white p-4" aria-labelledby="market-complex">
-    <h2 id="market-complex" className="flex items-baseline gap-2 text-lg font-bold">
+    <h2 id="market-complex" className="flex items-baseline gap-2 pr-10 text-lg font-bold">
       <span className="min-w-0 truncate" title={name}>{name}</span>
       <span className="shrink-0 whitespace-nowrap text-xs font-normal text-slate-600">· {complex.homes.toLocaleString('ko-KR')}세대</span>
     </h2>
@@ -178,19 +179,28 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
   }, [attempt]);
 
   const selected = feed?.directory.find(complex => complex.id === selectedId);
-  return <div className="space-y-4">
-    <div role="group" aria-label="지도 범례" className="flex flex-wrap gap-x-4 gap-y-1 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700">
-      <span><span aria-hidden="true" className="mr-1.5 inline-block size-2 rounded-full bg-blue-700" />아파트</span>
-      <span><span aria-hidden="true" className="mr-1.5 inline-block size-2 rotate-45 rounded-sm bg-violet-700" />정비사업</span>
-    </div>
-    {failed && <div role="alert" className="text-sm">지도·시세 데이터를 불러오지 못했습니다. <button type="button" className="font-semibold text-blue-800 underline" onClick={() => { setFailed(false); setAttempt(attempt + 1); }}>다시 시도</button></div>}
-    {!feed && !failed && <p role="status">저장된 단지를 불러오는 중입니다.</p>}
-    {feed && selectedId && !selected && <p className="text-sm text-slate-600">요청한 단지를 찾을 수 없습니다. 지도에서 단지를 선택해 주세요.</p>}
-    {feed && <div className={selected ? 'grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,24rem)]' : ''}>
+  const clearSelection = () => {
+    setSelectedId(null);
+    setPreferredArea(null);
+    const url = new URL(window.location.href);
+    url.searchParams.delete('complex');
+    url.searchParams.delete('area');
+    window.history.replaceState(null, '', url);
+  };
+  return <div className="relative h-full min-w-0">
+    {failed && <div role="alert" className="p-4 text-sm">지도·시세 데이터를 불러오지 못했습니다. <button type="button" className="font-semibold text-blue-800 underline" onClick={() => { setFailed(false); setAttempt(attempt + 1); }}>다시 시도</button></div>}
+    {!feed && !failed && <p role="status" className="p-4 text-sm">저장된 단지를 불러오는 중입니다.</p>}
+    {feed && selectedId && !selected && <p role="status" className="absolute inset-x-3 top-3 z-10 rounded-lg bg-white px-3 py-2 text-sm text-slate-700 shadow">요청한 단지를 찾을 수 없습니다. 지도에서 단지를 선택해 주세요.</p>}
+    {feed && <div className="h-full">
       {sdk ? <AptKakaoMap sdk={sdk} complexes={mapPoints} selected={selected && usablePoint(selected) ? selected : undefined}
         onSelect={select} onFailure={fallBackToLeaflet} /> :
         <ComplexMap complexes={feed.directory} selected={selected} onSelect={select} />}
-      {selected && <div key={selected.id}><MarketDetails complex={selected} preferredArea={preferredArea} /></div>}
+      {selected && <aside key={selected.id} aria-label="선택한 아파트 상세" className="absolute inset-x-0 bottom-6 z-20 max-h-[44%] overflow-y-auto overscroll-contain rounded-xl border border-slate-200 bg-white shadow-md lg:inset-y-3 lg:left-auto lg:right-3 lg:max-h-none lg:w-[min(24rem,36vw)]">
+        <div className="pointer-events-none sticky top-0 z-10 flex h-0 justify-end pr-2">
+          <button type="button" aria-label="아파트 상세 닫기" onClick={clearSelection} className="pointer-events-auto mt-2 grid size-10 place-items-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm"><X aria-hidden="true" className="size-5"/></button>
+        </div>
+        <MarketDetails complex={selected} preferredArea={preferredArea} />
+      </aside>}
     </div>}
   </div>;
 }

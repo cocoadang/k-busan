@@ -18,7 +18,6 @@ type KakaoMap = {
   setZoomable(enabled: boolean): void;
   getProjection(): { containerPointFromCoords(point: Position): {x: number; y: number} };
   setBounds(bounds: Bounds, paddingTop: number, paddingRight?: number, paddingBottom?: number, paddingLeft?: number): void;
-  addControl(control: object, position: number): void;
   relayout(): void;
 };
 type KakaoMaps = {
@@ -28,12 +27,10 @@ type KakaoMaps = {
   Map: new (element: HTMLElement, options: { center: Position; level: number }) => KakaoMap;
   CustomOverlay: new (options: { position: Position; content: HTMLElement; clickable: boolean; zIndex: number }) => Overlay;
   Polygon: new (options: { path: Position[][]; strokeColor: string; strokeWeight: number; fillColor: string; fillOpacity: number }) => Overlay;
-  ZoomControl: new () => object;
   event: {
     addListener(map: KakaoMap, event: 'idle' | 'zoom_changed' | 'click', fn: () => void): void;
     removeListener(map: KakaoMap, event: 'idle' | 'zoom_changed' | 'click', fn: () => void): void;
   };
-  ControlPosition: { TOPLEFT: number };
 };
 type ComplexPoint = { id: string; name: string; coordinates?: Point | null; outline?: AptOutline; outlineSource?: AptOutlineSource; outlineReference?: string };
 const getMaps = () => (window as Window & { kakao?: { maps?: KakaoMaps } }).kakao?.maps;
@@ -96,7 +93,6 @@ export function AptKakaoMap({ sdk, complexes, selected, onSelect, onFailure }: {
       const map = new sdk.Map(element, { center: point(initial?.coordinates ?? [37.48, 127.03]), level: initial ? 3 : 9 });
       activeMap.current = map;
       buttons.current = markers;
-      map.addControl(new sdk.ZoomControl(), sdk.ControlPosition.TOPLEFT);
       function pin(position: Position, title: string, project: boolean, action: () => void) {
         const button = document.createElement('button');
         button.type = 'button';
@@ -173,8 +169,8 @@ export function AptKakaoMap({ sdk, complexes, selected, onSelect, onFailure }: {
 
 
   const attribution = outlineAttribution(selected?.outlineSource, selected?.outlineReference);
-  return <div className="relative min-w-0">
-    <div ref={host} aria-label="카카오맵 아파트와 정비사업 지도" className="relative z-0 h-[48vh] min-h-[330px] overflow-hidden rounded-xl border border-slate-200 bg-slate-100 lg:h-[72vh]" />
-    {hasOutline && <a className="absolute bottom-1 left-12 z-10 rounded bg-white/90 px-1 text-[10px] text-slate-700" href={attribution.href}>{attribution.label}</a>}
+  return <div className="relative h-full min-w-0">
+    <div ref={host} aria-label="카카오맵 아파트와 정비사업 지도" className="relative z-0 h-full overflow-hidden bg-slate-100" />
+    {hasOutline && <a className="absolute left-2 top-2 z-10 rounded bg-white/90 px-1 text-[10px] text-slate-700" href={attribution.href}>{attribution.label}</a>}
   </div>;
 }

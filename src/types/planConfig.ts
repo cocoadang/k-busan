@@ -137,6 +137,17 @@ export interface RecommendedComparisonPreset {
   description?: string;
 }
 
+/** Versioned public supply overview, independent of historical drawings and building mappings. */
+export interface PublishedPlan {
+  date: string;
+  total: number;
+  rental: number;
+  buildingCount: number;
+  blocks: readonly string[];
+  sourceUrl: string;
+  sizes: readonly (readonly [area: number, units: number, color: string])[];
+}
+
 /**
  * 단지계획 통합 프로젝트 설정 인터페이스
  */
@@ -155,11 +166,13 @@ export interface ProjectPlanConfig {
   documentStatus?: PlanDocumentStatus;
   /** Phase 4E-7: 원천 근거 자료(Evidence) 참조 목록 */
   evidenceSources?: PlanEvidenceReference[];
+  publishedPlan?: PublishedPlan;
   /** 링크로만 제공하는 원본 도면. 정규화된 현행 도면과 구분합니다. */
   externalPlanLinks?: Partial<Record<'sitePlan' | 'unitPlans', readonly { label: string; url: string }[]>>;
   /** 공개 원본 이미지를 직접 불러오는 보기 전용 도면. */
   externalPlanImages?: Partial<Record<'sitePlan' | 'unitPlans', {
     label: string; sourceUrl: string; images: readonly string[];
+    sheetLabels?: readonly { area: number; label: string }[];
   }>>;
   /** 도면 계획안 버전 메타데이터 (미확보 시 null) */
   planVersion?: FirestorePlanVersionDoc | null;

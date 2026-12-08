@@ -461,6 +461,11 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     require(all(map_by_id[apt_id].get("outline") for apt_id in expected_outlines),
             "Gwangmyeong map directory lacks a reviewed apartment boundary")
     print(f"Verified {len(expected_outlines)} Gwangmyeong map boundaries", flush=True)
+    for apt_id, source_id in (("A44695410", "771906172"), ("A44658209", "771906168")):
+        outline = map_by_id.get(apt_id, {})
+        require(bool(outline.get("outline")) and outline.get("outlineSource") == "osm"
+                and outline.get("outlineReference") == f"https://www.openstreetmap.org/way/{source_id}",
+                f"Verified Bora-dong polygon missing for {apt_id}")
     supplement = Path(__file__).resolve().parents[1] / "src/housing/apt-map-outlines"
     supplemental_ids = {apt_id for file in supplement.glob("osm-*.json")
                         for apt_id in json.loads(file.read_text(encoding="utf-8"))}

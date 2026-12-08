@@ -5,7 +5,7 @@ import { AptKakaoMap, loadAptKakaoMaps } from './AptKakaoMap';
 import { aptOutlineLabelPoint, outlineAttribution, loadAptComplexOutline, type AptOutline } from '../../../src/housing/aptComplexOutline';
 import { aptCatalogLocationGrades, fetchAptCatalogFacts, fetchAptMapBrandGrade, type AptCatalogFacts } from '../../../src/housing/aptCatalogFacts';
 import { aptCatalogSchoolBoundaryGrade, fetchAptCatalogMapExtras, type AptCatalogMapExtras } from '../../../src/housing/aptCatalogMapDetails';
-import { catalogBoundaries, catalogBoundaryForSelection, canonicalAptMapId, type CatalogBoundary } from '../../../src/housing/aptCatalogBoundaryTiles';
+import { catalogBoundaries, catalogBoundaryForSelection, canonicalAptMapId, canonicalAptMapPoints, type CatalogBoundary } from '../../../src/housing/aptCatalogBoundaryTiles';
 import { type AptLocationGrade } from '../../../src/housing/aptLocationScores';
 import { aptComplexGroup, aptDisplayName } from '../../../src/housing/aptComplexNames';
 import 'leaflet/dist/leaflet.css';
@@ -242,7 +242,15 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
   const [extraDirectory,setExtraDirectory] = useState<Complex[]>([]);
   const [extraLoading,setExtraLoading] = useState(true);
   const [extraFailed,setExtraFailed] = useState(false);
-  const visibleDirectory = useMemo(() => [...(feed?.directory ?? []),...extraDirectory],[feed,extraDirectory]);
+  const [canonicalPoints,setCanonicalPoints] = useState<Record<string,[number,number]>>({});
+  useEffect(() => {
+    let current=true;
+    void canonicalAptMapPoints().then(points=>{if(current)setCanonicalPoints(points);}).catch(()=>{});
+    return ()=>{current=false;};
+  }, []);
+  const visibleDirectory = useMemo(() => [...(feed?.directory ?? []),...extraDirectory]
+    .map(complex => canonicalPoints[complex.id] ? {...complex,coordinates:canonicalPoints[complex.id]} : complex)
+    , [feed,extraDirectory,canonicalPoints]);
   const mapPoints = useMemo(() => visibleDirectory.filter(usablePoint),[visibleDirectory]);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);

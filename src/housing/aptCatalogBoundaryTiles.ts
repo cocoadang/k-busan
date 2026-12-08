@@ -7,7 +7,7 @@ export type CatalogBoundary = [
   key: string, name: string, point: [number, number], bounds: CatalogBounds, outline: AptOutline,
 ];
 type Tile = [pack: number,start: number,length: number];
-type Index = { count: number; tiles: Record<string,Tile>; extra?: Record<string,Tile>; precision?: Record<string,Tile>; withdrawn?: string[]; aliases?: Record<string,string> };
+type Index = { count: number; tiles: Record<string,Tile>; extra?: Record<string,Tile>; precision?: Record<string,Tile>; withdrawn?: string[]; aliases?: Record<string,string>; aliasPoints?: Record<string,[number,number]> };
 const paths = new Map<string, Promise<CatalogBoundary[]>>();
 const fullPacks = new Map<number, ArrayBuffer>();
 const references = { current: undefined as Promise<Index> | undefined };
@@ -34,6 +34,11 @@ function catalogBoundaryIndex() {
 export async function canonicalAptMapId(id: string): Promise<string> {
   if (!/^catalog-[a-f0-9]{24}$/.test(id)) return id;
   return (await catalogBoundaryIndex()).aliases?.[id] ?? id;
+}
+
+/** Only exact K-apt links use a parcel-derived point instead of the original listing point. */
+export async function canonicalAptMapPoints(): Promise<Record<string,[number,number]>> {
+  return (await catalogBoundaryIndex()).aliasPoints ?? {};
 }
 
 export async function catalogBoundaries(bounds: CatalogBounds): Promise<CatalogBoundary[]> {

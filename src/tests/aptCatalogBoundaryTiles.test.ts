@@ -16,7 +16,7 @@ test('released packed tiles decode by exact ranges and count each complex only o
   const root='public/apt-catalog-outlines/20261208/';
   const manifest=JSON.parse(readFileSync(root+'index.json','utf8')) as {
     count:number; tiles: Record<string,[number,number,number]>;
-    extra?: Record<string,[number,number,number]>; precision?: Record<string,[number,number,number]>; withdrawn?: string[]; aliases?: Record<string,string>;
+    extra?: Record<string,[number,number,number]>; precision?: Record<string,[number,number,number]>; withdrawn?: string[]; aliases?: Record<string,string>; aliasPoints?: Record<string,[number,number]>;
   };
   const buffers=new Map<number,Buffer>();
   const sizes=new Map<string,string>();
@@ -33,6 +33,9 @@ test('released packed tiles decode by exact ranges and count each complex only o
   assert.equal(sizes.size,manifest.count);
   const aliases = Object.entries(manifest.aliases ?? {});
   assert.equal(aliases.length,153);
+  assert.equal(Object.keys(manifest.aliasPoints ?? {}).length,aliases.length);
+  assert.deepEqual(manifest.aliasPoints?.A10020247,[37.1735195,127.1390659]);
+  assert.deepEqual(manifest.aliasPoints?.A10027488,[37.6083273,126.7329173]);
   const canonicalIds = new Set(aliases.map(([,id]) => id));
   assert.equal(canonicalIds.size, aliases.length);
   for (const [oldId,newId] of aliases) {

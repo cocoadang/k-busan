@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { aptOutlineLabelPoint, outlineAttribution, loadAptComplexOutline, type AptOutline, type AptOutlineSource } from '../../../src/housing/aptComplexOutline';
-import { catalogBoundaries, type CatalogBounds, type CatalogBoundary } from '../../../src/housing/aptCatalogBoundaryTiles';
+import { catalogBoundaries, catalogBoundaryForSelection, type CatalogBounds, type CatalogBoundary } from '../../../src/housing/aptCatalogBoundaryTiles';
 import { aptDisplayName } from '../../../src/housing/aptComplexNames';
 import { aptProjectTimelineUrl, aptRedevelopmentPlaces } from '../../../src/housing/aptRedevelopmentPlaces';
 
@@ -79,7 +79,6 @@ export function AptKakaoMap({ sdk, complexes, selected, onSelect, onFailure }: {
   const activeMap = useRef<KakaoMap | null>(null);
   const buttons = useRef(new Map<string, HTMLButtonElement>());
   const catalogPins = useRef(new Map<string, InstanceType<KakaoMaps['CustomOverlay']>>());
-  const [catalogVisible,setCatalogVisible] = useState(false);
   const initialSelection = useRef(selected);
   initialSelection.current = selected;
   const [hasOutline, setHasOutline] = useState(false);
@@ -101,18 +100,19 @@ export function AptKakaoMap({ sdk, complexes, selected, onSelect, onFailure }: {
       buttons.current = markers;
       const pinOverlays = new Map<string, InstanceType<KakaoMaps['CustomOverlay']>>();
       catalogPins.current = pinOverlays;
-      function pin(position: Position, title: string, project: boolean, action: () => void) {
+      function pin(position: Position, title: string, project: boolean, action: () => void, supplemental = false) {
         const button = document.createElement('button');
         button.type = 'button';
         button.title = title;
         button.setAttribute('aria-label', title);
         button.className = project
           ? 'block size-4 rotate-45 rounded-sm border-2 border-white bg-violet-700 shadow-sm'
+          : supplemental ? 'block size-3 rounded-full border-2 border-white bg-slate-600 shadow-sm aria-pressed:scale-150 aria-pressed:bg-blue-700'
           : 'block size-3 rounded-full border-2 border-white bg-blue-700 shadow-sm aria-pressed:scale-150 aria-pressed:border-blue-900 aria-pressed:bg-sky-400';
         button.addEventListener('click', action);
         const overlay = new sdk.CustomOverlay({ position, content: button, clickable: true, zIndex: 5 });
         overlay.setMap(map);
-        overlays.push(overlay);
+        if (!supplemental) overlays.push(overlay);
         return {button,overlay};
       }
       complexes.forEach(complex => {
@@ -127,39 +127,40 @@ export function AptKakaoMap({ sdk, complexes, selected, onSelect, onFailure }: {
         if (project.id.startsWith('gwacheon-')) bounds.extend(position);
         pin(position, project.name + ' 진행이력 보기', true, () => window.location.assign(aptProjectTimelineUrl(project.id)));
       });
-      let shapes: {overlay:Overlay; click:()=>void}[] = [];
-      const clearShapes = () => {
-        for(const {overlay,click} of shapes) {sdk.event.removeListener(overlay,'click',click);overlay.setMap(null);}
-        shapes=[];
+      const supplementalIds = new Set<string>();
+      const permanentIds = new Set(markers.keys());
+      const clearCatalogPins = () => {
+        for (const id of supplementalIds) {
+          pinOverlays.get(id)?.setMap(null);
+          pinOverlays.delete(id);
+          markers.delete(id);
+        }
+        supplementalIds.clear();
       };
       const updateCatalog = () => {
         const sequence=++positionSequence;
+        if (map.getLevel()>5) { clearCatalogPins(); return; }
         const b=map.getBounds(), sw=b.getSouthWest(), ne=b.getNorthEast();
         const view: CatalogBounds=[sw.getLat(),sw.getLng(),ne.getLat(),ne.getLng()];
-        if(map.getLevel()>5){clearShapes();setCatalogVisible(false);return;}
         void catalogBoundaries(view).then(rows=>{
-          if(sequence!==positionSequence)return;
-          clearShapes();
-          for(const shape of rows){
-            const [id,,,,outline]=shape;
-            const click=()=>{
-              sdk.event.preventMap();
-              onSelect(id,shape);
-            };
-            for(const poly of outline){
-              const overlay=new sdk.Polygon({path:poly.map(ring=>ring.map(point)),strokeColor:'#475569',strokeWeight:2,fillColor:'#94a3b8',fillOpacity:.13,zIndex:0});
-              sdk.event.addListener(overlay,'click',click);
-              overlay.setMap(map);shapes.push({overlay,click});
-            }
+          if (sequence!==positionSequence) return;
+          clearCatalogPins();
+          for (const shape of rows) {
+            const [id,name,coords]=shape;
+            if (permanentIds.has(id)) continue;
+            const item=pin(point(coords),name,false,()=>onSelect(id,shape),true);
+            item.button.setAttribute('aria-pressed',String(initialSelection.current?.id===id));
+            markers.set(id,item.button);
+            pinOverlays.set(id,item.overlay);
+            supplementalIds.add(id);
           }
-          setCatalogVisible(shapes.length>0);
-        }).catch(()=>{if(sequence===positionSequence){clearShapes();setCatalogVisible(false);}});
+        }).catch(()=>{if(sequence===positionSequence)clearCatalogPins();});
       };
       sdk.event.addListener(map,'idle',updateCatalog);
       releaseCatalog=()=>{
         ++positionSequence;
         sdk.event.removeListener(map,'idle',updateCatalog);
-        clearShapes();
+        clearCatalogPins();
       };
       updateCatalog();
       if (!initial && complexes.length) map.setBounds(bounds, 30);
@@ -188,7 +189,9 @@ export function AptKakaoMap({ sdk, complexes, selected, onSelect, onFailure }: {
     const controller = new AbortController();
     const shapes: Overlay[] = [];
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]);
-    const outline = selected.outline ? Promise.resolve(selected.outline) : loadAptComplexOutline(selected.name, selected.coordinates, signal);
+    const outline = selected.outline ? Promise.resolve(selected.outline) :
+      catalogBoundaryForSelection(selected.id, selected.coordinates)
+        .then(official => signal.aborted ? [] : official ?? loadAptComplexOutline(selected.name, selected.coordinates, signal));
     void outline.then(polygons => {
       if (signal.aborted || !polygons.length) return;
       const bounds = new sdk.LatLngBounds();
@@ -219,7 +222,6 @@ export function AptKakaoMap({ sdk, complexes, selected, onSelect, onFailure }: {
   const attribution = outlineAttribution(selected?.outlineSource, selected?.outlineReference);
   return <div className="relative h-full min-w-0">
     <div ref={host} aria-label="카카오맵 아파트와 정비사업 지도" className="relative z-0 h-full overflow-hidden bg-slate-100" />
-    {catalogVisible && <a className="absolute right-2 bottom-6 z-10 rounded bg-white/90 px-1 text-[10px] text-slate-700" href={outlineAttribution('vworld').href}>단지 경계 · 브이월드</a>}
     {hasOutline && <a className="absolute left-2 top-2 z-10 rounded bg-white/90 px-1 text-[10px] text-slate-700" href={attribution.href}>{attribution.label}</a>}
   </div>;
 }

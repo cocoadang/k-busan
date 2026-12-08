@@ -60,3 +60,10 @@ export async function catalogBoundaries(bounds: CatalogBounds): Promise<CatalogB
   return [...new Map(parts.flat().filter(item=>!index.withdrawn?.includes(item[0]) && boundaryInView(item[3],bounds)).map(item=>[item[0],item])).values()]
     .sort((a,b)=>a[0].localeCompare(b[0])).slice(0,240);
 }
+
+/** Resolve just the clicked complex. Never substitute a neighbor's shape. */
+export async function catalogBoundaryForSelection(id: string, [lat,lng]: [number,number]): Promise<AptOutline | undefined> {
+  const view: CatalogBounds = [lat-.004,lng-.004,lat+.004,lng+.004];
+  const rows = await catalogBoundaries(view).catch(() => []);
+  return rows.find(row => row[0] === id)?.[4];
+}

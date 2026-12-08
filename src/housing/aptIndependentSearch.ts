@@ -686,7 +686,8 @@ const tierOfficialDirect = verifiedTierSales.direct as unknown as Record<string,
 export function reconcileTierSales(id:string, district:string, dong:string, month:string, saved:Sale[], direct:readonly string[], cancelled:readonly string[]): Sale[] {
   const removed = new Set([...direct,...cancelled,...(tierOfficialExcluded[id] ?? []).map(row=>row.join('|')),
     ...(tierOfficialDirect[district+'/'+dong] ?? []).map(row=>row.join('|'))]);
-  const supplement = (tierOfficialBroker[id] ?? []).filter(row=>row[0].slice(0,7).replace('-','')===month);
+  const recent = (seoulRefresh.ordinaryById as unknown as Readonly<Record<string,{rows:Sale[]}>>)[id]?.rows ?? [];
+  const supplement = [...(tierOfficialBroker[id] ?? []), ...recent].filter(row=>row[0].slice(0,7).replace('-','')===month);
   return [...new Map([...saved,...supplement].map(row=>[row.join('|'),row])).entries()].filter(([key])=>!removed.has(key)).map(([,row])=>row);
 }
 

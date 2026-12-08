@@ -1034,6 +1034,14 @@
     ]
   },
   "selection": {
+    "광운대": {
+      "only": [
+        "reference:598ce860ac986c697efa8996",
+        "large:A13984004",
+        "large:A13984005",
+        "large:A13905105"
+      ]
+    },
     "역삼": {
       "exclude": [
         "reference:8279dd8e6f37c970c8e35ede",

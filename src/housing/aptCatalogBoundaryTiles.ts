@@ -7,7 +7,7 @@ export type CatalogBoundary = [
   key: string, name: string, point: [number, number], bounds: CatalogBounds, outline: AptOutline,
 ];
 type Tile = [pack: number,start: number,length: number];
-type Index = { count: number; tiles: Record<string,Tile>; extra?: Record<string,Tile>; withdrawn?: string[] };
+type Index = { count: number; tiles: Record<string,Tile>; extra?: Record<string,Tile>; precision?: Record<string,Tile>; withdrawn?: string[] };
 const paths = new Map<string, Promise<CatalogBoundary[]>>();
 const fullPacks = new Map<number, ArrayBuffer>();
 const references = { current: undefined as Promise<Index> | undefined };
@@ -31,7 +31,7 @@ export async function catalogBoundaries(bounds: CatalogBounds): Promise<CatalogB
     return r.json() as Promise<Index>;
   }).catch(err=>{references.current=undefined;throw err;});
   const index = await references.current;
-  const descriptors=keys.flatMap(key=>[index.tiles[key],index.extra?.[key]].filter((t): t is Tile=>!!t));
+  const descriptors=keys.flatMap(key=>[index.tiles[key],index.extra?.[key],index.precision?.[key]].filter((t): t is Tile=>!!t));
   const parts = await Promise.all(descriptors.map(([pack,start,length])=>{
     const key=pack+'_'+start;
     let p=paths.get(key);

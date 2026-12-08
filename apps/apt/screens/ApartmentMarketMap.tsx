@@ -3,7 +3,8 @@ import L from 'leaflet';
 import { X } from 'lucide-react';
 import { AptKakaoMap, loadAptKakaoMaps } from './AptKakaoMap';
 import { aptOutlineLabelPoint, outlineAttribution, loadAptComplexOutline, type AptOutline } from '../../../src/housing/aptComplexOutline';
-import { catalogBoundaries } from '../../../src/housing/aptCatalogBoundaryTiles';
+import { aptCatalogLocationGrades, fetchAptCatalogFacts, type AptCatalogFacts } from '../../../src/housing/aptCatalogFacts';
+import { catalogBoundaries, type CatalogBoundary } from '../../../src/housing/aptCatalogBoundaryTiles';
 import { aptComplexGroup, aptDisplayName } from '../../../src/housing/aptComplexNames';
 import 'leaflet/dist/leaflet.css';
 import { ApartmentFacts, LocationRadar, type Complex } from './ApartmentBudgetSearch';
@@ -32,7 +33,7 @@ const projectStyle = L.divIcon({
 const padding: L.FitBoundsOptions = { padding: [30, 30], maxZoom: 14 };
 
 function ComplexMap({ complexes, selected, onSelect }: {
-  complexes: Complex[]; selected: Complex | undefined; onSelect: (id: string) => void;
+  complexes: Complex[]; selected: Complex | undefined; onSelect: (id: string, shape?: CatalogBoundary) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
@@ -91,11 +92,12 @@ function ComplexMap({ complexes, selected, onSelect }: {
           else instance.attributionControl?.removeAttribution(vworldCredit);
           credited=Boolean(rows.length);
         }
-        for(const [id,name,,,outline] of rows){
+        for(const shape of rows){
+          const [id,name,,,outline]=shape;
           const label=document.createElement('span');
-          label.textContent=name+(items.has(id)?'':' · 시세 미연결');
+          label.textContent=name;
           const layer=L.polygon(outline,{pane:'complex-boundary-catalog',color:'#64748b',weight:1,fillOpacity:.12}).bindTooltip(label);
-          if(items.has(id))layer.on('click',()=>onSelect(id));else layer.on('click',()=>layer.openTooltip());
+          layer.on('click',()=>onSelect(id,shape));
           baseShapes.addLayer(layer);
         }
       }).catch(()=>{if(sequence===catalogSequence)baseShapes.clearLayers();});
@@ -157,23 +159,26 @@ function ComplexMap({ complexes, selected, onSelect }: {
   </div>;
 }
 
-function MarketDetails({ complex, preferredArea }: {
-  complex: Complex; preferredArea: number | null;
+function MarketDetails({ complex, preferredArea, facts, catalogOnly }: {
+  complex: Complex; preferredArea: number | null; facts?: AptCatalogFacts; catalogOnly?: boolean;
 }) {
   const groupName = aptComplexGroup(complex.id);
   const name = aptDisplayName(complex);
+  const kstYear = Number(new Intl.DateTimeFormat('en', { year:'numeric',timeZone:'Asia/Seoul' }).format(new Date()));
+  const catalogGrades = complex.marketOnly ? aptCatalogLocationGrades(facts?.[5] ?? null, facts?.[6] ?? null, kstYear) : null;
   return <article className="rounded-xl border border-slate-200 bg-white p-4" aria-labelledby="market-complex">
     <h2 id="market-complex" className="flex items-baseline gap-2 pr-10 text-lg font-bold">
       <span className="min-w-0 truncate" title={name}>{name}</span>
-      <span className="shrink-0 whitespace-nowrap text-xs font-normal text-slate-600">· {complex.homes.toLocaleString('ko-KR')}세대</span>
+      <span className="shrink-0 whitespace-nowrap text-xs font-normal text-slate-600">{complex.homes > 0 ? '· ' + complex.homes.toLocaleString('ko-KR') + '세대' : '· 세대수 확인 전'}</span>
     </h2>
     <p className="mt-1 text-sm text-slate-600">{complex.address || complex.district + ' ' + complex.dong}{complex.livingArea && <> · {complex.livingArea} 생활권</>}</p>
     {!complex.marketOnly && groupName && <p className="mt-1 text-xs text-slate-600">세대수는 {complex.name} 통합 관리 기준입니다.</p>}
-    {!usablePoint(complex) && <p className="mt-1 text-xs text-slate-600">지도 위치 확인 중</p>}
-    {!complex.marketOnly && <><ApartmentFacts complex={complex} /><LocationRadar grades={complex.grades} /></>}
+    {!catalogOnly && !usablePoint(complex) && <p className="mt-1 text-xs text-slate-600">지도 위치 확인 중</p>}
+    {!complex.marketOnly && <ApartmentFacts complex={complex} />}
+    <LocationRadar grades={catalogGrades ?? complex.grades} />
     {floorPlanNames.has(complex.name) && <RaemianSurFloorPlans name={complex.name}
       preferredArea={preferredArea === null ? undefined : String(Math.floor(preferredArea))} />}
-    <AptMarketPrices id={complex.id} preferredArea={preferredArea} marketOnly={complex.marketOnly} />
+    {catalogOnly ? <p className="mt-3 border-t pt-2 text-sm text-slate-600">연결된 실거래가 없습니다.</p> : <AptMarketPrices id={complex.id} preferredArea={preferredArea} marketOnly={complex.marketOnly} />}
   </article>;
 }
 
@@ -198,7 +203,9 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
     const value = Number(new URLSearchParams(window.location.search).get('area'));
     return value > 0 && Number.isFinite(value) ? value : null;
   });
-  const select = useRef((id: string) => {
+  const [shape, setShape] = useState<CatalogBoundary>();
+  const select = useRef((id: string, feature?: CatalogBoundary) => {
+    setShape(feature);
     setSelectedId(id);
     setPreferredArea(null);
     const url = new URL(window.location.href);
@@ -224,7 +231,24 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
     return () => stop.abort();
   }, [attempt]);
 
-  const selected = visibleDirectory.find(complex => complex.id === selectedId);
+  const liveSelection = visibleDirectory.find(complex => complex.id === selectedId);
+  const [catalogResult, setCatalogResult] = useState<{id: string;facts?: AptCatalogFacts;error?: boolean}>();
+  useEffect(() => {
+    if (!selectedId?.startsWith('catalog-')) return;
+    let current = true;
+    void fetchAptCatalogFacts(selectedId).then(facts => {
+      if (current) setCatalogResult({ id: selectedId, facts });
+    }).catch(() => { if (current) setCatalogResult({ id: selectedId, error: true }); });
+    return () => { current = false; };
+  }, [selectedId]);
+  const match = catalogResult?.id === selectedId ? catalogResult : undefined;
+  const facts = match?.facts;
+  const catalogSelection = useMemo<Complex | undefined>(() => selectedId && facts ? {
+    id:selectedId, name:facts[0], address:facts[1], region:facts[2], district:facts[3],
+    dong:facts[4], homes:facts[5] ?? 0, approvalDate:facts[6], marketOnly:true, grades:[],
+    ...(shape?.[0] === selectedId ? {coordinates:shape[2],outline:shape[4],outlineSource:'vworld' as const} : {}),
+  } : undefined, [selectedId, facts, shape]);
+  const selected = liveSelection ?? catalogSelection;
   const clearSelection = () => {
     setSelectedId(null);
     setPreferredArea(null);
@@ -236,7 +260,7 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
   return <div className="relative h-full min-w-0">
     {failed && <div role="alert" className="p-4 text-sm">지도·시세 데이터를 불러오지 못했습니다. <button type="button" className="font-semibold text-blue-800 underline" onClick={() => { setFailed(false); setAttempt(attempt + 1); }}>다시 시도</button></div>}
     {!feed && !failed && <p role="status" className="p-4 text-sm">저장된 단지를 불러오는 중입니다.</p>}
-    {feed && selectedId && !selected && (!selectedId.startsWith('catalog-') || !extraLoading) && <p role="status" className="absolute inset-x-3 top-3 z-10 rounded-lg bg-white px-3 py-2 text-sm text-slate-700 shadow">요청한 단지를 찾을 수 없습니다. 지도에서 단지를 선택해 주세요.</p>}
+    {feed && selectedId && !selected && (!selectedId.startsWith('catalog-') || (!extraLoading && match)) && <p role="status" className="absolute inset-x-3 top-3 z-10 rounded-lg bg-white px-3 py-2 text-sm text-slate-700 shadow">{match?.error ? '단지 정보를 불러오지 못했습니다. 다시 선택해 주세요.' : '요청한 단지를 찾을 수 없습니다. 지도에서 단지를 선택해 주세요.'}</p>}
     {feed && <div className="h-full">
       {sdk ? <AptKakaoMap sdk={sdk} complexes={mapPoints} selected={selected && usablePoint(selected) ? selected : undefined}
         onSelect={select} onFailure={fallBackToLeaflet} /> :
@@ -245,7 +269,7 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
         <div className="pointer-events-none sticky top-0 z-10 flex h-0 justify-end pr-2">
           <button type="button" aria-label="아파트 상세 닫기" onClick={clearSelection} className="pointer-events-auto mt-2 grid size-10 place-items-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm"><X aria-hidden="true" className="size-5"/></button>
         </div>
-        <MarketDetails complex={selected} preferredArea={preferredArea} />
+        <MarketDetails complex={selected} preferredArea={preferredArea} facts={facts} catalogOnly={!liveSelection} />
       </aside>}
     </div>}
   </div>;

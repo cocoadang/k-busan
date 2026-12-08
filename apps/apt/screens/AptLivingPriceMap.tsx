@@ -1,11 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Search, X } from 'lucide-react';
 import { loadAptKakaoMaps } from './AptKakaoMap';
+import { loadAptComplexOutline, outlineAttribution, type AptOutline, type AptOutlineSource } from '../../../src/housing/aptComplexOutline';
 import {
   aptLivingPriceColor, aptLivingMinimumHouseholds, aptLivingPriceText, aptRepresentativeBandText, aptLivingRankText, type AptLivingPriceResult,
 } from '../../../src/housing/aptLivingPriceMap';
 
-type Row = AptLivingPriceResult['rows'][number];
+type PriceFeed = Omit<AptLivingPriceResult, 'rows'> & { rows: Row[] };
+type BaseRow = AptLivingPriceResult['rows'][number];
+type Row = Omit<BaseRow, 'rankedComparisons'> & {
+  rankedComparisons: Array<BaseRow['rankedComparisons'][number] & {
+    outline?: AptOutline;
+    outlineSource?: AptOutlineSource;
+    outlineReference?: string;
+  }>;
+};
 
 function markerText(row: Row, highestScore: number) {
   const element = document.createElement('button');
@@ -36,6 +45,7 @@ function PriceMap({ rows, highestScore, selected, onSelect, onFocus, onMapClick 
   const [sdk,setSdk] = useState<Maps | null>(null);
   const [failed,setFailed] = useState(false);
   const [ready,setReady] = useState(false);
+  const [sources,setSources] = useState<ReturnType<typeof outlineAttribution>[]>([]);
   useEffect(()=>{
     let live = true;
     void loadAptKakaoMaps().then(maps=>{
@@ -71,7 +81,17 @@ function PriceMap({ rows, highestScore, selected, onSelect, onFocus, onMapClick 
 
       let shownArea: string | null = null;
       let representatives: {position:InstanceType<Maps['LatLng']>; overlay: InstanceType<Maps['CustomOverlay']>}[] = [];
+      let outlineRequest: AbortController | undefined;
+      type Position = InstanceType<Maps['LatLng']>;
+      let outlines: InstanceType<Maps['Polygon']>[] = [];
+      let vertices: Position[] = [];
+      const labels = new Map<string,ReturnType<typeof outlineAttribution>>();
       const clearPins = () => {
+        outlineRequest?.abort();
+        outlines.forEach(shape=>shape.setMap(null));
+        outlines = [];
+        vertices = [];
+        labels.clear();
         for (const item of representatives) item.overlay.setMap(null);
         representatives = [];
       };
@@ -80,7 +100,29 @@ function PriceMap({ rows, highestScore, selected, onSelect, onFocus, onMapClick 
         if (name === shownArea) return;
         shownArea = name;
         clearPins();
+        setSources([]);
         if (!name) return;
+        const request = new AbortController();
+        outlineRequest = request;
+        const signal = AbortSignal.any([request.signal,AbortSignal.timeout(10_000)]);
+        const drawOutline = (polygons: AptOutline, item: Row['rankedComparisons'][number], stored: boolean) => {
+          if (request.signal.aborted || !polygons.length) return;
+          let drawn = false;
+          for (const polygon of polygons) {
+            if (!polygon.length || polygon.some(ring=>ring.length<4 || ring.some(([lat,lng])=>!Number.isFinite(lat) || !Number.isFinite(lng)))) continue;
+            const path = polygon.map(ring=>ring.map(point=>new sdk.LatLng(...point)));
+            const shape = new sdk.Polygon({path,strokeColor:'#1d4ed8',strokeWeight:3,fillColor:'#2563eb',fillOpacity:0.12});
+            shape.setMap(map);
+            outlines.push(shape);
+            if (stored) path.forEach(ring=>vertices.push(...ring));
+            drawn = true;
+          }
+          if (drawn) {
+            const label = outlineAttribution(stored ? item.outlineSource : 'osm',item.outlineReference);
+            labels.set(label.label,label);
+            setSources([...labels.values()]);
+          }
+        };
         const row = rows.find(x=>x.name===name);
         row?.rankedComparisons.forEach((item,index)=>{
           if (!item.coordinates) return;
@@ -97,18 +139,23 @@ function PriceMap({ rows, highestScore, selected, onSelect, onFocus, onMapClick 
           const overlay = new sdk.CustomOverlay({position,content:button,clickable:true,zIndex:20});
           overlay.setMap(map);
           representatives.push({position,overlay});
+          if (item.outline?.length) drawOutline(item.outline,item,true);
+          else void loadAptComplexOutline(item.name,item.coordinates,signal)
+            .then(polygons=>{if(!signal.aborted) drawOutline(polygons,item,false);}).catch(()=>{ /* No confirmed boundary: keep the pin. */ });
         });
       };
       fit.current = () => {
         showPins();
         const row = rows.find(x=>x.name===selectedName.current);
-        if (representatives.length > 1) {
+        if (representatives.length > 1 || vertices.length) {
           const region = new sdk.LatLngBounds();
           representatives.forEach(item=>region.extend(item.position));
+          vertices.forEach(vertex=>region.extend(vertex));
           // On mobile the sheet has its own layout row. Fit within the actual
           // visible map instead of guessing how much a floating sheet covers.
           const padding = element.clientWidth < 1024 ? Math.min(32, Math.floor(element.clientHeight / 4)) : 46;
           map.setBounds(region,padding,padding,padding,leftPadding(padding));
+          if (map.getLevel() < 3) map.setLevel(3);
         } else if (representatives.length === 1) {
           map.setCenter(representatives[0].position);
           map.setLevel(4);
@@ -177,6 +224,9 @@ function PriceMap({ rows, highestScore, selected, onSelect, onFocus, onMapClick 
     {failed ? <div role="alert" className="p-4 text-sm text-slate-700">카카오 지도를 불러오지 못했습니다. 생활권 목록은 이용할 수 있습니다.</div> :
       <div ref={host} aria-label="카카오맵 생활권 59㎡ 실거래 지도" aria-busy={!ready}
         className="relative z-0 h-full overflow-hidden bg-slate-100" />}
+    {!!sources.length && <div aria-label="윤곽선 출처" className="absolute bottom-6 right-2 z-10 grid max-w-[75%] gap-0.5 text-right text-[10px] text-slate-700">
+      {sources.map(source=><a key={source.label} href={source.href} className="justify-self-end rounded bg-white/95 px-1">{source.label}</a>)}
+    </div>}
   </div>;
 }
 export function AptTierRepresentativeList({ rows, active }: { rows: Row['rankedComparisons']; active?: number }) {
@@ -200,7 +250,7 @@ export function AptTierRepresentativeList({ rows, active }: { rows: Row['rankedC
 }
 
 export default function AptLivingPriceMap() {
-  const [feed,setFeed] = useState<AptLivingPriceResult|null>(null);
+  const [feed,setFeed] = useState<PriceFeed|null>(null);
   const [error,setError] = useState(false);
   const [attempt,setAttempt] = useState(0);
   const [selected,setSelected] = useState<string|null>(()=>{
@@ -216,7 +266,7 @@ export default function AptLivingPriceMap() {
     const signal = AbortSignal.any([stop.signal,AbortSignal.timeout(25_000)]);
     fetch('/api/apt/living-prices',{signal}).then(async response=>{
       if (!response.ok) throw Error('LIVING_PRICE_UNAVAILABLE');
-      const data: AptLivingPriceResult = await response.json();
+      const data: PriceFeed = await response.json();
       if (!Array.isArray(data.rows) || !Array.isArray(data.months) || !data.rows.length) throw Error('INVALID_LIVING_PRICES');
       if (!stop.signal.aborted) setFeed(data);
     }).catch(()=>{if (!stop.signal.aborted) setError(true);});

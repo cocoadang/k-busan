@@ -12,10 +12,16 @@ test('catalog map details provide authoritative marker coordinates and bounded s
       assert.ok(!all.has(id));
       assert.ok(row[0][0]>=36.8 && row[0][0]<38.3 && row[0][1]>126.4 && row[0][1]<128);
       if (row[1]) assert.ok(aptCatalogSchoolBoundaryGrade(row[1]));
+      if (row[2]) {
+        assert.equal(row[1],null);
+        assert.match(row[2], /초등학교/);
+      }
       all.set(id,row);
     }
   }
-  assert.equal(all.size,5260);
+  assert.equal(all.size,5300);
+  assert.equal([...all.values()].filter(row=>row[2]).length,882);
+  assert.equal(all.get('0acd6ec38d5a4933aea1b79c')?.[2],'서울명원초등학교');
   assert.equal([...all.values()].filter(row=>row[1]).length,3280);
   const known = all.get('a41fc8a631f3a070abd90593')?.[1];
   assert.ok(known);

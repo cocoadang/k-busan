@@ -5,7 +5,7 @@ import { AptKakaoMap, loadAptKakaoMaps } from './AptKakaoMap';
 import { aptOutlineLabelPoint, outlineAttribution, loadAptComplexOutline, type AptOutline } from '../../../src/housing/aptComplexOutline';
 import { aptCatalogLocationGrades, fetchAptCatalogFacts, fetchAptMapBrandGrade, type AptCatalogFacts } from '../../../src/housing/aptCatalogFacts';
 import { aptCatalogSchoolBoundaryGrade, fetchAptCatalogMapExtras, type AptCatalogMapExtras } from '../../../src/housing/aptCatalogMapDetails';
-import { catalogBoundaries, catalogBoundaryForSelection, canonicalAptMapId, canonicalAptMapPoints, type CatalogBoundary } from '../../../src/housing/aptCatalogBoundaryTiles';
+import { catalogBoundaries, catalogBoundaryForSelection, canonicalAptMapId, canonicalAptMapPoints, verifiedAptParcelCorrections,type CorrectedAptParcel, type CatalogBoundary } from '../../../src/housing/aptCatalogBoundaryTiles';
 import { type AptLocationGrade } from '../../../src/housing/aptLocationScores';
 import { aptComplexGroup, aptDisplayName } from '../../../src/housing/aptComplexNames';
 import 'leaflet/dist/leaflet.css';
@@ -197,8 +197,8 @@ function ComplexMap({ complexes, selected, onSelect }: {
   </div>;
 }
 
-function MarketDetails({ complex, preferredArea, facts, catalogOnly, catalogMarketState, brand, school }: {
-  complex: Complex; preferredArea: number | null; facts?: AptCatalogFacts; catalogOnly?: boolean; catalogMarketState?: 'loading' | 'unavailable' | 'ready'; brand?: AptLocationGrade; school?: AptCatalogMapExtras[1];
+function MarketDetails({ complex, preferredArea, facts, catalogOnly, catalogMarketState, brand, school, assignedSchool, verifiedParcel }: {
+  complex: Complex; preferredArea: number | null; facts?: AptCatalogFacts; catalogOnly?: boolean; catalogMarketState?: 'loading' | 'unavailable' | 'ready'; brand?: AptLocationGrade; school?: AptCatalogMapExtras[1]; assignedSchool?: string; verifiedParcel?: CorrectedAptParcel;
 }) {
   const groupName = aptComplexGroup(complex.id);
   const name = aptDisplayName(complex);
@@ -215,9 +215,11 @@ function MarketDetails({ complex, preferredArea, facts, catalogOnly, catalogMark
     </h2>
     <p className="mt-1 text-sm text-slate-600">{complex.address || complex.district + ' ' + complex.dong}{complex.livingArea && <> · {complex.livingArea} 생활권</>}</p>
     {!complex.marketOnly && groupName && <p className="mt-1 text-xs text-slate-600">세대수는 {complex.name} 통합 관리 기준입니다.</p>}
+    {verifiedParcel?.[1] === null && <p className="mt-1 text-xs text-slate-600">새 지번의 단지 경계 미확인</p>}
     {!catalogOnly && !usablePoint(complex) && <p className="mt-1 text-xs text-slate-600">지도 위치 확인 중</p>}
     {!complex.marketOnly && <ApartmentFacts complex={complex} />}
     <LocationRadar grades={displayGrades} />
+    {assignedSchool && !schoolGrade && <p className="mt-1 text-xs text-slate-600">배정 초등학교: {assignedSchool} <span>· 통학로 미확인</span></p>}
     {schoolGrade && <details className="mt-1 text-xs text-slate-600">
       <summary className="cursor-pointer">{schoolGrade.label}</summary>
       <p>{schoolGrade.summary} <a href={schoolGrade.source} className="underline">학교 경계</a>
@@ -243,14 +245,20 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
   const [extraLoading,setExtraLoading] = useState(true);
   const [extraFailed,setExtraFailed] = useState(false);
   const [canonicalPoints,setCanonicalPoints] = useState<Record<string,[number,number]>>({});
+  const [parcelCorrections,setParcelCorrections] = useState<Record<string,CorrectedAptParcel>>({});
   useEffect(() => {
     let current=true;
-    void canonicalAptMapPoints().then(points=>{if(current)setCanonicalPoints(points);}).catch(()=>{});
+    void Promise.all([canonicalAptMapPoints(),verifiedAptParcelCorrections()]).then(([points,parcels])=>{
+      if(current){setCanonicalPoints(points);setParcelCorrections(parcels);}
+    }).catch(()=>{});
     return ()=>{current=false;};
   }, []);
-  const visibleDirectory = useMemo(() => [...(feed?.directory ?? []),...extraDirectory]
-    .map(complex => canonicalPoints[complex.id] ? {...complex,coordinates:canonicalPoints[complex.id]} : complex)
-    , [feed,extraDirectory,canonicalPoints]);
+  const visibleDirectory = useMemo(() => [...(feed?.directory ?? []),...extraDirectory].map(complex => {
+    const correction=parcelCorrections[complex.id];
+    if (correction) return {...complex,address:correction[0],
+      ...(correction[1] ? {coordinates:correction[1],outline:undefined,outlineSource:undefined} : {outline:[],outlineSource:undefined})};
+    return canonicalPoints[complex.id] ? {...complex,coordinates:canonicalPoints[complex.id]} : complex;
+  }), [feed,extraDirectory,canonicalPoints,parcelCorrections]);
   const mapPoints = useMemo(() => visibleDirectory.filter(usablePoint),[visibleDirectory]);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -327,11 +335,12 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
   const supplementalMapData = mapExtras?.id===selectedId ? mapExtras?.extras : undefined;
   const match = catalogResult?.id === selectedId ? catalogResult : undefined;
   const facts = match?.facts;
+  const selectedParcel = selectedId ? parcelCorrections[selectedId] : undefined;
   const catalogSelection = useMemo<Complex | undefined>(() => selectedId && facts ? {
-    id:selectedId, name:facts[0], address:facts[1], region:facts[2], district:facts[3],
+    id:selectedId, name:facts[0], address:selectedParcel?.[0] ?? facts[1], region:facts[2], district:facts[3],
     dong:facts[4], homes:facts[5] ?? 0, approvalDate:facts[6], marketOnly:true, grades:[],
     ...(shape?.[0] === selectedId ? {coordinates:shape[2],outline:shape[4],outlineSource:'vworld' as const} : supplementalMapData ? {coordinates:supplementalMapData[0]} : {}),
-  } : undefined, [selectedId, facts, shape, supplementalMapData]);
+  } : undefined, [selectedId, facts, shape, supplementalMapData, selectedParcel]);
   const selected = useMemo(() => liveSelection && shape?.[0]===liveSelection.id && !liveSelection.outline
     ? {...liveSelection,coordinates:shape[2],outline:shape[4],outlineSource:'vworld' as const}
     : liveSelection ?? catalogSelection,[liveSelection,shape,catalogSelection]);
@@ -355,7 +364,7 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
         <div className="pointer-events-none sticky top-0 z-10 flex h-0 justify-end pr-2">
           <button type="button" aria-label="아파트 상세 닫기" onClick={clearSelection} className="pointer-events-auto mt-2 grid size-10 place-items-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm"><X aria-hidden="true" className="size-5"/></button>
         </div>
-        <MarketDetails complex={selected} preferredArea={preferredArea} facts={facts} catalogOnly={!liveSelection} school={supplementalMapData?.[1]} brand={brandResult?.id === selectedId ? brandResult?.grade : undefined} catalogMarketState={extraLoading ? 'loading' : extraFailed ? 'unavailable' : 'ready'} />
+        <MarketDetails complex={selected} preferredArea={preferredArea} facts={facts} catalogOnly={!liveSelection} school={supplementalMapData?.[1]} assignedSchool={supplementalMapData?.[2]} verifiedParcel={selectedParcel} brand={brandResult?.id === selectedId ? brandResult?.grade : undefined} catalogMarketState={extraLoading ? 'loading' : extraFailed ? 'unavailable' : 'ready'} />
       </aside>}
     </div>}
   </div>;

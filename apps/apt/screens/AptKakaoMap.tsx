@@ -30,8 +30,8 @@ type KakaoMaps = {
   Polygon: new (options: { path: Position[][]; strokeColor: string; strokeWeight: number; fillColor: string; fillOpacity: number }) => Overlay;
   ZoomControl: new () => object;
   event: {
-    addListener(map: KakaoMap, event: 'idle' | 'zoom_changed', fn: () => void): void;
-    removeListener(map: KakaoMap, event: 'idle' | 'zoom_changed', fn: () => void): void;
+    addListener(map: KakaoMap, event: 'idle' | 'zoom_changed' | 'click', fn: () => void): void;
+    removeListener(map: KakaoMap, event: 'idle' | 'zoom_changed' | 'click', fn: () => void): void;
   };
   ControlPosition: { TOPLEFT: number };
 };

@@ -58,8 +58,9 @@ test('new Gyeonggi outline supplements use address-matched, closed residential g
 
 test('Apgujeong Misung phase 2 is matched separately without creating a market link', () => {
   const entry = reviewedAptTierReferenceOutline('압구정', { name: '미성2차', coordinates: [37.52357, 127.01943] });
-  assert.equal(entry?.outlineReference,'https://www.openstreetmap.org/way/432034139');
-  assert.equal(entry?.outlineSource,'osm');
+  assert.equal(entry?.outlineReference,'https://www.data.go.kr/data/15045882/fileData.do');
+  assert.equal(entry?.outlineSource,'vworld');
+  assert.equal(entry?.outline.length,2);
   const ring = entry?.outline[0][0];
   assert.ok(ring && ring.length > 4);
   assert.deepEqual(ring[0],ring.at(-1));

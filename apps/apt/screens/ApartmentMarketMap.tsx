@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import { X } from 'lucide-react';
 import { AptKakaoMap, loadAptKakaoMaps } from './AptKakaoMap';
-import { outlineAttribution, loadAptComplexOutline, type AptOutline } from '../../../src/housing/aptComplexOutline';
+import { aptOutlineLabelPoint, outlineAttribution, loadAptComplexOutline, type AptOutline } from '../../../src/housing/aptComplexOutline';
+import { catalogBoundaries } from '../../../src/housing/aptCatalogBoundaryTiles';
 import { aptComplexGroup, aptDisplayName } from '../../../src/housing/aptComplexNames';
 import 'leaflet/dist/leaflet.css';
 import { ApartmentFacts, LocationRadar, type Complex } from './ApartmentBudgetSearch';
@@ -54,9 +55,10 @@ function ComplexMap({ complexes, selected, onSelect }: {
       if (!usablePoint(complex)) continue;
       const name = document.createElement('span');
       name.textContent = aptDisplayName(complex);
-      const marker = L.circleMarker(complex.coordinates, normal).bindTooltip(name)
+      const point = aptOutlineLabelPoint(complex.outline) ?? complex.coordinates;
+      const marker = L.circleMarker(point, normal).bindTooltip(name)
         .on('click', () => onSelect(complex.id)).addTo(instance);
-      metro.extend(complex.coordinates);
+      metro.extend(point);
       items.set(complex.id, marker);
     }
     for (const project of aptRedevelopmentPlaces) {
@@ -68,15 +70,49 @@ function ComplexMap({ complexes, selected, onSelect }: {
         .bindTooltip(name).on('click', () => window.location.assign(aptProjectTimelineUrl(project.id))).addTo(instance);
       marker.getElement()?.setAttribute('aria-label', project.name + ' 진행이력 보기');
     }
+    const basePane=instance.createPane('complex-boundary-catalog');
+    basePane.style.zIndex='350';
+    const baseShapes=L.layerGroup().addTo(instance);
+    const vworldCredit='<a href="'+outlineAttribution('vworld').href+'">단지 경계 · 브이월드</a>';
+    let catalogSequence=0, credited=false;
+    const updateCatalog=()=>{
+      const sequence=++catalogSequence;
+      if(instance.getZoom()<13){
+        baseShapes.clearLayers();
+        if(credited)instance.attributionControl?.removeAttribution(vworldCredit);
+        credited=false;return;
+      }
+      const bounds=instance.getBounds();
+      void catalogBoundaries([bounds.getSouth(),bounds.getWest(),bounds.getNorth(),bounds.getEast()]).then(rows=>{
+        if(sequence!==catalogSequence)return;
+        baseShapes.clearLayers();
+        if(Boolean(rows.length)!==credited){
+          if(rows.length)instance.attributionControl?.addAttribution(vworldCredit);
+          else instance.attributionControl?.removeAttribution(vworldCredit);
+          credited=Boolean(rows.length);
+        }
+        for(const [id,name,,,outline] of rows){
+          const label=document.createElement('span');
+          label.textContent=name+(items.has(id)?'':' · 시세 미연결');
+          const layer=L.polygon(outline,{pane:'complex-boundary-catalog',color:'#64748b',weight:1,fillOpacity:.12}).bindTooltip(label);
+          if(items.has(id))layer.on('click',()=>onSelect(id));else layer.on('click',()=>layer.openTooltip());
+          baseShapes.addLayer(layer);
+        }
+      }).catch(()=>{if(sequence===catalogSequence)baseShapes.clearLayers();});
+    };
+    instance.on('moveend',updateCatalog);
     map.current = instance;
     markers.current = items;
     const target = selection.current;
-    if (target && usablePoint(target)) instance.setView(target.coordinates, 17, { animate: false });
+    if (target && usablePoint(target)) instance.setView(aptOutlineLabelPoint(target.outline) ?? target.coordinates, 17, { animate: false });
     else if (metro.isValid()) instance.fitBounds(metro, padding);
     const resize = new ResizeObserver(() => instance.invalidateSize({ animate: false }));
     resize.observe(host.current);
+    updateCatalog();
     return () => {
       resize.disconnect();
+      ++catalogSequence;
+      instance.off('moveend',updateCatalog);
       instance.remove();
       map.current = null;
       markers.current = new Map();
@@ -91,14 +127,17 @@ function ComplexMap({ complexes, selected, onSelect }: {
     markers.current.get(selected.id)?.setStyle(selectedStyle).bringToFront();
     const instance = map.current;
     if (!instance) return;
-    instance.setView(selected.coordinates, 17, { animate: false });
+    instance.setView(aptOutlineLabelPoint(selected.outline) ?? selected.coordinates, 17, { animate: false });
     const selectedId = selected.id;
     const controller = new AbortController();
     let outline: L.Polygon | undefined;
     function showOutline(polygons: Awaited<ReturnType<typeof loadAptComplexOutline>>) {
       if (!polygons.length || controller.signal.aborted || map.current !== instance) return;
       outline = L.polygon(polygons, { color: '#1d4ed8', weight: 3, fillOpacity: 0.10, interactive: false }).addTo(instance);
-      markers.current.get(selectedId)?.bringToFront();
+      const middle=aptOutlineLabelPoint(polygons);
+      const dot=markers.current.get(selectedId);
+      if(middle)dot?.setLatLng(middle);
+      dot?.bringToFront();
       instance.fitBounds(outline.getBounds(), { padding: [24, 24], maxZoom: 17, animate: false });
     }
     const cached = selected.outline ?? outlines.current.get(selected.id);

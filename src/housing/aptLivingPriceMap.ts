@@ -158,7 +158,24 @@ const verifiedSameLivingAreas: Readonly<Record<string,string>> = {
   '왕십리행당':'왕십리','용강생활권':'마포','이문휘경':'이문','천호성내':'천호','청량리':'청량리',
 };
 
+type ExactComparison = {
+  name:string; tier:string; district:string; dong:string; homes:number;
+  kaptId?:string; referenceId:string; coordinates?:[number,number];
+  rows:readonly (readonly [date:string, area:number, price:number, floor:number, kind:AptTierTradeKind])[];
+};
+const exactComparisonArchive = reviewedTiers.exactComparisons as unknown as {
+  start:string; end:string; complexes:readonly ExactComparison[];
+};
+const exactComparisonKey = (complex:ExactComparison) => 'reference:'+complex.referenceId;
+const matchesExactKey = (complex:ExactComparison, key?:string) =>
+  key !== undefined && (key===complex.kaptId || key===exactComparisonKey(complex));
+const includesExactMonth = (month:string) => month>=exactComparisonArchive.start && month<=exactComparisonArchive.end;
+
 export function aptLivingAssignment(location: Location, centers: AptLivingCenters) {
+  // An explicitly reviewed comparable belongs to only its named tier; its legal district stays unchanged.
+  const exact = exactComparisonArchive.complexes.find(complex=>
+    matchesExactKey(complex,location.id) && complex.district===location.district && complex.dong===location.dong);
+  if (exact) return exact.tier;
   const scope=location.id ? wiryeMembers[location.id.startsWith('reference:') ? location.id : 'large:'+location.id] : undefined;
   if (scope && scope[0]===location.district && scope[1]===location.dong) return '위례';
   if (location.district==='송파구' && location.dong==='거여동' &&
@@ -336,12 +353,40 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
     const members = memberGroups.get(place.name) ?? [];
     const verifiedWiryeMonths=new Set(wiryeVerified.archiveMonths);
     const useWiryeArchive=place.name==='위례' && (supplementGroups.get(place.name)?.length ?? 0)>0;
-    const references = (referenceGroups.get(place.name) ?? []).filter(({row})=>!useWiryeArchive || !verifiedWiryeMonths.has(row[2]));
     const selectionRules: Record<string,{exclude?:string[];only?:string[];include?:string[][]}> = reviewedTiers.selection;
     const reviewedSelection = feed.priceBasis==='highest-unit-price' &&
       (feed.minimumHouseholds ?? 0)>=aptLivingMinimumHouseholds ? selectionRules[place.name] : undefined;
-    const supplements = [...(supplementGroups.get(place.name) ?? [])];
-    const scopedTradeEvidence = new Map<string,(typeof reviewedTiers.complexes)[number]>();
+    const scopedExact = reviewedSelection ? exactComparisonArchive.complexes.filter(complex=>complex.tier===place.name) : [];
+    const canonicalExactKeys = new Set(scopedExact.filter(complex=>
+      members.some(member=>member.id===complex.kaptId)).map(exactComparisonKey));
+    const exactComparisons = scopedExact.filter(complex=>!canonicalExactKeys.has(exactComparisonKey(complex)));
+    const exactTreatments = new Map(exactComparisons.map(complex=>[
+      exactComparisonKey(complex), new Set(complex.rows.map(row=>row[4]===0 ? 'ordinary' : 'rights')),
+    ]));
+    const references = (referenceGroups.get(place.name) ?? []).filter(({row})=>
+      (!useWiryeArchive || !verifiedWiryeMonths.has(row[2])) && !canonicalExactKeys.has('reference:'+row[3]) &&
+      (!(exactTreatments.get('reference:'+row[3])?.has('ordinary')) || !includesExactMonth(row[2])));
+    const supplements = (supplementGroups.get(place.name) ?? []).filter(row=>
+      !canonicalExactKeys.has(row[2]) &&
+      (!exactTreatments.get(row[2])?.has(row[6]===0 ? 'ordinary' : 'rights') || !includesExactMonth(row[4])));
+    const scopedTradeEvidence = new Map<string,(typeof reviewedTiers.complexes)[number] | ExactComparison>();
+    for (const complex of exactComparisons) {
+      const key=exactComparisonKey(complex);
+      scopedTradeEvidence.set(key,complex);
+      const buckets = new Map<string,{month:string; band:number; kind:AptTierTradeKind; count:number; peak:number}>();
+      for (const [date,area,price,floor,kind] of complex.rows) {
+        const month=date.slice(0,7).replace('-','');
+        if (!window.has(month) || !includesExactMonth(month) || area<aptLivingMinimumArea || floor<=0) continue;
+        const band=Math.floor(area);
+        const group=month+'/'+band+'/'+kind;
+        const sample=buckets.get(group) ?? {month,band,kind,count:0,peak:0};
+        sample.count++;
+        sample.peak=Math.max(sample.peak,price*aptLivingPriceArea/area);
+        buckets.set(group,sample);
+      }
+      for (const {month,band,kind,count,peak} of buckets.values())
+        supplements.push([complex.district,complex.dong,key,complex.name,month,band,kind,count,peak]);
+    }
     if (reviewedSelection) {
       const archiveBuckets = new Set(references.map(({row})=>row[3]+'/'+row[2]));
       const salesBuckets = new Set(supplements.filter(row=>row[6]===0).map(row=>row[2]+'/'+row[4]+'/'+row[5]));
@@ -493,7 +538,7 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
       ? Math.round(top.reduce((n,row)=>n+unit(row)*weight(row),0)) : null;
     const samples=top.flatMap(row=>row.complex ? [{complex:row.complex,sales:row.sales,price:Math.round(unit(row))}] : []);
     const rankedComparisons=top.map(row=>{
-      const point = row.complex?.coordinates ?? referencePoints.get(row.key) ?? feed.representativeLocations?.[row.key] ?? scopedTradeEvidence.get(row.key)?.coordinates as [number,number] | undefined;
+      const point = row.complex?.coordinates ?? scopedTradeEvidence.get(row.key)?.coordinates ?? referencePoints.get(row.key) ?? feed.representativeLocations?.[row.key];
       return {id:row.complex?.id, coordinates:isAptPoint(point) ? point : undefined, name:row.complex?.name ?? row.name ?? '참고 단지',
       sales:row.sales,price:Math.round(unit(row)),tradeKind:highest ? row.peakKind ?? 0 : undefined,homes:registeredHomes(row),weight:price!==null && feed.householdWeight ? weight(row) : undefined,representativeArea:row.band,areaSource:row.areaSource,representativeHomes:row.representativeHomes};
     });

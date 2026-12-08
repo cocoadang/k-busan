@@ -496,6 +496,15 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
         for apt_id in supplemental_ids & map_by_id.keys():
             require(bool(map_by_id[apt_id].get("outline")), f"Apt map boundary missing for {apt_id}")
         print(f"Verified {len(supplemental_ids & map_by_id.keys())} supplemental map boundaries", flush=True)
+    catalog_ref = json.loads(read(origin, "/api/apt/catalog-market-directory"))
+    catalog_ids = {row["id"] for row in catalog_ref["directory"]}
+    require(len(catalog_ids) >= 114 and "catalog-d9ab675f3ab0ee2acce2c16f" in catalog_ids
+            and "catalog-5d74e47161b6e725d8e9cf50" in catalog_ids
+            and all("rows" not in row and row.get("marketOnly") for row in catalog_ref["directory"]),
+            "Public Apt catalog must only expose official map directory facts")
+    sample_market = json.loads(read(origin, "/api/apt/market-history?complex=catalog-d9ab675f3ab0ee2acce2c16f"))
+    require(len(sample_market.get("rows", [])) >= 10 and sample_market.get("officialThrough"),
+            "Banpo Central Xi does not resolve to verified public transaction history")
     market = json.loads(read(origin, "/api/apt/market-history?complex=A13405201"))
     require(len(market.get("rows", [])) >= 100 and market.get("asks"),
             "Apt map history or verified asking prices are missing")

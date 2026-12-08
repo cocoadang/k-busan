@@ -71,7 +71,7 @@ test('Apt saved history exact GET and HEAD reach the handler; writes and other p
  } finally {await new Promise<void>(r=>server.close(()=>r()));}
 });
 
-for (const path of ['/api/apt/search','/api/apt/living-prices']) test(`Apt ${path} permits exact public reads only`, async () => {
+for (const path of ['/api/apt/search','/api/apt/living-prices','/api/apt/catalog-market-directory']) test(`Apt ${path} permits exact public reads only`, async () => {
  const app = express();
  app.use(createApiSecurity({ production: true, secret: () => 'test-secret' }));
  app.get(path, (_req, res) => res.status(200).json({ source: 'APT_FIRESTORE' }));

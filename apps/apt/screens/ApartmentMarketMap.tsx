@@ -159,8 +159,8 @@ function ComplexMap({ complexes, selected, onSelect }: {
   </div>;
 }
 
-function MarketDetails({ complex, preferredArea, facts, catalogOnly }: {
-  complex: Complex; preferredArea: number | null; facts?: AptCatalogFacts; catalogOnly?: boolean;
+function MarketDetails({ complex, preferredArea, facts, catalogOnly, catalogMarketState }: {
+  complex: Complex; preferredArea: number | null; facts?: AptCatalogFacts; catalogOnly?: boolean; catalogMarketState?: 'loading' | 'unavailable' | 'ready';
 }) {
   const groupName = aptComplexGroup(complex.id);
   const name = aptDisplayName(complex);
@@ -178,7 +178,7 @@ function MarketDetails({ complex, preferredArea, facts, catalogOnly }: {
     <LocationRadar grades={catalogGrades ?? complex.grades} />
     {floorPlanNames.has(complex.name) && <RaemianSurFloorPlans name={complex.name}
       preferredArea={preferredArea === null ? undefined : String(Math.floor(preferredArea))} />}
-    {catalogOnly ? <p className="mt-3 border-t pt-2 text-sm text-slate-600">연결된 실거래가 없습니다.</p> : <AptMarketPrices id={complex.id} preferredArea={preferredArea} marketOnly={complex.marketOnly} />}
+    {catalogOnly ? <p className="mt-3 border-t pt-2 text-sm text-slate-600">{catalogMarketState === 'loading' ? '실거래를 확인하는 중입니다.' : catalogMarketState === 'unavailable' ? '실거래 목록을 불러오지 못했습니다.' : '연결된 실거래가 없습니다.'}</p> : <AptMarketPrices id={complex.id} preferredArea={preferredArea} marketOnly={complex.marketOnly} />}
   </article>;
 }
 
@@ -194,6 +194,7 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
 
   const [extraDirectory,setExtraDirectory] = useState<Complex[]>([]);
   const [extraLoading,setExtraLoading] = useState(true);
+  const [extraFailed,setExtraFailed] = useState(false);
   const visibleDirectory = useMemo(() => [...(feed?.directory ?? []),...extraDirectory],[feed,extraDirectory]);
   const mapPoints = useMemo(() => visibleDirectory.filter(usablePoint),[visibleDirectory]);
   const [failed, setFailed] = useState(false);
@@ -219,9 +220,10 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
     const load=(path:string) => fetch(path,{signal:AbortSignal.any([stop.signal,AbortSignal.timeout(20_000)])})
       .then(response=>{if(!response.ok)throw Error('APT_MAP_UNAVAILABLE');return response.json() as Promise<{directory:Complex[]}>;});
     setExtraLoading(true);
+    setExtraFailed(false);
     void load('/api/apt/catalog-market-directory')
       .then(data=>{if(!stop.signal.aborted)setExtraDirectory(data.directory);})
-      .catch(()=>{}).finally(()=>{if(!stop.signal.aborted)setExtraLoading(false);});
+      .catch(()=>{if(!stop.signal.aborted)setExtraFailed(true);}).finally(()=>{if(!stop.signal.aborted)setExtraLoading(false);});
     void load('/api/apt/directory')
       .then(data=>{
         if(stop.signal.aborted)return;
@@ -269,7 +271,7 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
         <div className="pointer-events-none sticky top-0 z-10 flex h-0 justify-end pr-2">
           <button type="button" aria-label="아파트 상세 닫기" onClick={clearSelection} className="pointer-events-auto mt-2 grid size-10 place-items-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm"><X aria-hidden="true" className="size-5"/></button>
         </div>
-        <MarketDetails complex={selected} preferredArea={preferredArea} facts={facts} catalogOnly={!liveSelection} />
+        <MarketDetails complex={selected} preferredArea={preferredArea} facts={facts} catalogOnly={!liveSelection} catalogMarketState={extraLoading ? 'loading' : extraFailed ? 'unavailable' : 'ready'} />
       </aside>}
     </div>}
   </div>;

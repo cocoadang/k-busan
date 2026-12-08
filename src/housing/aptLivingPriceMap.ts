@@ -1,3 +1,4 @@
+import { aptExpansionLivingArea, aptReferenceExpansion, isAptReferenceExpansion } from './aptReferenceExpansion';
 import yongsanTargets from './aptYongsanReviewedTargets.json';
 import wiryeVerified from './aptWiryeVerifiedScope.json';
 import reviewedTiers from './aptReviewedTierSelection.json';
@@ -61,7 +62,8 @@ const definitions: Definition[] = [
  ['과천시', { 과천:['별양동','부림동','원문동','중앙동','갈현동','문원동','주암동'] }],
 ];
 export const aptReferenceLivingPlaces: readonly Place[] = definitions.flatMap(([district, names]) =>
-  Object.entries(names).map(([name,dongs]) => ({name,district,dongs}))).concat([{name:'위례',district:'송파·성남·하남',dongs:[]}]);
+  Object.entries(names).map(([name,dongs]) => ({name,district,dongs}))).concat([{name:'위례',district:'송파·성남·하남',dongs:[]}],
+    aptReferenceExpansion.map(([name,district,scopes])=>({name,district,dongs:scopes.flatMap(([,dongs])=>[...dongs])})));
 
 // Label anchors only; otherwise the center is derived from located members.
 // These do not assign membership, add transactions, or describe market boundaries.
@@ -75,6 +77,7 @@ const labelAnchors: Partial<Record<string,[number,number]>> = {
   위례:[37.4739395,127.145714], // median of the 12 verified registry anchors
   '거여·마천':[37.495211,127.148414], // median of 거여2-1/2-2 licensed-project positions
   종로:[37.569205424,126.964152408], // OA-15818, 경희궁자이 2단지
+  가락:[37.497609869,127.10249742], // OA-15818, 헬리오시티; fallback only
   가락시장:[37.4885215,127.1143761], // OA-15818, 해당 단지
   덕은:[37.578062,126.863956], // https://fcyk.purpleo.co.kr/view/6229
 };
@@ -127,14 +130,16 @@ const wiryeMembers:Readonly<Record<string,string[]>>=wiryeVerified.members;
 // Yangcheon official project scope: Mokdong Shinshigaji 1–14, including 8–14 in Sinjeong-dong.
 const mokdongIds = new Set(['A15875101','A15875102','A15805003','A15805503','A15805504','A15875103',
   'A15805115','A15807604','A15807101','A15873701','A15807705','A15807706','A15807605','A15807606']);
-type Location = Pick<AptTierComplex,'district'|'dong'|'coordinates'|'planningArea'|'homes'> & {id?:string};
+type Location = Pick<AptTierComplex,'district'|'dong'|'coordinates'|'planningArea'|'homes'> & {id?:string;name?:string};
 export type AptLivingCenters = Readonly<Record<string,[number,number] | null>>;
 
 export function aptLivingCenters(directory: readonly Location[]): AptLivingCenters {
   return Object.fromEntries(aptReferenceLivingPlaces.map(place=>{
-    const points = directory.flatMap(c=>c.district===place.district && place.dongs.includes(c.dong)
+    const points = directory.flatMap(c=>(isAptReferenceExpansion(place.name)
+      ? aptExpansionLivingArea(c.district,c.dong,c.name)===place.name
+      : c.district===place.district && place.dongs.includes(c.dong))
       && isAptPoint(c.coordinates) ? [c.coordinates] : []);
-    const center = labelAnchors[place.name] ?? (points.length
+    const center = (place.name==='가락' ? undefined : labelAnchors[place.name]) ?? (points.length
       ? [median(points.map(p=>p[0])),median(points.map(p=>p[1]))] as [number,number]
       : null);
     return [place.name,center];
@@ -216,14 +221,16 @@ export function aptLivingAssignment(location: Location, centers: AptLivingCenter
   if (location.district==='노원구' && location.dong==='월계동'
       && (location.id==='reference:598ce860ac986c697efa8996' || location.id==='A13984005')) return '광운대';
   if (location.district==='양천구' && location.id && mokdongIds.has(location.id)) return '목동';
+  const expanded = aptExpansionLivingArea(location.district,location.dong,location.name);
+  if (expanded) return expanded;
   const planningTier=location.planningArea ? verifiedSameLivingAreas[location.planningArea] : undefined;
-  if (planningTier && aptReferenceLivingPlaces.some(p=>p.name===planningTier && p.district===location.district)) return planningTier;
-  const named = aptReferenceLivingPlaces.find(p=>p.district===location.district && p.dongs.includes(location.dong))?.name;
+  if (planningTier && aptReferenceLivingPlaces.some(p=>p.name===planningTier && !isAptReferenceExpansion(p.name) && p.district===location.district)) return planningTier;
+  const named = aptReferenceLivingPlaces.find(p=>!isAptReferenceExpansion(p.name) && p.district===location.district && p.dongs.includes(location.dong))?.name;
   const coordinates = location.coordinates;
   if (!isAptPoint(coordinates)) return named;
   const candidates = Object.entries(centers).flatMap(([name,center])=>{
     // Avoid drawing neighbors into tightly scoped areas just because a center is close.
-    if (!center || ['위례','종로','가락시장','장위'].includes(name) || (name==='거여·마천' && location.district!=='송파구')) return [];
+    if (!center || isAptReferenceExpansion(name) || ['위례','종로','가락시장','장위'].includes(name) || (name==='거여·마천' && location.district!=='송파구')) return [];
     const distance = aptLivingDistance(coordinates,center);
     const radius=(location.homes ?? 0)>=aptLivingLargeFringeHomes ? aptLivingLargeFringeRadius : aptLivingCrossDongRadius;
     return distance<=radius ? [{name,distance}] : [];
@@ -340,12 +347,12 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
   const referencePlaceByID = new Map<string,string | undefined>();
   const referencePoints = new Map<string,[number, number]>();
   for (const [index,row] of (feed.smallReference ?? []).entries()) {
-    const [district,dong,month,identity,,coordinates] = row;
+    const [district,dong,month,identity,,coordinates,referenceName] = row;
     if (isAptPoint(coordinates ?? undefined)) referencePoints.set('reference:'+identity,coordinates!);
     if (!window.has(month)) continue;
     if (!referencePlaceByID.has(identity)) {
       referencePlaceByID.set(identity,district==='용산구' && yongsanTargetIds.has(identity)
-        ? '한강로' : aptLivingAssignment({district,dong,id:'reference:'+identity,homes:feed.referenceHouseholds?.[identity] ?? feed.officialStock?.reference[identity]?.[3],coordinates:coordinates ?? undefined},centers));
+        ? '한강로' : aptLivingAssignment({district,dong,id:'reference:'+identity,name:referenceName,homes:feed.referenceHouseholds?.[identity] ?? feed.officialStock?.reference[identity]?.[3],coordinates:coordinates ?? undefined},centers));
     }
     const name = referencePlaceByID.get(identity);
     if (!name) continue;
@@ -358,10 +365,10 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
   // sample averages cannot use supplemental peak-only buckets.
   const assignedById=new Map([...memberGroups].flatMap(([place,cs])=>cs.map(c=>[c.id,place] as const)));
   for (const row of feed.priceBasis==='highest-unit-price' ? feed.verifiedSupplement ?? [] : []) {
-    const [district,dong,key,,month]=row;
+    const [district,dong,key,label,month]=row;
     if (!window.has(month)) continue;
     const place=key.startsWith('large:') ? assignedById.get(key.slice(6))
-      : referencePlaceByID.get(key.slice(10)) ?? aptLivingAssignment({district,dong,id:key},centers);
+      : referencePlaceByID.get(key.slice(10)) ?? aptLivingAssignment({district,dong,id:key,name:label},centers);
     if (!place) continue;
     const group=supplementGroups.get(place) ?? [];
     group.push(row);
@@ -572,10 +579,12 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
         ? {minimum:Math.min(...top.map(r=>r.band.minimum)),maximum:Math.max(...top.map(r=>r.band.maximum))}
         : {minimum:0,maximum:0}};
     const estimated = chosen.price!==null && chosen.basis!=='standard';
-    // 가락 is deliberately a Helio City-only tier. Keep existing market
-    // assignment boundaries and put the visible tier label on its own complex.
-    const garakMarker = chosen.rankedComparisons.find(row=>row.id==='A10025850')?.coordinates;
-    const anchor = place.name==='가락' ? garakMarker ?? [37.497609869,127.10249742] as [number,number] : centers[place.name] ?? null;
+    // Marker, not membership: only the representatives in the published price
+    // calculation contribute. Unknown coordinates never pull the center away.
+    const representativePoints = chosen.rankedComparisons.flatMap(row=>row.coordinates ? [row.coordinates] : []);
+    const anchor = representativePoints.length
+      ? [median(representativePoints.map(([lat])=>lat)), median(representativePoints.map(([,lng])=>lng))] as [number,number]
+      : place.name==='가락' ? labelAnchors.가락 ?? null : centers[place.name] ?? null;
     const includedDongs = [...new Set([...members.map(c=>c.dong),...references.map(({row})=>row[1]),...supplements.map(r=>r[1])])]
       .sort((a,b)=>a.localeCompare(b,'ko'));
     const candidatesByKey = new Map(allCandidates.map(c=>[c.key,c]));

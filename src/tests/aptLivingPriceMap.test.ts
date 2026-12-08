@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { aptLivingAssignment, aptLivingCenters, aptLivingPriceColor, aptLivingPriceMonths, aptLivingPriceRank, aptLivingPriceRows, aptLivingRankText, aptReferenceLivingPlaces, type AptSmallReferenceRow } from '../housing/aptLivingPriceMap';
+import { aptLivingAssignment, aptLivingCenters, aptLivingPriceColor, aptLivingPriceMonths, aptLivingPriceRank, aptLivingPriceRows, aptLivingRankText, aptReferenceLivingPlaces, type AptSmallReferenceRow, type AptTierVerifiedRow } from '../housing/aptLivingPriceMap';
+import expansionComparables from '../housing/aptExpansionComparables.json';
 import type { Sale } from '../housing/aptBudgetSales';
 
 const make=(id:string,district:string,dong:string)=>({id,name:id,district,dong,coordinates:[37.52,127.00] as [number,number]});
@@ -13,7 +14,7 @@ const zone=(prefix:string,district:string,dong:string)=>[0,1,2,3,4].map(i=>make(
 const month=['202611'];
 
 test('keeps the reference area identities and the rank anchor',()=>{
-  assert.equal(new Set(aptReferenceLivingPlaces.map(x=>x.name)).size,72);
+  assert.equal(new Set(aptReferenceLivingPlaces.map(x=>x.name)).size,103);
   const keys=aptReferenceLivingPlaces.flatMap(p=>p.dongs.map(d=>p.district+'/'+d));
   assert.equal(new Set(keys).size,keys.length);
   const directory=[make('a','송파구','잠실동'),make('b','송파구','신천동')];
@@ -872,4 +873,46 @@ test('Daechi swaps only the requested representative and preserves the exact MOL
   assert.equal(daechi.rankedComparisons[0].representativeArea.minimum,121);
   assert.equal(daechi.rankedComparisons[0].price,Math.round(548000*59/121.74));
   assert.equal(result.rows.filter(r=>r.rankedComparisons.some(c=>c.name==='대치동부센트레빌')).length,1);
+});
+
+
+test('tier markers use the separate latitude and longitude medians of located representatives',()=>{
+  const directory=[
+    {...make('a','강남구','일원동'),coordinates:[37.481,127.086] as [number,number],homes:500},
+    {...make('b','강남구','일원동'),coordinates:[37.485,127.077] as [number,number],homes:500},
+    {...make('c','강남구','일원동'),coordinates:[37.490,127.081] as [number,number],homes:500},
+    {...make('d','강남구','일원동'),coordinates:undefined,homes:500},
+    {...make('noTrades','강남구','일원동'),coordinates:[37.504,127.11] as [number,number],homes:1000},
+  ];
+  const result=aptLivingPriceRows({directory,prices:{a:trades(59,250000),b:trades(59,240000),c:trades(59,230000),d:trades(84,369999)},
+    centers:{일원:[37.504,127.11]},months:month,minimumHouseholds:400,priceBasis:'highest-unit-price'});
+  const ilwon=result.rows.find(row=>row.name==='일원')!;
+  assert.equal(ilwon.complexCount,4);
+  assert.deepEqual(ilwon.anchor,[37.485,127.081]);
+});
+
+test('new comparison areas keep the nearby established areas distinct',()=>{
+  const point=(id:string,district:string,dong:string)=>({...make(id,district,dong),coordinates:undefined});
+  assert.equal(aptLivingAssignment(point('a','광명시','철산동'),{}),'철산');
+  assert.equal(aptLivingAssignment(point('b','광명시','광명동'),{}),'광명');
+  assert.equal(aptLivingAssignment(point('c','성남시 분당구','삼평동'),{}),'동판교');
+  assert.equal(aptLivingAssignment(point('d','성남시 분당구','운중동'),{}),'서판교');
+  assert.equal(aptLivingAssignment(point('e','성남시 분당구','분당동'),{}),'분당');
+  assert.equal(aptLivingAssignment(point('f','화성시 동탄구','청계동'),{}),'신동탄');
+  assert.equal(aptLivingAssignment(point('g','화성시 동탄구','반송동'),{}),'구동탄');
+  assert.equal(aptLivingAssignment({...point('h','용인시 수지구','상현동'),name:'광교자이 더 클래스'},{}),'광교');
+  assert.equal(aptLivingAssignment({...point('i','용인시 수지구','상현동'),name:'상현엘지자이'},{}),'수지');
+});
+
+
+test('the verified price archive gives Godeung distinct eligible smaller complexes without widening apartment search',()=>{
+  const result=aptLivingPriceRows({directory:[],prices:{},months:['202512',...Array.from({length:11},(_,i)=>'2026'+String(i+1).padStart(2,'0'))],
+    priceBasis:'highest-unit-price',minimumHouseholds:400,householdWeight:true,
+    referenceHouseholds:expansionComparables.homes,
+    verifiedSupplement:expansionComparables.rows as unknown as AptTierVerifiedRow[]});
+  const godeung=result.rows.find(row=>row.name==='고등')!;
+  assert.equal(godeung.complexCount,3);
+  assert.notEqual(godeung.price,null);
+  assert.deepEqual(new Set(godeung.rankedComparisons.map(row=>row.homes)),new Set([543,603,768]));
+  assert.ok(godeung.rankedComparisons.every(row=>!row.id && row.representativeArea.minimum>=59));
 });

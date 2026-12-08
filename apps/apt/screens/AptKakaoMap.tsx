@@ -1,3 +1,5 @@
+import { aptRecentMarketPin } from './aptRecentMarketPin';
+import { recentMarketPeakLabel, type RecentMarketPeaks } from '../../../src/housing/aptRecentMarketPeaks';
 import { useEffect, useRef, useState } from 'react';
 import { aptOutlineLabelPoint, outlineAttribution, loadAptComplexOutline, type AptOutline, type AptOutlineSource } from '../../../src/housing/aptComplexOutline';
 import { catalogBoundaries, catalogBoundaryRecordForSelection, type CatalogBounds, type CatalogBoundary } from '../../../src/housing/aptCatalogBoundaryTiles';
@@ -68,8 +70,9 @@ export function loadAptKakaoMaps() {
   return loading;
 }
 
-export function AptKakaoMap({ sdk, complexes, selected, onSelect, onFailure }: {
+export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailure }: {
   sdk: KakaoMaps;
+  peaks:RecentMarketPeaks;
   complexes: Array<ComplexPoint & { coordinates: Point }>;
   selected?: (ComplexPoint & { coordinates: Point }) | undefined;
   onSelect: (id: string, shape?: CatalogBoundary) => void;
@@ -79,6 +82,8 @@ export function AptKakaoMap({ sdk, complexes, selected, onSelect, onFailure }: {
   const activeMap = useRef<KakaoMap | null>(null);
   const buttons = useRef(new Map<string, HTMLButtonElement>());
   const catalogPins = useRef(new Map<string, InstanceType<KakaoMaps['CustomOverlay']>>());
+  const renderPrices=useRef<() => void>(()=>{});
+  const priceRows=useRef(peaks); priceRows.current=peaks;
   const initialSelection = useRef(selected);
   initialSelection.current = selected;
   const selectedPinFallback = useRef<{id:string;pin:Overlay} | undefined>(undefined);
@@ -111,6 +116,8 @@ export function AptKakaoMap({ sdk, complexes, selected, onSelect, onFailure }: {
           ? 'block size-4 rotate-45 rounded-sm border-2 border-white bg-violet-700 shadow-sm'
           : supplemental ? 'block size-3 rounded-full border-2 border-white bg-slate-600 shadow-sm aria-pressed:scale-150 aria-pressed:bg-blue-700'
           : 'block size-3 rounded-full border-2 border-white bg-blue-700 shadow-sm aria-pressed:scale-150 aria-pressed:border-blue-900 aria-pressed:bg-sky-400';
+        button.dataset.pinClass=button.className;
+        button.dataset.pinTitle=title;
         button.addEventListener('click', action);
         const overlay = new sdk.CustomOverlay({ position, content: button, clickable: true, zIndex: 5 });
         overlay.setMap(map);
@@ -139,7 +146,29 @@ export function AptKakaoMap({ sdk, complexes, selected, onSelect, onFailure }: {
         }
         supplementalIds.clear();
       };
+      const drawPrices=()=>{
+        const close=map.getLevel()<=4;
+        for(const [id,button] of markers) {
+          const peak=close?priceRows.current[id]:undefined;
+          const key=peak?[peak.price,peak.area].join('|'):'';
+          if(button.dataset.peak===key)continue;
+          button.dataset.peak=key;
+          const title=button.dataset.pinTitle ?? '';
+          const label=peak?recentMarketPeakLabel(peak):undefined;
+          button.title=label?`${title} · 최근 90일 최고 실거래 ${label.price} · 전용 ${label.area} · ${peak?.date}`:title;
+          button.setAttribute('aria-label',button.title);
+          if(peak) {
+            button.className='block rounded-md aria-pressed:ring-2 aria-pressed:ring-blue-700';
+            button.replaceChildren(aptRecentMarketPin(peak));
+          } else {
+            button.className=button.dataset.pinClass ?? '';
+            button.replaceChildren();
+          }
+        }
+      };
+      renderPrices.current=drawPrices;
       const updateCatalog = () => {
+        drawPrices();
         const sequence=++positionSequence;
         if (map.getLevel()>5) { clearCatalogPins(); return; }
         const b=map.getBounds(), sw=b.getSouthWest(), ne=b.getNorthEast();
@@ -160,10 +189,12 @@ export function AptKakaoMap({ sdk, complexes, selected, onSelect, onFailure }: {
             }
             supplementalIds.add(id);
           }
+          drawPrices();
         }).catch(()=>{if(sequence===positionSequence)clearCatalogPins();});
       };
       sdk.event.addListener(map,'idle',updateCatalog);
       releaseCatalog=()=>{
+        renderPrices.current=()=>{};
         ++positionSequence;
         sdk.event.removeListener(map,'idle',updateCatalog);
         clearCatalogPins();
@@ -184,6 +215,7 @@ export function AptKakaoMap({ sdk, complexes, selected, onSelect, onFailure }: {
     };
   }, [sdk, complexes, onSelect, onFailure]);
 
+  useEffect(()=>{renderPrices.current();},[peaks]);
   useEffect(() => {
     setHasOutline(false);
     setShowVerifiedCadastre(undefined);

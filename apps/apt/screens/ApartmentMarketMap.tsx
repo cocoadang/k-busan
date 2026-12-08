@@ -1,3 +1,5 @@
+import { aptRecentMarketPin } from './aptRecentMarketPin';
+import { recentMarketPeakLabel, type RecentMarketPeak, type RecentMarketPeaks } from '../../../src/housing/aptRecentMarketPeaks';
 import { fetchAptMapTerrain, useSupplementalAptTerrain } from '../../../src/housing/aptCatalogTerrain';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
@@ -25,14 +27,16 @@ function usablePoint(complex: Complex): complex is Complex & { coordinates: [num
 
 const floorPlanNames = new Set(floorPlanCatalog.apartments.map(apartment => apartment.name));
 
-const normal = { color: '#fff', weight: 1.5, fillColor: '#1d4ed8', fillOpacity: 0.9, radius: 6 };
-const selectedStyle = { ...normal, color: '#1e3a8a', fillColor: '#38bdf8', weight: 3, radius: 10 };
-const supplementalMarkerStyle = (active: boolean) => L.divIcon({
+const supplementalMarkerStyle = (active: boolean, peak?:RecentMarketPeak, supplemental = true) => L.divIcon({
+  ...(peak ? {className:active?'rounded-md ring-2 ring-blue-700':'',html:aptRecentMarketPin(peak),iconSize:[44,32],iconAnchor:[22,16]} : {
+
   className: '',
   html: active
     ? '<span class="block size-4 rounded-full border-2 border-blue-900 bg-sky-400 shadow-sm" aria-hidden="true"></span>'
-    : '<span class="block size-3 rounded-full border-2 border-white bg-slate-600 shadow-sm" aria-hidden="true"></span>',
+    : supplemental ? '<span class="block size-3 rounded-full border-2 border-white bg-slate-600 shadow-sm" aria-hidden="true"></span>'
+      : '<span class="block size-3 rounded-full border-2 border-white bg-blue-700 shadow-sm" aria-hidden="true"></span>',
   iconSize: active ? [16,16] : [12,12], iconAnchor: active ? [8,8] : [6,6],
+  }),
 });
 const projectStyle = L.divIcon({
   className: '',
@@ -42,18 +46,19 @@ const projectStyle = L.divIcon({
 });
 const padding: L.FitBoundsOptions = { padding: [30, 30], maxZoom: 14 };
 
-function ComplexMap({ complexes, selected, onSelect }: {
-  complexes: Complex[]; selected: Complex | undefined; onSelect: (id: string, shape?: CatalogBoundary) => void;
+function ComplexMap({ complexes, selected, onSelect, peaks }: {
+  complexes: Complex[]; peaks:RecentMarketPeaks; selected: Complex | undefined; onSelect: (id: string, shape?: CatalogBoundary) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
-  const markers = useRef(new Map<string, L.CircleMarker>());
+  const markers = useRef(new Map<string, L.Marker>());
   const supplementalPins = useRef(new Map<string,L.Marker>());
   const selectedPinFallback = useRef<{id:string;pin:L.Marker}|undefined>(undefined);
   const outlines = useRef(new Map<string, AptOutline>());
   const cadastral = useRef(new Map<string,AptOutlineSource>());
   const [showVerifiedCadastre,setShowVerifiedCadastre] = useState<AptOutlineSource>();
-  const previous = useRef<string | undefined>(undefined);
+  const renderPrices=useRef<() => void>(()=>{});
+  const priceRows=useRef(peaks); priceRows.current=peaks;
   const selection = useRef(selected);
   selection.current = selected;
 
@@ -65,13 +70,13 @@ function ComplexMap({ complexes, selected, onSelect }: {
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
     }).addTo(instance);
     const metro = L.latLngBounds([]);
-    const items = new Map<string, L.CircleMarker>();
+    const items = new Map<string, L.Marker>();
     for (const complex of complexes) {
       if (!usablePoint(complex)) continue;
       const name = document.createElement('span');
       name.textContent = aptDisplayName(complex);
       const point = aptOutlineLabelPoint(complex.outline) ?? complex.coordinates;
-      const marker = L.circleMarker(point, normal).bindTooltip(name)
+      const marker = L.marker(point,{icon:supplementalMarkerStyle(false,undefined,false),title:aptDisplayName(complex),keyboard:true,riseOnHover:true}).bindTooltip(name)
         .on('click', () => onSelect(complex.id)).addTo(instance);
       metro.extend(point);
       items.set(complex.id, marker);
@@ -91,12 +96,35 @@ function ComplexMap({ complexes, selected, onSelect }: {
       supplementalPins.current.clear();
     };
     let catalogSequence=0;
+    const rendered=new Map<string,string>();
+    const drawPrices=()=>{
+      const close=instance.getZoom()>=15;
+      for (const [id,marker] of [...items,...supplementalPins.current]) {
+        const peak=close?priceRows.current[id]:undefined;
+        const active=selection.current?.id===id;
+        const key=[active,peak?.price,peak?.area].join('|');
+        if(rendered.get(id)===key)continue;
+        rendered.set(id,key);
+        marker.setIcon(supplementalMarkerStyle(active,peak,!items.has(id)));
+        marker.setZIndexOffset(active?100:0);
+        const el=marker.getElement();
+        if(el){
+          const label=peak?recentMarketPeakLabel(peak):undefined;
+          const title=marker.options.title ?? '';
+          el.title=label?`${title} · 최근 90일 최고 실거래 ${label.price} · 전용 ${label.area} · ${peak?.date}`:title;
+          el.setAttribute('aria-label',el.title);
+        }
+      }
+    };
+    renderPrices.current=drawPrices;
     const updateCatalog=()=>{
+      drawPrices();
       const sequence=++catalogSequence;
       if (instance.getZoom()<13) { resetSupplemental(); return; }
       const bounds=instance.getBounds();
       void catalogBoundaries([bounds.getSouth(),bounds.getWest(),bounds.getNorth(),bounds.getEast()]).then(rows=>{
         if (sequence!==catalogSequence) return;
+        for(const id of supplementalPins.current.keys())rendered.delete(id);
         resetSupplemental();
         for (const shape of rows) {
           const [id,name,coordinates]=shape;
@@ -113,6 +141,7 @@ function ComplexMap({ complexes, selected, onSelect }: {
           }
           marker.getElement()?.setAttribute('aria-label',name);
         }
+        drawPrices();
       }).catch(()=>{if(sequence===catalogSequence)resetSupplemental();});
     };
     instance.on('moveend',updateCatalog);
@@ -127,25 +156,20 @@ function ComplexMap({ complexes, selected, onSelect }: {
     return () => {
       resize.disconnect();
       ++catalogSequence;
+      renderPrices.current=()=>{};
       instance.off('moveend',updateCatalog);
       resetSupplemental();
       instance.remove();
       map.current = null;
       markers.current = new Map();
-      previous.current = undefined;
     };
   }, [complexes, onSelect]);
 
+  useEffect(()=>{renderPrices.current();},[peaks]);
   useEffect(() => {
     setShowVerifiedCadastre(undefined);
-    if (previous.current) {
-      markers.current.get(previous.current)?.setStyle(normal);
-      supplementalPins.current.get(previous.current)?.setIcon(supplementalMarkerStyle(false));
-    }
-    previous.current = selected?.id;
+    renderPrices.current();
     if (!selected || !usablePoint(selected)) return;
-    markers.current.get(selected.id)?.setStyle(selectedStyle).bringToFront();
-    supplementalPins.current.get(selected.id)?.setIcon(supplementalMarkerStyle(true));
     const instance = map.current;
     if (!instance) return;
     instance.setView(aptOutlineLabelPoint(selected.outline) ?? selected.coordinates, 17, { animate: false });
@@ -165,7 +189,7 @@ function ComplexMap({ complexes, selected, onSelect }: {
           selectedPinFallback.current={id:selectedId,pin};
         }
       }
-      dot?.bringToFront();
+
       instance.fitBounds(outline.getBounds(), { padding: [24, 24], maxZoom: 17, animate: false });
     }
     const cached = selected.outline ?? outlines.current.get(selected.id);
@@ -234,6 +258,14 @@ function MarketDetails({ complex, preferredArea, facts, catalogOnly, catalogMark
 }
 
 export default function ApartmentMarketMap({ initialComplex }: { initialComplex: string | null }) {
+  const [peaks,setPeaks]=useState<RecentMarketPeaks>({});
+  useEffect(()=>{
+    const stop=new AbortController();
+    void fetch('/api/apt/map-recent-peaks',{signal:AbortSignal.any([stop.signal,AbortSignal.timeout(12_000)])})
+      .then(res=>{if(!res.ok)throw Error('APT_MARKET_PEAKS_UNAVAILABLE');return res.json() as Promise<{peaks:RecentMarketPeaks}>;})
+      .then(data=>{if(!stop.signal.aborted)setPeaks(data.peaks);}).catch(()=>{});
+    return()=>stop.abort();
+  },[]);
   const [feed, setFeed] = useState<{ directory: Complex[] } | null>(null);
   const [sdk, setSdk] = useState<Awaited<ReturnType<typeof loadAptKakaoMaps>>>(null);
   const fallBackToLeaflet = useRef(() => setSdk(null)).current;
@@ -366,9 +398,9 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
     {!feed && !failed && <p role="status" className="p-4 text-sm">저장된 단지를 불러오는 중입니다.</p>}
     {feed && selectedId && !selected && (!selectedId.startsWith('catalog-') || (!extraLoading && match)) && <p role="status" className="absolute inset-x-3 top-3 z-10 rounded-lg bg-white px-3 py-2 text-sm text-slate-700 shadow">{match?.error ? '단지 정보를 불러오지 못했습니다. 다시 선택해 주세요.' : '요청한 단지를 찾을 수 없습니다. 지도에서 단지를 선택해 주세요.'}</p>}
     {feed && <div className="h-full">
-      {sdk ? <AptKakaoMap sdk={sdk} complexes={mapPoints} selected={selected && usablePoint(selected) ? selected : undefined}
+      {sdk ? <AptKakaoMap sdk={sdk} complexes={mapPoints} peaks={peaks} selected={selected && usablePoint(selected) ? selected : undefined}
         onSelect={select} onFailure={fallBackToLeaflet} /> :
-        <ComplexMap complexes={visibleDirectory} selected={selected} onSelect={select} />}
+        <ComplexMap complexes={visibleDirectory} peaks={peaks} selected={selected} onSelect={select} />}
       {selected && <aside key={selected.id} aria-label="선택한 아파트 상세" className="absolute inset-x-0 bottom-6 z-20 max-h-[44%] overflow-y-auto overscroll-contain rounded-xl border border-slate-200 bg-white shadow-md lg:inset-y-3 lg:left-auto lg:right-3 lg:max-h-none lg:w-[min(24rem,36vw)]">
         <div className="pointer-events-none sticky top-0 z-10 flex h-0 justify-end pr-2">
           <button type="button" aria-label="아파트 상세 닫기" onClick={clearSelection} className="pointer-events-auto mt-2 grid size-10 place-items-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm"><X aria-hidden="true" className="size-5"/></button>

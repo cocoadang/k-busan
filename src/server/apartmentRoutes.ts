@@ -3,7 +3,7 @@ import type { Express } from 'express';
 import { createAptWorkplaceHandler } from '../housing/aptWorkplaceLookup.ts';
 import { createAptKakaoCommuteHandler } from '../housing/aptKakaoCommute.ts';
 import { aptMapConfigHandler } from '../housing/aptMapConfig.ts';
-import { createAptDirectoryHandler, collectAptSalesForOperation, refreshAptSalesIfDue, createAptSearchHandler, createAptLivingPriceHandler, createAptTradeHistoryHandler, createAptTransitNetworkHandler, createAptMarketHistoryHandler } from '../housing/aptIndependentSearch.ts';
+import { createAptDirectoryHandler, collectAptSalesForOperation, refreshAptSalesIfDue, createAptSearchHandler, createAptLivingPriceHandler, createAptTradeHistoryHandler, createAptTransitNetworkHandler, createAptMarketHistoryHandler, createAptRecentMarketPeaksHandler } from '../housing/aptIndependentSearch.ts';
 import { refreshApartmentFloorPlans, readApartmentFloorPlans } from '../housing/apartmentFloorPlanStore.ts';
 
 export function registerApartmentRoutes(app: Express) {
@@ -26,6 +26,7 @@ export function registerApartmentRoutes(app: Express) {
       res.status(503).json({ status: 'failed', error: 'APT_COLLECTION_UNAVAILABLE' });
     }
   });
+  app.get('/api/apt/map-recent-peaks', createAptRecentMarketPeaksHandler());
   app.get('/api/apt/market-history', createAptMarketHistoryHandler());
   app.get('/api/apt/transit-network', createAptTransitNetworkHandler());
   app.post('/api/apt/commute', createAptKakaoCommuteHandler());

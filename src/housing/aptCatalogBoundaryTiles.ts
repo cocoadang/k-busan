@@ -6,8 +6,10 @@ export type CatalogBounds = [south: number, west: number, north: number, east: n
 export type CatalogBoundary = [
   key: string, name: string, point: [number, number], bounds: CatalogBounds, outline: AptOutline,
 ];
-type Index = { count: number; tiles: Record<string,[pack: number,start: number,length: number]> };
+type Tile = [pack: number,start: number,length: number];
+type Index = { count: number; tiles: Record<string,Tile>; extra?: Record<string,Tile> };
 const paths = new Map<string, Promise<CatalogBoundary[]>>();
+const fullPacks = new Map<number, ArrayBuffer>();
 const references = { current: undefined as Promise<Index> | undefined };
 export const boundaryInView = (a: CatalogBounds, b: CatalogBounds) =>
   a[0] <= b[2] && a[2] >= b[0] && a[1] <= b[3] && a[3] >= b[1];
@@ -29,17 +31,24 @@ export async function catalogBoundaries(bounds: CatalogBounds): Promise<CatalogB
     return r.json() as Promise<Index>;
   }).catch(err=>{references.current=undefined;throw err;});
   const index = await references.current;
-  const parts = await Promise.all(keys.filter(key=>Object.hasOwn(index.tiles,key)).map(key=>{
+  const descriptors=keys.flatMap(key=>[index.tiles[key],index.extra?.[key]].filter((t): t is Tile=>!!t));
+  const parts = await Promise.all(descriptors.map(([pack,start,length])=>{
+    const key=pack+'_'+start;
     let p=paths.get(key);
     if (!p) {
-      const [pack,start,length]=index.tiles[key];
-      p=fetch('/apt-catalog-outlines/20261208/'+pack+'.pack',{
+      const cachedPack=fullPacks.get(pack);
+      const load=cachedPack ? Promise.resolve(cachedPack.slice(start,start+length)) :
+        fetch('/apt-catalog-outlines/20261208/'+pack+'.pack',{
         headers:{Range:'bytes='+start+'-'+(start+length-1)},signal:AbortSignal.timeout(10_000),
       }).then(async r=>{
         if(!r.ok || !r.body) throw Error('APT_CATALOG_OUTLINE_TILE_UNAVAILABLE');
         const file=await r.arrayBuffer();
         // A local dev server or intermediate cache may return the full pack.
-        const portion=r.status===206 ? file : file.slice(start,start+length);
+        if(r.status===206)return file;
+        if(file.byteLength>=start+length)fullPacks.set(pack,file);
+        return file.slice(start,start+length);
+      });
+      p=load.then(portion=>{
         if(portion.byteLength!==length)throw Error('APT_OUTLINE_TILE_PARTIAL');
         return new Response(new Blob([portion]).stream().pipeThrough(new DecompressionStream('gzip'))).json() as Promise<CatalogBoundary[]>;
       }).catch(err=>{paths.delete(key);throw err;});

@@ -29,6 +29,7 @@ type KakaoMaps = {
   CustomOverlay: new (options: { position: Position; content: HTMLElement; clickable: boolean; zIndex: number }) => Overlay & { setPosition(position: Position): void };
   Polygon: new (options: { path: Position[][]; strokeColor: string; strokeWeight: number; fillColor: string; fillOpacity: number; zIndex?: number }) => Overlay;
   event: {
+    preventMap(): void;
     addListener(target: KakaoMap | Overlay, event: 'idle' | 'zoom_changed' | 'click', fn: () => void): void;
     removeListener(target: KakaoMap | Overlay, event: 'idle' | 'zoom_changed' | 'click', fn: () => void): void;
   };
@@ -131,7 +132,6 @@ export function AptKakaoMap({ sdk, complexes, selected, onSelect, onFailure }: {
       let tooltip: Overlay | undefined;
       const hideTooltip = () => {tooltip?.setMap(null);tooltip=undefined;};
       const clearShapes = () => {
-        hideTooltip();
         for(const {overlay,click} of shapes) {sdk.event.removeListener(overlay,'click',click);overlay.setMap(null);}
         shapes=[];
       };
@@ -139,12 +139,13 @@ export function AptKakaoMap({ sdk, complexes, selected, onSelect, onFailure }: {
         const sequence=++positionSequence;
         const b=map.getBounds(), sw=b.getSouthWest(), ne=b.getNorthEast();
         const view: CatalogBounds=[sw.getLat(),sw.getLng(),ne.getLat(),ne.getLng()];
-        if(map.getLevel()>5){clearShapes();setCatalogVisible(false);return;}
+        if(map.getLevel()>5){hideTooltip();clearShapes();setCatalogVisible(false);return;}
         void catalogBoundaries(view).then(rows=>{
           if(sequence!==positionSequence)return;
           clearShapes();
           for(const [id,name,coords,,outline] of rows){
             const click=()=>{
+              sdk.event.preventMap();
               hideTooltip();
               if(liveIds.has(id)){onSelect(id);return;}
               const label=document.createElement('span');
@@ -154,7 +155,7 @@ export function AptKakaoMap({ sdk, complexes, selected, onSelect, onFailure }: {
               tooltip.setMap(map);
             };
             for(const poly of outline){
-              const overlay=new sdk.Polygon({path:poly.map(ring=>ring.map(point)),strokeColor:'#64748b',strokeWeight:1,fillColor:'#cbd5e1',fillOpacity:.12,zIndex:0});
+              const overlay=new sdk.Polygon({path:poly.map(ring=>ring.map(point)),strokeColor:'#475569',strokeWeight:2,fillColor:'#94a3b8',fillOpacity:.13,zIndex:0});
               sdk.event.addListener(overlay,'click',click);
               overlay.setMap(map);shapes.push({overlay,click});
             }
@@ -168,6 +169,7 @@ export function AptKakaoMap({ sdk, complexes, selected, onSelect, onFailure }: {
         ++positionSequence;
         sdk.event.removeListener(map,'idle',updateCatalog);
         sdk.event.removeListener(map,'click',hideTooltip);
+        hideTooltip();
         clearShapes();
       };
       updateCatalog();

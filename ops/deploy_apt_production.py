@@ -467,6 +467,13 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
                 and outline.get("outlineReference") == f"https://www.openstreetmap.org/way/{source_id}",
                 f"Verified Bora-dong polygon missing for {apt_id}")
     supplement = Path(__file__).resolve().parents[1] / "src/housing/apt-map-outlines"
+    for file in supplement.glob("osm-gyeonggi-review-*.json"):
+        for apt_id, record in json.loads(file.read_text(encoding="utf-8")).items():
+            published = map_by_id.get(apt_id, {})
+            require(published.get("outline") == record["outline"]
+                    and published.get("outlineSource") == "osm"
+                    and published.get("outlineReference") == record["references"][0],
+                    f"Reviewed Gyeonggi apartment outline or its provenance missing for {apt_id}")
     supplemental_ids = {apt_id for file in supplement.glob("osm-*.json")
                         for apt_id in json.loads(file.read_text(encoding="utf-8"))}
     if supplemental_ids:

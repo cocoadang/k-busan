@@ -1,4 +1,4 @@
-import { aptCatalogMarketHistory, aptCatalogMarketTierLink, officialAptTierBoundary } from './aptOfficialTierMarket';
+import { aptCatalogMarketHistory, aptCatalogMarketTierLink, cleanKnownAptOutlineOverlap, officialAptTierBoundary } from './aptOfficialTierMarket';
 import { verifiedAptBatchBoundary, verifiedAptBatchReferenceBoundary } from './aptBatchMapBoundaries';
 import { addAptGtxA } from './aptGtxA';
 import type { AptTransitNetwork } from './aptTransitRouting';
@@ -563,7 +563,7 @@ function publicMapOutline(complex: Pick<Complex, 'id' | 'outlineJson'>) {
     outline: parcel.outline, outlineSource: parcel.outlineSource ?? 'vworld',
     ...(parcel.outlineSource === 'plan' && parcel.reference ? { outlineReference: parcel.reference } : {}),
   };
-  if (complex.outlineJson) return { outline: JSON.parse(complex.outlineJson) };
+  if (complex.outlineJson) return { outline: cleanKnownAptOutlineOverlap(complex.id, JSON.parse(complex.outlineJson)) };
   return reviewedAptMapOutline(complex.id) ?? verifiedAptBatchBoundary(complex.id);
 }
 

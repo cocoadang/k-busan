@@ -54,3 +54,11 @@ export function aptCatalogMarketHistory(id:string) {
   return {rows:item.rows,officialSince:item.officialSince,officialThrough:item.officialThrough,
     completeMonths:[],asks:[],historySource:'https://rt.molit.go.kr/pt/xls/xls.do'};
 }
+
+/** The southern old component is the adjacent 힐스테이트녹번's verified cadastral footprint. */
+export function cleanKnownAptOutlineOverlap(id:string,outline:AptOutline): AptOutline {
+  if(id!=='A10027816' || outline.length!==2)return outline;
+  const south=outline.filter(part=>part.every(ring=>ring.length>0 && ring.every(([lat])=>lat<37.603)));
+  const north=outline.filter(part=>part.every(ring=>ring.length>0 && ring.every(([lat])=>lat>37.604)));
+  return south.length===1 && north.length===1 ? north : outline;
+}

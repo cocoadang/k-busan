@@ -16,7 +16,7 @@ test('released packed tiles decode by exact ranges and count each complex only o
   const root='public/apt-catalog-outlines/20261208/';
   const manifest=JSON.parse(readFileSync(root+'index.json','utf8')) as {
     count:number; tiles: Record<string,[number,number,number]>;
-    extra?: Record<string,[number,number,number]>;
+    extra?: Record<string,[number,number,number]>; withdrawn?: string[];
   };
   const buffers=new Map<number,Buffer>();
   const sizes=new Map<string,string>();
@@ -25,6 +25,7 @@ test('released packed tiles decode by exact ranges and count each complex only o
     if(!data){data=readFileSync(root+pack+'.pack');buffers.set(pack,data);}
     const decoded=JSON.parse(gunzipSync(data.subarray(begin,begin+length)).toString('utf8')) as [string,string][];
     for(const [id,name] of decoded){
+      if(manifest.withdrawn?.includes(id))continue;
       if(sizes.has(id))assert.equal(sizes.get(id),name);
       else sizes.set(id,name);
     }

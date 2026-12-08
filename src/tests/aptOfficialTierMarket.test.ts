@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { aptCatalogMarketDirectory, aptCatalogMarketHistory, aptCatalogMarketTierLink, officialAptTierBoundary } from '../housing/aptOfficialTierMarket';
+import { aptCatalogMarketDirectory, aptCatalogMarketHistory, aptCatalogMarketTierLink, cleanKnownAptOutlineOverlap, officialAptTierBoundary } from '../housing/aptOfficialTierMarket';
 test('verified Jamwon boundaries preserve the existing two tier reference identities', () => {
   for(const [name,coords] of [
     ['아크로리버뷰신반포',[37.513555,127.006052] as [number,number]],
@@ -27,4 +27,12 @@ test('map-only identities link to source-matched transaction history, not the ex
   assert.equal(aptCatalogMarketHistory('toString'),undefined);
   assert.match(aptCatalogMarketTierLink('잠원',{name:'반포센트럴자이',homes:757,coordinates:[37.507069,127.001701]}) ?? '',/^catalog-/);
   assert.equal(aptCatalogMarketTierLink('잠원',{name:'반포센트럴자이',homes:758,coordinates:[37.507069,127.001701]}),undefined);
+});
+
+test('removes only the known foreign southern component of Bukhan Mountain Prugio', () => {
+  const poly=(y:number): [number,number][][]=>[[[y,127],[y,127.001],[y+.0001,127],[y,127]]];
+  const s=poly(37.601),n=poly(37.606);
+  assert.deepEqual(cleanKnownAptOutlineOverlap('A10027816',[s,n]),[n]);
+  assert.deepEqual(cleanKnownAptOutlineOverlap('A10000001',[s,n]),[s,n]);
+  assert.deepEqual(cleanKnownAptOutlineOverlap('A10027816',[s]),[s]);
 });

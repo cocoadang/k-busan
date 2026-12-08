@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { aptOutlineLabelPoint, outlineAttribution, loadAptComplexOutline, type AptOutline, type AptOutlineSource } from '../../../src/housing/aptComplexOutline';
-import { catalogBoundaries, type CatalogBounds } from '../../../src/housing/aptCatalogBoundaryTiles';
+import { catalogBoundaries, type CatalogBounds, type CatalogBoundary } from '../../../src/housing/aptCatalogBoundaryTiles';
 import { aptDisplayName } from '../../../src/housing/aptComplexNames';
 import { aptProjectTimelineUrl, aptRedevelopmentPlaces } from '../../../src/housing/aptRedevelopmentPlaces';
 
@@ -72,7 +72,7 @@ export function AptKakaoMap({ sdk, complexes, selected, onSelect, onFailure }: {
   sdk: KakaoMaps;
   complexes: Array<ComplexPoint & { coordinates: Point }>;
   selected?: (ComplexPoint & { coordinates: Point }) | undefined;
-  onSelect: (id: string) => void;
+  onSelect: (id: string, shape?: CatalogBoundary) => void;
   onFailure: () => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
@@ -127,10 +127,7 @@ export function AptKakaoMap({ sdk, complexes, selected, onSelect, onFailure }: {
         if (project.id.startsWith('gwacheon-')) bounds.extend(position);
         pin(position, project.name + ' 진행이력 보기', true, () => window.location.assign(aptProjectTimelineUrl(project.id)));
       });
-      const liveIds = new Set(complexes.map(x=>x.id));
       let shapes: {overlay:Overlay; click:()=>void}[] = [];
-      let tooltip: Overlay | undefined;
-      const hideTooltip = () => {tooltip?.setMap(null);tooltip=undefined;};
       const clearShapes = () => {
         for(const {overlay,click} of shapes) {sdk.event.removeListener(overlay,'click',click);overlay.setMap(null);}
         shapes=[];
@@ -139,20 +136,15 @@ export function AptKakaoMap({ sdk, complexes, selected, onSelect, onFailure }: {
         const sequence=++positionSequence;
         const b=map.getBounds(), sw=b.getSouthWest(), ne=b.getNorthEast();
         const view: CatalogBounds=[sw.getLat(),sw.getLng(),ne.getLat(),ne.getLng()];
-        if(map.getLevel()>5){hideTooltip();clearShapes();setCatalogVisible(false);return;}
+        if(map.getLevel()>5){clearShapes();setCatalogVisible(false);return;}
         void catalogBoundaries(view).then(rows=>{
           if(sequence!==positionSequence)return;
           clearShapes();
-          for(const [id,name,coords,,outline] of rows){
+          for(const shape of rows){
+            const [id,,,,outline]=shape;
             const click=()=>{
               sdk.event.preventMap();
-              hideTooltip();
-              if(liveIds.has(id)){onSelect(id);return;}
-              const label=document.createElement('span');
-              label.className='rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-medium shadow-sm';
-              label.textContent=name+' · 시세 미연결';
-              tooltip=new sdk.CustomOverlay({position:point(coords),content:label,clickable:false,zIndex:6});
-              tooltip.setMap(map);
+              onSelect(id,shape);
             };
             for(const poly of outline){
               const overlay=new sdk.Polygon({path:poly.map(ring=>ring.map(point)),strokeColor:'#475569',strokeWeight:2,fillColor:'#94a3b8',fillOpacity:.13,zIndex:0});
@@ -164,12 +156,9 @@ export function AptKakaoMap({ sdk, complexes, selected, onSelect, onFailure }: {
         }).catch(()=>{if(sequence===positionSequence){clearShapes();setCatalogVisible(false);}});
       };
       sdk.event.addListener(map,'idle',updateCatalog);
-      sdk.event.addListener(map,'click',hideTooltip);
       releaseCatalog=()=>{
         ++positionSequence;
         sdk.event.removeListener(map,'idle',updateCatalog);
-        sdk.event.removeListener(map,'click',hideTooltip);
-        hideTooltip();
         clearShapes();
       };
       updateCatalog();

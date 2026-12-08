@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import expansion from '../housing/aptGyeonggiCatalog.json';
-import { reviewedAptMapOutline } from '../housing/aptReviewedMapOutlines';
+import { reviewedAptMapOutline, reviewedAptTierReferenceOutline } from '../housing/aptReviewedMapOutlines';
 
 test('Gwangmyeong directory polygons cover Haan, Cheolsan and Gwangmyeong without a live map query', () => {
   const rows = expansion.complexes.filter(row => row.lawd === '41210');
@@ -52,4 +52,17 @@ test('new Gyeonggi outline supplements use address-matched, closed residential g
   }
   // One block of a multi-block complex is not the complex's outline.
   assert.equal(reviewedAptMapOutline('A44277306'), undefined);
+});
+
+test('Apgujeong Misung phase 2 is matched separately without creating a market link', () => {
+  const entry = reviewedAptTierReferenceOutline('압구정', { name: '미성2차', coordinates: [37.52357, 127.01943] });
+  assert.equal(entry?.outlineReference,'https://www.openstreetmap.org/way/432034139');
+  assert.equal(entry?.outlineSource,'osm');
+  const ring = entry?.outline[0][0];
+  assert.ok(ring && ring.length > 4);
+  assert.deepEqual(ring[0],ring.at(-1));
+  assert.ok(!('id' in entry!));
+  assert.equal(reviewedAptTierReferenceOutline('압구정',{ name: '미성1차', coordinates: [37.52357, 127.01943] }),undefined);
+  assert.equal(reviewedAptTierReferenceOutline('압구정',{ name: '미성2차', coordinates: [37.532, 127.022] }),undefined);
+  assert.equal(reviewedAptTierReferenceOutline('다른 생활권',{ name: '미성2차', coordinates: [37.52357, 127.01943] }),undefined);
 });

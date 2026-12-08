@@ -29,3 +29,16 @@ export function reviewedAptMapOutline(id: string) {
   if (!entry) return undefined;
   return { outline: entry.outline, outlineSource: 'osm' as const, outlineReference: entry.references[0] };
 }
+
+// A13511003 (압구정로 113) is a reference-only tier candidate. Do not make it
+// a 지도·시세 link or use the combined phase 1+2 redevelopment boundary.
+const misung2Outline = [[[[37.5249193,127.0186544],[37.5243094,127.0178979],[37.5239841,127.0174967],[37.5237002,127.0172027],[37.5235446,127.017071],[37.5233402,127.0172336],[37.5231789,127.0174616],[37.5230274,127.0181209],[37.5228198,127.0193735],[37.5228628,127.0195287],[37.5236269,127.021005],[37.5236858,127.0209556],[37.5238604,127.0208159],[37.5244631,127.0203479],[37.5240165,127.0194285],[37.5247048,127.0189017],[37.5247177,127.0188041],[37.5249193,127.0186544]]]];
+export function reviewedAptTierReferenceOutline(area: string, item: { name: string; coordinates?: [number, number] }) {
+  const point = item.coordinates;
+  if (area !== '압구정' || item.name !== '미성2차' || !point ||
+      Math.abs(point[0] - 37.52357) > .0003 || Math.abs(point[1] - 127.01943) > .0003) return undefined;
+  return {
+    outline: misung2Outline, outlineSource: 'osm' as const,
+    outlineReference: 'https://www.openstreetmap.org/way/432034139',
+  };
+}

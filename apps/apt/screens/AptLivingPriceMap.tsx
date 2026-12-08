@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Search, X } from 'lucide-react';
 import { loadAptKakaoMaps } from './AptKakaoMap';
-import { loadAptComplexOutline, outlineAttribution, type AptOutline, type AptOutlineSource } from '../../../src/housing/aptComplexOutline';
+import { aptOutlineLabelPoint, loadAptComplexOutline, outlineAttribution, type AptOutline, type AptOutlineSource } from '../../../src/housing/aptComplexOutline';
 import {
   aptLivingPriceColor, aptLivingMinimumHouseholds, aptLivingPriceText, aptRepresentativeBandText, aptLivingRankText, type AptLivingPriceResult,
 } from '../../../src/housing/aptLivingPriceMap';
@@ -126,7 +126,7 @@ function PriceMap({ rows, highestScore, selected, onSelect, onFocus, onMapClick 
         const row = rows.find(x=>x.name===name);
         row?.rankedComparisons.forEach((item,index)=>{
           if (!item.coordinates) return;
-          const position = new sdk.LatLng(...item.coordinates);
+          const position = new sdk.LatLng(...(aptOutlineLabelPoint(item.outline) ?? item.coordinates));
           const button = document.createElement('button');
           button.type = 'button';
           button.className = 'grid size-8 cursor-pointer place-items-center rounded-full border-2 border-white bg-blue-700 text-sm font-bold text-white shadow-md hover:bg-blue-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-900';
@@ -138,10 +138,20 @@ function PriceMap({ rows, highestScore, selected, onSelect, onFocus, onMapClick 
           });
           const overlay = new sdk.CustomOverlay({position,content:button,clickable:true,zIndex:20});
           overlay.setMap(map);
-          representatives.push({position,overlay});
+          const pin = {position,overlay};
+          representatives.push(pin);
           if (item.outline?.length) drawOutline(item.outline,item,true);
           else void loadAptComplexOutline(item.name,item.coordinates,signal)
-            .then(polygons=>{if(!signal.aborted) drawOutline(polygons,item,false);}).catch(()=>{ /* No confirmed boundary: keep the pin. */ });
+            .then(polygons=>{
+              if (signal.aborted) return;
+              drawOutline(polygons,item,false);
+              const middle = aptOutlineLabelPoint(polygons);
+              if (middle) {
+                pin.position = new sdk.LatLng(...middle);
+                overlay.setPosition(pin.position);
+                paint();
+              }
+            }).catch(()=>{ /* No confirmed boundary: keep the pin. */ });
         });
       };
       fit.current = () => {

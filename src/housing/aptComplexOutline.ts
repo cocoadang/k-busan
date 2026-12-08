@@ -11,6 +11,71 @@ export function outlineAttribution(source?: AptOutlineSource, reference?: string
 
 type Coordinate = [number, number];
 export type AptOutline = Coordinate[][][];
+// Display only: center the marker in the largest footprint, never in a
+// courtyard, on a shared border, or between disjoint parts of a complex.
+export function aptOutlineLabelPoint(outline?: AptOutline): Coordinate | undefined {
+  if (!outline?.length) return undefined;
+  const ringMoment = (ring: Coordinate[]) => {
+    const [y0, x0] = ring[0];
+    let twice = 0, mx = 0, my = 0;
+    for (let i = 0; i < ring.length; ++i) {
+      const [y1, x1] = ring[i];
+      const [y2, x2] = ring[(i + 1) % ring.length];
+      const k = (x1-x0)*(y2-y0) - (x2-x0)*(y1-y0);
+      twice += k;
+      mx += ((x1-x0)+(x2-x0))*k;
+      my += ((y1-y0)+(y2-y0))*k;
+    }
+    return { area: Math.abs(twice)/2, x: x0+(twice ? mx/(3*twice) : 0), y: y0+(twice ? my/(3*twice) : 0) };
+  };
+  const parts = outline
+    .filter(part => part.length > 0 && part.every(ring => ring.length >= 4 && ring.every(p => p.every(Number.isFinite))))
+    .map(part => {
+      const metrics = part.map(ringMoment);
+      const area = metrics.reduce((sum, v, i) => sum + v.area*(i ? -1 : 1), 0);
+      return { part, metrics, area };
+    }).filter(entry => entry.area > 0).sort((a,b) => b.area-a.area);
+  const largest = parts[0];
+  if (!largest) return undefined;
+  const {part,metrics,area} = largest;
+  const x = metrics.reduce((sum,v,i) => sum+v.area*(v.x-metrics[0].x)*(i ? -1 : 1),0)/area+metrics[0].x;
+  const y = metrics.reduce((sum,v,i) => sum+v.area*(v.y-metrics[0].y)*(i ? -1 : 1),0)/area+metrics[0].y;
+  const spansAt = (lat: number) => {
+    const hits: number[] = [];
+    for (const ring of part) {
+      for (let i=0,j=ring.length-1;i<ring.length;j=i++) {
+        const [a,b]=ring[j], [c,d]=ring[i];
+        if ((a>lat)!==(c>lat)) hits.push(b+(d-b)*(lat-a)/(c-a));
+      }
+    }
+    hits.sort((a,b)=>a-b);
+    return hits;
+  };
+  const contains = (point: Coordinate) => {
+    const hits = spansAt(point[0]);
+    return hits.some((left,i)=>i%2===0 && point[1]>left+1e-9 && point[1]<hits[i+1]-1e-9);
+  };
+  // A horizontal edge may coincide with the centroid's latitude.
+  const ys = [...new Set(part.flat().map(p=>p[0]))].sort((a,b)=>a-b);
+  const interior = ([lat,lng]: Coordinate) => contains([lat,lng]) && contains([lat+1e-9,lng]) && contains([lat-1e-9,lng]);
+  if (interior([y,x])) return [y,x];
+  let best: Coordinate | undefined, score=-Infinity;
+  for (let i=1;i<ys.length;i++) {
+    const lat = (ys[i-1]+ys[i])/2;
+    const hits = spansAt(lat);
+    for (let j=1;j<hits.length;j+=2) {
+      const width=hits[j]-hits[j-1];
+      if (width<=2e-9) continue;
+      const lng=(hits[j]+hits[j-1])/2;
+      const candidate=width/2-Math.hypot(lat-y,lng-x)*.45;
+      if (candidate>score && interior([lat,lng])) {
+        score=candidate; best=[lat,lng];
+      }
+    }
+  }
+  return best;
+}
+
 type Element = {
   type: 'way' | 'relation';
   tags?: Record<string, string>;

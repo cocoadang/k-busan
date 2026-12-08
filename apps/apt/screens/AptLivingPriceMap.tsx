@@ -11,6 +11,7 @@ type BaseRow = AptLivingPriceResult['rows'][number];
 type Row = Omit<BaseRow, 'rankedComparisons'> & {
   rankedComparisons: Array<BaseRow['rankedComparisons'][number] & {
     outline?: AptOutline;
+    marketId?: string;
     outlineSource?: AptOutlineSource;
     outlineReference?: string;
   }>;
@@ -247,7 +248,7 @@ export function AptTierRepresentativeList({ rows, active }: { rows: Row['rankedC
       {rows.map((s,index)=><li key={s.id ?? s.name} className={`grid min-w-0 grid-cols-[1.25rem_minmax(0,1fr)_auto] gap-x-2 px-2 py-1.5 text-xs ${active===index ? "bg-blue-50" : ""}`}>
         <span aria-hidden="true" className="pt-px text-center font-semibold tabular-nums text-slate-500">{index+1}</span>
         <span className="min-w-0 break-words font-medium text-slate-900">
-          {s.id ? <a className="text-blue-800 underline" href={`/?view=map&complex=${encodeURIComponent(s.id)}`}>{s.name}</a> : s.name}
+          {(s.id ?? s.marketId) ? <a className="text-blue-800 underline" href={`/?view=map&complex=${encodeURIComponent((s.id ?? s.marketId)!)}`}>{s.name}</a> : s.name}
         </span>
         <strong className="self-start whitespace-nowrap text-right tabular-nums">{aptLivingPriceText(s.price)}</strong>
         <span className="col-span-2 col-start-2 break-words text-slate-600">

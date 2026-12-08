@@ -3,7 +3,7 @@ import { formatPrice } from './ApartmentBudgetSearch';
 import { excludeUnusuallyLowSales, type Sale } from '../../../src/housing/aptBudgetSales';
 
 type Ask = { area: number; price: number; checkedOn: string; registeredOn: string; url: string };
-type History = { rows: Sale[]; completeMonths: string[]; asks: Ask[]; historySource: string | null; officialThrough: string | null };
+type History = { rows: Sale[]; completeMonths: string[]; asks: Ask[]; historySource: string | null; officialThrough: string | null; officialSince?: string };
 
 function median(values: number[]) {
   const sorted = [...values].sort((a, b) => a - b);
@@ -47,7 +47,7 @@ function PriceChart({ rows, asks }: { rows: Sale[]; asks: Ask[] }) {
   </figure>;
 }
 
-export default function AptMarketPrices({ id, preferredArea }: { id: string; preferredArea?: number | null }) {
+export default function AptMarketPrices({ id, preferredArea, marketOnly }: { id: string; preferredArea?: number | null; marketOnly?: boolean }) {
   const [history, setHistory] = useState<History | null>(null);
   const [error, setError] = useState(false);
   const [period, setPeriod] = useState(12);
@@ -63,7 +63,9 @@ export default function AptMarketPrices({ id, preferredArea }: { id: string; pre
   }, [id]);
 
   const now = new Date(Date.now() + 9 * 3600000);
-  const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - period + 1, 1)).toISOString().slice(0, 10);
+  const archiveEnd=marketOnly && history?.officialThrough ? new Date(history.officialThrough+'T00:00:00Z') : now;
+  const start = new Date(Date.UTC(archiveEnd.getUTCFullYear(), archiveEnd.getUTCMonth() - period + 1, 1)).toISOString().slice(0, 10);
+  const periods=marketOnly ? (history?.officialSince && history?.officialThrough && Number(history.officialThrough.slice(0,4))>Number(history.officialSince.slice(0,4))+1 ? [12,24] : [12]) : [12,36];
   const rows = excludeUnusuallyLowSales(id, history?.rows ?? []).sort((a, b) => b[0].localeCompare(a[0]));
   const asks = [...(history?.asks ?? [])].sort((a, b) => a.price - b.price);
   const areas = [...new Set([...rows.map(row => row[1]), ...asks.map(row => row.area)])].sort((a,b) => a-b);
@@ -106,10 +108,11 @@ export default function AptMarketPrices({ id, preferredArea }: { id: string; pre
     <div className="mt-3 flex items-center justify-between gap-2">
       <h4 className="text-sm font-semibold">실거래 이력</h4>
       <div className="flex gap-1" aria-label="실거래 기간">
-        {[12,36].map(value => <button type="button" key={value} aria-pressed={period === value} onClick={() => { setPeriod(value); setExpanded(false); }}
+        {periods.map(value => <button type="button" key={value} aria-pressed={period === value} onClick={() => { setPeriod(value); setExpanded(false); }}
           className="rounded border border-slate-200 px-2 py-1 text-xs aria-pressed:bg-blue-50 aria-pressed:text-blue-800">{value/12}년</button>)}
       </div>
     </div>
+    {marketOnly && history?.officialSince && <p className="mt-2 text-xs text-slate-600">국토부 일반 매매 · {history.officialSince}~{history.officialThrough}</p>}
     {error && <p role="status" className="mt-2 text-xs text-amber-800">실거래 이력을 불러오지 못했습니다.</p>}
     {!error && !history && <p role="status" className="mt-2 text-xs text-slate-600">실거래 이력을 불러오는 중입니다.</p>}
     {history && !history.officialThrough && history.completeMonths.filter(month => month >= start.slice(0, 7).replace('-', '')).length < period &&
@@ -119,7 +122,7 @@ export default function AptMarketPrices({ id, preferredArea }: { id: string; pre
       {filtered.slice(0, expanded ? filtered.length : 8).map(([date,,price,floor], index) => <li className="flex flex-wrap justify-between gap-x-2 py-1.5 tabular-nums" key={index}>
         <span><time dateTime={date}>{date}</time> · {floor}층</span><strong>{formatPrice(price)}</strong>
       </li>)}
-    </ul> : <p className="mt-2 text-sm text-slate-600">선택한 기간에 저장된 거래가 없습니다.</p>}
+    </ul> : history && <p className="mt-2 text-sm text-slate-600">선택한 기간에 저장된 거래가 없습니다.</p>}
     {filtered.length > 8 && <button type="button" onClick={() => setExpanded(!expanded)} className="mt-2 text-xs font-semibold text-blue-800">{expanded ? '접기' : '거래 ' + filtered.length + '건 모두 보기'}</button>}
     {history?.historySource && !history.officialThrough && <p className="mt-2 text-xs text-slate-600"><a href={history.historySource} target="_blank" rel="noreferrer" className="underline">추가 거래 확인 출처</a></p>}
   </section>;

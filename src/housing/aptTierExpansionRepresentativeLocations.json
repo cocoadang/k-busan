@@ -1,17 +1,303 @@
 {
-  "source": "K-apt/MOLIT complex identity joined to verified road and parcel position sources",
+  "source": "https://www.data.go.kr/data/3073746/fileData.do",
+  "coordinateMethod": "Verified apartment parcel or road-address map points, not complex boundaries",
   "coordinates": {
-    "reference:3079eb4ba88649ffd1abdb5c": [37.3660646,126.9377706],
-    "reference:b1e20e32261abb07b7cca414": [37.364551,126.929],
-    "reference:da45d5d1db2c70315b8d1bcf": [37.3639874,126.9216863],
-    "reference:19c358e6193b9fede5ee1641": [37.3632089,126.9231866],
-    "reference:13d320899db87aa20ebdf629": [37.3620807,126.9224516]
+    "reference:3079eb4ba88649ffd1abdb5c": [
+      37.3660646,
+      126.9377706
+    ],
+    "reference:b1e20e32261abb07b7cca414": [
+      37.364551,
+      126.929
+    ],
+    "reference:da45d5d1db2c70315b8d1bcf": [
+      37.3639874,
+      126.9216863
+    ],
+    "reference:19c358e6193b9fede5ee1641": [
+      37.3632089,
+      126.9231866
+    ],
+    "reference:13d320899db87aa20ebdf629": [
+      37.3620807,
+      126.9224516
+    ],
+    "reference:026a4cd54bd5bb5cf9805152": [
+      37.207648,
+      127.067308
+    ],
+    "reference:03d19c7affdee44c1484a749": [
+      37.394519,
+      126.948415
+    ],
+    "reference:076e038954a8d79eb9ac1a39": [
+      37.427257,
+      127.099231
+    ],
+    "reference:0ca9be6085de7f53c14f02d4": [
+      37.197602,
+      127.070337
+    ],
+    "reference:1ddf16c9ac27e1acb2c349dd": [
+      37.393589,
+      127.108439
+    ],
+    "reference:2c49a57a87a8cc3a96153fbf": [
+      37.32913,
+      127.109879
+    ],
+    "reference:378ab06e3792b1127f732441": [
+      37.329835,
+      127.114286
+    ],
+    "reference:3a852a762ceb58016064ea9d": [
+      37.240286,
+      127.041371
+    ],
+    "reference:41c0104e708f23dd83969741": [
+      37.391639,
+      126.946236
+    ],
+    "reference:46d918e9ccc795096c92e896": [
+      37.387047,
+      127.236666
+    ],
+    "reference:4951a3423abfcc66f3afcd78": [
+      37.388061,
+      127.230334
+    ],
+    "reference:4b9bf5118393cd955e2fab89": [
+      37.38617,
+      127.228425
+    ],
+    "reference:4eec9a80672cf127d27a555b": [
+      37.396078,
+      127.126692
+    ],
+    "reference:50a730b50fdc4679a04e2332": [
+      37.389198,
+      127.228869
+    ],
+    "reference:50af35fa09f833ec85abcf85": [
+      37.352447,
+      127.110187
+    ],
+    "reference:55dddff14167788d0d0d6483": [
+      37.200048,
+      127.066406
+    ],
+    "reference:5727c0a011089ed04d663c50": [
+      37.273727,
+      127.060945
+    ],
+    "reference:5dbfe1adf981cd15a39c5043": [
+      37.428506,
+      127.096327
+    ],
+    "reference:5fb5014e6807c2eb90b4727a": [
+      37.285515,
+      127.064175
+    ],
+    "reference:62588ac90be763e79d4902f2": [
+      37.404438,
+      127.126803
+    ],
+    "reference:6325305a763e933f9e9144ad": [
+      37.194743,
+      127.072254
+    ],
+    "reference:67a05960743bde5aea4ee933": [
+      37.472272,
+      126.866651
+    ],
+    "reference:6800c6411adb9fd660b89612": [
+      37.393312,
+      127.114965
+    ],
+    "reference:6a5ed1ed9f083cf757a85abf": [
+      37.320115,
+      127.080297
+    ],
+    "reference:6b0809c8ae538c753b357205": [
+      37.397307,
+      127.115375
+    ],
+    "reference:6d3d51871741519316b345c2": [
+      37.351458,
+      127.11285
+    ],
+    "reference:6d52fe78d2a3e510b814d1d5": [
+      37.414681,
+      126.88614
+    ],
+    "reference:76726d3a2194ab7f10653b4b": [
+      37.330421,
+      127.124889
+    ],
+    "reference:76a8ae6316741401aee9972a": [
+      37.332344,
+      127.110153
+    ],
+    "reference:77645ab2f15d5c1b2a4b9400": [
+      37.352998,
+      127.107311
+    ],
+    "reference:7a46d8551445067b6e233fd7": [
+      37.289045,
+      127.058977
+    ],
+    "reference:7d0b9789c3d9058200e56c7a": [
+      37.39242,
+      127.126863
+    ],
+    "reference:84db3c77ef2f7f16f47e37ce": [
+      37.355875,
+      127.107182
+    ],
+    "reference:8a2d16f8fe58c368e2c4f7b1": [
+      37.35916,
+      127.106985
+    ],
+    "reference:8febe5b5eda21ff0a04399de": [
+      37.202764,
+      127.089067
+    ],
+    "reference:95c5988f6836927756f39dc9": [
+      37.414129,
+      126.880235
+    ],
+    "reference:98f8faad7ff67c7dbedd9097": [
+      37.430461,
+      127.095853
+    ],
+    "reference:a1b9b4a83abd8a270a20b23d": [
+      37.196408,
+      127.07528
+    ],
+    "reference:a3ba07c98afa916dbb50ec3d": [
+      37.387849,
+      127.228071
+    ],
+    "reference:afa8449e6bcdb3e33eafc7c8": [
+      37.354208,
+      127.1073
+    ],
+    "reference:b27f11cc903adbbf0b6837ef": [
+      37.383846,
+      127.072654
+    ],
+    "reference:b32dbd332d502b6f3e31d08e": [
+      37.38997,
+      127.111968
+    ],
+    "reference:c0a734447557b26380eba18a": [
+      37.406518,
+      127.12121
+    ],
+    "reference:c49e5ec19da711f4c790d120": [
+      37.332794,
+      127.11451
+    ],
+    "reference:cd25d152c7dcdf19c3db1a9f": [
+      37.244365,
+      127.054557
+    ],
+    "reference:dc6eda48893d131504683162": [
+      37.440722,
+      127.151553
+    ],
+    "reference:df8f3ed84fed639c23566d26": [
+      37.376282,
+      127.132947
+    ],
+    "reference:e1e570a96a0f9b58e81a7183": [
+      37.388953,
+      127.074152
+    ],
+    "reference:e5770a4281abb96b86f07591": [
+      37.473307,
+      126.863797
+    ],
+    "reference:e60a44860764acbb5b7bc58a": [
+      37.34755,
+      127.11728
+    ],
+    "reference:f3119e5a5cb4ca1f8bc24849": [
+      37.395525,
+      127.108187
+    ],
+    "reference:f5d071cecb622ae3d2c089e8": [
+      37.449552,
+      127.15176
+    ],
+    "reference:fa1752af8c66a3715acf0b4d": [
+      37.196247,
+      127.097383
+    ],
+    "reference:fd9613b7ecefba0b8b97f5a1": [
+      37.31124,
+      127.074643
+    ]
   },
   "addressSources": {
     "reference:3079eb4ba88649ffd1abdb5c": "https://findby.co.kr/details/15826-414103200005-st-652b5ef38c641f9e38a3dcb6",
     "reference:b1e20e32261abb07b7cca414": "https://heyzip.kr/building/4141010400111210000",
     "reference:da45d5d1db2c70315b8d1bcf": "https://findby.co.kr/details/15821-414104400013-st-652b5ef58c641f9e38a3dd21",
     "reference:19c358e6193b9fede5ee1641": "https://findby.co.kr/details/15821-414104400013-st-652b5ef78c641f9e38a3dd60",
-    "reference:13d320899db87aa20ebdf629": "https://findby.co.kr/details/15822-414104400013-st-652b5ef78c641f9e38a3dd78"
+    "reference:13d320899db87aa20ebdf629": "https://findby.co.kr/details/15822-414104400013-st-652b5ef78c641f9e38a3dd78",
+    "reference:026a4cd54bd5bb5cf9805152": "https://heyzip.kr/building/4159710200100210000",
+    "reference:03d19c7affdee44c1484a749": "https://heyzip.kr/building/4117310100111030004",
+    "reference:076e038954a8d79eb9ac1a39": "https://heyzip.kr/building/4113111200105900000",
+    "reference:0ca9be6085de7f53c14f02d4": "https://heyzip.kr/building/4159710200101400000",
+    "reference:1ddf16c9ac27e1acb2c349dd": "https://heyzip.kr/building/4113511000105300000",
+    "reference:2c49a57a87a8cc3a96153fbf": "https://heyzip.kr/building/4146510200110030008",
+    "reference:378ab06e3792b1127f732441": "https://heyzip.kr/building/4146510200104880000",
+    "reference:3a852a762ceb58016064ea9d": "https://heyzip.kr/building/4111710700107900000",
+    "reference:41c0104e708f23dd83969741": "https://heyzip.kr/building/4117310100111040000",
+    "reference:46d918e9ccc795096c92e896": "https://heyzip.kr/building/4161011000106870000",
+    "reference:4951a3423abfcc66f3afcd78": "https://heyzip.kr/building/4161011000102220000",
+    "reference:4b9bf5118393cd955e2fab89": "https://heyzip.kr/building/4161011000106920000",
+    "reference:4eec9a80672cf127d27a555b": "https://heyzip.kr/building/4113510600101110000",
+    "reference:50a730b50fdc4679a04e2332": "https://heyzip.kr/building/4161011000102280000",
+    "reference:50af35fa09f833ec85abcf85": "https://heyzip.kr/building/4113511100101430000",
+    "reference:55dddff14167788d0d0d6483": "https://heyzip.kr/building/4159710200100790000",
+    "reference:5727c0a011089ed04d663c50": "https://heyzip.kr/building/4111710200105930000",
+    "reference:5dbfe1adf981cd15a39c5043": "https://heyzip.kr/building/4113111200105920000",
+    "reference:5fb5014e6807c2eb90b4727a": "https://heyzip.kr/building/4111710400110210000",
+    "reference:62588ac90be763e79d4902f2": "https://heyzip.kr/building/4113510600100990000",
+    "reference:6325305a763e933f9e9144ad": "https://heyzip.kr/building/4159710200101350000",
+    "reference:67a05960743bde5aea4ee933": "https://heyzip.kr/building/4121010200106380000",
+    "reference:6800c6411adb9fd660b89612": "https://heyzip.kr/building/4113511000105420000",
+    "reference:6a5ed1ed9f083cf757a85abf": "https://heyzip.kr/building/4146510500109050000",
+    "reference:6b0809c8ae538c753b357205": "https://heyzip.kr/building/4113510900107380000",
+    "reference:6d3d51871741519316b345c2": "https://heyzip.kr/building/4113511100101410000",
+    "reference:6d52fe78d2a3e510b814d1d5": "https://heyzip.kr/building/4121010600105180000",
+    "reference:76726d3a2194ab7f10653b4b": "https://heyzip.kr/building/4146510200101720001",
+    "reference:76a8ae6316741401aee9972a": "https://heyzip.kr/building/4146510200108830001",
+    "reference:77645ab2f15d5c1b2a4b9400": "https://heyzip.kr/building/4113511100101760000",
+    "reference:7a46d8551445067b6e233fd7": "https://heyzip.kr/building/4111710300113340000",
+    "reference:7d0b9789c3d9058200e56c7a": "https://heyzip.kr/building/4113510600101230000",
+    "reference:84db3c77ef2f7f16f47e37ce": "https://heyzip.kr/building/4113511100101810000",
+    "reference:8a2d16f8fe58c368e2c4f7b1": "https://heyzip.kr/building/4113510300101800000",
+    "reference:8febe5b5eda21ff0a04399de": "https://heyzip.kr/building/4159711500109710000",
+    "reference:95c5988f6836927756f39dc9": "https://heyzip.kr/building/4121010600105190000",
+    "reference:98f8faad7ff67c7dbedd9097": "https://heyzip.kr/building/4113111200105760000",
+    "reference:a1b9b4a83abd8a270a20b23d": "https://heyzip.kr/building/4159710200101340000",
+    "reference:a3ba07c98afa916dbb50ec3d": "https://heyzip.kr/building/4161011000102280001",
+    "reference:afa8449e6bcdb3e33eafc7c8": "https://heyzip.kr/building/4113511100101800000",
+    "reference:b27f11cc903adbbf0b6837ef": "https://heyzip.kr/building/4113511500109160000",
+    "reference:b32dbd332d502b6f3e31d08e": "https://heyzip.kr/building/4113511000105540000",
+    "reference:c0a734447557b26380eba18a": "https://heyzip.kr/building/4113510700105350000",
+    "reference:c49e5ec19da711f4c790d120": "https://heyzip.kr/building/4146510200111180000",
+    "reference:cd25d152c7dcdf19c3db1a9f": "https://heyzip.kr/building/4111710700107200000",
+    "reference:dc6eda48893d131504683162": "https://heyzip.kr/building/4113313200130070000",
+    "reference:df8f3ed84fed639c23566d26": "https://heyzip.kr/building/4113510500102990000",
+    "reference:e1e570a96a0f9b58e81a7183": "https://heyzip.kr/building/4113511500109220000",
+    "reference:e5770a4281abb96b86f07591": "https://heyzip.kr/building/4121010200106310000",
+    "reference:e60a44860764acbb5b7bc58a": "https://heyzip.kr/building/4113511400100880000",
+    "reference:f3119e5a5cb4ca1f8bc24849": "https://heyzip.kr/building/4113511000105310000",
+    "reference:f5d071cecb622ae3d2c089e8": "https://heyzip.kr/building/4113110100169710000",
+    "reference:fa1752af8c66a3715acf0b4d": "https://heyzip.kr/building/4159711500110200000",
+    "reference:fd9613b7ecefba0b8b97f5a1": "https://heyzip.kr/building/4146510600108140000"
   }
 }

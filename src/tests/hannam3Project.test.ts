@@ -66,3 +66,21 @@ test('Hannam project plans use distinct official source links, not synthetic pla
   assert.match(plan, /seq=614678/);
   assert.doesNotMatch(plan, /id="site-plan-empty-state"/);
 });
+
+test('published 2026 household totals and historical sheet labels are independently reconciled', () => {
+  const config = getProjectPlanConfig('hannam-3')!;
+  const plan = config.publishedPlan!;
+  assert.equal(plan.sizes.length,16);
+  assert.equal(plan.sizes.reduce((sum,[,units])=>sum+units,0),plan.total);
+  assert.equal(plan.total,5970);
+  assert.equal(plan.rental,1020);
+  assert.equal(plan.buildingCount,123);
+  assert.equal(new Set(plan.blocks).size,13);
+  assert.equal(plan.sizes.find(([area])=>area===59)?.[1],1480);
+  assert.equal(plan.sizes.find(([area])=>area===84)?.[1],1389);
+  const sheets = config.externalPlanImages?.unitPlans!;
+  assert.equal(sheets.sheetLabels?.length,sheets.images.length);
+  assert.equal(sheets.sheetLabels?.filter(sheet=>sheet.area===84).length,36);
+  assert.equal(sheets.sheetLabels?.[120].label,'59㎡ A · 확장형');
+  assert.equal(config.capabilities.hasBuildingMappings,false);
+});

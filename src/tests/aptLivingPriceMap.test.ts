@@ -858,3 +858,18 @@ test('anchors the Garak tier at Helio City rather than the wider Garak-dong cent
   assert.deepEqual(row.rankedComparisons.map(r=>r.id),['A10025850']);
   assert(rows.some(r=>r.name==='가락시장'));
 });
+
+test('Daechi swaps only the requested representative and preserves the exact MOLIT price and map position',()=>{
+  const directory=[{...make('A13528105','강남구','대치동'),homes:1140}];
+  const result=aptLivingPriceRows({directory,
+    prices:{A13528105:trades(84,590000)},months:Array.from({length:11},(_,i)=>'2026'+String(i+1).padStart(2,'0')),
+    priceBasis:'highest-unit-price',minimumHouseholds:400,householdWeight:true});
+  const daechi=result.rows.find(r=>r.name==='대치')!;
+  assert.equal(daechi.rankedComparisons.length,1);
+  assert.equal(daechi.rankedComparisons[0].name,'대치동부센트레빌');
+  assert.equal(daechi.rankedComparisons[0].homes,805);
+  assert.deepEqual(daechi.rankedComparisons[0].coordinates,[37.4930864,127.055548]);
+  assert.equal(daechi.rankedComparisons[0].representativeArea.minimum,121);
+  assert.equal(daechi.rankedComparisons[0].price,Math.round(548000*59/121.74));
+  assert.equal(result.rows.filter(r=>r.rankedComparisons.some(c=>c.name==='대치동부센트레빌')).length,1);
+});

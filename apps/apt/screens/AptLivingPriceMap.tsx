@@ -222,7 +222,10 @@ export default function AptLivingPriceMap() {
     setSelected(name);
     setMobileSearch(false);
     setFocused(null);
-    if (detailPanel.current) detailPanel.current.scrollTop=0;
+    if (detailPanel.current) {
+      detailPanel.current.scrollTop=0;
+      detailPanel.current.parentElement?.scrollTo(0,0);
+    }
   },[]);
   const dismissMobile = useCallback(()=>{
     if (window.matchMedia('(min-width: 1024px)').matches) return;
@@ -244,12 +247,9 @@ export default function AptLivingPriceMap() {
         className="absolute right-3 top-3 z-20 grid size-11 place-items-center rounded-full border border-slate-200 bg-white text-slate-800 shadow-md lg:hidden">
         {mobileSearch ? <X aria-hidden="true" className="size-5"/> : <Search aria-hidden="true" className="size-5"/>}
       </button>
-      <aside id="apt-tier-sidebar" className={`absolute inset-x-0 bottom-0 z-20 max-h-[46dvh] min-w-0 flex-col overflow-hidden rounded-t-2xl border border-slate-200 bg-white p-3 shadow-md lg:inset-y-3 lg:left-3 lg:right-auto lg:flex lg:max-h-none lg:w-[min(24rem,36vw)] lg:space-y-2 lg:rounded-xl ${mobileSearch || detail ? 'flex' : 'hidden'}`}>
-        {detail && <section ref={detailPanel} aria-label="선택한 생활권" className={`min-h-0 overflow-y-auto overscroll-contain rounded-lg bg-slate-50 p-3 lg:block lg:max-h-[52dvh] lg:shrink-0 lg:p-2 ${mobileSearch ? 'hidden' : 'block'}`}>
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="font-bold">{aptLivingRankText(detail.score)} · {detail.name} · {aptLivingPriceText(detail.price)}</h3>
-            <button type="button" onClick={dismissMobile} aria-label="급지 상세 닫기" className="-m-1 grid size-10 shrink-0 place-items-center rounded-full text-slate-700 lg:hidden"><X aria-hidden="true" className="size-5"/></button>
-          </div>
+      <aside id="apt-tier-sidebar" className={`absolute inset-x-0 bottom-0 z-20 max-h-[46dvh] min-w-0 flex-col overflow-y-auto overscroll-contain lg:overflow-hidden rounded-t-2xl border border-slate-200 bg-white p-3 shadow-md lg:inset-y-3 lg:left-3 lg:right-auto lg:flex lg:max-h-none lg:w-[min(24rem,36vw)] lg:space-y-2 lg:rounded-xl ${mobileSearch || detail ? 'flex' : 'hidden'}`}>
+        {detail && <section ref={detailPanel} aria-label={detail.name + " 대표 단지"} className={`relative shrink-0 rounded-lg bg-slate-50 p-3 lg:block lg:max-h-[52dvh] lg:overflow-y-auto lg:overscroll-contain lg:p-2 ${mobileSearch ? 'hidden' : 'block'}`}>
+          <button type="button" onClick={dismissMobile} aria-label="급지 상세 닫기" className="absolute right-2 top-1 grid size-10 place-items-center rounded-full text-slate-700 lg:hidden"><X aria-hidden="true" className="size-5"/></button>
           <AptTierRepresentativeList rows={detail.rankedComparisons} active={focused?.area===detail.name ? focused.index : undefined}/>
           {!!reviewedTargets.length && <section aria-label="용산역 주상복합 비교 단지" className="mt-2 border-t border-slate-200 pt-2">
             <h4 className="text-xs font-semibold">용산역 주상복합 {reviewedTargets.length}곳</h4>
@@ -262,8 +262,8 @@ export default function AptLivingPriceMap() {
             </ul>
           </section>}
         </section>}
-        <input type="search" aria-label="생활권 이름 검색" placeholder="생활권 이름 검색" value={query} onChange={e=>setQuery(e.target.value)} className={`w-full shrink-0 rounded-md border border-slate-300 bg-white px-2 py-2 text-sm lg:order-first lg:block ${mobileSearch ? 'block' : 'hidden'}`}/>
-        <ul aria-label="생활권 급지 목록" className={`mt-2 min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain lg:block ${mobileSearch ? 'block' : 'hidden'}`}>
+        <input type="search" aria-label="생활권 이름 검색" placeholder="생활권 이름 검색" value={query} onChange={e=>setQuery(e.target.value)} className={`w-full shrink-0 rounded-md border border-slate-300 bg-white px-2 py-2 text-sm lg:order-first lg:block ${mobileSearch ? 'block overflow-visible' : 'hidden'}`}/>
+        <ul aria-label="생활권 급지 목록" className={`mt-2 min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain lg:block ${mobileSearch ? 'block overflow-visible' : 'hidden'}`}>
           {list?.map(row=>{
             const band=aptLivingPriceColor(row.score,result.highestScore);
             return <li key={row.name}><button type="button" aria-pressed={selected===row.name} onClick={()=>select(row.name)} className="flex w-full justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-slate-50 aria-pressed:bg-blue-50">
@@ -275,7 +275,7 @@ export default function AptLivingPriceMap() {
             </button></li>;
           })}
         </ul>
-        {list?.length===0 && <p className={`text-xs text-slate-600 lg:block ${mobileSearch ? 'block' : 'hidden'}`}>일치하는 생활권이 없습니다.</p>}
+        {list?.length===0 && <p className={`text-xs text-slate-600 lg:block ${mobileSearch ? 'block overflow-visible' : 'hidden'}`}>일치하는 생활권이 없습니다.</p>}
       </aside>
     </div>}
   </section>;

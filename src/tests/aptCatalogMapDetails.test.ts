@@ -1,0 +1,27 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { readFileSync } from 'node:fs';
+import { aptCatalogSchoolBoundaryGrade, type AptCatalogMapExtras } from '../housing/aptCatalogMapDetails';
+
+test('catalog map details provide authoritative marker coordinates and bounded school scores', () => {
+  const all = new Map<string,AptCatalogMapExtras>();
+  for (const h of '0123456789abcdef') {
+    const rows = JSON.parse(readFileSync('public/apt-catalog-map-details/20261208/'+h+'.json','utf-8')) as Record<string,AptCatalogMapExtras>;
+    for (const [id,row] of Object.entries(rows)) {
+      assert.equal(id[0],h);
+      assert.ok(!all.has(id));
+      assert.ok(row[0][0]>=36.8 && row[0][0]<38.3 && row[0][1]>126.4 && row[0][1]<128);
+      if (row[1]) assert.ok(aptCatalogSchoolBoundaryGrade(row[1]));
+      all.set(id,row);
+    }
+  }
+  assert.equal(all.size,5260);
+  assert.equal([...all.values()].filter(row=>row[1]).length,3280);
+  const known = all.get('a41fc8a631f3a070abd90593')?.[1];
+  assert.ok(known);
+  const fallback = aptCatalogSchoolBoundaryGrade(known);
+  assert.equal(fallback?.score,8);
+  assert.ok(fallback?.label?.includes('서울선사초'));
+  assert.equal(aptCatalogSchoolBoundaryGrade(['학교',0,'https://www.openstreetmap.org/way/124'])?.score,8);
+  assert.equal(aptCatalogSchoolBoundaryGrade(['미확인',0,'https://example.com']),undefined);
+});

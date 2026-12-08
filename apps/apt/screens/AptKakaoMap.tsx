@@ -81,6 +81,7 @@ export function AptKakaoMap({ sdk, complexes, selected, onSelect, onFailure }: {
   const catalogPins = useRef(new Map<string, InstanceType<KakaoMaps['CustomOverlay']>>());
   const initialSelection = useRef(selected);
   initialSelection.current = selected;
+  const selectedPinFallback = useRef<{id:string;pin:Overlay} | undefined>(undefined);
   const [hasOutline, setHasOutline] = useState(false);
   const [showVerifiedCadastre,setShowVerifiedCadastre] = useState(false);
 
@@ -153,6 +154,10 @@ export function AptKakaoMap({ sdk, complexes, selected, onSelect, onFailure }: {
             item.button.setAttribute('aria-pressed',String(initialSelection.current?.id===id));
             markers.set(id,item.button);
             pinOverlays.set(id,item.overlay);
+            if (selectedPinFallback.current?.id === id) {
+              selectedPinFallback.current.pin.setMap(null);
+              selectedPinFallback.current=undefined;
+            }
             supplementalIds.add(id);
           }
         }).catch(()=>{if(sequence===positionSequence)clearCatalogPins();});
@@ -203,7 +208,19 @@ export function AptKakaoMap({ sdk, complexes, selected, onSelect, onFailure }: {
       const bounds = new sdk.LatLngBounds();
       bounds.extend(position);
       const middle = aptOutlineLabelPoint(polygons);
-      if(middle)catalogPins.current.get(selected.id)?.setPosition(new sdk.LatLng(...middle));
+      if (middle) {
+        const pinPosition=new sdk.LatLng(...middle);
+        const current=catalogPins.current.get(selected.id);
+        if (current) current.setPosition(pinPosition);
+        else {
+          const pinContent=document.createElement('span');
+          pinContent.setAttribute('aria-hidden','true');
+          pinContent.className='block size-4 rounded-full border-2 border-blue-900 bg-sky-400 shadow-sm';
+          const pin=new sdk.CustomOverlay({position:pinPosition,content:pinContent,clickable:false,zIndex:5});
+          pin.setMap(map);
+          selectedPinFallback.current={id:selected.id,pin};
+        }
+      }
       polygons.forEach(polygon => {
         const path = polygon.map(ring => ring.map(([lat, lng]) => {
           const vertex = new sdk.LatLng(lat, lng);
@@ -221,6 +238,10 @@ export function AptKakaoMap({ sdk, complexes, selected, onSelect, onFailure }: {
     return () => {
       controller.abort();
       shapes.forEach(shape => shape.setMap(null));
+      if(selectedPinFallback.current?.id === selected.id) {
+        selectedPinFallback.current.pin.setMap(null);
+        selectedPinFallback.current=undefined;
+      }
     };
   }, [sdk, selected, complexes]);
 

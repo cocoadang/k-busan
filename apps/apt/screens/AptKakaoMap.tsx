@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { aptOutlineLabelPoint, outlineAttribution, loadAptComplexOutline, type AptOutline, type AptOutlineSource } from '../../../src/housing/aptComplexOutline';
-import { catalogBoundaries, catalogBoundaryForSelection, type CatalogBounds, type CatalogBoundary } from '../../../src/housing/aptCatalogBoundaryTiles';
+import { catalogBoundaries, catalogBoundaryRecordForSelection, type CatalogBounds, type CatalogBoundary } from '../../../src/housing/aptCatalogBoundaryTiles';
 import { aptDisplayName } from '../../../src/housing/aptComplexNames';
 import { aptProjectTimelineUrl, aptRedevelopmentPlaces } from '../../../src/housing/aptRedevelopmentPlaces';
 
@@ -83,7 +83,7 @@ export function AptKakaoMap({ sdk, complexes, selected, onSelect, onFailure }: {
   initialSelection.current = selected;
   const selectedPinFallback = useRef<{id:string;pin:Overlay} | undefined>(undefined);
   const [hasOutline, setHasOutline] = useState(false);
-  const [showVerifiedCadastre,setShowVerifiedCadastre] = useState(false);
+  const [showVerifiedCadastre,setShowVerifiedCadastre] = useState<AptOutlineSource>();
 
   useEffect(() => {
     const element = host.current;
@@ -186,7 +186,7 @@ export function AptKakaoMap({ sdk, complexes, selected, onSelect, onFailure }: {
 
   useEffect(() => {
     setHasOutline(false);
-    setShowVerifiedCadastre(false);
+    setShowVerifiedCadastre(undefined);
     buttons.current.forEach((button, id) => button.setAttribute('aria-pressed', String(id === selected?.id)));
     const map = activeMap.current;
     if (!map || !selected) return;
@@ -197,10 +197,10 @@ export function AptKakaoMap({ sdk, complexes, selected, onSelect, onFailure }: {
     const shapes: Overlay[] = [];
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]);
     const outline = selected.outline ? Promise.resolve(selected.outline) :
-      catalogBoundaryForSelection(selected.id, selected.coordinates)
+      catalogBoundaryRecordForSelection(selected.id, selected.coordinates)
         .then(official => {
           if(signal.aborted) return [];
-          if(official){setShowVerifiedCadastre(true);return official;}
+          if(official){setShowVerifiedCadastre(official[5] ?? 'vworld');return official[4];}
           return loadAptComplexOutline(selected.name, selected.coordinates, signal);
         });
     void outline.then(polygons => {
@@ -246,7 +246,7 @@ export function AptKakaoMap({ sdk, complexes, selected, onSelect, onFailure }: {
   }, [sdk, selected, complexes]);
 
 
-  const attribution = outlineAttribution(showVerifiedCadastre ? 'vworld' : selected?.outlineSource, selected?.outlineReference);
+  const attribution = outlineAttribution(showVerifiedCadastre ?? selected?.outlineSource, selected?.outlineReference);
   return <div className="relative h-full min-w-0">
     <div ref={host} aria-label="카카오맵 아파트와 정비사업 지도" className="relative z-0 h-full overflow-hidden bg-slate-100" />
     {hasOutline && <a className="absolute left-2 top-2 z-10 rounded bg-white/90 px-1 text-[10px] text-slate-700" href={attribution.href}>{attribution.label}</a>}

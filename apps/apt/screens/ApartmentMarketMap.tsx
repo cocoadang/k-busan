@@ -3,10 +3,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import { X } from 'lucide-react';
 import { AptKakaoMap, loadAptKakaoMaps } from './AptKakaoMap';
-import { aptOutlineLabelPoint, outlineAttribution, loadAptComplexOutline, type AptOutline } from '../../../src/housing/aptComplexOutline';
+import { aptOutlineLabelPoint, outlineAttribution, loadAptComplexOutline, type AptOutline, type AptOutlineSource } from '../../../src/housing/aptComplexOutline';
 import { aptCatalogLocationGrades, fetchAptCatalogFacts, fetchAptMapBrandGrade, type AptCatalogFacts } from '../../../src/housing/aptCatalogFacts';
 import { aptCatalogSchoolBoundaryGrade, fetchAptCatalogMapExtras, type AptCatalogMapExtras } from '../../../src/housing/aptCatalogMapDetails';
-import { catalogBoundaries, catalogBoundaryForSelection, canonicalAptMapId, canonicalAptMapPoints, verifiedAptParcelCorrections,type CorrectedAptParcel, type CatalogBoundary } from '../../../src/housing/aptCatalogBoundaryTiles';
+import { catalogBoundaries, catalogBoundaryRecordForSelection, canonicalAptMapId, canonicalAptMapPoints, verifiedAptParcelCorrections,type CorrectedAptParcel, type CatalogBoundary } from '../../../src/housing/aptCatalogBoundaryTiles';
 import { type AptLocationGrade } from '../../../src/housing/aptLocationScores';
 import { aptComplexGroup, aptDisplayName } from '../../../src/housing/aptComplexNames';
 import 'leaflet/dist/leaflet.css';
@@ -51,8 +51,8 @@ function ComplexMap({ complexes, selected, onSelect }: {
   const supplementalPins = useRef(new Map<string,L.Marker>());
   const selectedPinFallback = useRef<{id:string;pin:L.Marker}|undefined>(undefined);
   const outlines = useRef(new Map<string, AptOutline>());
-  const cadastral = useRef(new Set<string>());
-  const [showVerifiedCadastre,setShowVerifiedCadastre] = useState(false);
+  const cadastral = useRef(new Map<string,AptOutlineSource>());
+  const [showVerifiedCadastre,setShowVerifiedCadastre] = useState<AptOutlineSource>();
   const previous = useRef<string | undefined>(undefined);
   const selection = useRef(selected);
   selection.current = selected;
@@ -137,7 +137,7 @@ function ComplexMap({ complexes, selected, onSelect }: {
   }, [complexes, onSelect]);
 
   useEffect(() => {
-    setShowVerifiedCadastre(false);
+    setShowVerifiedCadastre(undefined);
     if (previous.current) {
       markers.current.get(previous.current)?.setStyle(normal);
       supplementalPins.current.get(previous.current)?.setIcon(supplementalMarkerStyle(false));
@@ -170,13 +170,13 @@ function ComplexMap({ complexes, selected, onSelect }: {
     }
     const cached = selected.outline ?? outlines.current.get(selected.id);
     if (cached) {
-      setShowVerifiedCadastre(cadastral.current.has(selected.id));
+      setShowVerifiedCadastre(cadastral.current.get(selected.id));
       showOutline(cached);
     }
-    else void catalogBoundaryForSelection(selected.id, selected.coordinates)
+    else void catalogBoundaryRecordForSelection(selected.id, selected.coordinates)
       .then(official => {
         if (controller.signal.aborted) return [];
-        if(official){cadastral.current.add(selected.id);setShowVerifiedCadastre(true);return official;}
+        if(official){const source=official[5] ?? 'vworld';cadastral.current.set(selected.id,source);setShowVerifiedCadastre(source);return official[4];}
         return loadAptComplexOutline(selected.name, selected.coordinates, AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]));
       })
       .then(polygons => { if (!controller.signal.aborted) { outlines.current.set(selectedId, polygons); showOutline(polygons); } })
@@ -191,7 +191,7 @@ function ComplexMap({ complexes, selected, onSelect }: {
   }, [complexes, selected]);
 
 
-  const attribution = outlineAttribution(showVerifiedCadastre ? 'vworld' : selected?.outlineSource, selected?.outlineReference);
+  const attribution = outlineAttribution(showVerifiedCadastre ?? selected?.outlineSource, selected?.outlineReference);
   return <div className="relative h-full min-w-0">
     <div ref={host} aria-label="아파트와 정비사업 지도" className="relative z-0 h-full bg-slate-100" />
     {selected && (selected.outlineSource || showVerifiedCadastre) && <a className="absolute left-2 top-2 z-10 rounded bg-white/90 px-1 text-[10px] text-slate-700" href={attribution.href}>{attribution.label}</a>}
@@ -348,10 +348,10 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
   const catalogSelection = useMemo<Complex | undefined>(() => selectedId && facts ? {
     id:selectedId, name:facts[0], address:selectedParcel?.[0] ?? facts[1], region:facts[2], district:facts[3],
     dong:facts[4], homes:facts[5] ?? 0, approvalDate:facts[6], marketOnly:true, grades:[],
-    ...(shape?.[0] === selectedId ? {coordinates:shape[2],outline:shape[4],outlineSource:'vworld' as const} : supplementalMapData ? {coordinates:supplementalMapData[0]} : {}),
+    ...(shape?.[0] === selectedId ? {coordinates:shape[2],outline:shape[4],outlineSource:shape[5] ?? 'vworld'} : selectedParcel?.[1] ? {coordinates:selectedParcel[1]} : supplementalMapData ? {coordinates:supplementalMapData[0]} : {}),
   } : undefined, [selectedId, facts, shape, supplementalMapData, selectedParcel]);
   const selected = useMemo(() => liveSelection && shape?.[0]===liveSelection.id && !liveSelection.outline
-    ? {...liveSelection,coordinates:shape[2],outline:shape[4],outlineSource:'vworld' as const}
+    ? {...liveSelection,coordinates:shape[2],outline:shape[4],outlineSource:shape[5] ?? 'vworld'}
     : liveSelection ?? catalogSelection,[liveSelection,shape,catalogSelection]);
   const clearSelection = () => {
     setSelectedId(null);

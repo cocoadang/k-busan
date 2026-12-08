@@ -1,3 +1,4 @@
+import { HANNAM3_HISTORICAL_EVENTS, HANNAM3_PUBLIC_DOCUMENTS } from '../data/projects/hannam3/history.ts';
 import { GWACHEON_HISTORICAL_EVENTS, mergeGwacheonHistory } from '../data/gwacheonHistoricalEvents.ts';
 import { Firestore, Timestamp } from '@google-cloud/firestore';
 import { createHash } from 'crypto';
@@ -1840,8 +1841,15 @@ export class FirestoreService {
     ]);
 
     const perProjectDocuments = await this.getRecentDocumentsByProject(projects.map((p) => p.id));
-    const documents = mergeDocumentsNewestFirst(latestDocuments, perProjectDocuments);
-    const events = mergeGwacheonHistory(recentEvents);
+    const existingDocuments = mergeDocumentsNewestFirst(latestDocuments, perProjectDocuments);
+    const existingUrls = new Set(existingDocuments.map(document => document.url));
+    const documents = mergeDocumentsNewestFirst(existingDocuments,
+      HANNAM3_PUBLIC_DOCUMENTS.filter(document => !existingUrls.has(document.url)));
+    const recentEventIds = new Set(recentEvents.map(event => event.id));
+    const events = mergeGwacheonHistory([
+      ...recentEvents,
+      ...[...HANNAM3_HISTORICAL_EVENTS].reverse().filter(event => !recentEventIds.has(event.id)),
+    ]);
     const now = Date.now();
     const past24h = now - 24 * 60 * 60 * 1000;
 

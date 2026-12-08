@@ -28,7 +28,10 @@ test('an unbounded search excludes complexes without an eligible sale', () => {
 });
 
 test('each Apt redevelopment marker has its own registered project and timeline route', () => {
-  assert.deepEqual(aptRedevelopmentPlaces.map(p => p.id).sort(), REDEVELOPMENT_SEED_PROJECTS.map(p => p.id).sort());
+  // 한남3구역 is selectable in project views; no map marker is inferred from a district address.
+  assert.deepEqual(aptRedevelopmentPlaces.map(p => p.id).sort(),
+    REDEVELOPMENT_SEED_PROJECTS.filter(p => p.id !== 'hannam-3').map(p => p.id).sort());
+  assert.equal(aptProjectTimelineUrl('hannam-3'), '/?view=redevelopment#/timeline/hannam-3');
   assert.equal(aptProjectTimelineUrl('gwacheon-89'), '/?view=redevelopment#/timeline/gwacheon-89');
 });
 

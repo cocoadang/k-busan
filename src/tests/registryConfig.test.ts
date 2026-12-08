@@ -16,9 +16,10 @@ const event = (projectId: string): ExtractedEvent => ({
   sources: [], reasoningSummary: '', telegramCandidate: true, createdAt: '2026-10-10', updatedAt: '2026-10-10',
 });
 
-test('registry: all six seed projects remain active', () => {
-  assert.equal(REDEVELOPMENT_SEED_PROJECTS.length, 6);
+test('registry: six existing projects remain active and Hannam is display-only', () => {
+  assert.equal(REDEVELOPMENT_SEED_PROJECTS.length, 7);
   assert.equal(active.length, 6);
+  assert.equal(defaultRegistry.getProjectById('hannam-3')?.isActiveMonitoring, false);
 });
 
 test('registry: Telegram header name comes from registry shortName → name for every active project', () => {

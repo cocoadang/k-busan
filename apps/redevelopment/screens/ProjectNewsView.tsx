@@ -47,6 +47,7 @@ export const ProjectNewsView: React.FC<ProjectNewsViewProps> = ({ documents }) =
       if (id === 'gwacheon-5') return '과천 5단지';
       if (id === 'gwacheon-89') return '과천 8·9단지';
       if (id === 'gwacheon-10') return '과천 10단지';
+      if (id === 'hannam-3') return '한남3구역';
       return id;
     });
 

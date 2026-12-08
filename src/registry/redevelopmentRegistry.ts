@@ -5,6 +5,7 @@
  */
 
 import { RedevelopmentProject } from '../types/redevelopment.ts';
+import { HANNAM3_SOURCES } from '../data/projects/hannam3/sourceLinks.ts';
 import { SEED_PROJECT_STAGES } from './seedProjectStages.ts';
 
 export const REDEVELOPMENT_SEED_PROJECTS: readonly RedevelopmentProject[] = [
@@ -254,6 +255,26 @@ export const REDEVELOPMENT_SEED_PROJECTS: readonly RedevelopmentProject[] = [
     "isActiveMonitoring": true,
     "createdAt": "2026-10-14T05:04:00.000Z",
     "updatedAt": "2026-10-14T05:04:00.000Z"
+  },
+  {
+    id: 'hannam-3',
+    name: '한남 제3재정비촉진구역 주택재개발정비사업',
+    shortName: '한남3구역',
+    aliases: ['한남3구역', '한남 3구역', '한남3재정비촉진구역', '한남 제3재정비촉진구역'],
+    locationKeywords: ['용산구', '한남동', '보광동'],
+    district: '용산구 한남동 일원',
+    city: '서울특별시',
+    type: '재개발',
+    stage: SEED_PROJECT_STAGES['hannam-3'].currentStage,
+    nextStage: SEED_PROJECT_STAGES['hannam-3'].nextStage,
+    estimatedUnits: 5970,
+    description: '5,970세대 계획(서울시 2026.11.26). 준공 목표 2030년 말.',
+    generalSaleStatus: '입주자모집공고 미확인',
+    officialSourceUrls: [HANNAM3_SOURCES.association, HANNAM3_SOURCES.planNotice, HANNAM3_SOURCES.siteStart, HANNAM3_SOURCES.constructionScope],
+    // Display verified public history only; do not add scheduled collection or Telegram.
+    isActiveMonitoring: false,
+    createdAt: '2026-12-08T00:00:00.000Z',
+    updatedAt: '2026-12-08T00:00:00.000Z',
   },
 ];
 

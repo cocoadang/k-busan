@@ -74,8 +74,13 @@ test('all registered plans and floors have readable canonical assets', () => {
   for (const file of files) {
     assert.match(file, /^\/[A-Za-z0-9]+\/[a-z0-9-]+\.webp$/);
   }
-  for (const { sitePlan, unitTypes } of getAllProjectPlanConfigs()) {
-    const urls = [sitePlan?.assetPath, ...unitTypes.flatMap(({ sourceAsset }) => [
+  for (const { sitePlan, unitTypes, externalPlanLinks } of getAllProjectPlanConfigs()) {
+    if (externalPlanLinks) {
+      for (const link of [...externalPlanLinks.sitePlan ?? [], ...externalPlanLinks.unitPlans ?? []]) {
+        assert.equal(new URL(link.url).protocol, 'https:');
+      }
+    }
+    const urls = [sitePlan?.assetPath, ...(unitTypes ?? []).flatMap(({ sourceAsset }) => [
       sourceAsset.assetPath, sourceAsset.primaryAssetPath, sourceAsset.secondaryAssetPath,
       sourceAsset.tertiaryAssetPath, ...(sourceAsset.floors ?? []).map(asset => asset.assetPath),
     ])];

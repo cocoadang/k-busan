@@ -14,6 +14,7 @@ import { udong3PlanConfig } from './udong3/planConfig.ts';
 import { gwacheon5PlanConfig } from './gwacheon5/planConfig.ts';
 import { gwacheon10PlanConfig } from './gwacheon10/planConfig.ts';
 import { gwacheon89PlanConfig } from './gwacheon89/planConfig.ts';
+import { hannam3PlanConfig } from './hannam3/planConfig.ts';
 import { samikBeachPlanConfig } from './samikBeach/planConfig.ts';
 
 const PLAN_CONFIG_REGISTRY: Record<string, ProjectPlanConfig> = {
@@ -23,6 +24,7 @@ const PLAN_CONFIG_REGISTRY: Record<string, ProjectPlanConfig> = {
   'gwacheon-89': gwacheon89PlanConfig,
   'gwacheon-10': gwacheon10PlanConfig,
   'gwacheon-5': gwacheon5PlanConfig,
+  'hannam-3': hannam3PlanConfig,
 };
 
 /**

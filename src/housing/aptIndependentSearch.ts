@@ -14,7 +14,7 @@ import { applyAptCadastralWalks } from './aptCadastralWalks';
 import { reviewedAptSchoolGrade } from './aptReviewedSchoolRoutes';
 import { applyAptShortestWalks } from './aptShortestWalks';
 import cadastral from './aptSeoulCadastralOutlines.json';
-import { reviewedAptMapOutline } from './aptReviewedMapOutlines';
+import { reviewedAptMapOutline, reviewedAptTierReferenceOutline } from './aptReviewedMapOutlines';
 import type { AptOutlineSource } from './aptComplexOutline';
 import kaptDetails from './aptKaptDetails.json';
 import rankings from './aptContractorRanks2026.json';
@@ -762,7 +762,8 @@ export function createAptLivingPriceHandler(makeDb = firestore): RequestHandler 
           ...row,
           rankedComparisons: row.rankedComparisons.map(item => {
             const complex = item.id ? byId.get(item.id) : undefined;
-            return complex ? { ...item, ...publicMapOutline(complex) } : item;
+            const geometry = complex ? publicMapOutline(complex) : reviewedAptTierReferenceOutline(row.name, item);
+            return geometry ? { ...item, ...geometry } : item;
           }),
         }));
         const full = {...info,

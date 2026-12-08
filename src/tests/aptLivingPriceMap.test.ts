@@ -677,7 +677,7 @@ test('keeps Family Town and Jongno distinct, without annexing neighbors by dista
     months:aptLivingPriceMonths(Date.parse('2026-12-07T04:00:00Z')),
     minimumHouseholds:400,householdWeight:true,priceBasis:'highest-unit-price'});
   const get=(area:string)=>rows.find(r=>r.name===area)!;
-  assert.deepEqual(get('올림픽훼밀리타운').rankedComparisons.map(c=>c.id),[family.id]);
+  assert.deepEqual(get('가락시장').rankedComparisons.map(c=>c.id),[family.id]);
   assert.deepEqual(get('문정').rankedComparisons.map(c=>c.id),[nearby.id]);
   assert.deepEqual(get('종로').rankedComparisons.map(c=>c.name),['경희궁자이2단지 아파트','경희궁자이3단지']);
   assert.ok(!get('북아현').rankedComparisons.some(c=>c.id===gyeong.id || c.id===dok.id));
@@ -846,4 +846,15 @@ test('preserves official Jangwi Radiant rights when the canonical catalog alread
   const candidates=result.rows.find(r=>r.name==='장위')!.rankedComparisons.filter(c=>c.name==='장위자이 레디언트');
   assert.deepEqual(candidates.map(c=>[c.id,c.price,c.sales,c.tradeKind]),[['A10020716',138673,1,1]]);
   assert.equal(result.recommendationTiers.A10020716.name,'장위');
+});
+
+test('anchors the Garak tier at Helio City rather than the wider Garak-dong center',()=>{
+  const point:[number,number]=[37.49752,127.107226];
+  const complex={...make('A10025850','송파구','가락동'),name:'헬리오시티아파트',homes:9510,coordinates:point};
+  const {rows}=aptLivingPriceRows({directory:[complex],prices:{[complex.id]:trades(59,225000,1)},
+    centers:{가락:[37.4961025,127.1179125]},months:month,priceBasis:'highest-unit-price',minimumHouseholds:400,householdWeight:true});
+  const row=rows.find(r=>r.name==='가락')!;
+  assert.deepEqual(row.anchor,point);
+  assert.deepEqual(row.rankedComparisons.map(r=>r.id),['A10025850']);
+  assert(rows.some(r=>r.name==='가락시장'));
 });

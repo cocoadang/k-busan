@@ -16,11 +16,11 @@ test('released packed tiles decode by exact ranges and count each complex only o
   const root='public/apt-catalog-outlines/20261208/';
   const manifest=JSON.parse(readFileSync(root+'index.json','utf8')) as {
     count:number; tiles: Record<string,[number,number,number]>;
-    extra?: Record<string,[number,number,number]>; precision?: Record<string,[number,number,number]>; renumbered?: Record<string,[number,number,number]>; correctedParcels?: Record<string,[string,[number,number]|null]>; withdrawn?: string[]; aliases?: Record<string,string>; aliasPoints?: Record<string,[number,number]>;
+    extra?: Record<string,[number,number,number]>; precision?: Record<string,[number,number,number]>; renumbered?: Record<string,[number,number,number]>; officialCoordinates?: Record<string,[number,number,number]>; correctedParcels?: Record<string,[string,[number,number]|null]>; withdrawn?: string[]; aliases?: Record<string,string>; aliasPoints?: Record<string,[number,number]>;
   };
   const buffers=new Map<number,Buffer>();
   const sizes=new Map<string,string>();
-  for(const [pack,begin,length] of [...Object.values(manifest.tiles),...Object.values(manifest.extra ?? {}),...Object.values(manifest.precision ?? {}),...Object.values(manifest.renumbered ?? {})]){
+  for(const [pack,begin,length] of [...Object.values(manifest.tiles),...Object.values(manifest.extra ?? {}),...Object.values(manifest.precision ?? {}),...Object.values(manifest.renumbered ?? {}),...Object.values(manifest.officialCoordinates ?? {})]){
     let data=buffers.get(pack);
     if(!data){data=readFileSync(root+pack+'.pack');buffers.set(pack,data);}
     const decoded=JSON.parse(gunzipSync(data.subarray(begin,begin+length)).toString('utf8')) as [string,string][];
@@ -31,10 +31,10 @@ test('released packed tiles decode by exact ranges and count each complex only o
     }
   }
   assert.equal(sizes.size,manifest.count);
-  assert.equal(manifest.count,5972);
-  assert.equal(Object.values(manifest.correctedParcels ?? {}).filter(row=>row[1]).length,47);
-  assert.deepEqual(manifest.correctedParcels?.A10020620,['경기도 의왕시 내손동 861번지',null]);
-  assert.ok(!sizes.has('A10020620'));
+  assert.equal(manifest.count,5975);
+  assert.equal(Object.values(manifest.correctedParcels ?? {}).filter(row=>row[1]).length,50);
+  assert.equal(manifest.correctedParcels?.A10020620?.[0],'경기도 의왕시 내손동 861번지');
+  assert.ok(sizes.has('A10020620'));
   assert.ok(sizes.has('A10020154'));
   const aliases = Object.entries(manifest.aliases ?? {});
   assert.equal(aliases.length,153);
@@ -49,4 +49,39 @@ test('released packed tiles decode by exact ranges and count each complex only o
   }
   assert.equal(manifest.aliases?.['catalog-5882951c5c38ad8227a8333e'],'A43770703');
   assert.ok([...sizes.values()].some(name=>/미성.*2차/.test(name)));
+});
+
+test('three government coordinate polygons resolve by canonical map ID with exact source', async () => {
+  const fs = await import('node:fs');
+  const {canonicalAptMapId,catalogBoundaryRecordForSelection,verifiedAptParcelCorrections} = await import('../housing/aptCatalogBoundaryTiles');
+  const {outlineAttribution} = await import('../housing/aptComplexOutline');
+  const savedFetch=globalThis.fetch;
+  globalThis.fetch=async (url,opts)=>{
+    const file=fs.readFileSync('public/apt-catalog-outlines/20261208/'+String(url).split('/').at(-1));
+    const range=new Headers(opts?.headers).get('Range');
+    if(!range)return new Response(new Uint8Array(file));
+    const [start,end]=range.slice(6).split('-').map(Number);
+    return new Response(new Uint8Array(file.subarray(start,end+1)),{status:206});
+  };
+  try {
+    const corrections=await verifiedAptParcelCorrections();
+    for (const [id,vertices,address] of [
+      ['A10020620',22,'내손동 861번지'],
+      ['catalog-8e4fd307097098cb581ae774',21,'일원동 742번지'],
+      ['catalog-b214e419ab0710a37a94e953',37,'신수동 464번지'],
+    ] as const) {
+      assert.equal(await canonicalAptMapId(id),id);
+      const [legalAddress,point]=corrections[id];
+      assert.ok(legalAddress.endsWith(address));
+      assert.ok(point);
+      const record=await catalogBoundaryRecordForSelection(id,point);
+      assert.ok(record);
+      assert.deepEqual(record[2],point);
+      assert.equal(record[4][0][0].length,vertices+1);
+      assert.equal(record[5],'gov24');
+      const attribution=outlineAttribution(record[5]);
+      assert.match(attribution.href,/^https:\/\/www\.gov\.kr\//);
+      assert.match(attribution.label,/정부24 경계점좌표등록부/);
+    }
+  } finally { globalThis.fetch=savedFetch; }
 });

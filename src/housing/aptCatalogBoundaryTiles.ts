@@ -1,14 +1,14 @@
-import type { AptOutline } from './aptComplexOutline';
+import type { AptOutline, AptOutlineSource } from './aptComplexOutline';
 
 export const catalogBoundaryStep = .1;
 export const catalogBoundaryCoverage = '/apt-catalog-outlines/20261208/index.json';
 export type CatalogBounds = [south: number, west: number, north: number, east: number];
 export type CatalogBoundary = [
-  key: string, name: string, point: [number, number], bounds: CatalogBounds, outline: AptOutline,
+  key: string, name: string, point: [number, number], bounds: CatalogBounds, outline: AptOutline, source?: AptOutlineSource,
 ];
 export type CorrectedAptParcel = [legalAddress:string, verifiedPoint:[number,number] | null];
 type Tile = [pack: number,start: number,length: number];
-type Index = { count: number; tiles: Record<string,Tile>; extra?: Record<string,Tile>; precision?: Record<string,Tile>; renumbered?: Record<string,Tile>; correctedParcels?: Record<string,CorrectedAptParcel>; withdrawn?: string[]; aliases?: Record<string,string>; aliasPoints?: Record<string,[number,number]> };
+type Index = { count: number; tiles: Record<string,Tile>; extra?: Record<string,Tile>; precision?: Record<string,Tile>; renumbered?: Record<string,Tile>; officialCoordinates?: Record<string,Tile>; correctedParcels?: Record<string,CorrectedAptParcel>; withdrawn?: string[]; aliases?: Record<string,string>; aliasPoints?: Record<string,[number,number]> };
 const paths = new Map<string, Promise<CatalogBoundary[]>>();
 const fullPacks = new Map<number, ArrayBuffer>();
 const references = { current: undefined as Promise<Index> | undefined };
@@ -50,7 +50,7 @@ export async function catalogBoundaries(bounds: CatalogBounds): Promise<CatalogB
   const keys = catalogBoundaryTileIds(bounds);
   if (!keys.length) return [];
   const index = await catalogBoundaryIndex();
-  const descriptors=keys.flatMap(key=>[index.tiles[key],index.extra?.[key],index.precision?.[key],index.renumbered?.[key]].filter((t): t is Tile=>!!t));
+  const descriptors=keys.flatMap(key=>[index.tiles[key],index.extra?.[key],index.precision?.[key],index.renumbered?.[key],index.officialCoordinates?.[key]].filter((t): t is Tile=>!!t));
   const parts = await Promise.all(descriptors.map(([pack,start,length])=>{
     const key=pack+'_'+start;
     let p=paths.get(key);
@@ -84,8 +84,8 @@ export async function catalogBoundaries(bounds: CatalogBounds): Promise<CatalogB
 }
 
 /** Resolve just the clicked complex. Never substitute a neighbor's shape. */
-export async function catalogBoundaryForSelection(id: string, [lat,lng]: [number,number]): Promise<AptOutline | undefined> {
+export async function catalogBoundaryRecordForSelection(id: string, [lat,lng]: [number,number]): Promise<CatalogBoundary | undefined> {
   const view: CatalogBounds = [lat-.004,lng-.004,lat+.004,lng+.004];
   const rows = await catalogBoundaries(view).catch(() => []);
-  return rows.find(row => row[0] === id)?.[4];
+  return rows.find(row => row[0] === id);
 }

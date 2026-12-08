@@ -1,8 +1,9 @@
 export const aptCadastralSource = 'https://www.vworld.kr/dtmk/dtmk_ntads_s002.do?svcCde=NA&dsId=23';
 
-export type AptOutlineSource = 'vworld' | 'osm' | 'plan' | 'building_layout';
+export type AptOutlineSource = 'vworld' | 'gov24' | 'osm' | 'plan' | 'building_layout';
 
 export function outlineAttribution(source?: AptOutlineSource, reference?: string) {
+  if (source === 'gov24') return { href: 'https://www.gov.kr/mw/AA020InfoCappView.do?CappBizCD=13100000028', label: '단지 경계 · 정부24 경계점좌표등록부' };
   if (source === 'vworld') return { href: aptCadastralSource, label: '단지 경계 · 국토교통부 브이월드' };
   if (source === 'plan' && reference) return { href: reference, label: '공동주택 획지 · 고시 도면 기준 추정' };
   const label = source === 'building_layout' ? '동 배치 외곽 추정 © OpenStreetMap' : '단지 경계 © OpenStreetMap';

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { aptOutlineLabelPoint, type AptOutline } from '../housing/aptComplexOutline';
 import expansion from '../housing/aptGyeonggiCatalog.json';
 import { reviewedAptMapOutline, reviewedAptTierReferenceOutline } from '../housing/aptReviewedMapOutlines';
 
@@ -65,4 +66,18 @@ test('Apgujeong Misung phase 2 is matched separately without creating a market l
   assert.equal(reviewedAptTierReferenceOutline('압구정',{ name: '미성1차', coordinates: [37.52357, 127.01943] }),undefined);
   assert.equal(reviewedAptTierReferenceOutline('압구정',{ name: '미성2차', coordinates: [37.532, 127.022] }),undefined);
   assert.equal(reviewedAptTierReferenceOutline('다른 생활권',{ name: '미성2차', coordinates: [37.52357, 127.01943] }),undefined);
+});
+
+test('map label center stays inside its actual complex, including concave and multi-part sites', () => {
+  const square = [[0,0],[0,4],[4,4],[4,0],[0,0]] as AptOutline[number][number];
+  assert.deepEqual(aptOutlineLabelPoint([[square]]),[2,2]);
+  const courtyard = [[1,1],[1,3],[3,3],[3,1],[1,1]] as AptOutline[number][number];
+  const holeSafe = aptOutlineLabelPoint([[square,courtyard]])!;
+  assert.ok(holeSafe[0] < 1 || holeSafe[0] > 3 || holeSafe[1] < 1 || holeSafe[1] > 3);
+  const annex = [[8,8],[8,9],[9,9],[9,8],[8,8]] as AptOutline[number][number];
+  assert.deepEqual(aptOutlineLabelPoint([[annex],[square]]),[2,2]);
+  const concave = [[0,0],[0,4],[1,4],[1,1],[4,1],[4,0],[0,0]] as AptOutline[number][number];
+  const inside = aptOutlineLabelPoint([[concave]])!;
+  assert.ok(inside.every(v=>v>0 && v<4) && (inside[0]<1 || inside[1]<1));
+  assert.equal(aptOutlineLabelPoint([]),undefined);
 });

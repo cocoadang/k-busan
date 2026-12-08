@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { loadAptKakaoMaps } from './AptKakaoMap';
 import {
-  aptLivingPriceColor, aptLivingMinimumHouseholds, aptLivingRepresentativeLimit, aptLivingPriceText, aptRepresentativeBandText, aptLivingRankText, type AptLivingPriceResult,
+  aptLivingPriceColor, aptLivingMinimumHouseholds, aptLivingPriceText, aptRepresentativeBandText, aptLivingRankText, type AptLivingPriceResult,
 } from '../../../src/housing/aptLivingPriceMap';
 
 type Row = AptLivingPriceResult['rows'][number];
@@ -229,7 +229,7 @@ export default function AptLivingPriceMap() {
     <div className="flex flex-wrap items-baseline gap-x-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
       <h2 className="font-bold text-slate-900">생활권별 가격 순서</h2>
       {result?.months.length ? <span className="text-xs text-slate-600">{monthText(result.months[0])}~{monthText(result.months.at(-1)!)} 계약 · 저장된 신고분</span> : null}
-      <p className="w-full text-xs text-slate-600">압구정 1.0 기준 · ㎡당 가격 상위 최대 {aptLivingRepresentativeLimit}개 단지 · 동가일 때 세대수순</p>
+      <p className="w-full text-xs text-slate-600">압구정 1.0 고정 · 가격 비율 약 5% 구간 · 같은 구간은 동점</p>
       <p className="w-full text-xs text-slate-600">{minimumHomes}세대 이상 · 전용 59㎡ 이상 · 단지별 최고 ㎡당 실거래가 · 세대수 비례</p>
       <p className="w-full text-xs text-slate-600">일반 매매와 서울·경기 입주권·분양권 확인분 포함</p>
       <p className="w-full text-xs text-slate-600">중심 1km · 대단지는 최대 2km · 확인된 사업구역 우선</p>

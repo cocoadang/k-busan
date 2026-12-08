@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { aptLivingAssignment, aptLivingCenters, aptLivingPriceColor, aptLivingPriceMonths, aptLivingPriceRows, aptLivingRankText, aptReferenceLivingPlaces, type AptSmallReferenceRow } from '../housing/aptLivingPriceMap';
+import { aptLivingAssignment, aptLivingCenters, aptLivingPriceColor, aptLivingPriceMonths, aptLivingPriceRank, aptLivingPriceRows, aptLivingRankText, aptReferenceLivingPlaces, type AptSmallReferenceRow } from '../housing/aptLivingPriceMap';
 import type { Sale } from '../housing/aptBudgetSales';
 
 const make=(id:string,district:string,dong:string)=>({id,name:id,district,dong,coordinates:[37.52,127.00] as [number,number]});
@@ -41,7 +41,7 @@ test('chooses the most observed clean representative band even if every complex 
   assert.equal(run().score,null);
 });
 
-test('uses a per-complex mean and shares a rank for prices rounded to the same 50-million-won bucket',()=>{
+test('uses a per-complex mean and shares a rank for nearby prices in the same relative band',()=>{
   const a=zone('a','서초구','반포동'), b=zone('b','송파구','잠실동');
   const prices:Record<string,Sale[]>={};
   a.forEach((c,i)=>prices[c.id]=trades(59,i===0?400000:300000,i===0?20:2));
@@ -51,6 +51,20 @@ test('uses a per-complex mean and shares a rank for prices rounded to the same 5
   assert.equal(first.price,320000);
   assert.equal(second.price,321900);
   assert.equal(first.score,second.score);
+});
+
+test('price bands preserve the reference, allow ties and skip grades across large price gaps', () => {
+  const baseline = 436066;
+  assert.equal(aptLivingPriceRank('압구정', 365238, baseline), 1);
+  assert.equal(aptLivingPriceRank('반포', baseline, baseline), 1.1);
+  assert.equal(aptLivingPriceRank('잠원', 405375, baseline), 1.1);
+  assert.equal(aptLivingPriceRank('청담', 398169, baseline), 1.2);
+  assert.deepEqual([232955, 230951, 229587, 225945].map(price =>
+    aptLivingPriceRank('other', price, baseline)), [2.3, 2.3, 2.3, 2.3]);
+  assert.equal(aptLivingPriceRank('other', 229587 * 2, baseline * 2), 2.3);
+  assert.equal(aptLivingPriceRank('압구정', null, baseline), null);
+  assert.equal(aptLivingPriceRank('other', 0, baseline), null);
+  assert.equal(aptLivingPriceRank('other', 100, 0), null);
 });
 
 test('counts repeated smaller complexes across months once and never displays them',()=>{

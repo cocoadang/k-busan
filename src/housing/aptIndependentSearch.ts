@@ -1,3 +1,4 @@
+import { aptCatalogMarketHistory, aptCatalogMarketTierLink, cleanKnownAptOutlineOverlap, officialAptTierBoundary } from './aptOfficialTierMarket';
 import { verifiedAptBatchBoundary, verifiedAptBatchReferenceBoundary } from './aptBatchMapBoundaries';
 import { addAptGtxA } from './aptGtxA';
 import type { AptTransitNetwork } from './aptTransitRouting';
@@ -562,7 +563,7 @@ function publicMapOutline(complex: Pick<Complex, 'id' | 'outlineJson'>) {
     outline: parcel.outline, outlineSource: parcel.outlineSource ?? 'vworld',
     ...(parcel.outlineSource === 'plan' && parcel.reference ? { outlineReference: parcel.reference } : {}),
   };
-  if (complex.outlineJson) return { outline: JSON.parse(complex.outlineJson) };
+  if (complex.outlineJson) return { outline: cleanKnownAptOutlineOverlap(complex.id, JSON.parse(complex.outlineJson)) };
   return reviewedAptMapOutline(complex.id) ?? verifiedAptBatchBoundary(complex.id);
 }
 
@@ -763,8 +764,11 @@ export function createAptLivingPriceHandler(makeDb = firestore): RequestHandler 
           ...row,
           rankedComparisons: row.rankedComparisons.map(item => {
             const complex = item.id ? byId.get(item.id) : undefined;
-            const geometry = complex ? publicMapOutline(complex) : (reviewedAptTierReferenceOutline(row.name, item) ?? verifiedAptBatchReferenceBoundary(row.name,item.name,item.coordinates));
-            return geometry ? { ...item, ...geometry } : item;
+            const geometry = (complex ? publicMapOutline(complex) : undefined) ??
+              reviewedAptTierReferenceOutline(row.name,item) ?? verifiedAptBatchReferenceBoundary(row.name,item.name,item.coordinates) ??
+              officialAptTierBoundary(row.name,item);
+            const marketId = item.id ? undefined : aptCatalogMarketTierLink(row.name,item);
+            return {...item,...geometry,...(marketId ? {marketId} : {})};
           }),
         }));
         const full = {...info,
@@ -831,6 +835,12 @@ export function projectAptHistoryMonth(id: string, parcel: string, month: string
 export function createAptMarketHistoryHandler(makeDb = firestore): RequestHandler {
   return async (req, res) => {
     const id = typeof req.query.complex === 'string' ? req.query.complex : '';
+    const catalog = aptCatalogMarketHistory(id);
+    if (catalog) {
+      res.setHeader('Cache-Control','public, max-age=120, s-maxage=300');
+      res.json(catalog);
+      return;
+    }
     if (!/^A\d{8}$/.test(id)) { res.status(400).json({ error: 'APT_INVALID_COMPLEX' }); return; }
     let store: Firestore | undefined;
     try {

@@ -7,7 +7,7 @@ export type CatalogBoundary = [
   key: string, name: string, point: [number, number], bounds: CatalogBounds, outline: AptOutline,
 ];
 type Tile = [pack: number,start: number,length: number];
-type Index = { count: number; tiles: Record<string,Tile>; extra?: Record<string,Tile> };
+type Index = { count: number; tiles: Record<string,Tile>; extra?: Record<string,Tile>; withdrawn?: string[] };
 const paths = new Map<string, Promise<CatalogBoundary[]>>();
 const fullPacks = new Map<number, ArrayBuffer>();
 const references = { current: undefined as Promise<Index> | undefined };
@@ -57,6 +57,6 @@ export async function catalogBoundaries(bounds: CatalogBounds): Promise<CatalogB
     }
     return p;
   }));
-  return [...new Map(parts.flat().filter(item=>boundaryInView(item[3],bounds)).map(item=>[item[0],item])).values()]
+  return [...new Map(parts.flat().filter(item=>!index.withdrawn?.includes(item[0]) && boundaryInView(item[3],bounds)).map(item=>[item[0],item])).values()]
     .sort((a,b)=>a[0].localeCompare(b[0])).slice(0,240);
 }

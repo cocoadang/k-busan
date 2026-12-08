@@ -168,13 +168,12 @@ function MarketDetails({ complex, preferredArea }: {
       <span className="shrink-0 whitespace-nowrap text-xs font-normal text-slate-600">· {complex.homes.toLocaleString('ko-KR')}세대</span>
     </h2>
     <p className="mt-1 text-sm text-slate-600">{complex.address || complex.district + ' ' + complex.dong}{complex.livingArea && <> · {complex.livingArea} 생활권</>}</p>
-    {groupName && <p className="mt-1 text-xs text-slate-600">세대수는 {complex.name} 통합 관리 기준입니다.</p>}
+    {!complex.marketOnly && groupName && <p className="mt-1 text-xs text-slate-600">세대수는 {complex.name} 통합 관리 기준입니다.</p>}
     {!usablePoint(complex) && <p className="mt-1 text-xs text-slate-600">지도 위치 확인 중</p>}
-    <ApartmentFacts complex={complex} />
-    <LocationRadar grades={complex.grades} />
+    {!complex.marketOnly && <><ApartmentFacts complex={complex} /><LocationRadar grades={complex.grades} /></>}
     {floorPlanNames.has(complex.name) && <RaemianSurFloorPlans name={complex.name}
       preferredArea={preferredArea === null ? undefined : String(Math.floor(preferredArea))} />}
-    <AptMarketPrices id={complex.id} preferredArea={preferredArea} />
+    <AptMarketPrices id={complex.id} preferredArea={preferredArea} marketOnly={complex.marketOnly} />
   </article>;
 }
 
@@ -188,7 +187,10 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
     return () => { active = false; };
   }, []);
 
-  const mapPoints = useMemo(() => feed?.directory.filter(usablePoint) ?? [], [feed]);
+  const [extraDirectory,setExtraDirectory] = useState<Complex[]>([]);
+  const [extraLoading,setExtraLoading] = useState(true);
+  const visibleDirectory = useMemo(() => [...(feed?.directory ?? []),...extraDirectory],[feed,extraDirectory]);
+  const mapPoints = useMemo(() => visibleDirectory.filter(usablePoint),[visibleDirectory]);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [selectedId, setSelectedId] = useState(initialComplex);
@@ -207,17 +209,22 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
 
   useEffect(() => {
     const stop = new AbortController();
-    fetch('/api/apt/directory', { signal: AbortSignal.any([stop.signal, AbortSignal.timeout(20_000)]) })
-      .then(response => { if (!response.ok) throw Error('APT_MAP_UNAVAILABLE'); return response.json(); })
-      .then((data: { directory: Complex[] }) => {
-        if (stop.signal.aborted) return;
-        setFeed({ directory: data.directory.filter(complex => (aptOfficialComplexFacts(complex.id).rentalShare ?? complex.details?.rentalShare) !== 100) });
+    const load=(path:string) => fetch(path,{signal:AbortSignal.any([stop.signal,AbortSignal.timeout(20_000)])})
+      .then(response=>{if(!response.ok)throw Error('APT_MAP_UNAVAILABLE');return response.json() as Promise<{directory:Complex[]}>;});
+    setExtraLoading(true);
+    void load('/api/apt/catalog-market-directory')
+      .then(data=>{if(!stop.signal.aborted)setExtraDirectory(data.directory);})
+      .catch(()=>{}).finally(()=>{if(!stop.signal.aborted)setExtraLoading(false);});
+    void load('/api/apt/directory')
+      .then(data=>{
+        if(stop.signal.aborted)return;
+        setFeed({directory:data.directory.filter(complex=>(aptOfficialComplexFacts(complex.id).rentalShare ?? complex.details?.rentalShare)!==100)});
       })
-      .catch(() => { if (!stop.signal.aborted) setFailed(true); });
+      .catch(()=>{if(!stop.signal.aborted)setFailed(true);});
     return () => stop.abort();
   }, [attempt]);
 
-  const selected = feed?.directory.find(complex => complex.id === selectedId);
+  const selected = visibleDirectory.find(complex => complex.id === selectedId);
   const clearSelection = () => {
     setSelectedId(null);
     setPreferredArea(null);
@@ -229,11 +236,11 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
   return <div className="relative h-full min-w-0">
     {failed && <div role="alert" className="p-4 text-sm">지도·시세 데이터를 불러오지 못했습니다. <button type="button" className="font-semibold text-blue-800 underline" onClick={() => { setFailed(false); setAttempt(attempt + 1); }}>다시 시도</button></div>}
     {!feed && !failed && <p role="status" className="p-4 text-sm">저장된 단지를 불러오는 중입니다.</p>}
-    {feed && selectedId && !selected && <p role="status" className="absolute inset-x-3 top-3 z-10 rounded-lg bg-white px-3 py-2 text-sm text-slate-700 shadow">요청한 단지를 찾을 수 없습니다. 지도에서 단지를 선택해 주세요.</p>}
+    {feed && selectedId && !selected && (!selectedId.startsWith('catalog-') || !extraLoading) && <p role="status" className="absolute inset-x-3 top-3 z-10 rounded-lg bg-white px-3 py-2 text-sm text-slate-700 shadow">요청한 단지를 찾을 수 없습니다. 지도에서 단지를 선택해 주세요.</p>}
     {feed && <div className="h-full">
       {sdk ? <AptKakaoMap sdk={sdk} complexes={mapPoints} selected={selected && usablePoint(selected) ? selected : undefined}
         onSelect={select} onFailure={fallBackToLeaflet} /> :
-        <ComplexMap complexes={feed.directory} selected={selected} onSelect={select} />}
+        <ComplexMap complexes={visibleDirectory} selected={selected} onSelect={select} />}
       {selected && <aside key={selected.id} aria-label="선택한 아파트 상세" className="absolute inset-x-0 bottom-6 z-20 max-h-[44%] overflow-y-auto overscroll-contain rounded-xl border border-slate-200 bg-white shadow-md lg:inset-y-3 lg:left-auto lg:right-3 lg:max-h-none lg:w-[min(24rem,36vw)]">
         <div className="pointer-events-none sticky top-0 z-10 flex h-0 justify-end pr-2">
           <button type="button" aria-label="아파트 상세 닫기" onClick={clearSelection} className="pointer-events-auto mt-2 grid size-10 place-items-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm"><X aria-hidden="true" className="size-5"/></button>

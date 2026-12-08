@@ -3,6 +3,7 @@
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
+import math
 import os
 import re
 import subprocess
@@ -397,6 +398,19 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
                         (row["coverage"]["standard"], row["coverage"]["alternate"])))
                     for row in tier_rows.values()),
             "Apt living-area tier coverage or minimum sample count is incorrect")
+    market_ceiling = max(row["price"] for row in tier_rows.values() if row["price"] is not None)
+
+    def expected_tier_score(row):
+        if row["price"] is None:
+            return None
+        if row["name"] == "압구정":
+            return 1
+        steps = math.floor(math.log(market_ceiling / row["price"]) / math.log(1.05) + 0.5)
+        return (10 + max(1, steps)) / 10
+
+    require(all(row["score"] == expected_tier_score(row) for row in tier_rows.values())
+            and tier_map["highestScore"] == max(row["score"] for row in tier_rows.values() if row["score"] is not None),
+            "Apt living-area relative price bands are incorrect")
     yongsan_targets = tier_rows["한강로"]["reviewedTargets"]
     require(len(yongsan_targets) == 8 and len({row["name"] for row in yongsan_targets}) == 8
             and all(0 <= row["sales"] <= row["cleanSales"] for row in yongsan_targets)

@@ -100,7 +100,15 @@ export const aptRepresentativeSaleMinimum = 2; // legacy stock-only preview
 export const aptLivingTypeSaleMinimum = 1;
 export const aptLivingRepresentativeLimit = 5;
 export const aptLivingMinimumHouseholds = 400;
-export const aptLivingTieBand = 5000; // 0.5억원 expressed in 만원.
+export const aptLivingPriceBandRatio = 1.05;
+
+/** Fixed-width relative price bands; 1.0 is reserved for the chosen reference area. */
+export function aptLivingPriceRank(name: string, price: number | null, benchmark: number): number | null {
+  if (price === null || !Number.isFinite(price) || price <= 0 || !Number.isFinite(benchmark) || benchmark <= 0) return null;
+  if (name === aptLivingRankAnchor) return 1;
+  const bands = Math.round(Math.log(benchmark / price) / Math.log(aptLivingPriceBandRatio));
+  return (10 + Math.max(1, bands)) / 10;
+}
 export const aptLivingPriceArea = 59;
 export const aptLivingMinimumArea = 59;
 export const aptLivingPriceWindowMonths = 12;
@@ -578,23 +586,20 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
 
   }).sort((a,b)=>Number(b.name===aptLivingRankAnchor)-Number(a.name===aptLivingRankAnchor)
     || (b.price ?? -1)-(a.price ?? -1) || a.name.localeCompare(b.name,'ko'));
-  let tick=10;
-  let previous: number | null=null;
-  const ranked = rows.map(row=>{
-    if (row.name===aptLivingRankAnchor && !feed.minimumHouseholds) return {...row,score:1};
-    if (row.price===null) return {...row,score:null};
-    if (row.name===aptLivingRankAnchor) return {...row,score:1};
-    const band = Math.round(row.price / aptLivingTieBand);
-    if (band!==previous) tick++;
-    previous=band;
-    return {...row,score:tick/10};
-  });
+  const benchmark = Math.max(0, ...rows.map(row => row.price ?? 0));
+  const ranked = rows.map(row => ({
+    ...row,
+    score: row.name === aptLivingRankAnchor && row.price === null && !feed.minimumHouseholds
+      ? 1 // Preserve the legacy demo's configured reference without scoring unknown recommendations.
+      : aptLivingPriceRank(row.name, row.price, benchmark),
+  }));
+  const highestScore = Math.max(1, ...ranked.map(row => row.score ?? 0));
   const scoreByName = new Map(ranked.filter(row => row.price !== null).map(row => [row.name, row.score]));
   const recommendationTiers: AptRecommendationTiers = Object.fromEntries([...memberGroups].flatMap(([name, members]) => {
     const rank = scoreByName.get(name);
     return typeof rank === 'number' ? members.map(complex => [complex.id, { name, rank }] as const) : [];
   }));
-  return {months,rows:ranked,recommendationTiers,highestScore:tick/10,representativeStockAsOf:feed.officialStock?.asOf,priceBasis:feed.priceBasis,
+  return {months,rows:ranked,recommendationTiers,highestScore,representativeStockAsOf:feed.officialStock?.asOf,priceBasis:feed.priceBasis,
     representativeOrder:feed.priceBasis==='highest-unit-price' ? 'unit-price-then-households' as const : undefined,
     livingPriceWeight:feed.householdWeight ? 'households-100pct' as const : 'equal' as const,
     saleStatistic:feed.priceBasis==='highest-unit-price' ? 'highest-confirmed-sale' as const : undefined,

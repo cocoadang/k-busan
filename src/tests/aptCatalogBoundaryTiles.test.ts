@@ -16,11 +16,11 @@ test('released packed tiles decode by exact ranges and count each complex only o
   const root='public/apt-catalog-outlines/20261208/';
   const manifest=JSON.parse(readFileSync(root+'index.json','utf8')) as {
     count:number; tiles: Record<string,[number,number,number]>;
-    extra?: Record<string,[number,number,number]>; precision?: Record<string,[number,number,number]>; withdrawn?: string[]; aliases?: Record<string,string>; aliasPoints?: Record<string,[number,number]>;
+    extra?: Record<string,[number,number,number]>; precision?: Record<string,[number,number,number]>; renumbered?: Record<string,[number,number,number]>; correctedParcels?: Record<string,[string,[number,number]|null]>; withdrawn?: string[]; aliases?: Record<string,string>; aliasPoints?: Record<string,[number,number]>;
   };
   const buffers=new Map<number,Buffer>();
   const sizes=new Map<string,string>();
-  for(const [pack,begin,length] of [...Object.values(manifest.tiles),...Object.values(manifest.extra ?? {}),...Object.values(manifest.precision ?? {})]){
+  for(const [pack,begin,length] of [...Object.values(manifest.tiles),...Object.values(manifest.extra ?? {}),...Object.values(manifest.precision ?? {}),...Object.values(manifest.renumbered ?? {})]){
     let data=buffers.get(pack);
     if(!data){data=readFileSync(root+pack+'.pack');buffers.set(pack,data);}
     const decoded=JSON.parse(gunzipSync(data.subarray(begin,begin+length)).toString('utf8')) as [string,string][];
@@ -31,6 +31,11 @@ test('released packed tiles decode by exact ranges and count each complex only o
     }
   }
   assert.equal(sizes.size,manifest.count);
+  assert.equal(manifest.count,5972);
+  assert.equal(Object.values(manifest.correctedParcels ?? {}).filter(row=>row[1]).length,47);
+  assert.deepEqual(manifest.correctedParcels?.A10020620,['경기도 의왕시 내손동 861번지',null]);
+  assert.ok(!sizes.has('A10020620'));
+  assert.ok(sizes.has('A10020154'));
   const aliases = Object.entries(manifest.aliases ?? {});
   assert.equal(aliases.length,153);
   assert.equal(Object.keys(manifest.aliasPoints ?? {}).length,aliases.length);

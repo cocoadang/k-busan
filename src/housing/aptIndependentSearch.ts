@@ -37,6 +37,7 @@ import tierRepresentativeLocations from './aptTierRepresentativeLocations.json';
 import verifiedTierHouseholds from './aptLivingVerifiedHouseholds.json';
 import verifiedTierSales from './aptTierSeoulVerifiedSales.json';
 import expansionComparables from './aptExpansionComparables.json';
+import expansionGapComparables from './aptExpansionGapComparables.json';
 import { isAptReferenceExpansion } from './aptReferenceExpansion';
 import officialStock from './aptOfficialRepresentativeStock.json';
 import { aptLivingArea } from './aptLivingAreas';
@@ -748,7 +749,7 @@ export function createAptLivingPriceHandler(makeDb = firestore): RequestHandler 
           });
           return {id,name,district,dong,coordinates,homes,planningArea};
         });
-        const {recommendationTiers, ...livingPrices} = aptLivingPriceRows({directory,prices,months,centers,officialStock,priceBasis:'highest-unit-price',householdWeight:true,minimumHouseholds:aptLivingMinimumHouseholds,referencePeaks:referencePeaks.rows,referenceHouseholds:{...expansionComparables.homes,...verifiedTierHouseholds.reference},representativeLocations:{...(expansionComparables.coordinates as unknown as Record<string,[number,number]>),...tierRepresentativeLocations.coordinates},verifiedSupplement:[...tierSupplementRows,...(expansionComparables.rows as unknown as AptTierVerifiedRow[])],smallReference:smallReference.rows as unknown as AptSmallReferenceRow[]});
+        const {recommendationTiers, ...livingPrices} = aptLivingPriceRows({directory,prices,months,centers,officialStock,priceBasis:'highest-unit-price',householdWeight:true,minimumHouseholds:aptLivingMinimumHouseholds,referencePeaks:referencePeaks.rows,referenceHouseholds:{...expansionComparables.homes,...expansionGapComparables.homes,...verifiedTierHouseholds.reference},representativeLocations:{...(expansionComparables.coordinates as unknown as Record<string,[number,number]>),...tierRepresentativeLocations.coordinates},verifiedSupplement:[...tierSupplementRows,...(expansionComparables.rows as unknown as AptTierVerifiedRow[]),...(expansionGapComparables.rows as unknown as AptTierVerifiedRow[])],smallReference:smallReference.rows as unknown as AptSmallReferenceRow[]});
         const info = {source:'APT_FIRESTORE',revision:manifest.revision,checkedAt:new Date(now).toISOString()};
         const full = {...info,
           smallReferenceAsOf:smallReference.asOf,

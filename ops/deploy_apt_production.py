@@ -10,6 +10,7 @@ import subprocess
 import tempfile
 import time
 from pathlib import Path
+from statistics import median
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
@@ -357,7 +358,8 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     tier_rows = {row["name"]: row for row in tier_map["rows"]}
     tier_sample_ids = [item["complex"]["id"] for row in tier_rows.values() for item in row["samples"]]
     require(tier_map["revision"] == search["revision"] and tier_map["source"] == "APT_FIRESTORE"
-            and len(tier_map["months"]) == 12 and len(tier_rows) == 72
+            and len(tier_map["months"]) == 12 and len(tier_rows) == len(tier_map["rows"]) == 103
+            and {"동판교", "서판교", "광교", "고등", "구동탄", "신동탄", "우면", "독산"}.issubset(tier_rows)
             and tier_rows.get("반포", {}).get("price")
             and tier_rows.get("장위", {}).get("price") and tier_rows.get("광운대", {}).get("price")
             and tier_rows["장위"]["includedDongs"] == ["장위동"]
@@ -403,6 +405,15 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
                         (row["coverage"]["standard"], row["coverage"]["alternate"])))
                     for row in tier_rows.values()),
             "Apt living-area tier coverage or minimum sample count is incorrect")
+    if tier_map["months"][0] <= "202512" and tier_map["months"][-1] >= "202611":
+        require(all(tier_rows[name]["price"] is not None for name in ("미금", "태전", "고등")),
+                "The confirmed December gap-fill tiers must have prices in their verified window")
+    for name, tier in tier_rows.items():
+        points = [c["coordinates"] for c in tier["rankedComparisons"] if c.get("coordinates")]
+        if points:
+            expected = [median(axis) for axis in zip(*points)]
+            require(len(tier["anchor"]) == 2 and all(abs(a - b) < 1e-9 for a, b in zip(tier["anchor"], expected)),
+                    f"Apt tier {name} does not use the verified representative coordinate median")
     market_ceiling = max(row["price"] for row in tier_rows.values() if row["price"] is not None)
 
     def expected_tier_score(row):

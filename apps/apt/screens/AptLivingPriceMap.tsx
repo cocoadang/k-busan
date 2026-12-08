@@ -105,9 +105,10 @@ function PriceMap({ rows, highestScore, selected, onSelect, onFocus, onMapClick 
         if (representatives.length > 1) {
           const region = new sdk.LatLngBounds();
           representatives.forEach(item=>region.extend(item.position));
-          const bottom = element.clientWidth < 1024
-            ? 24 + Math.round(element.clientHeight * 0.47) : 46;
-          map.setBounds(region,46,46,bottom,leftPadding(46));
+          // On mobile the sheet has its own layout row. Fit within the actual
+          // visible map instead of guessing how much a floating sheet covers.
+          const padding = element.clientWidth < 1024 ? Math.min(32, Math.floor(element.clientHeight / 4)) : 46;
+          map.setBounds(region,padding,padding,padding,leftPadding(padding));
         } else if (representatives.length === 1) {
           map.setCenter(representatives[0].position);
           map.setLevel(4);
@@ -140,7 +141,15 @@ function PriceMap({ rows, highestScore, selected, onSelect, onFocus, onMapClick 
         }
       }
       update.current = paint;
-      const observer = new ResizeObserver(()=>{map.relayout();paint();});
+      let lastSize = `${element.clientWidth}x${element.clientHeight}`;
+      const observer = new ResizeObserver(()=>{
+        const nextSize = `${element.clientWidth}x${element.clientHeight}`;
+        if (nextSize===lastSize) return;
+        lastSize = nextSize;
+        map.relayout();
+        if (selectedName.current) fit.current();
+        paint();
+      });
       release = () => {
         observer.disconnect();
         clearPins();
@@ -238,8 +247,8 @@ export default function AptLivingPriceMap() {
     {error && <p role="alert">생활권 시세를 불러오지 못했습니다. <button className="text-blue-800 underline" onClick={()=>{setError(false);setAttempt(attempt+1);}}>다시 시도</button></p>}
     {!result && !error && <p role="status">저장된 매매 실거래를 불러오는 중입니다.</p>}
     {result && !result.months.length && <p role="status">저장된 실거래 자료가 없습니다.</p>}
-    {result && <div className="relative h-full min-w-0">
-      <div className="relative h-full min-w-0">
+    {result && <div className="relative grid h-full min-h-0 min-w-0 grid-rows-[minmax(0,1fr)_auto] lg:block">
+      <div className="relative h-full min-h-0 min-w-0">
         <PriceMap rows={result.rows} highestScore={result.highestScore} selected={selected} onSelect={select} onFocus={focus} onMapClick={dismissMobile}/>
       </div>
       <button type="button" aria-label="생활권 검색" aria-expanded={mobileSearch} aria-controls="apt-tier-sidebar"
@@ -247,8 +256,8 @@ export default function AptLivingPriceMap() {
         className="absolute right-3 top-3 z-20 grid size-11 place-items-center rounded-full border border-slate-200 bg-white text-slate-800 shadow-md lg:hidden">
         {mobileSearch ? <X aria-hidden="true" className="size-5"/> : <Search aria-hidden="true" className="size-5"/>}
       </button>
-      <aside id="apt-tier-sidebar" className={`absolute inset-x-0 bottom-0 z-20 max-h-[46dvh] min-w-0 flex-col overflow-y-auto overscroll-contain lg:overflow-hidden rounded-t-2xl border border-slate-200 bg-white p-3 shadow-md lg:inset-y-3 lg:left-3 lg:right-auto lg:flex lg:max-h-none lg:w-[min(24rem,36vw)] lg:space-y-2 lg:rounded-xl ${mobileSearch || detail ? 'flex' : 'hidden'}`}>
-        {detail && <section ref={detailPanel} aria-label={detail.name + " 대표 단지"} className={`relative shrink-0 rounded-lg bg-slate-50 p-3 lg:block lg:max-h-[52dvh] lg:overflow-y-auto lg:overscroll-contain lg:p-2 ${mobileSearch ? 'hidden' : 'block'}`}>
+      <aside id="apt-tier-sidebar" className={`row-start-2 z-20 max-h-[min(76dvh,calc(100dvh-var(--main-nav-space)-5rem))] min-h-0 min-w-0 touch-pan-y flex-col overflow-y-auto overscroll-contain rounded-t-2xl border border-slate-200 bg-white p-2.5 shadow-md lg:absolute lg:inset-y-3 lg:left-3 lg:right-auto lg:flex lg:max-h-none lg:w-[min(24rem,36vw)] lg:space-y-2 lg:overflow-hidden lg:rounded-xl lg:p-3 ${mobileSearch || detail ? 'flex' : 'hidden'}`}>
+        {detail && <section ref={detailPanel} aria-label={detail.name + " 대표 단지"} className={`relative shrink-0 rounded-lg bg-slate-50 px-2.5 pb-2 pt-2 lg:block lg:max-h-[52dvh] lg:overflow-y-auto lg:overscroll-contain lg:p-2 ${mobileSearch ? 'hidden' : 'block'}`}>
           <button type="button" onClick={dismissMobile} aria-label="급지 상세 닫기" className="absolute right-2 top-1 grid size-10 place-items-center rounded-full text-slate-700 lg:hidden"><X aria-hidden="true" className="size-5"/></button>
           <AptTierRepresentativeList rows={detail.rankedComparisons} active={focused?.area===detail.name ? focused.index : undefined}/>
           {!!reviewedTargets.length && <section aria-label="용산역 주상복합 비교 단지" className="mt-2 border-t border-slate-200 pt-2">

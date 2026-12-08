@@ -31,6 +31,8 @@ import { aptLivingMinimumHouseholds, aptLivingPriceMonths, aptLivingPriceRows, a
 import smallReference from './aptSmallReference.json';
 import referencePeaks from './aptSmallReferencePeaks.json';
 import verifiedTierSupplement from './aptTierVerifiedSupplements.json';
+import seoulRefresh from './aptTierSeoulRefresh.json';
+const tierSupplementRows = [...verifiedTierSupplement.rows.filter(row=>!seoulRefresh.ignoredVerifiedDuplicateKeys.includes(String(row[2]))), ...seoulRefresh.rows] as unknown as AptTierVerifiedRow[];
 import tierRepresentativeLocations from './aptTierRepresentativeLocations.json';
 import verifiedTierHouseholds from './aptLivingVerifiedHouseholds.json';
 import verifiedTierSales from './aptTierSeoulVerifiedSales.json';
@@ -735,7 +737,7 @@ export function createAptLivingPriceHandler(makeDb = firestore): RequestHandler 
           });
           return {id,name,district,dong,coordinates,homes,planningArea};
         });
-        const {recommendationTiers, ...livingPrices} = aptLivingPriceRows({directory,prices,months,centers,officialStock,priceBasis:'highest-unit-price',householdWeight:true,minimumHouseholds:aptLivingMinimumHouseholds,referencePeaks:referencePeaks.rows,referenceHouseholds:verifiedTierHouseholds.reference,representativeLocations:tierRepresentativeLocations.coordinates,verifiedSupplement:verifiedTierSupplement.rows as unknown as AptTierVerifiedRow[],smallReference:smallReference.rows as unknown as AptSmallReferenceRow[]});
+        const {recommendationTiers, ...livingPrices} = aptLivingPriceRows({directory,prices,months,centers,officialStock,priceBasis:'highest-unit-price',householdWeight:true,minimumHouseholds:aptLivingMinimumHouseholds,referencePeaks:referencePeaks.rows,referenceHouseholds:verifiedTierHouseholds.reference,representativeLocations:tierRepresentativeLocations.coordinates,verifiedSupplement:tierSupplementRows,smallReference:smallReference.rows as unknown as AptSmallReferenceRow[]});
         const info = {source:'APT_FIRESTORE',revision:manifest.revision,checkedAt:new Date(now).toISOString()};
         const full = {...info,
           smallReferenceAsOf:smallReference.asOf,

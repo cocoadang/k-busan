@@ -416,6 +416,18 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     require(all(row["score"] == expected_tier_score(row) for row in tier_rows.values())
             and tier_map["highestScore"] == max(row["score"] for row in tier_rows.values() if row["score"] is not None),
             "Apt living-area relative price bands are incorrect")
+    expected_seoul_refresh = {
+        "방화": {"방화동성아파트", "방화4단지", "방화동부센트레빌"},
+        "자양": {"자양우성7차", "롯데캐슬 리버파크 시그니처"},
+        "장위": {"푸르지오 라디우스 파크"},
+    }
+    refresh_ranges = tier_map["months"][0] <= "202512" and tier_map["months"][-1] >= "202611"
+    if refresh_ranges:
+        require(all(names.issubset({c["name"] for c in tier_rows[zone]["rankedComparisons"]})
+                    for zone, names in expected_seoul_refresh.items())
+                and any(c.get("id") == "A10022859" and c.get("price", 0) >= 293159
+                        for c in tier_rows["개포"]["rankedComparisons"]),
+                "Verified Seoul transaction refresh is missing for the source window")
     yongsan_targets = tier_rows["한강로"]["reviewedTargets"]
     require(len(yongsan_targets) == 8 and len({row["name"] for row in yongsan_targets}) == 8
             and all(0 <= row["sales"] <= row["cleanSales"] for row in yongsan_targets)

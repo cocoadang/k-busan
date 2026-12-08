@@ -140,6 +140,14 @@
     "reference:02be0dec4b545aeee1a32704": [
       37.5814877,
       126.8602005
+    ],
+    "reference:9211900703b9b1156998f575": [
+      37.3881735,
+      126.9770368
+    ],
+    "reference:993f385927cb251334bb6493": [
+      37.3778901,
+      126.9726183
     ]
   },
   "addressSources": {
@@ -168,6 +176,8 @@
       "https://xn--om2b1zg5yuja495cjmb.kr/"
     ],
     "reference:598ce860ac986c697efa8996": "https://partnexa.com/local/applyhome-pblanc-view.asp?PblancNo=5803",
-    "reference:02be0dec4b545aeee1a32704": "https://jusoga.com/b/4128113100100000000000083/"
+    "reference:02be0dec4b545aeee1a32704": "https://jusoga.com/b/4128113100100000000000083/",
+    "reference:9211900703b9b1156998f575": "https://findby.co.kr/details/16024-414303201010-st-652c1029f27008be2c619cc4",
+    "reference:993f385927cb251334bb6493": "https://findby.co.kr/details/16041-414303201002-st-652c1029f27008be2c619c96"
   }
 }

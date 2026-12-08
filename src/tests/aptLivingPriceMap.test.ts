@@ -693,3 +693,44 @@ test('recommendation tiers use the same actual ranks and membership, not represe
   assert.deepEqual(apg?.rankedComparisons.map(row => row.id), ['apg']);
   assert.deepEqual(result.recommendationTiers, {apg:{name:'압구정', rank:1}, member:{name:'압구정', rank:1}});
 });
+
+test('replaces the requested Imun and Dapsimni representatives with officially verified sales and rights', () => {
+  const oldImun = {...make('A13082805','동대문구','이문동'), name:'이문e-편한세상', homes:1378};
+  const excludedImun = {...make('A10020555','동대문구','휘경동'), homes:1055};
+  const excludedDapsimni = {...make('A13010006','동대문구','장안동'), homes:2182};
+  const prices = Object.fromEntries([oldImun,excludedImun,excludedDapsimni].map(c=>[c.id,trades(59,180000)]));
+  const result = aptLivingPriceRows({
+    directory:[oldImun,excludedImun,excludedDapsimni],
+    months:aptLivingPriceMonths(Date.parse('2026-12-08T00:00Z')), prices,
+    priceBasis:'highest-unit-price', householdWeight:true, minimumHouseholds:400,
+    referenceHouseholds:{'17798e2ca7f5f506a87c950d':719},
+    smallReference:[['동대문구','전농동','202611','17798e2ca7f5f506a87c950d',[[1,200000]],null,'래미안아름숲']],
+    verifiedSupplement:[['성동구','용답동','reference:3eb342de667d836b8744596a','성동자이리버뷰', '202610',78,1,1,299999]],
+  });
+  const imun = result.rows.find(row=>row.name==='이문')!;
+  const dapsimni = result.rows.find(row=>row.name==='답십리')!;
+  assert.ok(imun.rankedComparisons.length<=5);
+  assert.ok(dapsimni.rankedComparisons.length<=5);
+  assert.ok(imun.rankedComparisons.every(row=>!['A13082805','A10020555'].includes(row.id ?? '')));
+  assert.ok(dapsimni.rankedComparisons.every(row=>row.id!=='A13010006' && row.name!=='래미안아름숲'));
+  const hw = imun.rankedComparisons.find(row=>row.name==='휘경SK뷰')!;
+  const sd = dapsimni.rankedComparisons.find(row=>row.name==='성동자이리버뷰 (청계리버뷰자이)')!;
+  assert.deepEqual([hw.price,hw.tradeKind,hw.homes], [144048,0,900]);
+  assert.deepEqual([sd.price,sd.tradeKind,sd.homes], [179157,2,1670]);
+  assert.equal(result.rows.flatMap(r=>r.rankedComparisons).filter(r=>r.name.includes('성동자이리버뷰')).length,1);
+  assert.equal(result.rows.flatMap(r=>r.rankedComparisons).filter(r=>r.name==='휘경SK뷰').length,1);
+});
+
+test('never adds a second reference copy when the verified K-apt complex joins the normal directory', () => {
+  const hw = {...make('A10025410','동대문구','휘경동'), name:'휘경SK뷰', homes:900};
+  const result = aptLivingPriceRows({
+    directory:[hw], prices:{[hw.id]:trades(59.39,145000)},
+    months:aptLivingPriceMonths(Date.parse('2026-12-08T00:00Z')),
+    priceBasis:'highest-unit-price', householdWeight:true, minimumHouseholds:400,
+    referenceHouseholds:{'091f337ddcecf9ff71b39dff':900},
+    smallReference:[['동대문구','휘경동','202611','091f337ddcecf9ff71b39dff',[[1,200000]],null,'휘경SK뷰']],
+    verifiedSupplement:[['동대문구','휘경동','reference:091f337ddcecf9ff71b39dff','휘경SK뷰','202611',59,0,1,200000]],
+  });
+  const rows = result.rows.flatMap(row=>row.rankedComparisons).filter(row=>row.name==='휘경SK뷰');
+  assert.deepEqual(rows.map(row=>[row.id,row.price]), [[hw.id,144048]]);
+});

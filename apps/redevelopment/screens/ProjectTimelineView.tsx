@@ -63,25 +63,34 @@ export const ProjectTimelineView: React.FC<ProjectTimelineViewProps> = ({
         </a>}
       </div>
 
-      <section aria-labelledby="redevelopment-progress-title" className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
-        <h3 id="redevelopment-progress-title" className="text-sm font-bold text-slate-900">정비사업 표준 진행 절차</h3>
-        <ol role="list" className="flex flex-wrap items-center gap-x-1.5 gap-y-2 text-xs">
-          {stages.map(({ key, name, current }, index) => (
-            <li key={key} aria-current={current ? 'step' : undefined} className="flex min-w-0 items-center gap-1.5">
-              {index > 0 && <ChevronRight className="size-3 shrink-0 text-slate-400" aria-hidden="true" />}
-              {current ? (
-                <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-md bg-blue-700 px-2.5 py-1.5 font-semibold text-white">
-                  <span className="rounded bg-blue-800 px-1 py-0.5 text-[10px]">현재 법정단계</span>
-                  {name}
-                </span>
-              ) : (
-                <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-slate-600">{name}</span>
-              )}
-            </li>
-          ))}
-        </ol>
+      <section aria-labelledby="redevelopment-progress-title" className="min-w-0 space-y-2 rounded-xl border border-slate-200 bg-white p-3 shadow-2xs sm:space-y-3 sm:p-4">
+        <h2 id="redevelopment-progress-title" className="text-sm font-bold text-slate-900">정비사업 표준 진행 절차</h2>
+        <dl className="grid grid-cols-[max-content_minmax(0,1fr)] items-baseline gap-x-2 gap-y-1 text-xs sm:hidden">
+          <dt className="font-semibold text-blue-800">현재 법정단계</dt>
+          <dd className="break-words font-semibold text-slate-900">{currentStage}</dd>
+          <dt className="font-medium text-slate-600">다음 단계</dt>
+          <dd className="break-words text-slate-700">{nextStage}</dd>
+        </dl>
+        <div role="region" aria-label="전체 정비사업 단계" tabIndex={0}
+          className="w-full overflow-x-auto rounded-md pb-1 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 sm:pb-0">
+          <ol role="list" className="flex w-max min-w-full items-center gap-x-1.5 gap-y-2 whitespace-nowrap text-xs sm:w-auto sm:flex-wrap">
+            {stages.map(({ key, name, current }, index) => (
+              <li key={key} aria-current={current ? 'step' : undefined} className="flex shrink-0 items-center gap-1.5">
+                {index > 0 && <ChevronRight className="size-3 shrink-0 text-slate-400" aria-hidden="true" />}
+                {current ? (
+                  <span className="inline-flex items-center gap-1.5 rounded-md bg-blue-700 px-2.5 py-1.5 font-semibold text-white">
+                    <span className="hidden rounded bg-blue-800 px-1 py-0.5 text-[10px] sm:inline">현재 법정단계</span>
+                    {name}
+                  </span>
+                ) : (
+                  <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-slate-600">{name}</span>
+                )}
+              </li>
+            ))}
+          </ol>
+        </div>
         {!stages.some(stage => stage.current) && (
-          <p className="text-xs font-semibold text-slate-600">현재 법정단계 · {currentStage}</p>
+          <p className="hidden text-xs font-semibold text-slate-600 sm:block">현재 법정단계 · {currentStage}</p>
         )}
         {subsequentPlanChangeEvidence && (
           <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 border-t border-slate-100 pt-2 text-xs text-slate-600">
@@ -94,17 +103,17 @@ export const ProjectTimelineView: React.FC<ProjectTimelineViewProps> = ({
       </section>
 
       {/* 4. Timeline Items */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
-        <h3 className="mb-6 border-b border-slate-100 pb-3 text-base font-bold tracking-tight text-slate-900">
+      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6">
+        <h2 className="mb-4 border-b border-slate-100 pb-3 text-base font-bold tracking-tight text-slate-900 sm:mb-6">
           {projectName} 진행이력
-        </h3>
+        </h2>
 
         {sortedEvents.length === 0 ? (
           <div className="p-12 text-center rounded-xl border border-dashed border-slate-200 bg-slate-50/50">
             <Building2 className="w-8 h-8 text-slate-300 mx-auto mb-2.5" />
-            <h4 className="text-sm font-bold text-slate-700 mb-1">
+            <h3 className="mb-1 text-sm font-bold text-slate-700">
               확인된 진행 이력이 없습니다.
-            </h4>
+            </h3>
             <p className="text-xs text-slate-500 max-w-md mx-auto leading-relaxed">
               현재 {projectName}에 대해 수집·검증된 공식 사건이 없습니다.
               실시간 뉴스 모니터링 및 향후 지자체 고시·공고 Backfill을 통해 검증된 사건만 기록됩니다.

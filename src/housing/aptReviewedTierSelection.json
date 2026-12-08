@@ -908,6 +908,75 @@
       ]
     }
   ],
+  "exactComparisons": {
+    "source": "https://rt.molit.go.kr/pt/xls/xls.do",
+    "observedOn": "2026-12-08",
+    "start": "202512",
+    "end": "202611",
+    "complexes": [
+      {
+        "name": "휘경SK뷰",
+        "tier": "이문",
+        "district": "동대문구",
+        "dong": "휘경동",
+        "parcel": "372-0",
+        "homes": 900,
+        "kaptId": "A10025410",
+        "coordinates": [37.594016396844, 127.06629594973],
+        "referenceId": "091f337ddcecf9ff71b39dff",
+        "householdSource": "https://openapt.seoul.go.kr/commonPortal/programLink.do?aptCode=A10025410&jspNm=%2FopenApt%2FdMenu%2FdangiInfo%2FdangiInfo.open",
+        "archiveSha256": "09de18138d457ca400b596196ae675ddb13d787594363ea9b44d261542bffc78",
+        "rows": [
+          ["2025-12-09", 59.39, 119500, 5, 0],
+          ["2026-01-10", 84.31, 145000, 7, 0],
+          ["2026-02-08", 59.65, 135000, 14, 0],
+          ["2026-02-19", 59.39, 126000, 6, 0],
+          ["2026-04-09", 100.53, 169000, 6, 0],
+          ["2026-04-11", 59.39, 135500, 8, 0],
+          ["2026-04-18", 59.39, 136000, 22, 0],
+          ["2026-04-23", 59.39, 135500, 16, 0],
+          ["2026-05-01", 59.39, 135000, 16, 0],
+          ["2026-05-06", 59.39, 138000, 8, 0],
+          ["2026-05-06", 95.58, 165000, 22, 0],
+          ["2026-05-09", 84.72, 155000, 4, 0],
+          ["2026-05-13", 59.39, 140000, 21, 0],
+          ["2026-06-19", 59.39, 142000, 12, 0],
+          ["2026-07-02", 84.62, 153500, 11, 0],
+          ["2026-07-04", 84.31, 155000, 7, 0],
+          ["2026-07-08", 59.39, 137000, 11, 0],
+          ["2026-07-11", 84.31, 154000, 3, 0],
+          ["2026-07-11", 84.31, 161000, 20, 0],
+          ["2026-10-30", 59.39, 145000, 3, 0],
+          ["2026-11-10", 59.39, 143000, 6, 0]
+        ],
+        "coordinateSource": "https://jusoga.com/b/1123010900101280012008357"
+      },
+      {
+        "name": "성동자이리버뷰 (청계리버뷰자이)",
+        "tier": "답십리",
+        "district": "성동구",
+        "dong": "용답동",
+        "parcel": "108-1",
+        "homes": 1670,
+        "referenceId": "3eb342de667d836b8744596a",
+        "coordinates": [37.567260, 127.050282],
+        "coordinateSource": "https://data.seoul.go.kr/dataList/OA-18455/S/1/datasetView.do",
+        "coordinateBasis": "용답동 108-1 사업지 주소의 공식 공개 지번 좌표(EPSG:5174 → WGS84), 단지 출입구 아님",
+        "householdSource": "https://cleanup.seoul.go.kr/cafe/mastr-cleanup-bsnsSumry/execute.do?cafeId=200100002000P51&div=sumry&stepSeCode=102",
+        "archiveSha256": "521c93dfeec771acfac20590c2e87befbcd43239f11b8aa81bfd773d7ca5a232",
+        "rows": [
+          ["2026-02-22", 59.902, 155000, 25, 1],
+          ["2026-02-22", 78.935, 203000, 15, 1],
+          ["2026-02-27", 78.935, 132020, 2, 2],
+          ["2026-04-11", 59.897, 171905, 9, 2],
+          ["2026-04-12", 73.549, 208067, 30, 2],
+          ["2026-04-21", 84.943, 216000, 8, 1],
+          ["2026-10-27", 59.897, 181881, 2, 2]
+        ],
+        "identitySource": "https://kind.krx.co.kr/external/2026/03/16/001895/20260316005469/11011.htm"
+      }
+    ]
+  },
   "selection": {
     "역삼": {
       "exclude": [
@@ -1071,13 +1140,22 @@
     "이문": {
       "exclude": [
         "large:A10020555",
-        "reference:3f10f645ecd731e24e7fe60e"
+        "reference:3f10f645ecd731e24e7fe60e",
+        "large:A13082805",
+        "reference:30f9abde3cc5ad3310ba8e47"
+      ],
+      "include": [
+        ["large:A10025410", "reference:091f337ddcecf9ff71b39dff"]
       ]
     },
     "답십리": {
       "exclude": [
         "large:A13010006",
-        "reference:7c4b43409bd4f387955f67a9"
+        "reference:7c4b43409bd4f387955f67a9",
+        "reference:17798e2ca7f5f506a87c950d"
+      ],
+      "include": [
+        ["reference:3eb342de667d836b8744596a"]
       ]
     }
   }

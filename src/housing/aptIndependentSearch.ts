@@ -1,5 +1,6 @@
+import { calculateRecentMarketPeaks, recentMarketPeakWindow, recentMarketPeakDays } from './aptRecentMarketPeaks';
 import indeogwonTheFirstSales from './aptIndeogwonTheFirstSales.json';
-import { aptCatalogMarketHistory, aptCatalogMarketTierLink, cleanKnownAptOutlineOverlap, officialAptTierBoundary } from './aptOfficialTierMarket';
+import { aptCatalogOrdinarySaleRows, aptCatalogMarketHistory, aptCatalogMarketTierLink, cleanKnownAptOutlineOverlap, officialAptTierBoundary } from './aptOfficialTierMarket';
 import { verifiedAptBatchBoundary, verifiedAptBatchReferenceBoundary } from './aptBatchMapBoundaries';
 import { addAptGtxA } from './aptGtxA';
 import type { AptTransitNetwork } from './aptTransitRouting';
@@ -832,6 +833,39 @@ export function projectAptHistoryMonth(id: string, parcel: string, month: string
   const fresh = report ? (JSON.parse(report.salesJson) as Record<string, Sale[]>)[id] ?? [] : [];
   const cancelled = report ? (JSON.parse(report.cancelledJson ?? '{}') as Record<string, string[]>)[id] ?? [] : [];
   return reconcileAptMonth(id, parcel, saved, fresh, cancelled, report?.unresolved);
+}
+
+// One bounded, cached query for the map; never reads transaction history per visible pin.
+export function createAptRecentMarketPeaksHandler(makeDb = firestore, clock = Date.now): RequestHandler {
+  let cache:{date:string; until:number; result:Promise<unknown>}|undefined;
+  let db:Firestore|undefined;
+  return async (_req,res) => {
+    const now=clock(), window=recentMarketPeakWindow(now);
+    if (!cache || cache.date!==window.through || cache.until<=now) {
+      const result=(async()=>{
+        const store=db ??= makeDb();
+        const [archive,batch]=await Promise.all([
+          store.getAll(...window.months.map(month=>store.collection(marketMonths).doc(month))),
+          store.collection(batches).where('month','in',window.months).get(),
+        ]);
+        const collected=[...collectedSalesByDistrictMonth(batch.docs).values()];
+        const copies=[...savedSalesByMonth(archive).values(),...collected];
+        const {peaks,latestObservedContractDate}=calculateRecentMarketPeaks([
+          aptCatalogOrdinarySaleRows(),{[indeogwonTheFirstSales.id]:indeogwonTheFirstSales.rows as Sale[]},
+          ...copies.map(copy=>copy.sales),
+        ],copies.map(copy=>copy.cancelled),window);
+        const latestApiSyncAt=collected.reduce((latest,report)=>report.fetchedAt>latest?report.fetchedAt:latest,'') || null;
+        return {since:window.since,through:window.through,days:recentMarketPeakDays,latestApiSyncAt,latestObservedContractDate,peaks};
+      })();
+      cache={date:window.through,until:now+5*60_000,result};
+      void result.catch(()=>{if(cache?.result===result)cache=undefined;});
+    }
+    try {
+      const result=await cache.result;
+      res.setHeader('Cache-Control','public, max-age=60, s-maxage=300');
+      res.json(result);
+    } catch { res.status(503).json({error:'APT_MARKET_PEAKS_UNAVAILABLE'}); }
+  };
 }
 
 export function createAptMarketHistoryHandler(makeDb = firestore): RequestHandler {

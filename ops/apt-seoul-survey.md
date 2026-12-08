@@ -1,0 +1,5 @@
+# Seoul survey-point relief supplement
+
+Source: [Seoul Open Data Plaza OA-22241](https://data.seoul.go.kr/dataList/OA-22241/F/1/datasetView.do), file sequences 1 and 2, SHA-256 respectively `0243111efc7bc30a03b992e92c419c9a9e891bc7df3094ffe0abf85dae24f44c` and `4fbe3c7e061b5974e7403ec116855304ed8ae321eebcc0d12c31ca8fb7be30bf`. These are two published editions, not independent surveys. Extract in raw1 and raw2 before running audit_apt_seoul_survey.py with the current catalog outline folder, reference parent, audit output and Apt directory snapshot. Data stores each accepted [range in metres, recent edition sample count], not the underlying survey points.
+
+This is neighborhood relief for the map's terrain axis, not a measured walking grade. Preserve existing evidence, use canonical verified outline markers, require 10 samples and four quadrants in both 60–210 m rings, and reject edition differences over 5 m at either percentile or a different score band. Across the canonical geometry set, 2,033 Seoul targets had outlines: 988 accepted, 869 lacked sample coverage and 176 disagreed. Geometry, recommendation rankings, transactions and other axes are untouched.

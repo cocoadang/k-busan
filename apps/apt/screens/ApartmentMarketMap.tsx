@@ -1,3 +1,4 @@
+import { fetchAptMapTerrain, useSupplementalAptTerrain } from '../../../src/housing/aptCatalogTerrain';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import { X } from 'lucide-react';
@@ -197,8 +198,8 @@ function ComplexMap({ complexes, selected, onSelect }: {
   </div>;
 }
 
-function MarketDetails({ complex, preferredArea, facts, catalogOnly, catalogMarketState, brand, school, assignedSchool, verifiedParcel }: {
-  complex: Complex; preferredArea: number | null; facts?: AptCatalogFacts; catalogOnly?: boolean; catalogMarketState?: 'loading' | 'unavailable' | 'ready'; brand?: AptLocationGrade; school?: AptCatalogMapExtras[1]; assignedSchool?: string; verifiedParcel?: CorrectedAptParcel;
+function MarketDetails({ complex, preferredArea, facts, catalogOnly, catalogMarketState, brand, terrain, school, assignedSchool, verifiedParcel }: {
+  complex: Complex; preferredArea: number | null; facts?: AptCatalogFacts; catalogOnly?: boolean; catalogMarketState?: 'loading' | 'unavailable' | 'ready'; brand?: AptLocationGrade; terrain?: AptLocationGrade; school?: AptCatalogMapExtras[1]; assignedSchool?: string; verifiedParcel?: CorrectedAptParcel;
 }) {
   const groupName = aptComplexGroup(complex.id);
   const name = aptDisplayName(complex);
@@ -207,7 +208,8 @@ function MarketDetails({ complex, preferredArea, facts, catalogOnly, catalogMark
   const grades = catalogGrades ?? complex.grades;
   const schoolGrade = school && complex.marketOnly ? aptCatalogSchoolBoundaryGrade(school) : undefined;
   const displayGrades = grades.map((grade,index) => index===5 && schoolGrade ? schoolGrade :
-    index===0 && brand && (complex.marketOnly || grade.grade===null) ? brand : grade);
+    index===0 && brand && (complex.marketOnly || grade.grade===null) ? brand :
+    index===4 ? useSupplementalAptTerrain(grade, terrain) : grade);
   return <article className="rounded-xl border border-slate-200 bg-white p-4" aria-labelledby="market-complex">
     <h2 id="market-complex" className="flex items-baseline gap-2 pr-10 text-lg font-bold">
       <span className="min-w-0 truncate" title={name}>{name}</span>
@@ -316,6 +318,13 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
     void fetchAptMapBrandGrade(selectedId).then(grade=>{if(current)setBrandResult({id:selectedId,grade});}).catch(()=>{});
     return ()=>{current=false;};
   },[selectedId]);
+  const [terrainResult,setTerrainResult] = useState<{id:string;grade?:AptLocationGrade}>();
+  useEffect(() => {
+    if (!selectedId) return;
+    let current=true;
+    void fetchAptMapTerrain(selectedId).then(grade=>{if(current)setTerrainResult({id:selectedId,grade});}).catch(()=>{});
+    return ()=>{current=false;};
+  },[selectedId]);
   const [catalogResult, setCatalogResult] = useState<{id: string;facts?: AptCatalogFacts;error?: boolean}>();
   useEffect(() => {
     if (!selectedId?.startsWith('catalog-')) return;
@@ -364,7 +373,7 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
         <div className="pointer-events-none sticky top-0 z-10 flex h-0 justify-end pr-2">
           <button type="button" aria-label="아파트 상세 닫기" onClick={clearSelection} className="pointer-events-auto mt-2 grid size-10 place-items-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm"><X aria-hidden="true" className="size-5"/></button>
         </div>
-        <MarketDetails complex={selected} preferredArea={preferredArea} facts={facts} catalogOnly={!liveSelection} school={supplementalMapData?.[1]} assignedSchool={supplementalMapData?.[2]} verifiedParcel={selectedParcel} brand={brandResult?.id === selectedId ? brandResult?.grade : undefined} catalogMarketState={extraLoading ? 'loading' : extraFailed ? 'unavailable' : 'ready'} />
+        <MarketDetails complex={selected} preferredArea={preferredArea} facts={facts} catalogOnly={!liveSelection} school={supplementalMapData?.[1]} assignedSchool={supplementalMapData?.[2]} verifiedParcel={selectedParcel} terrain={terrainResult?.id === selectedId ? terrainResult?.grade : undefined} brand={brandResult?.id === selectedId ? brandResult?.grade : undefined} catalogMarketState={extraLoading ? 'loading' : extraFailed ? 'unavailable' : 'ready'} />
       </aside>}
     </div>}
   </div>;

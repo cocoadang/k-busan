@@ -1,3 +1,4 @@
+import { verifiedAptBatchBoundary, verifiedAptBatchReferenceBoundary } from '../housing/aptBatchMapBoundaries';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { aptOutlineLabelPoint, type AptOutline } from '../housing/aptComplexOutline';
@@ -80,4 +81,14 @@ test('map label center stays inside its actual complex, including concave and mu
   const inside = aptOutlineLabelPoint([[concave]])!;
   assert.ok(inside.every(v=>v>0 && v<4) && (inside[0]<1 || inside[1]<1));
   assert.equal(aptOutlineLabelPoint([]),undefined);
+});
+
+test('verified Gyeonggi cadastral and coordinate-gated tier outlines retain their own provenance', () => {
+  const gypsum = verifiedAptBatchBoundary('A10027517');
+  assert.equal(gypsum?.outlineSource,'vworld');
+  assert.ok(gypsum?.outline.length);
+  const jamwon = verifiedAptBatchReferenceBoundary('잠원','신반포자이',[37.510878519,127.008290077]);
+  assert.equal(jamwon?.outlineReference,'https://www.openstreetmap.org/way/414371716');
+  assert.equal(verifiedAptBatchReferenceBoundary('잠원','신반포자이',[37.520878519,127.008290077]),undefined);
+  assert.equal(verifiedAptBatchReferenceBoundary('반포','신반포자이',[37.510878519,127.008290077]),undefined);
 });

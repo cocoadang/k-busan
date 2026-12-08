@@ -32,7 +32,6 @@ function PriceMap({ rows, highestScore, selected, onSelect, onFocus, onMapClick 
   const selectedName = useRef(selected);
   selectedName.current = selected;
   const update = useRef<() => void>(() => {});
-  const [pin,setPin] = useState<{area:string;index:number} | null>(null);
   const fit = useRef<() => void>(() => {});
   const [sdk,setSdk] = useState<Maps | null>(null);
   const [failed,setFailed] = useState(false);
@@ -93,7 +92,6 @@ function PriceMap({ rows, highestScore, selected, onSelect, onFocus, onMapClick 
           button.title = item.name;
           button.setAttribute('aria-label',`대표 단지 ${index+1}위 ${item.name}`);
           button.addEventListener('click',()=>{
-            setPin({area:name,index});
             onFocus(name,index);
           });
           const overlay = new sdk.CustomOverlay({position,content:button,clickable:true,zIndex:20});
@@ -163,22 +161,13 @@ function PriceMap({ rows, highestScore, selected, onSelect, onFocus, onMapClick 
     return ()=>{release();update.current=()=>{};fit.current=()=>{};element.replaceChildren();};
   },[rows,onSelect,onFocus,onMapClick,sdk,highestScore]);
   useEffect(()=>{
-    setPin(null);
     fit.current();
     update.current();
   },[selected,rows,sdk]);
-  const selectedRow = rows.find(x=>x.name===selected);
-  const focused = pin?.area===selected ? selectedRow?.rankedComparisons[pin.index] : undefined;
-  const located = selectedRow?.rankedComparisons.filter(item=>item.coordinates).length ?? 0;
   return <div className="relative h-full min-w-0 overflow-hidden bg-white">
     {failed ? <div role="alert" className="p-4 text-sm text-slate-700">카카오 지도를 불러오지 못했습니다. 생활권 목록은 이용할 수 있습니다.</div> :
       <div ref={host} aria-label="카카오맵 생활권 59㎡ 실거래 지도" aria-busy={!ready}
         className="relative z-0 h-full overflow-hidden bg-slate-100" />}
-    {!failed && ready && selectedRow && selectedRow.rankedComparisons.length>0 && <div className="hidden flex-wrap items-center justify-between gap-x-2 border-t border-slate-200 px-3 py-2 text-xs lg:absolute lg:flex lg:bottom-9 lg:right-3 lg:z-10 lg:max-w-[55%] lg:rounded-md lg:border lg:bg-white lg:shadow-sm">
-      <span role="status" className="text-slate-700">{focused ? `${pin!.index+1}위 ${focused.name} · ${aptLivingPriceText(focused.price)}` :
-        `${selectedRow.name} 대표 단지 ${located}곳 표시${located<selectedRow.rankedComparisons.length ? ` · 위치 미확인 ${selectedRow.rankedComparisons.length-located}곳` : ''}`}</span>
-      {located>0 && <button type="button" onClick={()=>fit.current()} className="font-semibold text-blue-800 underline">대표 단지 다시 보기</button>}
-    </div>}
   </div>;
 }
 export function AptTierRepresentativeList({ rows, active }: { rows: Row['rankedComparisons']; active?: number }) {
@@ -261,20 +250,7 @@ export default function AptLivingPriceMap() {
             <h3 className="font-bold">{aptLivingRankText(detail.score)} · {detail.name} · {aptLivingPriceText(detail.price)}</h3>
             <button type="button" onClick={dismissMobile} aria-label="급지 상세 닫기" className="-m-1 grid size-10 shrink-0 place-items-center rounded-full text-slate-700 lg:hidden"><X aria-hidden="true" className="size-5"/></button>
           </div>
-          <p className="text-xs text-slate-600">{detail.district}{detail.includedDongs.length ? ` · ${detail.includedDongs.join('·')}` : ''}</p>
-          <p className="text-xs text-slate-600">실거래 {detail.deals}건 · 비교 단지 {detail.complexCount}곳 (후보 {detail.candidateComplexes}곳)</p>
           <AptTierRepresentativeList rows={detail.rankedComparisons} active={focused?.area===detail.name ? focused.index : undefined}/>
-          {detail.rankedComparisons.some(row=>!row.coordinates) && <p className="text-xs text-slate-600 lg:hidden">지도 위치 미확인 {detail.rankedComparisons.filter(row=>!row.coordinates).length}곳</p>}
-          {detail.referenceDeals > 0 && <p className="text-xs text-slate-600">별도 수집 단지 {detail.referenceComplexes}곳의 거래 {detail.referenceDeals}건 포함</p>}
-          {detail.price!==null && <p className="text-xs text-slate-600">대표 단지 금액은 모두 전용 59㎡ 환산가</p>}
-          {detail.price===null && <p className="text-xs text-slate-600">{detail.missingHouseholds ? '대표 단지 세대수 확인 중' : `${minimumHomes}세대 이상이면서 가격을 확인한 단지가 없습니다.`}</p>}
-          {!!detail.missingReferencePeaks && <p className="text-xs text-slate-600">개별 금액 미확인 참고 거래 {detail.missingReferencePeaks}건은 최고가 산정에서 제외</p>}
-          {detail.assessment && <section aria-label="산정 제외 사유" className="mt-2 space-y-1 text-xs text-slate-600">
-            <p>59㎡ 이상 가격 확인 불가 {detail.assessment.counts.sample_short}곳 · 매매 없음 {detail.assessment.counts.no_sales}곳</p>
-            {!reviewedTargets.length && detail.assessment.sampleExamples.map(row=><p key={row.name}>
-              {row.name} · {aptRepresentativeBandText(row.representativeArea)} {row.sales}건 / 전체 {row.cleanSales}건
-            </p>)}
-          </section>}
           {!!reviewedTargets.length && <section aria-label="용산역 주상복합 비교 단지" className="mt-2 border-t border-slate-200 pt-2">
             <h4 className="text-xs font-semibold">용산역 주상복합 {reviewedTargets.length}곳</h4>
             <ul className="mt-1 grid grid-cols-1 gap-x-3 gap-y-1 text-xs sm:grid-cols-2 lg:grid-cols-1">

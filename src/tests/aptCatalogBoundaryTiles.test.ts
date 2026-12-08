@@ -32,6 +32,7 @@ test('released packed tiles decode by exact ranges and count each complex only o
   }
   assert.equal(sizes.size,manifest.count);
   const aliases = Object.entries(manifest.aliases ?? {});
+  assert.equal(aliases.length,153);
   const canonicalIds = new Set(aliases.map(([,id]) => id));
   assert.equal(canonicalIds.size, aliases.length);
   for (const [oldId,newId] of aliases) {

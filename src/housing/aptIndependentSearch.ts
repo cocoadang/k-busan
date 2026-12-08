@@ -36,6 +36,8 @@ const tierSupplementRows = [...verifiedTierSupplement.rows.filter(row=>!seoulRef
 import tierRepresentativeLocations from './aptTierRepresentativeLocations.json';
 import verifiedTierHouseholds from './aptLivingVerifiedHouseholds.json';
 import verifiedTierSales from './aptTierSeoulVerifiedSales.json';
+import expansionComparables from './aptExpansionComparables.json';
+import { isAptReferenceExpansion } from './aptReferenceExpansion';
 import officialStock from './aptOfficialRepresentativeStock.json';
 import { aptLivingArea } from './aptLivingAreas';
 import { aptSchoolBoundaryGrade, selectAptReviewedSchool } from './aptSchoolBoundaryDistances';
@@ -708,7 +710,15 @@ export function createAptLivingPriceHandler(makeDb = firestore): RequestHandler 
           const coordinates: [number,number] | undefined = point?.length === 2 ? [point[0],point[1]] : undefined;
           return {...complex,coordinates,planningArea:aptLivingArea(complex.id,complex.lawd)};
         });
-        const centers = aptLivingCenters(located);
+        const primaryCenters = aptLivingCenters(located);
+        // Non-sale buildings can orient a new area's label only when none of its
+        // eligible representatives has a public coordinate. They never enter its price.
+        const fallbackCenters = aptLivingCenters(complexes.map(complex=>({
+          ...complex, coordinates:complex.coordinates?.length===2
+            ? [complex.coordinates[0],complex.coordinates[1]] as [number,number] : undefined,
+        })));
+        const centers = Object.fromEntries(Object.entries(primaryCenters).map(([name,point])=>
+          [name,point ?? (isAptReferenceExpansion(name) ? fallbackCenters[name] : null)]));
         const reference = located.filter(complex=>aptLivingAssignment(complex,centers));
         const districts = new Set(reference.filter(c=>!entirelyRental(c)).map(c=>c.lawd));
         const batchRefs = months.flatMap(month=>[...districts].map(district=>store.collection(batches).doc(district+'_'+month)));
@@ -738,7 +748,7 @@ export function createAptLivingPriceHandler(makeDb = firestore): RequestHandler 
           });
           return {id,name,district,dong,coordinates,homes,planningArea};
         });
-        const {recommendationTiers, ...livingPrices} = aptLivingPriceRows({directory,prices,months,centers,officialStock,priceBasis:'highest-unit-price',householdWeight:true,minimumHouseholds:aptLivingMinimumHouseholds,referencePeaks:referencePeaks.rows,referenceHouseholds:verifiedTierHouseholds.reference,representativeLocations:tierRepresentativeLocations.coordinates,verifiedSupplement:tierSupplementRows,smallReference:smallReference.rows as unknown as AptSmallReferenceRow[]});
+        const {recommendationTiers, ...livingPrices} = aptLivingPriceRows({directory,prices,months,centers,officialStock,priceBasis:'highest-unit-price',householdWeight:true,minimumHouseholds:aptLivingMinimumHouseholds,referencePeaks:referencePeaks.rows,referenceHouseholds:{...expansionComparables.homes,...verifiedTierHouseholds.reference},representativeLocations:{...(expansionComparables.coordinates as unknown as Record<string,[number,number]>),...tierRepresentativeLocations.coordinates},verifiedSupplement:[...tierSupplementRows,...(expansionComparables.rows as unknown as AptTierVerifiedRow[])],smallReference:smallReference.rows as unknown as AptSmallReferenceRow[]});
         const info = {source:'APT_FIRESTORE',revision:manifest.revision,checkedAt:new Date(now).toISOString()};
         const full = {...info,
           smallReferenceAsOf:smallReference.asOf,

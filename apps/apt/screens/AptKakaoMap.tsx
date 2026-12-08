@@ -25,7 +25,7 @@ type KakaoMaps = {
   LatLng: new (lat: number, lng: number) => Position;
   LatLngBounds: new () => Bounds;
   Map: new (element: HTMLElement, options: { center: Position; level: number }) => KakaoMap;
-  CustomOverlay: new (options: { position: Position; content: HTMLElement; clickable: boolean; zIndex: number }) => Overlay;
+  CustomOverlay: new (options: { position: Position; content: HTMLElement; clickable: boolean; zIndex: number }) => Overlay & { setPosition(position: Position): void };
   Polygon: new (options: { path: Position[][]; strokeColor: string; strokeWeight: number; fillColor: string; fillOpacity: number }) => Overlay;
   event: {
     addListener(map: KakaoMap, event: 'idle' | 'zoom_changed' | 'click', fn: () => void): void;

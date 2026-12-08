@@ -82,6 +82,7 @@ export function AptKakaoMap({ sdk, complexes, selected, onSelect, onFailure }: {
   const initialSelection = useRef(selected);
   initialSelection.current = selected;
   const [hasOutline, setHasOutline] = useState(false);
+  const [showVerifiedCadastre,setShowVerifiedCadastre] = useState(false);
 
   useEffect(() => {
     const element = host.current;
@@ -180,6 +181,7 @@ export function AptKakaoMap({ sdk, complexes, selected, onSelect, onFailure }: {
 
   useEffect(() => {
     setHasOutline(false);
+    setShowVerifiedCadastre(false);
     buttons.current.forEach((button, id) => button.setAttribute('aria-pressed', String(id === selected?.id)));
     const map = activeMap.current;
     if (!map || !selected) return;
@@ -191,7 +193,11 @@ export function AptKakaoMap({ sdk, complexes, selected, onSelect, onFailure }: {
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]);
     const outline = selected.outline ? Promise.resolve(selected.outline) :
       catalogBoundaryForSelection(selected.id, selected.coordinates)
-        .then(official => signal.aborted ? [] : official ?? loadAptComplexOutline(selected.name, selected.coordinates, signal));
+        .then(official => {
+          if(signal.aborted) return [];
+          if(official){setShowVerifiedCadastre(true);return official;}
+          return loadAptComplexOutline(selected.name, selected.coordinates, signal);
+        });
     void outline.then(polygons => {
       if (signal.aborted || !polygons.length) return;
       const bounds = new sdk.LatLngBounds();
@@ -219,7 +225,7 @@ export function AptKakaoMap({ sdk, complexes, selected, onSelect, onFailure }: {
   }, [sdk, selected, complexes]);
 
 
-  const attribution = outlineAttribution(selected?.outlineSource, selected?.outlineReference);
+  const attribution = outlineAttribution(showVerifiedCadastre ? 'vworld' : selected?.outlineSource, selected?.outlineReference);
   return <div className="relative h-full min-w-0">
     <div ref={host} aria-label="카카오맵 아파트와 정비사업 지도" className="relative z-0 h-full overflow-hidden bg-slate-100" />
     {hasOutline && <a className="absolute left-2 top-2 z-10 rounded bg-white/90 px-1 text-[10px] text-slate-700" href={attribution.href}>{attribution.label}</a>}

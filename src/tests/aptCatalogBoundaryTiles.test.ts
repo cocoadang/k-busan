@@ -16,7 +16,7 @@ test('released packed tiles decode by exact ranges and count each complex only o
   const root='public/apt-catalog-outlines/20261208/';
   const manifest=JSON.parse(readFileSync(root+'index.json','utf8')) as {
     count:number; tiles: Record<string,[number,number,number]>;
-    extra?: Record<string,[number,number,number]>; precision?: Record<string,[number,number,number]>; withdrawn?: string[];
+    extra?: Record<string,[number,number,number]>; precision?: Record<string,[number,number,number]>; withdrawn?: string[]; aliases?: Record<string,string>;
   };
   const buffers=new Map<number,Buffer>();
   const sizes=new Map<string,string>();
@@ -31,5 +31,13 @@ test('released packed tiles decode by exact ranges and count each complex only o
     }
   }
   assert.equal(sizes.size,manifest.count);
+  const aliases = Object.entries(manifest.aliases ?? {});
+  const canonicalIds = new Set(aliases.map(([,id]) => id));
+  assert.equal(canonicalIds.size, aliases.length);
+  for (const [oldId,newId] of aliases) {
+    assert.ok(sizes.has(oldId) && !sizes.has(newId));
+    assert.match(newId,/^A\d{8}$/);
+  }
+  assert.equal(manifest.aliases?.['catalog-5882951c5c38ad8227a8333e'],'A43770703');
   assert.ok([...sizes.values()].some(name=>/미성.*2차/.test(name)));
 });

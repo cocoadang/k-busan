@@ -4,7 +4,7 @@ import { X } from 'lucide-react';
 import { AptKakaoMap, loadAptKakaoMaps } from './AptKakaoMap';
 import { aptOutlineLabelPoint, outlineAttribution, loadAptComplexOutline, type AptOutline } from '../../../src/housing/aptComplexOutline';
 import { aptCatalogLocationGrades, fetchAptCatalogFacts, fetchAptMapBrandGrade, type AptCatalogFacts } from '../../../src/housing/aptCatalogFacts';
-import { catalogBoundaries, catalogBoundaryForSelection, type CatalogBoundary } from '../../../src/housing/aptCatalogBoundaryTiles';
+import { catalogBoundaries, catalogBoundaryForSelection, canonicalAptMapId, type CatalogBoundary } from '../../../src/housing/aptCatalogBoundaryTiles';
 import { type AptLocationGrade } from '../../../src/housing/aptLocationScores';
 import { aptComplexGroup, aptDisplayName } from '../../../src/housing/aptComplexNames';
 import 'leaflet/dist/leaflet.css';
@@ -40,6 +40,8 @@ function ComplexMap({ complexes, selected, onSelect }: {
   const map = useRef<L.Map | null>(null);
   const markers = useRef(new Map<string, L.CircleMarker>());
   const outlines = useRef(new Map<string, AptOutline>());
+  const cadastral = useRef(new Set<string>());
+  const [showVerifiedCadastre,setShowVerifiedCadastre] = useState(false);
   const previous = useRef<string | undefined>(undefined);
   const selection = useRef(selected);
   selection.current = selected;
@@ -119,6 +121,7 @@ function ComplexMap({ complexes, selected, onSelect }: {
   }, [complexes, onSelect]);
 
   useEffect(() => {
+    setShowVerifiedCadastre(false);
     if (previous.current) markers.current.get(previous.current)?.setStyle(normal);
     previous.current = selected?.id;
     if (!selected || !usablePoint(selected)) return;
@@ -139,20 +142,26 @@ function ComplexMap({ complexes, selected, onSelect }: {
       instance.fitBounds(outline.getBounds(), { padding: [24, 24], maxZoom: 17, animate: false });
     }
     const cached = selected.outline ?? outlines.current.get(selected.id);
-    if (cached) showOutline(cached);
+    if (cached) {
+      setShowVerifiedCadastre(cadastral.current.has(selected.id));
+      showOutline(cached);
+    }
     else void catalogBoundaryForSelection(selected.id, selected.coordinates)
-      .then(official => controller.signal.aborted ? [] : official ?? loadAptComplexOutline(selected.name, selected.coordinates,
-        AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)])))
+      .then(official => {
+        if (controller.signal.aborted) return [];
+        if(official){cadastral.current.add(selected.id);setShowVerifiedCadastre(true);return official;}
+        return loadAptComplexOutline(selected.name, selected.coordinates, AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]));
+      })
       .then(polygons => { if (!controller.signal.aborted) { outlines.current.set(selectedId, polygons); showOutline(polygons); } })
       .catch(() => { /* Keep the selected map marker when boundary data is unavailable. */ });
     return () => { controller.abort(); outline?.remove(); };
   }, [complexes, selected]);
 
 
-  const attribution = outlineAttribution(selected?.outlineSource, selected?.outlineReference);
+  const attribution = outlineAttribution(showVerifiedCadastre ? 'vworld' : selected?.outlineSource, selected?.outlineReference);
   return <div className="relative h-full min-w-0">
     <div ref={host} aria-label="아파트와 정비사업 지도" className="relative z-0 h-full bg-slate-100" />
-    {selected?.outlineSource && <a className="absolute left-2 top-2 z-10 rounded bg-white/90 px-1 text-[10px] text-slate-700" href={attribution.href}>{attribution.label}</a>}
+    {selected && (selected.outlineSource || showVerifiedCadastre) && <a className="absolute left-2 top-2 z-10 rounded bg-white/90 px-1 text-[10px] text-slate-700" href={attribution.href}>{attribution.label}</a>}
   </div>;
 }
 
@@ -232,6 +241,18 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
     return () => stop.abort();
   }, [attempt]);
 
+  useEffect(() => {
+    if (!selectedId?.startsWith('catalog-')) return;
+    let current=true;
+    void canonicalAptMapId(selectedId).then(canonical=>{
+      if (!current || canonical === selectedId) return;
+      setSelectedId(canonical);
+      const url=new URL(window.location.href);
+      url.searchParams.set('complex',canonical);
+      window.history.replaceState(null,'',url);
+    }).catch(()=>{});
+    return ()=>{current=false;};
+  },[selectedId]);
   const liveSelection = visibleDirectory.find(complex => complex.id === selectedId);
   const [brandResult,setBrandResult] = useState<{id:string;grade?:AptLocationGrade}>();
   useEffect(() => {

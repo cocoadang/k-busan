@@ -1,6 +1,7 @@
 import yongsanTargets from './aptYongsanReviewedTargets.json';
 import wiryeVerified from './aptWiryeVerifiedScope.json';
 import reviewedTiers from './aptReviewedTierSelection.json';
+import seoulRefresh from './aptTierSeoulRefresh.json';
 import { excludeUnusuallyLowSales, type Sale } from './aptBudgetSales';
 
 type Place = { name: string; district: string; dongs: readonly string[]; };
@@ -171,7 +172,10 @@ type ExactComparison = {
   kaptId?:string; referenceId:string; coordinates?:[number,number];
   rows:readonly (readonly [date:string, area:number, price:number, floor:number, kind:AptTierTradeKind])[];
 };
-const exactComparisonArchive = reviewedTiers.exactComparisons as unknown as {
+const exactComparisonArchive = {
+  ...reviewedTiers.exactComparisons,
+  complexes: [...reviewedTiers.exactComparisons.complexes, ...seoulRefresh.exactComparisons],
+} as unknown as {
   start:string; end:string; complexes:readonly ExactComparison[];
 };
 const exactComparisonKey = (complex:ExactComparison) => 'reference:'+complex.referenceId;
@@ -363,7 +367,7 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
     const useWiryeArchive=place.name==='위례' && (supplementGroups.get(place.name)?.length ?? 0)>0;
     const selectionRules: Record<string,{exclude?:string[];only?:string[];include?:string[][]}> = reviewedTiers.selection;
     const reviewedSelection = feed.priceBasis==='highest-unit-price' &&
-      (feed.minimumHouseholds ?? 0)>=aptLivingMinimumHouseholds ? selectionRules[place.name] : undefined;
+      (feed.minimumHouseholds ?? 0)>=aptLivingMinimumHouseholds ? (selectionRules[place.name] ?? (seoulRefresh.exactComparisons.some(complex=>complex.tier===place.name) ? {} : undefined)) : undefined;
     const scopedExact = reviewedSelection ? exactComparisonArchive.complexes.filter(complex=>complex.tier===place.name) : [];
     const canonicalExactKeys = new Set(scopedExact.filter(complex=>
       members.some(member=>member.id===complex.kaptId)).map(exactComparisonKey));

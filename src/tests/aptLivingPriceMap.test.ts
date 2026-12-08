@@ -415,7 +415,8 @@ test('keeps Jangwi complexes out of Gwangundae in the map, reference transaction
   });
   const jangwi=result.rows.find(row=>row.name==='장위')!;
   const railZone=result.rows.find(row=>row.name==='광운대')!;
-  assert.deepEqual(jangwi.rankedComparisons.map(c=>c.name),[forest.name,'장위 검증 분양권']);
+  assert.deepEqual(jangwi.rankedComparisons.map(c=>c.name),[forest.name,'장위 검증 분양권','푸르지오 라디우스 파크']);
+  assert.equal(jangwi.rankedComparisons.find(c=>c.name==='푸르지오 라디우스 파크')?.homes,1637);
   assert.deepEqual(railZone.rankedComparisons.map(c=>c.id),['rail']);
   assert.equal(result.recommendationTiers[forest.id].name,'장위');
   assert.equal(result.recommendationTiers.rail.name,'광운대');
@@ -800,4 +801,20 @@ test('adds only the first Seoul Forest IPark Riverforet phase to the Seongsu rep
   assert.equal(riverforet.tradeKind,0);
   assert.deepEqual(riverforet.coordinates,[37.549848468056,127.04401666258]);
   assert.equal(result.flatMap(row=>row.rankedComparisons).filter(row=>row.name.includes('서울숲아이파크리버포레')).length,1);
+});
+
+test('confirmed MOLIT refresh adds distinct Banghwa and Jayang candidates and canonical Gaepo rights',()=>{
+  const gaepo={...make('A10022859','강남구','개포동'),homes:6702};
+  const {rows}=aptLivingPriceRows({directory:[gaepo],months:aptLivingPriceMonths(Date.parse('2026-12-08T00:00Z')),
+    prices:{[gaepo.id]:[['2026-07-30',59.97,280000,12]]}, priceBasis:'highest-unit-price',minimumHouseholds:400,householdWeight:true,
+    verifiedSupplement:[['강남구','개포동','large:A10022859','디에이치퍼스티어아이파크','202605',59,1,1,293159.39187]],
+  });
+  const tier=(name:string)=>rows.find(r=>r.name===name)!;
+  assert.deepEqual(tier('방화').rankedComparisons.map(c=>[c.name,c.homes,c.price]),[
+    ['방화동성아파트',686,80674],['방화동부센트레빌',407,70131],['방화4단지',680,62322],
+  ]);
+  assert.deepEqual(tier('자양').rankedComparisons.map(c=>[c.name,c.homes,c.price]),[
+    ['롯데캐슬 리버파크 시그니처',878,170079],['자양우성7차',625,160936],
+  ]);
+  assert.deepEqual(tier('개포').rankedComparisons.map(c=>[c.id,c.tradeKind,c.price]),[['A10022859',1,293159]]);
 });

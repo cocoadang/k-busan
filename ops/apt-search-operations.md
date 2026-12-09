@@ -44,6 +44,19 @@
 
 국토부 CSV를 `apt_market_history_v1`에 갱신한 뒤 `node --import tsx scripts/apt_publish_market_search.ts`로 검색용 월별 자료를 갱신한다. 검색 API의 `snapshotMonths`를 확인한다. 매물 호가는 검증된 원문이 있는 경우에 별도로 표시한다.
 
+## 지도·시세 실거래 통합 이관
+
+이관 도구의 기본 실행은 **오프라인 검산만** 하며 Firestore 인증과 쓰기를 하지 않는다.
+
+1. `node --import tsx scripts/apt_import_unified_market.ts`로 국토부 일반 매매 확정본(카탈로그 114개, 인덕원더퍼스트, 소새울역중흥S클래스와 광명하안주공6단지)을 검산한다.
+2. 권한이 있는 Cloud Shell 또는 승인된 운영 실행 환경에서 `node --import tsx scripts/apt_import_unified_market.ts --preview-db`를 실행해 기존 거래·해제와 비교한다. 대상은 `apt-data`다. 출력의 프로젝트, 건수, 최대 문서 크기, 계획 SHA-256을 검토한다. DB 내용은 변경되지 않는다.
+3. 승인된 계획만 `node --import tsx scripts/apt_import_unified_market.ts --apply=<planSha256>`로 반영한다. 계획이 달라지면 멈추며 다시 검산한다. 단지 별 이력에서 기존 매물 호가·기타 필드는 변경하지 않고, 월별 기존 자료·수집 보고서에서 해당 단지의 정상 거래와 해제 키를 합친다. 같은 계약일/전용면적/금액/층 조합은 한 번만 넣는다. 동일 키에 해제가 있으면 보수적으로 제외하고 해제 키를 남긴다.
+4. 단지별 저장본(`apt_market_history_v1/{canonicalId}`)과 월별 조회 인덱스(`apt_market_snapshot_month_v1/catalog-v1_YYYYMM`)가 모두 다시 읽어 일치할 때만 `apt_search_v1/catalog_market_index`에 READY를 기록한다. 기존 월별 문서(`YYYYMM`)는 이 도구가 덮어쓰지 않는다. 지도는 공식 단지코드 또는 기존 카탈로그 코드 한 개를 사용하며, 별칭은 같은 이력을 조회하는 데만 쓴다. 이관이 끝난 뒤에도 원본 자료 및 기존 이력 문서는 삭제하지 않는다.
+
+5. 별도 후보 리비전에서만 `APT_UNIFIED_MARKET_CATALOG=true`를 먼저 켠다. 지도 단지 목록·거래 이력·가격 핀과 급지 상세 링크를 확인한 뒤에만 운영 리비전에 켠다. 이상이 있으면 이전 리비전 또는 설정값을 유지한다. 급지 계산에 직접 쓰는 분양권·입주권 보완 집계는 이 일반 매매 이관 범위에 포함하지 않는다.
+
+오프라인 검산 수는 이전 DB와 합치기 전의 원본 수다. DB 미포함 단지나 미검증 거래는 별도 공식 원본으로 확인해야 하며, 이 도구는 외부 조회나 실시간 수집을 수행하지 않는다.
+
 ## 서울·경기 전체 거리 재산정
 
 검색·지도 API는 `src/housing/aptShortestWalks.json`과 `src/housing/aptReviewedSchoolRoutes.json`을 운영 단지 목록에 적용한다. 개별 검증 결과는 검토된 통학로 자료에 넣는다. 전체 거리 갱신에는 아래의 두 명령을 사용한다.

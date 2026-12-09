@@ -70,9 +70,10 @@ export function loadAptKakaoMaps() {
   return loading;
 }
 
-export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailure }: {
+export function AptKakaoMap({ sdk, complexes, peaks, catalogAliases, selected, onSelect, onFailure }: {
   sdk: KakaoMaps;
   peaks:RecentMarketPeaks;
+  catalogAliases:Readonly<Record<string,string>>;
   complexes: Array<ComplexPoint & { coordinates: Point }>;
   selected?: (ComplexPoint & { coordinates: Point }) | undefined;
   onSelect: (id: string, shape?: CatalogBoundary) => void;
@@ -174,7 +175,7 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailu
           clearCatalogPins();
           for (const shape of rows) {
             const [id,name,coords]=shape;
-            if (permanentIds.has(id)) continue;
+            if (permanentIds.has(catalogAliases[id] ?? id)) continue;
             const item=pin(point(coords),name,false,()=>onSelect(id,shape),true);
             item.button.setAttribute('aria-pressed',String(initialSelection.current?.id===id));
             markers.set(id,item.button);
@@ -208,7 +209,7 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailu
       activeMap.current = null;
       element.replaceChildren();
     };
-  }, [sdk, complexes, onSelect, onFailure]);
+  }, [sdk, complexes, onSelect, onFailure, catalogAliases]);
 
   useEffect(()=>{renderPrices.current();},[peaks]);
   useEffect(() => {

@@ -64,7 +64,9 @@ function PriceMap({ rows, highestScore, selection, onSelect, onFocus, onMapClick
     if (!element || !sdk) return;
     let release = () => {};
     try {
-      const map = new sdk.Map(element, {center:new sdk.LatLng(37.535,127.005),level:9});
+      const map = new sdk.Map(element, {center:new sdk.LatLng(37.535,127.005),level:9}) as InstanceType<Maps['Map']> & {
+        getCenter(): InstanceType<Maps['LatLng']>;
+      };
       map.setMinLevel(closest);
       map.setMaxLevel(farthest);
       map.setDraggable(true);
@@ -273,7 +275,12 @@ function PriceMap({ rows, highestScore, selection, onSelect, onFocus, onMapClick
         const nextSize = `${element.clientWidth}x${element.clientHeight}`;
         if (nextSize===lastSize) return;
         lastSize = nextSize;
+        const center = map.getCenter();
         map.relayout();
+        const after = map.getCenter();
+        // Sheet open/close can change the mobile map's container size. Keep
+        // the current geographic center even if relayout shifts the viewport.
+        if (Math.abs(center.getLat()-after.getLat()) > 1e-9 || Math.abs(center.getLng()-after.getLng()) > 1e-9) map.setCenter(center);
         paint();
       });
       release = () => {

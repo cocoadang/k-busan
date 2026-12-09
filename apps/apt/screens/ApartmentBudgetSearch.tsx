@@ -10,7 +10,7 @@ import { aptWorkplaceHubForText, kakaoOfficeSelection, restoreAptOfficeOrder } f
 import { aptCommuteScore, type AptRecommendationTiers } from '../../../src/housing/aptWorkplaceRanking';
 import apartmentDetails from '../../../src/housing/aptCardDetails.json';
 import { aptOfficialComplexFacts } from '../../../src/housing/aptOfficialComplexFacts';
-import { mixedTenureHouseholds } from '../../../src/housing/aptMixedTenure';
+import { mixedTenureHouseholds, usesMixedTenureResidentialRegister } from '../../../src/housing/aptMixedTenure';
 import { aptComplexGroup, aptDisplayName } from '../../../src/housing/aptComplexNames';
 
 type Grades = AptLocationGrade[];
@@ -58,7 +58,7 @@ export function ApartmentFacts({ complex }: { complex: Complex }) {
   const details = { ...detailsById[complex.id], ...complex.details, ...official };
   const approvalYear = complex.approvalDate?.slice(0, 4);
   const mixed = mixedTenureHouseholds(complex.id);
-  const rentalHint = mixed ? `K-apt 합산 기준: 임대 ${mixed.rentalHomes.toLocaleString('ko-KR')}세대 / 전체 ${mixed.homes.toLocaleString('ko-KR')}세대`
+  const rentalHint = mixed ? `${usesMixedTenureResidentialRegister(complex.id) ? '건축물대장 주거 세대 기준' : 'K-apt 합산 기준'}: 임대 ${mixed.rentalHomes.toLocaleString('ko-KR')}세대 / 전체 ${mixed.homes.toLocaleString('ko-KR')}세대`
     : '전체 공급 세대 중 공공·민간 임대주택으로 공급된 세대의 비율';
   const percent = (value?: number) => value == null ? '—' : value.toLocaleString('ko-KR', { maximumFractionDigits: 2 }) + '%';
   const ratio = (value?: number) =>

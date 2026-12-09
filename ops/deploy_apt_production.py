@@ -847,14 +847,28 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
         require(peak is not None and len(history["rows"]) > 0
                 and any(row[:3] == [peak["date"], peak["area"], peak["price"]] for row in history["rows"]),
                 f"Verified registry alias is not connected to its map price: {apt_id}")
-    flow = json.loads(read(origin, "/apt-tier-flow-v4.json"))
-    require(flow["version"] == 4 and len(flow["periods"]) >= 75
-            and flow["periods"][0]["label"] == "2006-06" and flow["periods"][-1]["label"] >= "2026-11"
-            and all(x and x[0] == 100 for x in flow["areas"]["압구정"]["points"])
+    flow = json.loads(read(origin, "/apt-tier-flow-v5.json"))
+    require(flow["version"] == 5 and len(flow["periods"]) >= 88
+            and flow["periods"][0]["label"] == "2006-01"
+            and flow["periods"][5]["label"] == "2006-06"
+            and [p["months"] for p in flow["periods"][:6]] == list(range(1,7))
+            and flow["periods"][-1]["label"] >= "2026-11"
+            and any(p.get("anchorMissing") and p.get("observedSales", 0) > 0 for p in flow["periods"][:5])
+            and all((x is None if p.get("anchorMissing") else x and x[0] == 100)
+                    for p,x in zip(flow["periods"],flow["areas"]["압구정"]["points"]))
             and flow["periods"][0]["coverage"] == flow["periods"][-1]["coverage"] == "서울·경기·인천"
-            and flow["areas"]["대화·주엽"]["points"][0] and flow["areas"]["부천상동역"]["points"][0]
-            and flow["areas"]["송도센트럴파크"]["points"][-1],
+            and flow["areas"]["대화·주엽"]["points"][5] and flow["areas"]["부천상동역"]["points"][5]
+            and flow["areas"]["송도센트럴파크"]["points"][-1]
+            and all(flow["areas"][zone]["points"][-1] for zone in
+                    ("방배","둔촌","방이","수내","오리","의왕시청","고촌","인천터미널역","인천가좌역","검암역")),
             "Historical relative flow missing verified timeline or same-window anchor")
+    survey = json.loads(read(origin, "/apt-legacy-price-index-v1.json"))["surveys"]
+    require(len(survey) == 2 and survey[0]["key"] == "reb-apartment"
+            and survey[0]["dates"][0] == "2003-11" and survey[0]["dates"][-1] == "2005-12"
+            and survey[1]["key"] == "bis-all-dwellings"
+            and survey[1]["dates"][0] == "1986-01" and survey[1]["dates"][-1] == "2005-10"
+            and all(row["values"][0] == 100 for section in survey for row in section["series"]),
+            "Older independent survey scope and base did not verify")
     current_month = datetime.now(timezone(timedelta(hours=9))).strftime("%Y-%m")
     for project_id, scheduled_month in {"catalog-3eb342de667d836b8744596a": "2027-02",
                                         "catalog-a9acbd7896c008a2a0dd54bf": "2027-10",

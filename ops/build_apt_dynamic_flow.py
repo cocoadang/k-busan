@@ -38,6 +38,10 @@ def road(s):
 def geo(place):
  return next((r for r in ('서울','경기','인천') if place.startswith(r)),None)
 expanded=load(H/'expanded-zones.json') if (H/'expanded-zones.json').exists() else {'areas':[],'complexes':[]}
+verified_links=load(H/'gap-exact-links.json') if (H/'gap-exact-links.json').exists() else []
+extended={v['id']:v for v in expanded.get('complexes',[])}
+verified_link_ids={v['id'] for v in verified_links}
+for row in verified_links:extended[row['id']]=row
 for zone in expanded['areas']:
  if not (zone['region'] in ('경기','인천') and len(zone['anchor'])==2):
   raise ValueError(f'Invalid additional living area: {zone}')
@@ -96,7 +100,7 @@ for d in [*market, *({'id':i,**v} for i,v in reviewed.items() if i not in market
 # Additional independently reviewed addresses. Every PNU/name/year is tied
 # to public identity/stock from REB or K-apt, not an inferred match by apartment name.
 verified_new={}
-for row in expanded.get('complexes',[]):
+for row in extended.values():
  i=row['id']; key=land(row['legalAddress']); y=row['approvalDate'][:4]
  if not key or not row.get('registrationSource') or not row.get('locationSource'):
   raise ValueError('Missing official identity or location proof: '+i)
@@ -125,6 +129,24 @@ for area,rule in review_rules.items():
 # Imported verified link proof only for these site IDs; aliases can be stale under redevelopment,
 # so a name still has to resolve to the same current parcel/year in the raw archive.
 exact={}
+reviewed_join={}
+placeholder_keys={}
+for i,d in verified_new.items():
+ if i in verified_link_ids and d.get('matchKeys'):
+  rows=[]
+  for legal,raw_name,year,expected_road in d['matchKeys']:
+   if not land(legal) and d.get('rawPlaceholderLot'):
+    canonical=land(d['legalAddress'])
+    address,placeholder=legal.rsplit(' ',1)
+    if not canonical or loc(address)!=canonical[0] or not road(expected_road):
+     raise ValueError('Unsafe temporary sale-lot link: '+i)
+    k=(loc(address),placeholder,name(raw_name),str(year),road(expected_road))
+    if k in placeholder_keys:raise ValueError('Competing temporary sale-lot link: '+i)
+    placeholder_keys[k]=canonical
+    legal=d['legalAddress']
+   rows.append((legal,raw_name,year,expected_road))
+  reviewed_join[i]=rows
+primary_selector_by_member={i:r['inheritSelector'] for i,r in verified_new.items() if r.get('inheritSelector')}
 for f in sorted(H.glob('evidence-*/[Ac]*-evidence.json')):
  if f.name not in ('A-evidence.json','catalog-evidence.json'):continue
  for i,r in load(f).items():
@@ -202,6 +224,8 @@ for p in sorted(H.glob('*-molit*.csv')):
    if len(legal.split())>=2:source_districts.add(legal.split()[1])
    if p.name.startswith('seoul') and dd<'2025-12-01':continue
    r=(loc(legal),lot(row['번지']))
+   if not r[1] and placeholder_keys:
+    r=placeholder_keys.get((r[0],row['번지'],name(row['단지명']),row['건축년도'],road(row['도로명'])),r)
    if not (row['전용면적(㎡)'] and row['거래금액(만원)']):continue
    cancel=(row.get('해제사유발생일') or '').strip() not in ('','-')
    ingest(r,name(row['단지명']),row['건축년도'],road(row['도로명']),row.get('거래유형','').strip(),dd,float(row['전용면적(㎡)']),int(row['거래금액(만원)'].replace(',','')),row['층'],cancel)
@@ -223,6 +247,13 @@ for k,rows in data.items():
 matches={};unclear=0
 for i,d in metadata.items():
  candidates=set()
+ if i in reviewed_join:
+  for legal,display,y,rd in reviewed_join[i]:
+   k=(land(legal),name(display),str(y))
+   official_road=road(rd)
+   if k in data and (not official_road or not venues[k]-{''} or official_road in venues[k]):candidates.add(k)
+  if candidates:matches[i]=tuple(sorted(candidates))
+  continue
  if i in exact and data.get(exact[i]):candidates={exact[i]}
  elif i in prior_matches:
   l,n,y=prior_matches[i]; k=((l[0],tuple(l[1])),n,y)
@@ -269,7 +300,9 @@ for k,m in owners.items():
  # ID, or an explicitly reviewed alias group. Unknown separate management groups stay held.
  large=[i for i in m if i.startswith('A')]
  reviewed_current=[i for i in m if i in display_set]
- if len(m)==2 and len(reviewed_current)==1:skip.update(set(m)-set(reviewed_current))
+ manual=[i for i in m if i in reviewed_join]
+ if len(manual)==1:skip.update(set(m)-set(manual))
+ elif len(m)==2 and len(reviewed_current)==1:skip.update(set(m)-set(reviewed_current))
  elif len(large)==1 and len(m)==2:skip.update(set(m)-set(large))
  else:
   linked=all(set(m)-{i}<=maybe_same[i] for i in m)
@@ -287,6 +320,7 @@ assignment=json.loads(subprocess.run(['node','--import','tsx',str(R/'ops/apt_flo
 def rule_ok(i,k):
  rules=review_rules.get(k,{})
  ids={selector(i),*(selector(a) for a in maybe_same[i])}
+ if i in primary_selector_by_member:ids.add(primary_selector_by_member[i])
  for alias,a in aliases.items():
   if a==i:ids.add(selector(alias))
  return not ids.intersection(rules.get('exclude',[])) and (not rules.get('only') or bool(ids.intersection(rules['only'])))
@@ -303,6 +337,11 @@ def scope_ok(zone, i, region):
  if region!=zone['region']:return False
  return any(all(token in ctx for token in key.split()) for key in zone['scopeAliases'])
 for i, keys in matches.items():
+ fixed_zone=verified_new.get(i,{}).get('fixedArea')
+ if fixed_zone:
+  if fixed_zone not in areas:raise ValueError('Unrecognized exact living area '+fixed_zone)
+  assignment[i]=fixed_zone
+  continue
  if assignment.get(i) in existing_area_names:continue
  regions={geo(q[0][0]) for q in keys}
  if len(regions)!=1:continue
@@ -318,8 +357,8 @@ for i,k in assignment.items():
   regions={geo(q[0][0]) for q in matches[i]}
   assert len(regions)==1
   samples_by[k].append((i,next(iter(regions))))
-periods=[]
 first_year=min(int(m[:4]) for geo0,m in months if geo0=='서울')
+periods=[(first_year,m) for m in range(1,6)]
 for y in range(first_year,2027):
  for m in (3,6,9,12):
   if (y,m)<(first_year,6) or (y,m)>(2026,11):continue
@@ -331,13 +370,15 @@ def in_base_archive(r,ym):
  if r=='경기' and ym>='2025-01':return True
  return False
 def window(y,m):
- prev=y*12+m-1-5
- years=[(prev+i)//12 for i in range(6)];nums=[(prev+i)%12+1 for i in range(6)]
+ last=y*12+m-1
+ prev=max(first_year*12,last-5)
+ months_in_window=last-prev+1
+ years=[(prev+i)//12 for i in range(months_in_window)];nums=[(prev+i)%12+1 for i in range(months_in_window)]
  needed=[f'{y:04d}-{m:02d}' for y,m in zip(years,nums)]
  # Existing Gyeonggi export opens Dec 8, 2024, not a full month.
  covered=[r for r in ('서울','경기','인천') if all(x in full_months[r] or in_base_archive(r,x) for x in needed)]
  start=needed[0]+'-01';end=f'{y:04d}-{m:02d}-{calendar.monthrange(y,m)[1]}'
- return {'label':needed[-1],'start':start,'end':end,'coverage':'·'.join(covered) or '자료 없음','tradeMethodUnknown':any((r,x) in modes_without_method for r in covered for x in needed)},covered
+ return {'label':needed[-1],'start':start,'end':end,'months':months_in_window,'coverage':'·'.join(covered) or '자료 없음','tradeMethodUnknown':any((r,x) in modes_without_method for r in covered for x in needed)},covered
 result={k:{'district':v['district'],'coordinates':v.get('anchor'),'region':v.get('region'),'total':len(samples_by[k]),'sample':[],'points':[],'periodSamples':[]} for k,v in areas.items()}
 manifest=[]
 monthly={}
@@ -364,8 +405,13 @@ for y,m in periods:
   if top:
    price=round(sum(p*h for p,h,n,i,label in top)/sum(h for p,h,n,i,label in top))
    picked[k]=([price,sum(n for p,h,n,i,label in top)],[[i,label,h] for p,h,n,i,label in top])
- # A relative ranking is not possible if the same-period anchor is missing.
- if '압구정' not in picked:continue
+ # Show early source coverage even when the benchmark cannot price that period.
+ # Publish no relative scores (including for the anchor) instead of falling forward.
+ if '압구정' not in picked:
+  if t['months']>=6:continue
+  t['anchorMissing']=True
+  t['observedSales']=sum(point[1] for point,_ in picked.values())
+  picked={}
  manifest.append(t)
  for k,area in result.items():
   point,sample=picked.get(k,(None,None))
@@ -395,5 +441,5 @@ for k,a in result.items():
    row.append(pooled[key])
   indices.append(row)
  a['sampleIndices']=indices
-write(args.out,{'version':4,'representatives':pool,'periods':manifest,'anchor':'압구정','areas':result,'sources':{'seoul':'https://data.seoul.go.kr/dataList/OA-21275/S/1/datasetView.do','molit':'https://rt.molit.go.kr/pt/xls/xls.do','historicalSeoul':'https://land.seoul.go.kr/land/rtms/transactionInfo.do'}})
+write(args.out,{'version':5,'representatives':pool,'periods':manifest,'anchor':'압구정','areas':result,'sources':{'seoul':'https://data.seoul.go.kr/dataList/OA-21275/S/1/datasetView.do','molit':'https://rt.molit.go.kr/pt/xls/xls.do','historicalSeoul':'https://land.seoul.go.kr/land/rtms/transactionInfo.do'}})
 write(args.audit,{'archiveAudit':archive_audit,'matchedComplexes':len(matches),'assigned':sum(len(a) for a in samples_by.values()),'heldAmbiguous':unclear,'duplicateClaimsHeld':len(skip),'sourceMonthRows':{str(k):v for k,v in months.items()},'periodCoverage':[[p['label'],p['coverage'],sum(bool(a['points'] and a['points'][j]) for a in result.values())] for j,p in enumerate(manifest)]})

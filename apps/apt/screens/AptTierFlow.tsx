@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ChevronDown, Search, TrendingUp } from 'lucide-react';
-import { flowChange, flowPointAt, flowRanking, unpackTierFlow, flowRelative, tierFlowAsset, type TierFlow } from '../../../src/housing/aptTierFlow';
+import { flowChange, fullWindowStart, flowPointAt, flowRanking, unpackTierFlow, flowRelative, tierFlowAsset, type TierFlow } from '../../../src/housing/aptTierFlow';
 import AptTierFlowMap from './AptTierFlowMap';
+import AptLegacyPriceIndex from './AptLegacyPriceIndex';
 
 const colors=['#334155','#1d4ed8','#0f766e','#b45309'];
 const whole=new Intl.NumberFormat('ko-KR');
@@ -45,8 +46,8 @@ function FlowHistory({data,picks,focus,onFocus}:{
         </g>)}
         {series.map((s,j)=><g key={s.name}>
           <path fill="none" stroke={colors[j]} strokeWidth="1.8" strokeLinejoin="round"
-            d={s.values.map((v,i)=>v===null?'':(i>0&&s.values[i-1]!==null?'L':'M')+x(i)+','+y(v)).join(' ')} />
-          {s.values.map((v,i)=>v!==null&&<circle key={i} cx={x(i)} cy={y(v)} r={i===focus?3.25:Math.min(2,12/data.periods.length)} fill={i===focus?colors[j]:'white'} stroke={colors[j]} strokeWidth="1.35"><title>{s.name} {data.periods[i].label}: {decimal.format(v)}</title></circle>)}
+            d={s.values.map((v,i)=>v===null?'':(i>0&&s.values[i-1]!==null&&data.periods[i-1].months===data.periods[i].months?'L':'M')+x(i)+','+y(v)).join(' ')} />
+          {s.values.map((v,i)=>v!==null&&<circle key={i} cx={x(i)} cy={y(v)} r={i===focus?3.25:data.periods[i].months<6?1.2:Math.min(2,12/data.periods.length)} fill={i===focus?colors[j]:'white'} stroke={colors[j]} strokeWidth="1.35"><title>{s.name} {data.periods[i].label}: {decimal.format(v)}{data.periods[i].months<6?' (기간이 짧은 참고값)':''}</title></circle>)}
         </g>)}
         {data.periods.map((p,i)=>shownTicks.has(i)&&<g key={p.label} onClick={()=>onFocus(i)} className="cursor-pointer">
           <rect x={x(i)-20} y="137" width="40" height="24" fill="transparent" />
@@ -71,9 +72,10 @@ function TierFlowBody({data}:{data:TierFlow}) {
   const [chooser,setChooser]=useState('');
   const [details,setDetails]=useState<string|null>(null);
   const series=useMemo(()=>flowRanking(data,focus).filter(row=>row.relative!==null),[data,focus]);
-  const compare=useMemo(()=>flowRanking(data,0).filter(row=>row.relative!==null),[data]);
+  const firstFull=fullWindowStart(data);
+  const compare=useMemo(()=>flowRanking(data,firstFull).filter(row=>row.relative!==null),[data,firstFull]);
   const ranks=new Map<string,number>(compare.map(row=>[row.name,row.rank]));
-  const sameRankScope=compare.length===series.length && series.every(row=>ranks.has(row.name));
+  const sameRankScope=focus>=firstFull && compare.length===series.length && series.every(row=>ranks.has(row.name));
   const selectedRange=data.periods[focus];
   const unavailable=Object.keys(data.areas).filter(k=>flowRelative(flowPointAt(data.areas[k],focus)?.[0],flowPointAt(data.areas[data.anchor],focus)?.[0])===null);
   const query=filter.trim().replace(/\s+/g,'');
@@ -91,6 +93,7 @@ function TierFlowBody({data}:{data:TierFlow}) {
       </div>
       <TrendingUp aria-hidden="true" className="mt-2 size-6 text-blue-700"/>
     </header>
+    <AptLegacyPriceIndex/>
     <AptTierFlowMap data={data} focus={focus} onFocus={setFocus} picks={picks} onAdd={add}/>
     <section aria-labelledby="flow-compare" className="space-y-3 rounded-2xl border border-slate-200 bg-white p-3 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -115,7 +118,7 @@ function TierFlowBody({data}:{data:TierFlow}) {
         <p className="mt-0.5 text-xs text-slate-600">{selectedRange.start} ~ {selectedRange.end}</p></div>
         <label className="rounded-lg border border-slate-200 bg-white px-1.5 text-xs font-semibold">
           <select aria-label="급지 기준월" value={focus} onChange={e=>setFocus(Number(e.target.value))} className="px-1.5 py-2">
-            {data.periods.map((p,i)=><option value={i} key={p.label}>{p.label.replace('-','년 ')}월</option>)}
+            {data.periods.map((p,i)=><option value={i} key={p.label}>{p.label.replace('-','년 ')}월{p.months<6?' · 참고':''}</option>)}
           </select>
         </label>
       </div>
@@ -130,7 +133,7 @@ function TierFlowBody({data}:{data:TierFlow}) {
         const samples=r.area.periodSamples ? r.area.periodSamples[focus] : r.area.sample;
         const baselineRank=ranks.get(r.name);
         const diff=!sameRankScope||baselineRank===undefined?null:baselineRank-r.rank;
-        const d=flowChange(r.area,data.areas[data.anchor],0,focus);
+        const d=focus<firstFull?null:flowChange(r.area,data.areas[data.anchor],firstFull,focus);
         return <div key={r.name} className="border-t border-slate-100">
           <button type="button" aria-expanded={details===r.name} onClick={()=>setDetails(k=>k===r.name?null:r.name)}
             className="grid w-full grid-cols-[2rem_minmax(0,1fr)_5.3rem_4.4rem] items-center gap-1 px-1 py-2.5 text-xs tabular-nums hover:bg-slate-50 sm:grid-cols-[2.5rem_minmax(0,1fr)_7rem_6rem] sm:text-sm">
@@ -138,7 +141,7 @@ function TierFlowBody({data}:{data:TierFlow}) {
             <span className="text-right font-bold">{r.relative===null?'자료 없음':decimal.format(r.relative)}</span><span className={'text-right '+(d===null||Math.abs(d)<.05?'text-slate-600':d>0?'text-teal-700':'text-rose-700')}>{delta(d)}{d!==null?'p':''}</span>
           </button>
           {details===r.name&&<div className="rounded-lg bg-slate-50 p-2.5 text-xs leading-5 text-slate-600">
-            <p>{samples?`${samples.length}개 단지 · `:''}{r.sales}건 · {focus===0?'기준 구간':diff===null?(!sameRankScope?'비교 대상이 달라 순위 변화 미산정':'첫 구간 자료 없음'):diff===0?'순위 유지':Math.abs(diff)+'계단 '+(diff>0?'상승':'하락')}</p>
+            <p>{samples?`${samples.length}개 단지 · `:''}{r.sales}건 · {focus<firstFull?'기간이 짧은 참고값':focus===firstFull?'첫 6개월 기준 구간':diff===null?(!sameRankScope?'비교 대상이 달라 순위 변화 미산정':'첫 구간 자료 없음'):diff===0?'순위 유지':Math.abs(diff)+'계단 '+(diff>0?'상승':'하락')}</p>
             <p>{samples?.map(x=>x[1]).join(', ')}</p>
             {picks.length<4&&!picks.includes(r.name)&&<button type="button" onClick={()=>add(r.name)} className="font-semibold text-blue-800">그래프에 추가</button>}
           </div>}
@@ -152,8 +155,8 @@ function TierFlowBody({data}:{data:TierFlow}) {
     <details className="rounded-xl border border-slate-200 bg-white p-3 text-xs leading-5 text-slate-600">
       <summary className="cursor-pointer font-semibold text-slate-800">산정 기준과 출처</summary>
       <p className="mt-1">현재 확인된 생활권으로 각 시점을 비교합니다. 최근 6개월(기준월 포함)의 전용 59㎡ 이상 일반매매에서 단지별 최고 ㎡당 거래가를 구하고, 400세대 이상 상위 5곳까지 세대수로 가중평균합니다. 취소·확인된 직거래·분양권·입주권은 제외합니다.</p>
-      <p>2021년 10월 이전에는 공개 원본에 직거래·중개거래 구분이 없는 거래도 포함합니다. 지역·단지·기준 시점별 자료가 없으면 빈칸으로 둡니다.</p>
-      <p>상대지수는 매 기준월의 {data.anchor}를 100으로 놓고 계산합니다. 격차 변화는 첫 구간 대비 상대지수 차이입니다. 비교 대상이 다른 시점끼리는 순위 변화를 계산하지 않습니다. 순위는 이 화면의 비교 가능 생활권 기준이며, 당시 공식 급지나 현재 급지표와는 다를 수 있습니다.</p>
+      <p>공개 실거래는 2006년 1월부터입니다. 2021년 10월 이전에는 공개 원본에 직거래·중개거래 구분이 없는 거래도 포함합니다. 지역·단지·기준 시점별 자료가 없으면 빈칸으로 둡니다.</p>
+      <p>상대지수는 매 기준월의 {data.anchor}를 100으로 놓고 계산합니다. 2006년 1~5월은 1월부터 해당 월까지의 참고값입니다. 격차 변화는 첫 6개월 구간(2006년 6월) 대비이며, 기간이 짧은 참고값과는 비교하지 않습니다. 비교 대상이 다른 시점끼리는 순위 변화를 계산하지 않습니다. 순위는 이 화면의 비교 가능 생활권 기준이며, 당시 공식 급지나 현재 급지표와는 다를 수 있습니다.</p>
       <p><a className="underline" href={data.sources.molit}>국토부 실거래가</a> · <a className="underline" href={data.sources.seoul}>서울시 실거래 공개자료</a>{data.sources.historicalSeoul && <> · <a className="underline" href={data.sources.historicalSeoul}>서울부동산정보광장 과거 거래</a></>}</p>
     </details>
   </div>;

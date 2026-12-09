@@ -54,6 +54,10 @@ test('released examples retain exact matched records', async () => {
   const saved = JSON.parse(readFileSync('src/housing/aptHexAccess.20261209.json', 'utf-8')) as Record<string, AptHexAccess>;
   assert.deepEqual(saved.A42983405.station, ['월곶역 1번 출구', 289, '3408217106', 'boundary', null]);
   assert.equal(hexAccessGrade('school', saved.A10020623.school)?.score, 10);
+  const cheolsan = hexAccessGrade('school',saved.A42370301.school);
+  assert.equal(cheolsan?.score,10);
+  assert.equal(cheolsan?.distanceBasis,'boundary-touch');
+  assert.equal(cheolsan?.crossings,undefined);
   const cat = JSON.parse(readFileSync('public/apt-hex-access/20261209/5.json','utf-8')) as Record<string,AptHexAccess>;
   assert.equal(cat['538ac89a15676929b9cf4d32'].station?.[3], 'boundary');
   assert.equal(cat['538ac89a15676929b9cf4d32'].school?.[3], 'boundary');

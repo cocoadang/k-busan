@@ -898,7 +898,7 @@
   "A42280406":{"station":["역곡 1번 출구",1058.0,"3406758691","boundary",null]},
   "A42305001":{"station":["금천구청 1번 출구",955.3,"5021627752","boundary",null],"school":["소하초등학교",146.1,"relation/17559364","boundary",null]},
   "A42306001":{"station":["독산 3번 출구",593.8,"8211893622","boundary",null],"school":["하안남초등학교",22.1,"way/252224933","boundary",null]},
-  "A42370301":{"station":["철산 1번 출구",461.8,"8230271045","boundary",null],"school":["철산초등학교",0.0,"way/772148033","boundary",null]},
+  "A42370301":{"station":["철산 1번 출구",461.8,"8230271045","boundary",null],"school":["철산초등학교",0,"way/772148033","boundary-touch",null]},
   "A42370302":{"station":["철산 2번 출구",257.5,"3401275590","boundary",null],"school":["안현초등학교",149,"way/252642625","walk",1]},
   "A42371502":{"station":["석수 2번 출구",1160.5,"3404991297","boundary",null],"school":["충현초등학교",0.0,"way/252840443","boundary",null]},
   "A42374401":{"station":["철산 1번 출구",651.7,"8230271045","boundary",null],"school":["철산초등학교",13.4,"way/772148033","boundary",null]},

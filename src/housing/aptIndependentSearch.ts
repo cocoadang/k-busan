@@ -727,9 +727,13 @@ export function createAptLivingPriceHandler(makeDb = firestore): RequestHandler 
         const rows = livingPrices.rows.map(row => {
           const rankedComparisons = row.rankedComparisons.map(item => {
             const complex = item.id ? byId.get(item.id) : undefined;
-            const geometry = (complex ? publicMapOutline(complex) : undefined) ??
+            const officialReference = officialAptTierBoundary(row.name,item);
+            // An exact reviewed identity with a verified center uses the same
+            // polygon in both views; don't reuse an older tier-only substitute.
+            const linkedReference = !item.id && officialReference?.coordinates ? officialReference : undefined;
+            const geometry = (complex ? publicMapOutline(complex) : undefined) ?? linkedReference ??
               reviewedAptTierReferenceOutline(row.name,item) ?? verifiedAptBatchReferenceBoundary(row.name,item.name,item.coordinates) ??
-              officialAptTierBoundary(row.name,item);
+              officialReference;
             const marketId = item.id ? undefined : aptCatalogMarketTierLink(row.name,item);
             const projectReference = item.id || marketId ? undefined : aptVerifiedRightsProjectLink(row.name,item);
             return {...item,...geometry,...(marketId ? {marketId} : {}),...(projectReference ? {projectReference} : {})};

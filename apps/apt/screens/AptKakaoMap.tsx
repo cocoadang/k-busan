@@ -1,5 +1,5 @@
-import { aptRecentMarketPin } from './aptRecentMarketPin';
-import { recentMarketPeakLabel, type RecentMarketPeaks } from '../../../src/housing/aptRecentMarketPeaks';
+import { aptRecentMarketPin, aptRecentMarketPinText, aptMarketStart, aptMarketStartZoom } from './aptRecentMarketPin';
+import { type RecentMarketPeaks } from '../../../src/housing/aptRecentMarketPeaks';
 import { useEffect, useRef, useState } from 'react';
 import { aptOutlineLabelPoint, outlineAttribution, loadAptComplexOutline, type AptOutline, type AptOutlineSource } from '../../../src/housing/aptComplexOutline';
 import { catalogBoundaries, catalogBoundaryRecordForSelection, type CatalogBounds, type CatalogBoundary } from '../../../src/housing/aptCatalogBoundaryTiles';
@@ -95,14 +95,13 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailu
     if (!element) return;
     const overlays: Overlay[] = [];
     const markers = new Map<string, HTMLButtonElement>();
-    const bounds = new sdk.LatLngBounds();
     const point = (coordinates: Point) => new sdk.LatLng(...coordinates);
     let observer: ResizeObserver | undefined;
     let releaseCatalog = () => {};
     let positionSequence = 0;
     try {
       const initial = initialSelection.current;
-      const map = new sdk.Map(element, { center: point(aptOutlineLabelPoint(initial?.outline) ?? initial?.coordinates ?? [37.48, 127.03]), level: initial ? 3 : 9 });
+      const map = new sdk.Map(element, { center: point(aptOutlineLabelPoint(initial?.outline) ?? initial?.coordinates ?? aptMarketStart), level: initial ? 3 : aptMarketStartZoom.kakao });
       activeMap.current = map;
       buttons.current = markers;
       const pinOverlays = new Map<string, InstanceType<KakaoMaps['CustomOverlay']>>();
@@ -126,14 +125,12 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailu
       }
       complexes.forEach(complex => {
         const position = point(aptOutlineLabelPoint(complex.outline) ?? complex.coordinates);
-        bounds.extend(position);
         const marker = pin(position,aptDisplayName(complex),false,()=>onSelect(complex.id));
         markers.set(complex.id,marker.button);
         pinOverlays.set(complex.id,marker.overlay);
       });
       aptRedevelopmentPlaces.forEach(project => {
         const position = point([project.latitude, project.longitude]);
-        if (project.id.startsWith('gwacheon-')) bounds.extend(position);
         pin(position, project.name + ' 진행이력 보기', true, () => window.location.assign(aptProjectTimelineUrl(project.id)));
       });
       const supplementalIds = new Set<string>();
@@ -150,16 +147,15 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailu
         const close=map.getLevel()<=4;
         for(const [id,button] of markers) {
           const peak=close?priceRows.current[id]:undefined;
-          const key=peak?[peak.price,peak.area].join('|'):'';
+          const key=close?[peak?.price,peak?.area,peak?.date].join('|'):'';
           if(button.dataset.peak===key)continue;
           button.dataset.peak=key;
           const title=button.dataset.pinTitle ?? '';
-          const label=peak?recentMarketPeakLabel(peak):undefined;
-          button.title=label?`${title} · 최근 90일 기준 실거래 ${label.price} · 전용 ${label.area} · ${peak?.date}`:title;
+          button.title=close ? aptRecentMarketPinText(title,peak).title : title;
           button.setAttribute('aria-label',button.title);
-          if(peak) {
+          if(close) {
             button.className='block rounded-md aria-pressed:ring-2 aria-pressed:ring-blue-700';
-            button.replaceChildren(aptRecentMarketPin(peak));
+            button.replaceChildren(aptRecentMarketPin(title,peak));
           } else {
             button.className=button.dataset.pinClass ?? '';
             button.replaceChildren();
@@ -200,7 +196,6 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailu
         clearCatalogPins();
       };
       updateCatalog();
-      if (!initial && complexes.length) map.setBounds(bounds, 30);
       observer = new ResizeObserver(() => map.relayout());
       observer.observe(element);
     } catch {
@@ -245,9 +240,8 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailu
         const current=catalogPins.current.get(selected.id);
         if (current) current.setPosition(pinPosition);
         else {
-          const pinContent=document.createElement('span');
+          const pinContent=aptRecentMarketPin(aptDisplayName(selected),priceRows.current[selected.id]);
           pinContent.setAttribute('aria-hidden','true');
-          pinContent.className='block size-4 rounded-full border-2 border-blue-900 bg-sky-400 shadow-sm';
           const pin=new sdk.CustomOverlay({position:pinPosition,content:pinContent,clickable:false,zIndex:5});
           pin.setMap(map);
           selectedPinFallback.current={id:selected.id,pin};

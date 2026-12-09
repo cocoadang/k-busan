@@ -1,5 +1,5 @@
-import { aptRecentMarketPin } from './aptRecentMarketPin';
-import { recentMarketPeakLabel, type RecentMarketPeak, type RecentMarketPeaks } from '../../../src/housing/aptRecentMarketPeaks';
+import { aptRecentMarketPin, aptRecentMarketPinText, aptMarketStart, aptMarketStartZoom } from './aptRecentMarketPin';
+import { type RecentMarketPeak, type RecentMarketPeaks } from '../../../src/housing/aptRecentMarketPeaks';
 import { fetchAptMapTerrain, useSupplementalAptTerrain } from '../../../src/housing/aptCatalogTerrain';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
@@ -27,8 +27,8 @@ function usablePoint(complex: Complex): complex is Complex & { coordinates: [num
 
 const floorPlanNames = new Set(floorPlanCatalog.apartments.map(apartment => apartment.name));
 
-const supplementalMarkerStyle = (active: boolean, peak?:RecentMarketPeak, supplemental = true) => L.divIcon({
-  ...(peak ? {className:active?'rounded-md ring-2 ring-blue-700':'',html:aptRecentMarketPin(peak),iconSize:[44,32],iconAnchor:[22,16]} : {
+const supplementalMarkerStyle = (active: boolean, peak?:RecentMarketPeak, supplemental = true, name?:string) => L.divIcon({
+  ...(name ? {className:active?'rounded-md ring-2 ring-blue-700':'',html:aptRecentMarketPin(name,peak),iconSize:peak?[44,32]:[76,32],iconAnchor:peak?[22,16]:[38,16]} : {
 
   className: '',
   html: active
@@ -44,7 +44,6 @@ const projectStyle = L.divIcon({
   iconSize: [16, 16],
   iconAnchor: [8, 8],
 });
-const padding: L.FitBoundsOptions = { padding: [30, 30], maxZoom: 14 };
 
 function ComplexMap({ complexes, selected, onSelect, peaks }: {
   complexes: Complex[]; peaks:RecentMarketPeaks; selected: Complex | undefined; onSelect: (id: string, shape?: CatalogBoundary) => void;
@@ -64,12 +63,11 @@ function ComplexMap({ complexes, selected, onSelect, peaks }: {
 
   useEffect(() => {
     if (!host.current) return;
-    const instance = L.map(host.current, { zoomControl: false }).setView([37.48, 127.03], 10);
+    const instance = L.map(host.current, { zoomControl: false }).setView(aptMarketStart, aptMarketStartZoom.leaflet);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
     }).addTo(instance);
-    const metro = L.latLngBounds([]);
     const items = new Map<string, L.Marker>();
     for (const complex of complexes) {
       if (!usablePoint(complex)) continue;
@@ -78,12 +76,10 @@ function ComplexMap({ complexes, selected, onSelect, peaks }: {
       const point = aptOutlineLabelPoint(complex.outline) ?? complex.coordinates;
       const marker = L.marker(point,{icon:supplementalMarkerStyle(false,undefined,false),title:aptDisplayName(complex),keyboard:true,riseOnHover:true}).bindTooltip(name)
         .on('click', () => onSelect(complex.id)).addTo(instance);
-      metro.extend(point);
       items.set(complex.id, marker);
     }
     for (const project of aptRedevelopmentPlaces) {
       const point: L.LatLngTuple = [project.latitude, project.longitude];
-      if (project.id.startsWith('gwacheon-')) metro.extend(point);
       const name = document.createElement('span');
       name.textContent = project.name;
       const marker = L.marker(point, { icon: projectStyle, title: project.name, keyboard: true, riseOnHover: true })
@@ -102,16 +98,15 @@ function ComplexMap({ complexes, selected, onSelect, peaks }: {
       for (const [id,marker] of [...items,...supplementalPins.current]) {
         const peak=close?priceRows.current[id]:undefined;
         const active=selection.current?.id===id;
-        const key=[active,peak?.price,peak?.area].join('|');
+        const key=[active,close,peak?.price,peak?.area,peak?.date].join('|');
         if(rendered.get(id)===key)continue;
         rendered.set(id,key);
-        marker.setIcon(supplementalMarkerStyle(active,peak,!items.has(id)));
+        const title=marker.options.title ?? '';
+        marker.setIcon(supplementalMarkerStyle(active,peak,!items.has(id),close ? title : undefined));
         marker.setZIndexOffset(active?100:0);
         const el=marker.getElement();
         if(el){
-          const label=peak?recentMarketPeakLabel(peak):undefined;
-          const title=marker.options.title ?? '';
-          el.title=label?`${title} · 최근 90일 기준 실거래 ${label.price} · 전용 ${label.area} · ${peak?.date}`:title;
+          el.title=close ? aptRecentMarketPinText(title,peak).title : title;
           el.setAttribute('aria-label',el.title);
         }
       }
@@ -149,7 +144,6 @@ function ComplexMap({ complexes, selected, onSelect, peaks }: {
     markers.current = items;
     const target = selection.current;
     if (target && usablePoint(target)) instance.setView(aptOutlineLabelPoint(target.outline) ?? target.coordinates, 17, { animate: false });
-    else if (metro.isValid()) instance.fitBounds(metro, padding);
     const resize = new ResizeObserver(() => instance.invalidateSize({ animate: false }));
     resize.observe(host.current);
     updateCatalog();
@@ -185,7 +179,7 @@ function ComplexMap({ complexes, selected, onSelect, peaks }: {
         const actual = dot ?? supplementalPins.current.get(selectedId);
         if (actual) actual.setLatLng(middle);
         else {
-          const pin=L.marker(middle,{icon:supplementalMarkerStyle(true),interactive:false,keyboard:false}).addTo(instance);
+          const pin=L.marker(middle,{icon:supplementalMarkerStyle(true,priceRows.current[selectedId],true,aptDisplayName(selected)),interactive:false,keyboard:false}).addTo(instance);
           selectedPinFallback.current={id:selectedId,pin};
         }
       }

@@ -6,7 +6,9 @@ import L from 'leaflet';
 import { X } from 'lucide-react';
 import { AptKakaoMap, loadAptKakaoMaps } from './AptKakaoMap';
 import { aptOutlineLabelPoint, outlineAttribution, loadAptComplexOutline, type AptOutline, type AptOutlineSource } from '../../../src/housing/aptComplexOutline';
-import { aptCatalogLocationGrades, fetchAptCatalogFacts, fetchAptMapBrandGrade, type AptCatalogFacts } from '../../../src/housing/aptCatalogFacts';
+import { aptCatalogLocationGrades, fetchAptCatalogFacts, type AptCatalogFacts } from '../../../src/housing/aptCatalogFacts';
+import { applyAptHexAccess, fetchCatalogAptHexAccess, type AptHexAccess } from '../../../src/housing/aptHexAccess';
+import { scoreAptLocation } from '../../../src/housing/aptLocationScores';
 import { aptCatalogSchoolBoundaryGrade, fetchAptCatalogMapExtras, type AptCatalogMapExtras } from '../../../src/housing/aptCatalogMapDetails';
 import { catalogBoundaries, catalogBoundaryRecordForSelection, canonicalAptMapId, canonicalAptMapPoints, verifiedAptParcelCorrections,type CorrectedAptParcel, type CatalogBoundary } from '../../../src/housing/aptCatalogBoundaryTiles';
 import { type AptLocationGrade } from '../../../src/housing/aptLocationScores';
@@ -216,18 +218,20 @@ function ComplexMap({ complexes, selected, onSelect, peaks }: {
   </div>;
 }
 
-function MarketDetails({ complex, preferredArea, facts, catalogOnly, catalogMarketState, brand, terrain, school, assignedSchool, verifiedParcel }: {
-  complex: Complex; preferredArea: number | null; facts?: AptCatalogFacts; catalogOnly?: boolean; catalogMarketState?: 'loading' | 'unavailable' | 'ready'; brand?: AptLocationGrade; terrain?: AptLocationGrade; school?: AptCatalogMapExtras[1]; assignedSchool?: string; verifiedParcel?: CorrectedAptParcel;
+function MarketDetails({ complex, preferredArea, facts, catalogOnly, catalogMarketState, terrain, school, assignedSchool, access, verifiedParcel }: {
+  complex: Complex; preferredArea: number | null; facts?: AptCatalogFacts; catalogOnly?: boolean; catalogMarketState?: 'loading' | 'unavailable' | 'ready'; terrain?: AptLocationGrade; school?: AptCatalogMapExtras[1]; assignedSchool?: string; access?: AptHexAccess; verifiedParcel?: CorrectedAptParcel;
 }) {
   const groupName = aptComplexGroup(complex.id);
   const name = aptDisplayName(complex);
   const kstYear = Number(new Intl.DateTimeFormat('en', { year:'numeric',timeZone:'Asia/Seoul' }).format(new Date()));
-  const catalogGrades = complex.marketOnly ? aptCatalogLocationGrades(facts?.[5] ?? null, facts?.[6] ?? null, kstYear) : null;
+  const catalogGrades = complex.marketOnly ? aptCatalogLocationGrades(facts?.[5] ?? null, facts?.[6] ?? null, kstYear, facts?.[0] ?? complex.name) : null;
   const grades = catalogGrades ?? complex.grades;
   const schoolGrade = school && complex.marketOnly ? aptCatalogSchoolBoundaryGrade(school) : undefined;
-  const displayGrades = grades.map((grade,index) => index===5 && schoolGrade ? schoolGrade :
-    index===0 && brand && (complex.marketOnly || grade.grade===null) ? brand :
+  const allGrades = grades.map((grade,index) => index===5 && schoolGrade ? schoolGrade :
     index===4 ? useSupplementalAptTerrain(grade, terrain) : grade);
+  const withAccess = catalogGrades && access ? applyAptHexAccess(allGrades, access) : allGrades;
+  const displayGrades = withAccess === allGrades ? allGrades : scoreAptLocation(withAccess, complex.homes, null)
+    .map((grade, index) => index === 1 || index === 5 ? grade : allGrades[index]);
   return <article className="rounded-xl border border-slate-200 bg-white p-4" aria-labelledby="market-complex">
     <h2 id="market-complex" className="flex items-baseline gap-2 pr-10 text-lg font-bold">
       <span className="min-w-0 truncate" title={name}>{name}</span>
@@ -239,8 +243,8 @@ function MarketDetails({ complex, preferredArea, facts, catalogOnly, catalogMark
     {!catalogOnly && !usablePoint(complex) && <p className="mt-1 text-xs text-slate-600">지도 위치 확인 중</p>}
     {!complex.marketOnly && <ApartmentFacts complex={complex} />}
     <LocationRadar grades={displayGrades} />
-    {assignedSchool && !schoolGrade && <p className="mt-1 text-xs text-slate-600">배정 초등학교: {assignedSchool} <span>· 통학로 미확인</span></p>}
-    {schoolGrade && <details className="mt-1 text-xs text-slate-600">
+    {assignedSchool && displayGrades[5]?.grade === null && !schoolGrade && <p className="mt-1 text-xs text-slate-600">배정 초등학교: {assignedSchool} <span>· 통학로 미확인</span></p>}
+    {schoolGrade && !access?.school && <details className="mt-1 text-xs text-slate-600">
       <summary className="cursor-pointer">{schoolGrade.label}</summary>
       <p>{schoolGrade.summary} <a href={schoolGrade.source} className="underline">학교 경계</a>
         {' · '}<a href="https://www.openstreetmap.org/copyright" className="underline">© OpenStreetMap contributors</a></p>
@@ -337,13 +341,6 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
     return ()=>{current=false;};
   },[selectedId]);
   const liveSelection = visibleDirectory.find(complex => complex.id === selectedId);
-  const [brandResult,setBrandResult] = useState<{id:string;grade?:AptLocationGrade}>();
-  useEffect(() => {
-    if (!selectedId) return;
-    let current=true;
-    void fetchAptMapBrandGrade(selectedId).then(grade=>{if(current)setBrandResult({id:selectedId,grade});}).catch(()=>{});
-    return ()=>{current=false;};
-  },[selectedId]);
   const [terrainResult,setTerrainResult] = useState<{id:string;grade?:AptLocationGrade}>();
   useEffect(() => {
     if (!selectedId) return;
@@ -360,11 +357,12 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
     }).catch(() => { if (current) setCatalogResult({ id: selectedId, error: true }); });
     return () => { current = false; };
   }, [selectedId]);
-  const [mapExtras,setMapExtras] = useState<{id:string;extras?:AptCatalogMapExtras}>();
+  const [mapExtras,setMapExtras] = useState<{id:string;extras?:AptCatalogMapExtras;access?:AptHexAccess}>();
   useEffect(() => {
     if (!selectedId?.startsWith('catalog-')) return;
     let active=true;
-    void fetchAptCatalogMapExtras(selectedId).then(extras=>{if(active)setMapExtras({id:selectedId,extras});}).catch(()=>{});
+    void Promise.all([fetchAptCatalogMapExtras(selectedId).catch(()=>undefined), fetchCatalogAptHexAccess(selectedId).catch(()=>undefined)])
+      .then(([extras,access])=>{if(active)setMapExtras({id:selectedId,extras,access});});
     return ()=>{active=false;};
   },[selectedId]);
   const supplementalMapData = mapExtras?.id===selectedId ? mapExtras?.extras : undefined;
@@ -399,7 +397,7 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
         <div className="pointer-events-none sticky top-0 z-10 flex h-0 justify-end pr-2">
           <button type="button" aria-label="아파트 상세 닫기" onClick={clearSelection} className="pointer-events-auto mt-2 grid size-10 place-items-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm"><X aria-hidden="true" className="size-5"/></button>
         </div>
-        <MarketDetails complex={selected} preferredArea={preferredArea} facts={facts} catalogOnly={!liveSelection} school={supplementalMapData?.[1]} assignedSchool={supplementalMapData?.[2]} verifiedParcel={selectedParcel} terrain={terrainResult?.id === selectedId ? terrainResult?.grade : undefined} brand={brandResult?.id === selectedId ? brandResult?.grade : undefined} catalogMarketState={extraLoading ? 'loading' : extraFailed ? 'unavailable' : 'ready'} />
+        <MarketDetails complex={selected} preferredArea={preferredArea} facts={facts} catalogOnly={!liveSelection} school={supplementalMapData?.[1]} assignedSchool={supplementalMapData?.[2]} access={mapExtras?.id === selectedId ? mapExtras?.access : undefined} verifiedParcel={selectedParcel} terrain={terrainResult?.id === selectedId ? terrainResult?.grade : undefined} catalogMarketState={extraLoading ? 'loading' : extraFailed ? 'unavailable' : 'ready'} />
       </aside>}
     </div>}
   </div>;

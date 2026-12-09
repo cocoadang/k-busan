@@ -114,10 +114,12 @@ export function LocationRadar({ grades, compact = false }: { grades: Grades; com
       {!compact && <dl className="min-w-0 flex-1 space-y-1 text-xs">
         {scores.map((score, index) => {
           const review = index === 1 ? stationReview : undefined;
+          const metric = grades[index];
+          const boundary = metric.distanceBasis === 'boundary' || /경계.*직선거리/.test(metric.label ?? '');
           return (
             <div key={locationGradeAxes[index][0]} className="flex items-baseline justify-between gap-x-2">
-              <dt className="font-semibold" title={review ?? (index === 1
-                ? [grades[index].label, grades[index].summary].filter(Boolean).join(' · ') || undefined : undefined)}>
+              <dt className="font-semibold" title={review ?? ((index === 1 || index === 5)
+                ? [metric.label, metric.summary].filter(Boolean).join(' · ') || undefined : undefined)}>
                 {locationGradeAxes[index][1]}
               </dt>
               {review
@@ -128,6 +130,10 @@ export function LocationRadar({ grades, compact = false }: { grades: Grades; com
                   </details>
                 </dd>
                 : <dd className="tabular-nums text-slate-700" aria-label={score === null ? '미확인' : undefined}>
+                    {metric.distanceBasis && <a href={metric.source}
+                      title={metric.label ?? undefined} className="mr-1 text-[10px] text-slate-500 underline-offset-2 hover:underline">
+                      {boundary ? '직선거리' : metric.distanceBasis === 'boundary-touch' ? '경계 맞닿음' : '보행'}
+                    </a>}
                     {score === null ? '—' : score + '/' + maxAptLocationScore}
                   </dd>}
             </div>

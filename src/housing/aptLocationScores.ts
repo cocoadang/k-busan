@@ -9,6 +9,7 @@ export type AptLocationGrade = {
   summary?: string;
   crossings?: number;
   adjacentSchool?: true;
+  distanceBasis?: "walk" | "boundary" | "boundary-touch";
 };
 
 const contractorRanks = [1, 3, 5, 10, 15, 20, 30, 50, 75, 100];
@@ -23,6 +24,8 @@ export const adjacentSchoolMeters = 200;
 function scoreAtMost(value: number, thresholds: number[]) {
   return maxAptLocationScore - thresholds.filter(limit => value > limit).length;
 }
+
+export const scoreAptContractorRank = (rank: number) => scoreAtMost(rank, contractorRanks);
 
 function measuredValue(label: string | null | undefined, pattern: RegExp) {
   const value = label?.match(pattern)?.[1];
@@ -39,6 +42,7 @@ export function readAptLocationScore(metric: Pick<AptLocationGrade, 'grade' | 's
 
 function schoolScore(metric: AptLocationGrade) {
   if (metric.grade === null) return null;
+  if (metric.distanceBasis === 'boundary-touch') return maxAptLocationScore;
   if (metric.adjacentSchool && metric.crossings === 0) return maxAptLocationScore;
   const walk = measuredValue(metric.label, walkDistance);
   const distance = walk ?? measuredValue(metric.label, /직선거리\s+([\d,]+)\s*m\b/);
@@ -65,7 +69,8 @@ export function scoreAptLocation(grades: AptLocationGrade[], homes: number, age:
   const station = measuredValue(grades[1].label, stationDistance);
   const elevation = measuredValue(grades[4].label, /고도차\s+([\d.]+)\s*m\b/);
   const scores = [
-    rank === null ? (grades[0].grade === 1 ? 1 : readAptLocationScore(grades[0])) : scoreAtMost(rank, contractorRanks),
+    grades[0].score !== undefined ? grades[0].score : rank === null
+      ? (grades[0].grade === 1 ? 1 : readAptLocationScore(grades[0])) : scoreAptContractorRank(rank),
     grades[1].grade === null || station === null ? readAptLocationScore(grades[1]) : scoreAtMost(station, stationMeters),
     householdCounts.filter(limit => homes >= limit).length,
     age === null ? readAptLocationScore(grades[3]) : scoreAtMost(age, buildingYears),

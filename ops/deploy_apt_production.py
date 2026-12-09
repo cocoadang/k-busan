@@ -260,6 +260,10 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
         ("A10044002", "A10044001", 1870, 336),
         ("A10045404", "A10045402", 2282, 684),
         ("A10027920", "A10027969", 1702, 333),
+        ("A13003202", "A13075403", 1542, 432),
+        ("A13187305", "A13176902", 1650, 335),
+        ("A13201208", "A13275302", 2450, 734),
+        ("A15303002", "A15303202", 2336, 564),
     )
     for sale_id, rental_id, total, rental in mixed_pairs:
         require(sale_id in by_id and rental_id not in by_id and by_id[sale_id]["homes"] == total

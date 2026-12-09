@@ -10,6 +10,7 @@ import { aptWorkplaceHubForText, kakaoOfficeSelection, restoreAptOfficeOrder } f
 import { aptCommuteScore, type AptRecommendationTiers } from '../../../src/housing/aptWorkplaceRanking';
 import apartmentDetails from '../../../src/housing/aptCardDetails.json';
 import { aptOfficialComplexFacts } from '../../../src/housing/aptOfficialComplexFacts';
+import { mixedTenureHouseholds } from '../../../src/housing/aptMixedTenure';
 import { aptComplexGroup, aptDisplayName } from '../../../src/housing/aptComplexNames';
 
 type Grades = AptLocationGrade[];
@@ -56,6 +57,9 @@ export function ApartmentFacts({ complex }: { complex: Complex }) {
   const official = aptOfficialComplexFacts(complex.id);
   const details = { ...detailsById[complex.id], ...complex.details, ...official };
   const approvalYear = complex.approvalDate?.slice(0, 4);
+  const mixed = mixedTenureHouseholds(complex.id);
+  const rentalHint = mixed ? `K-apt 합산 기준: 임대 ${mixed.rentalHomes.toLocaleString('ko-KR')}세대 / 전체 ${mixed.homes.toLocaleString('ko-KR')}세대`
+    : '전체 공급 세대 중 공공·민간 임대주택으로 공급된 세대의 비율';
   const percent = (value?: number) => value == null ? '—' : value.toLocaleString('ko-KR', { maximumFractionDigits: 2 }) + '%';
   const ratio = (value?: number) =>
     value != null && details.ratioBasis ? percent(value) + ' · ' + details.ratioBasis : percent(value);
@@ -68,7 +72,7 @@ export function ApartmentFacts({ complex }: { complex: Complex }) {
   ];
   return <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs sm:grid-cols-3">
     {facts.map(([name, value]) => <div key={name} className="min-w-0">
-      <dt className="text-slate-600" title={name === '임대 비율' ? '전체 공급 세대 중 공공·민간 임대주택으로 공급된 세대의 비율' : undefined}>{name}</dt>
+      <dt className="text-slate-600" title={name === '임대 비율' ? rentalHint : undefined}>{name}</dt>
       <dd className="font-medium tabular-nums text-slate-900" aria-label={value === '—' ? '미확인' : undefined}>{value}</dd>
     </div>)}
   </dl>;

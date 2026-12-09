@@ -65,11 +65,11 @@ test('map summary handler reads each bounded source once across simultaneous and
   assert.equal(results.length,3);
   assert.equal(archiveReads,1);assert.equal(recentDistrictReads,1);assert.equal(olderDistrictReads,1);
   const response=results[0] as {peaks:Record<string,{area:number;price:number;older:boolean}>;since:string;latestApiSyncAt:string;fallbackSince:string;basis:string};
-  assert.equal(response.since,'2026-09-11');assert.equal(response.fallbackSince,'2025-12-10');assert.equal(response.basis,'gross-90d-fallback-365d-v2');assert.equal(response.latestApiSyncAt,'2026-12-08T00:00:00Z');
+  assert.equal(response.since,'2026-09-11');assert.equal(response.fallbackSince,'2025-12-10');assert.equal(response.basis,'sqm-90d-fallback-365d-v3');assert.equal(response.latestApiSyncAt,'2026-12-08T00:00:00Z');
   assert.deepEqual(response.peaks.A10020230,{price:356300,area:59.8151,date:'2026-02-27',older:true});
   assert.equal(response.peaks[id].area,133.95);assert.equal(response.peaks[id].price,1200000);
 });
-test('selects highest gross across all types, and uses older records only without recent sales',()=>{
+test('selects highest price per square metre across all types, and uses older records only without recent sales',()=>{
   const s=(date:string,area:number,price:number):[string,number,number,number]=>[date,area,price,5];
   const cancel=s('2026-05-12',120,1000000);
   const {peaks}=calculateRecentMarketPeaks([{
@@ -78,8 +78,8 @@ test('selects highest gross across all types, and uses older records only withou
     A10020003:[s('2025-12-09',59,300000)],
     A10020004:[s('2026-09-10',85,500000), s('2026-09-11',101.97,300000)],
   }],[{A10020002:[cancel.join('|')]}],recentMarketPeakWindow(now));
-  assert.deepEqual(peaks.A10020001,{price:1200000,area:133.95,date:'2026-10-11',older:false});
-  assert.deepEqual(peaks.A10020002,{price:900000,area:133.95,date:'2025-12-10',older:true});
+  assert.deepEqual(peaks.A10020001,{price:1000000,area:59.96,date:'2026-11-01',older:false});
+  assert.deepEqual(peaks.A10020002,{price:550000,area:58.99,date:'2026-08-20',older:true});
   assert.equal(peaks.A10020003,undefined);
   assert.deepEqual(peaks.A10020004,{price:300000,area:101.97,date:'2026-09-11',older:false});
 });

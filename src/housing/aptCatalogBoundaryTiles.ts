@@ -1,4 +1,5 @@
 import type { AptOutline, AptOutlineSource } from './aptComplexOutline';
+import { mixedTenureOwnershipId } from './aptMixedTenure';
 
 export const catalogBoundaryStep = .1;
 export const catalogBoundaryCoverage = '/apt-catalog-outlines/20261208/index.json';
@@ -33,8 +34,11 @@ function catalogBoundaryIndex() {
 }
 
 export async function canonicalAptMapId(id: string): Promise<string> {
+  const combined = mixedTenureOwnershipId(id);
+  if (combined) return combined;
   if (!/^catalog-[a-f0-9]{24}$/.test(id)) return id;
-  return (await catalogBoundaryIndex()).aliases?.[id] ?? id;
+  const canonical = (await catalogBoundaryIndex()).aliases?.[id] ?? id;
+  return mixedTenureOwnershipId(canonical) ?? canonical;
 }
 
 /** Only exact K-apt links use a parcel-derived point instead of the original listing point. */
@@ -79,7 +83,7 @@ export async function catalogBoundaries(bounds: CatalogBounds): Promise<CatalogB
   return [...new Map(parts.flat().filter(item=>!index.withdrawn?.includes(item[0]) && boundaryInView(item[3],bounds)).map(item => {
     const id=index.aliases?.[item[0]] ?? item[0];
     return [id, id === item[0] ? item : [id, ...item.slice(1)] as CatalogBoundary] as const;
-  })).values()]
+  })).values()].filter(item=>!mixedTenureOwnershipId(item[0]))
     .sort((a,b)=>a[0].localeCompare(b[0])).slice(0,240);
 }
 

@@ -14,6 +14,7 @@ import { applyAptSchoolProximity } from '../../../src/housing/aptSchoolProximity
 import { catalogBoundaries, catalogBoundaryRecordForSelection, canonicalAptMapId, canonicalAptMapPoints, verifiedAptParcelCorrections,type CorrectedAptParcel, type CatalogBoundary } from '../../../src/housing/aptCatalogBoundaryTiles';
 import { type AptLocationGrade } from '../../../src/housing/aptLocationScores';
 import { aptComplexGroup, aptDisplayName } from '../../../src/housing/aptComplexNames';
+import { mixedTenureOwnershipId } from '../../../src/housing/aptMixedTenure';
 import 'leaflet/dist/leaflet.css';
 import { ApartmentFacts, LocationRadar, type Complex } from './ApartmentBudgetSearch';
 import { aptRentalMapLabel, type RentalMapLabel } from '../../../src/housing/aptRentalMap';
@@ -336,7 +337,7 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
   }, [attempt]);
 
   useEffect(() => {
-    if (!selectedId?.startsWith('catalog-')) return;
+    if (!selectedId || (!selectedId.startsWith('catalog-') && !mixedTenureOwnershipId(selectedId))) return;
     let current=true;
     void canonicalAptMapId(selectedId).then(canonical=>{
       if (!current || canonical === selectedId) return;

@@ -158,7 +158,8 @@ test('Gwangjang Geukdong phase 1 draws the one labeled envelope of its five buil
   const detail=aptCatalogMarketDirectory().find(row=>row.id===id);
   assert.equal(detail?.outlineSource,'building_layout');
   assert.equal(detail?.outline?.length,1);
-  assert.match(aptCatalogMarketHistory(id)?.historyNote ?? '',/공통 필지 경계는 아닙니다/);
+  assert.equal(aptCatalogMarketHistory(id)?.historyNote,undefined);
+  assert.equal(aptCatalogMarketHistory(id)?.hideMarketCoverage,true);
   assert.deepEqual(officialAptTierBoundary('광장',ref)?.outline,detail?.outline);
   assert.equal(aptCatalogMarketHistory(id)?.rows.length,4);
 });
@@ -190,8 +191,10 @@ test('Gwangjang Geukdong phases share the legal lot but not their buildings or r
   assert.notDeepEqual(one.coordinates, two.coordinates);
   assert.equal(two.id, 'catalog-73d677522b97604ecfefe7f8');
   assert.equal(two.homes, 896);
-  assert.equal(two.outlineSource, 'building_footprints');
-  assert.equal(two.outline?.length, 11);
+  assert.equal(two.outlineSource, 'building_layout');
+  assert.equal(two.outline?.length, 1);
+  assert.equal(aptCatalogMarketHistory(two.id)?.historyNote, undefined);
+  assert.equal(aptCatalogMarketHistory(two.id)?.hideMarketCoverage, true);
   assert.ok(two.outline?.every(shape => !one.outline?.some(other => JSON.stringify(other) === JSON.stringify(shape))));
   const history1 = aptCatalogMarketHistory(one.id)?.rows ?? [];
   const history2 = aptCatalogMarketHistory(two.id)?.rows ?? [];

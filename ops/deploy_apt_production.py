@@ -781,13 +781,16 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     require(phases[0]["address"] == phases[1]["address"]
             and phases[0]["coordinates"] != phases[1]["coordinates"]
             and [p.get("homes") for p in phases] == [448, 896]
-            and [p.get("outlineSource") for p in phases] == ["building_layout", "building_footprints"]
-            and [len(p.get("outline", [])) for p in phases] == [1, 11]
+            and [p.get("outlineSource") for p in phases] == ["building_layout", "building_layout"]
+            and [len(p.get("outline", [])) for p in phases] == [1, 1]
             and len(review_data[phase_ids[0]]["phaseBuildingFootprints"]) == 5
+            and len(review_data[phase_ids[1]]["phaseBuildingFootprints"]) == 11
+            and review_data[phase_ids[1]]["phaseOutlineSource"]["phase1EnvelopeOverlapSqm"] == 0
             and review_data[phase_ids[0]]["phaseOutlineSource"]["phase2BuildingOverlapSqm"] == 0,
             "Gwangjang Geukdong phases must be distinct building groups, not separate inferred land parcels")
-    phase_history = [json.loads(read(origin, f"/api/apt/market-history?complex={phase_id}")).get("rows", [])
-                     for phase_id in phase_ids]
+    phase_metadata = [json.loads(read(origin, f"/api/apt/market-history?complex={phase_id}")) for phase_id in phase_ids]
+    require(all(meta.get("hideMarketCoverage") and not meta.get("historyNote") for meta in phase_metadata), "Gwangjang Geukdong detail must omit descriptive market footnotes")
+    phase_history = [meta.get("rows", []) for meta in phase_metadata]
     require([len(rows) for rows in phase_history] == [4, 15]
             and not ({tuple(row) for row in phase_history[0]} & {tuple(row) for row in phase_history[1]}),
             "Gwangjang Geukdong independently reported sales were lost or duplicated")

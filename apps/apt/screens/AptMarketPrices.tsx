@@ -5,7 +5,7 @@ import { excludeUnusuallyLowSales, type Sale } from '../../../src/housing/aptBud
 import type { AptMarketRight } from '../../../src/housing/aptOfficialTierMarket';
 
 type Ask = { area: number; price: number; checkedOn: string; registeredOn: string; url: string };
-type History = { rows: Sale[]; completeMonths: string[]; asks: Ask[]; historySource: string | null; officialThrough: string | null; officialSince?: string; historyNote?: string; rightsRows?: AptMarketRight[]; rightsSource?: string; layoutSource?: string; layoutLabel?: string; recruitmentNotice?: string };
+type History = { rows: Sale[]; completeMonths: string[]; asks: Ask[]; historySource: string | null; officialThrough: string | null; officialSince?: string; historyNote?: string; rightsRows?: AptMarketRight[]; rightsSource?: string; layoutSource?: string; layoutLabel?: string; recruitmentNotice?: string; hideMarketCoverage?: boolean };
 
 function median(values: number[]) {
   const sorted = [...values].sort((a, b) => a - b);
@@ -130,7 +130,7 @@ export default function AptMarketPrices({ id, preferredArea, marketOnly }: { id:
           className="rounded border border-slate-200 px-2 py-1 text-xs aria-pressed:bg-blue-50 aria-pressed:text-blue-800">{value/12}년</button>)}
       </div>
     </div>
-    {history?.officialSince && <p className="mt-2 text-xs text-slate-600">국토부 일반 매매 · {history.officialSince}~{history.officialThrough}</p>}
+    {history?.officialSince && !history.hideMarketCoverage && <p className="mt-2 text-xs text-slate-600">국토부 일반 매매 · {history.officialSince}~{history.officialThrough}</p>}
     {error && <p role="status" className="mt-2 text-xs text-amber-800">실거래 이력을 불러오지 못했습니다.</p>}
     {!error && !history && <p role="status" className="mt-2 text-xs text-slate-600">실거래 이력을 불러오는 중입니다.</p>}
     {history?.historyNote && <p className="mt-1 text-xs text-slate-600">{history.historyNote}</p>}

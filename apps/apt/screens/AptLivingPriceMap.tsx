@@ -73,7 +73,7 @@ function PriceMap({ rows, highestScore, selected, onSelect, onFocus, onMapClick 
         bounds.extend(position);
         const button = markerText(row,highestScore);
         button.addEventListener('click', () => onSelect(row.name));
-        const overlay = new sdk.CustomOverlay({position, content:button, clickable:true, zIndex:5});
+        const overlay = new sdk.CustomOverlay({position, content:button, clickable:true, zIndex:30});
         return [{row,position,button,overlay,shown:false}];
       });
       const leftPadding = (outer: number) => element.clientWidth >= 1024
@@ -81,10 +81,24 @@ function PriceMap({ rows, highestScore, selected, onSelect, onFocus, onMapClick 
       if (markers.length) map.setBounds(bounds,36,36,36,leftPadding(36));
 
       let shownArea: string | null = null;
-      let representatives: {position:InstanceType<Maps['LatLng']>; overlay: InstanceType<Maps['CustomOverlay']>}[] = [];
+      const paleOutline = {strokeColor:'#60a5fa',strokeWeight:2,fillColor:'#93c5fd',fillOpacity:0.10};
+      const activeOutline = {strokeColor:'#1d4ed8',strokeWeight:3,fillColor:'#2563eb',fillOpacity:0.22};
+      type Outline = InstanceType<Maps['Polygon']> & {setOptions(options:typeof paleOutline):void};
+      type Representative = {
+        position:InstanceType<Maps['LatLng']>; overlay:InstanceType<Maps['CustomOverlay']>; button:HTMLButtonElement;
+        shapes:Outline[]; pointer:boolean; keyboard:boolean; boundaryHover:boolean; index:number;
+      };
+      let representatives: Representative[] = [];
+      let pressed: number | null = null;
+      const emphasize = (pin:Representative) => {
+        const highlighted = pressed===pin.index || pin.pointer || pin.keyboard || pin.boundaryHover;
+        pin.button.dataset.highlighted = String(highlighted);
+        pin.button.setAttribute('aria-pressed',String(pressed===pin.index));
+        pin.shapes.forEach(shape=>shape.setOptions(highlighted ? activeOutline : paleOutline));
+      };
       let outlineRequest: AbortController | undefined;
       type Position = InstanceType<Maps['LatLng']>;
-      let outlines: InstanceType<Maps['Polygon']>[] = [];
+      let outlines: Outline[] = [];
       let vertices: Position[] = [];
       const labels = new Map<string,ReturnType<typeof outlineAttribution>>();
       const clearPins = () => {
@@ -95,6 +109,7 @@ function PriceMap({ rows, highestScore, selected, onSelect, onFocus, onMapClick 
         labels.clear();
         for (const item of representatives) item.overlay.setMap(null);
         representatives = [];
+        pressed = null;
       };
       const showPins = () => {
         const name = selectedName.current;
@@ -106,23 +121,36 @@ function PriceMap({ rows, highestScore, selected, onSelect, onFocus, onMapClick 
         const request = new AbortController();
         outlineRequest = request;
         const signal = AbortSignal.any([request.signal,AbortSignal.timeout(10_000)]);
-        const drawOutline = (polygons: AptOutline, item: Row['rankedComparisons'][number], stored: boolean) => {
+        const drawOutline = (polygons: AptOutline, item: Row['rankedComparisons'][number], pin: Representative, stored: boolean) => {
           if (request.signal.aborted || !polygons.length) return;
           let drawn = false;
           for (const polygon of polygons) {
             if (!polygon.length || polygon.some(ring=>ring.length<4 || ring.some(([lat,lng])=>!Number.isFinite(lat) || !Number.isFinite(lng)))) continue;
             const path = polygon.map(ring=>ring.map(point=>new sdk.LatLng(...point)));
-            const shape = new sdk.Polygon({path,strokeColor:'#1d4ed8',strokeWeight:3,fillColor:'#2563eb',fillOpacity:0.12});
+            const shape = new sdk.Polygon({path,...paleOutline}) as Outline;
+            pin.shapes.push(shape);
+            sdk.event.addListener(shape,'mouseover',()=>{pin.boundaryHover=true; emphasize(pin);});
+            sdk.event.addListener(shape,'mouseout',()=>{pin.boundaryHover=false; emphasize(pin);});
+            sdk.event.addListener(shape,'click',()=>{
+              sdk.event.preventMap();
+              press(pin);
+            });
             shape.setMap(map);
             outlines.push(shape);
             if (stored) path.forEach(ring=>vertices.push(...ring));
             drawn = true;
           }
           if (drawn) {
+            emphasize(pin);
             const label = outlineAttribution(stored ? item.outlineSource : 'osm',item.outlineReference);
             labels.set(label.label,label);
             setSources([...labels.values()]);
           }
+        };
+        const press = (pin:Representative) => {
+          pressed = pin.index;
+          representatives.forEach(emphasize);
+          onFocus(name,pin.index);
         };
         const row = rows.find(x=>x.name===name);
         row?.rankedComparisons.forEach((item,index)=>{
@@ -130,22 +158,25 @@ function PriceMap({ rows, highestScore, selected, onSelect, onFocus, onMapClick 
           const position = new sdk.LatLng(...(aptOutlineLabelPoint(item.outline) ?? item.coordinates));
           const button = document.createElement('button');
           button.type = 'button';
-          button.className = 'grid size-8 cursor-pointer place-items-center rounded-full border-2 border-white bg-blue-700 text-sm font-bold text-white shadow-md hover:bg-blue-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-900';
+          button.className = 'grid size-8 cursor-pointer place-items-center rounded-full border-2 border-white bg-blue-100 text-sm font-bold text-blue-900 shadow-md data-[highlighted=true]:bg-blue-700 data-[highlighted=true]:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-900';
           button.textContent = String(index+1);
           button.title = item.name;
           button.setAttribute('aria-label',`대표 단지 ${index+1}위 ${item.name}`);
-          button.addEventListener('click',()=>{
-            onFocus(name,index);
-          });
           const overlay = new sdk.CustomOverlay({position,content:button,clickable:true,zIndex:20});
           overlay.setMap(map);
-          const pin = {position,overlay};
+          const pin:Representative = {position,overlay,button,shapes:[],pointer:false,keyboard:false,boundaryHover:false,index};
           representatives.push(pin);
-          if (item.outline?.length) drawOutline(item.outline,item,true);
+          emphasize(pin);
+          button.addEventListener('pointerenter',()=>{pin.pointer=true; emphasize(pin);});
+          button.addEventListener('pointerleave',()=>{pin.pointer=false; emphasize(pin);});
+          button.addEventListener('focus',()=>{pin.keyboard=button.matches(':focus-visible'); emphasize(pin);});
+          button.addEventListener('blur',()=>{pin.keyboard=false; emphasize(pin);});
+          button.addEventListener('click',()=>press(pin));
+          if (item.outline?.length) drawOutline(item.outline,item,pin,true);
           else void loadAptComplexOutline(item.name,item.coordinates,signal)
             .then(polygons=>{
               if (signal.aborted) return;
-              drawOutline(polygons,item,false);
+              drawOutline(polygons,item,pin,false);
               const middle = aptOutlineLabelPoint(polygons);
               if (middle) {
                 pin.position = new sdk.LatLng(...middle);
@@ -182,7 +213,7 @@ function PriceMap({ rows, highestScore, selected, onSelect, onFocus, onMapClick 
         const ordered = [...markers].sort((a,b)=>
           Number(b.row.name===selectedName.current)-Number(a.row.name===selectedName.current) ||
           Number(b.row.price!==null)-Number(a.row.price!==null) || b.row.deals-a.row.deals);
-        const repPoints = representatives.map(pin=>projection.containerPointFromCoords(pin.position));
+        const repPoints = (map.getLevel() < 6 ? representatives : []).map(pin=>projection.containerPointFromCoords(pin.position));
         const width = element!.clientWidth;
         const height = element!.clientHeight;
         const minX = width >= 1024 ? leftPadding(8) : 8;
@@ -190,13 +221,12 @@ function PriceMap({ rows, highestScore, selected, onSelect, onFocus, onMapClick 
           const xy = projection.containerPointFromCoords(item.position);
           const chosen = item.row.name===selectedName.current;
           const inView = xy.x >= 0 && xy.y >= 0 && xy.x <= width && xy.y <= height;
-          const nearPin = repPoints.some(p=>Math.abs(p.x-xy.x)<44 && Math.abs(p.y-xy.y)<32);
           const show = inView && (chosen || (
             xy.x >= 8 && xy.y >= 8 && xy.x <= width-8 && xy.y <= height-8 &&
-            !nearPin && !occupied.some(p=>Math.abs(p.x-xy.x)<62 && Math.abs(p.y-xy.y)<36)
+            !occupied.some(p=>Math.abs(p.x-xy.x)<62 && Math.abs(p.y-xy.y)<36)
           ));
           item.button.setAttribute('aria-pressed',String(chosen));
-          item.overlay.setZIndex(chosen ? 30 : 5);
+          item.overlay.setZIndex(chosen ? 40 : 30);
           if (show !== item.shown) {
             item.overlay.setMap(show ? map : null);
             item.shown = show;

@@ -103,6 +103,10 @@ const median = (values: number[]) => {
   const sorted = values.slice().sort((a,b)=>a-b);
   return (sorted[Math.floor((sorted.length-1)/2)]+sorted[Math.floor(sorted.length/2)])/2;
 };
+export function aptRepresentativeMedian(rows: ReadonlyArray<{coordinates?: [number, number]}>) {
+  const points = rows.flatMap(row => row.coordinates ? [row.coordinates] : []);
+  return points.length ? [median(points.map(([lat]) => lat)), median(points.map(([,lng]) => lng))] as [number,number] : undefined;
+}
 export const aptLivingPriceMinimum = 10;
 export const aptRepresentativeSaleMinimum = 2; // legacy stock-only preview
 export const aptLivingTypeSaleMinimum = 1;
@@ -589,10 +593,8 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
     const estimated = chosen.price!==null && chosen.basis!=='standard';
     // Marker, not membership: only the representatives in the published price
     // calculation contribute. Unknown coordinates never pull the center away.
-    const representativePoints = chosen.rankedComparisons.flatMap(row=>row.coordinates ? [row.coordinates] : []);
-    const anchor = representativePoints.length
-      ? [median(representativePoints.map(([lat])=>lat)), median(representativePoints.map(([,lng])=>lng))] as [number,number]
-      : place.name==='가락' ? labelAnchors.가락 ?? null : centers[place.name] ?? null;
+    const anchor = aptRepresentativeMedian(chosen.rankedComparisons)
+      ?? (place.name==='가락' ? labelAnchors.가락 ?? null : centers[place.name] ?? null);
     const includedDongs = [...new Set([...members.map(c=>c.dong),...references.map(({row})=>row[1]),...supplements.map(r=>r[1])])]
       .sort((a,b)=>a.localeCompare(b,'ko'));
     const candidatesByKey = new Map(allCandidates.map(c=>[c.key,c]));

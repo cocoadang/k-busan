@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { aptLivingAssignment, aptLivingCenters, aptLivingPriceColor, aptLivingPriceMonths, aptLivingPriceRank, aptLivingPriceRows, aptLivingRankText, aptReferenceLivingPlaces, type AptSmallReferenceRow, type AptTierVerifiedRow } from '../housing/aptLivingPriceMap';
+import { aptLivingAssignment, aptLivingCenters, aptLivingPriceColor, aptLivingPriceMonths, aptLivingPriceRank, aptLivingPriceRows, aptRepresentativeMedian, aptLivingRankText, aptReferenceLivingPlaces, type AptSmallReferenceRow, type AptTierVerifiedRow } from '../housing/aptLivingPriceMap';
 import expansionComparables from '../housing/aptExpansionComparables.json';
 import type { Sale } from '../housing/aptBudgetSales';
 
@@ -949,4 +949,11 @@ test('keeps four requested Bisan representatives and excludes both Eunhasu compl
   assert.equal(xi.homes,2737);
   assert.equal(xi.tradeKind,1);
   assert.deepEqual(xi.coordinates,[37.402427,126.945401]);
+});
+
+
+test('tier center follows verified public representative coordinates, including one representative', () => {
+  assert.deepEqual(aptRepresentativeMedian([{coordinates:[37.536971796,127.009490193]}]),[37.536971796,127.009490193]);
+  assert.deepEqual(aptRepresentativeMedian([{coordinates:[37.55,127.1]},{},{coordinates:[37.57,127.2]}]),[37.56,127.15]);
+  assert.equal(aptRepresentativeMedian([{}]),undefined);
 });

@@ -16,7 +16,7 @@ import { type AptLocationGrade } from '../../../src/housing/aptLocationScores';
 import { aptComplexGroup, aptDisplayName } from '../../../src/housing/aptComplexNames';
 import 'leaflet/dist/leaflet.css';
 import { ApartmentFacts, LocationRadar, type Complex } from './ApartmentBudgetSearch';
-import { aptRentalMapLabel, aptRentalRecruitments, aptVerifiedPublicRental, type RentalMapLabel } from '../../../src/housing/aptRentalMap';
+import { aptRentalMapLabel, type RentalMapLabel } from '../../../src/housing/aptRentalMap';
 import AptMarketPrices from './AptMarketPrices';
 import { RaemianSurFloorPlans } from './RaemianSurFloorPlans';
 import floorPlanCatalog from '../../../src/housing/largeApartmentCatalog.json';
@@ -227,7 +227,6 @@ function MarketDetails({ complex, preferredArea, facts, catalogOnly, catalogMark
   const groupName = aptComplexGroup(complex.id);
   const name = aptDisplayName(complex);
   const rental = aptRentalMapLabel(complex);
-  const rentalInfo = rental && aptVerifiedPublicRental[complex.id];
   const kstYear = Number(new Intl.DateTimeFormat('en', { year:'numeric',timeZone:'Asia/Seoul' }).format(new Date()));
   const catalogGrades = complex.marketOnly ? aptCatalogLocationGrades(facts?.[5] ?? null, facts?.[6] ?? null, kstYear, facts?.[0] ?? complex.name) : null;
   const grades = catalogGrades ?? complex.grades;
@@ -258,16 +257,7 @@ function MarketDetails({ complex, preferredArea, facts, catalogOnly, catalogMark
     </details>}
     {floorPlanNames.has(complex.name) && <RaemianSurFloorPlans name={complex.name}
       preferredArea={preferredArea === null ? undefined : String(Math.floor(preferredArea))} />}
-    {rental ? <section aria-label="임대주택 정보" className="mt-4 border-t border-slate-200 pt-3">
-      <h3 className="text-sm font-bold">임대주택 정보</h3>
-      {rentalInfo && <p className="mt-1 text-xs text-slate-600">{rentalInfo.operator} 공급 · {rentalInfo.buildings}개 동</p>}
-      <p className="mt-1 text-xs text-slate-600">매매 시세는 표시하지 않습니다. 보증금·임대료·신청 자격은 공급기관 공고에서 확인하세요.</p>
-      <ul className="mt-2 space-y-1 text-xs">
-        <li><a href={aptRentalRecruitments} className="text-blue-800 underline" target="_blank" rel="noreferrer">마이홈 공공임대 모집공고 검색</a></li>
-        {rentalInfo && rentalInfo.notices.map(notice=><li key={notice.href}><a href={notice.href} className="text-blue-800 underline" target="_blank" rel="noreferrer">{notice.label}</a></li>)}
-        {rentalInfo && <li><a href={rentalInfo.source} className="text-blue-800 underline" target="_blank" rel="noreferrer">K-apt 단지정보 출처</a></li>}
-      </ul>
-    </section> : catalogOnly ? <p className="mt-3 border-t pt-2 text-sm text-slate-600">{catalogMarketState === 'loading' ? '실거래를 확인하는 중입니다.' : catalogMarketState === 'unavailable' ? '실거래 목록을 불러오지 못했습니다.' : '연결된 실거래가 없습니다.'}</p> : <AptMarketPrices id={complex.id} preferredArea={preferredArea} marketOnly={complex.marketOnly} />}
+    {rental ? null : catalogOnly ? <p className="mt-3 border-t pt-2 text-sm text-slate-600">{catalogMarketState === 'loading' ? '실거래를 확인하는 중입니다.' : catalogMarketState === 'unavailable' ? '실거래 목록을 불러오지 못했습니다.' : '연결된 실거래가 없습니다.'}</p> : <AptMarketPrices id={complex.id} preferredArea={preferredArea} marketOnly={complex.marketOnly} />}
   </article>;
 }
 

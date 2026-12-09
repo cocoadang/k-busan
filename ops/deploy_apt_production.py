@@ -410,6 +410,9 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     tier_map = json.loads(read(origin, "/api/apt/living-prices"))
     tier_rows = {row["name"]: row for row in tier_map["rows"]}
     tier_sample_ids = [item["complex"]["id"] for row in tier_rows.values() for item in row["samples"]]
+    pangyo = {s["name"] for s in tier_rows.get("동판교", {}).get("rankedComparisons", [])}
+    require(pangyo == {"판교푸르지오그랑블", "봇들마을7단지", "백현마을2단지", "봇들마을8단지", "봇들마을9단지"},
+            "East Pangyo representative replacement failed")
     require(tier_map["revision"] == search["revision"] and tier_map["source"] == "APT_FIRESTORE"
             and len(tier_map["months"]) == 12 and len(tier_rows) == len(tier_map["rows"]) == 104
             and {"동판교", "서판교", "광교", "고등", "구동탄", "신동탄", "우면", "독산"}.issubset(tier_rows)

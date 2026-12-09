@@ -287,14 +287,27 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
             and all(school_neighbours.get(cid, [None, None, None, None])[3] == "near"
                     for cid in ("catalog-51de9347cd89b7f7a9abac5f", "catalog-1fce91a4b4fb97bb306a93a9")),
             "Verified Gwangmyeong and Pyeongchon school boundary cases are missing")
+    school_roads = json.loads((Path(__file__).resolve().parents[1] /
+                                "src/housing/aptSchoolRoadEvidence.20261209.json").read_text(encoding="utf-8"))
+    require(bool(school_roads), "Expected at least one imagery-verified road")
+    for apt_id, road in school_roads.items():
+        record = school_neighbours.get(apt_id)
+        require(record is not None and record[3] == "near-five"
+                and record[1] == road["metres"] and record[2] == road["campus"]
+                and road["streetView"].startswith("https://www.google.com/maps/")
+                and road["aerial"].startswith("https://server.arcgisonline.com/"),
+                f"Road imagery does not match the measured school gap for {apt_id}")
     for apt_id, (name, distance, ref, kind) in school_neighbours.items():
         require(kind == "touch" and distance == 0 or kind == "near-five" and 0 < distance <= 5
                 or kind == "near" and 5 < distance < 10,
                 f"School geometry evidence has invalid distance for {apt_id}")
         if apt_id in by_id:
             grade = by_id[apt_id]["grades"][5]
-            require(grade.get("schoolProximity") == kind and grade.get("score") == (9 if kind == "near" else 10)
-                    and grade.get("source") == "https://www.openstreetmap.org/" + ref
+            road = school_roads.get(apt_id)
+            expected_kind = "near-five-road" if road else kind
+            expected_source = road["streetView"] if road else "https://www.openstreetmap.org/" + ref
+            require(grade.get("schoolProximity") == expected_kind and grade.get("score") == (9 if road or kind == "near" else 10)
+                    and grade.get("source") == expected_source
                     and name in grade.get("label", "") and grade.get("crossings") is None,
                     f"School boundary priority did not apply to {apt_id}")
     require(school_neighbours.get("A10021122", [None, None, None, None])[3] == "touch",

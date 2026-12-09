@@ -9,7 +9,7 @@ export type AptLocationGrade = {
   summary?: string;
   crossings?: number;
   adjacentSchool?: true;
-  schoolProximity?: 'touch' | 'near-five' | 'near';
+  schoolProximity?: 'touch' | 'near-five' | 'near-five-road' | 'near';
   distanceBasis?: "walk" | "boundary" | "boundary-touch";
 };
 
@@ -44,7 +44,7 @@ export function readAptLocationScore(metric: Pick<AptLocationGrade, 'grade' | 's
 function schoolScore(metric: AptLocationGrade) {
   if (metric.grade === null) return null;
   if (metric.schoolProximity === 'near-five') return 10;
-  if (metric.schoolProximity === 'near') return 9;
+  if ((metric.schoolProximity === 'near' || metric.schoolProximity === 'near-five-road')) return 9;
   if (metric.distanceBasis === 'boundary-touch') return maxAptLocationScore;
   if (metric.adjacentSchool && metric.crossings === 0) return maxAptLocationScore;
   const walk = measuredValue(metric.label, walkDistance);

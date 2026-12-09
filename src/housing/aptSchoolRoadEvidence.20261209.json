@@ -1,0 +1,51 @@
+{
+  "A44270402": {
+    "campus": "way/41657127",
+    "metres": 3.999272218184045,
+    "road": "화양로38번길",
+    "streetView": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=37.2814718%2C127.0012276&heading=100",
+    "aerial": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=14137663.985623298%2C4478365.286608765%2C14137759.985623298%2C4478461.286608765&bboxSR=3857&imageSR=3857&size=320%2C320&format=jpg&f=image"
+  },
+  "catalog-031fc137f385b6c73db989bd": {
+    "campus": "way/465242842",
+    "metres": 4.567429072112566,
+    "road": "우장산로4길",
+    "streetView": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=37.5510312%2C126.8384378",
+    "aerial": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=14119542.30975788%2C4516146.2968213055%2C14119638.30975788%2C4516242.2968213055&bboxSR=3857&imageSR=3857&size=320%2C320&format=jpg&f=image"
+  },
+  "catalog-34f52f6663708cab873fe673": {
+    "campus": "way/439667347",
+    "metres": 1.5296724464715652,
+    "road": "광신길",
+    "streetView": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=37.4665876%2C126.9276529",
+    "aerial": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=14129473.68537919%2C4504296.179060249%2C14129569.68537919%2C4504392.179060249&bboxSR=3857&imageSR=3857&size=320%2C320&format=jpg&f=image"
+  },
+  "catalog-3826c06f42f10a9705dbc3e5": {
+    "campus": "way/789222930",
+    "metres": 4.328759543760754,
+    "road": "광나루로30길",
+    "streetView": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=37.5431367%2C127.0812426&heading=75",
+    "aerial": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=14146571.213026889%2C4515037.876126229%2C14146667.213026889%2C4515133.876126229&bboxSR=3857&imageSR=3857&size=320%2C320&format=jpg&f=image"
+  },
+  "catalog-48858a69421ea924eaaebece": {
+    "campus": "way/238706581",
+    "metres": 4.923534178737672,
+    "road": "광명로300번길",
+    "streetView": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=37.4421247%2C127.1608984",
+    "aerial": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=14155438.461049948%2C4500865.759706845%2C14155534.461049948%2C4500961.759706845&bboxSR=3857&imageSR=3857&size=320%2C320&format=jpg&f=image"
+  },
+  "catalog-cf489de0476de2299b92b44a": {
+    "campus": "way/250367012",
+    "metres": 3.264624582808709,
+    "road": "개봉로14길",
+    "streetView": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=37.4891433%2C126.8590326",
+    "aerial": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=14121834.914405223%2C4507460.145748108%2C14121930.914405223%2C4507556.145748108&bboxSR=3857&imageSR=3857&size=320%2C320&format=jpg&f=image"
+  },
+  "A42385302": {
+    "campus": "way/252133097",
+    "metres": 4.641846467166874,
+    "road": "차량 통행로",
+    "streetView": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=37.4581772%2C126.8799652&heading=145",
+    "aerial": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=14124165.117932271%2C4503116.656046838%2C14124261.117932271%2C4503212.656046838&bboxSR=3857&imageSR=3857&size=320%2C320&format=jpg&f=image"
+  }
+}

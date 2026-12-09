@@ -295,6 +295,8 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
                     and grade.get("source") == "https://www.openstreetmap.org/" + ref
                     and name in grade.get("label", "") and grade.get("crossings") is None,
                     f"School boundary priority did not apply to {apt_id}")
+    require(school_neighbours.get("A10021122", [None, None, None, None])[3] == "touch",
+            "Contact evidence must apply without a unique assigned school")
     official_contact = by_id["A10020623"]["grades"][5]
     require(official_contact.get("score") == 10 and official_contact.get("distanceBasis") == "boundary-touch"
             and official_contact.get("crossings") is None and "도덕초등학교" in official_contact.get("label", ""),

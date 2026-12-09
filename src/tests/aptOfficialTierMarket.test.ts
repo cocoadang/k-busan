@@ -150,3 +150,14 @@ test('verified rights have an internal detail without becoming ordinary sales', 
     assert.ok(history.rightsRows?.every(row=>row[4]==='입주권' || row[4]==='분양권'));
   }
 });
+
+test('Gwangjang Geukdong phase 1 draws only its five building footprints', () => {
+  const id='catalog-9b2bf36db8e440d8e5c7de23';
+  const ref={name:'광장극동1차', homes:448, coordinates:[37.5431884,127.1042868] as [number,number]};
+  assert.equal(aptCatalogMarketTierLink('광장',ref),id);
+  const detail=aptCatalogMarketDirectory().find(row=>row.id===id);
+  assert.equal(detail?.outlineSource,'building_footprints');
+  assert.equal(detail?.outline?.length,5);
+  assert.deepEqual(officialAptTierBoundary('광장',ref)?.outline,detail?.outline);
+  assert.equal(aptCatalogMarketHistory(id)?.rows.length,4);
+});

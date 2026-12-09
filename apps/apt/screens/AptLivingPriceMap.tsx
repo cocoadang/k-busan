@@ -12,6 +12,7 @@ type Row = Omit<BaseRow, 'rankedComparisons'> & {
   rankedComparisons: Array<BaseRow['rankedComparisons'][number] & {
     outline?: AptOutline;
     marketId?: string;
+    projectReference?: string;
     outlineSource?: AptOutlineSource;
     outlineReference?: string;
   }>;
@@ -313,6 +314,7 @@ export function AptTierRepresentativeList({ rows, active }: { rows: Row['rankedC
         <span aria-hidden="true" className="pt-px text-center font-semibold tabular-nums text-slate-500">{index+1}</span>
         <span className="min-w-0 break-words font-medium text-slate-900">
           {(s.id ?? s.marketId) ? <a className="text-blue-800 underline" href={`/?view=map&complex=${encodeURIComponent((s.id ?? s.marketId)!)}`}>{s.name}</a> : s.name}
+          {!(s.id ?? s.marketId) && s.projectReference && <a className="ms-1.5 whitespace-nowrap text-blue-800 underline" href={s.projectReference} target="_blank" rel="noopener noreferrer">사업정보</a>}
         </span>
         <strong className="self-start whitespace-nowrap text-right tabular-nums">{aptLivingPriceText(s.price)}</strong>
         <span className="col-span-2 col-start-2 break-words text-slate-600">

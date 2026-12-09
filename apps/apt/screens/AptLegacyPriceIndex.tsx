@@ -73,6 +73,6 @@ export default function AptLegacyPriceIndex() {
       {data.surveys.map((row,i)=><button type="button" key={row.key} aria-pressed={i===selected} onClick={()=>select(i)}
         className="rounded-lg border border-indigo-200 px-2.5 py-1.5 text-xs font-semibold aria-pressed:bg-indigo-50">{row.label}</button>)}
     </div>}
-    {open&&(survey?<HistoryChart key={survey.key} survey={survey}/>:error?<p role="status" className="text-xs text-slate-600">과거 지수를 불러오지 못했습니다. 닫았다가 다시 열어주세요.</p>:<p role="status" className="text-xs text-slate-600">공개 지수를 불러오는 중입니다.</p>)}
+    {open&&(survey?<div key={survey.key} className="space-y-3"><HistoryChart survey={survey}/></div>:error?<p role="status" className="text-xs text-slate-600">과거 지수를 불러오지 못했습니다. 닫았다가 다시 열어주세요.</p>:<p role="status" className="text-xs text-slate-600">공개 지수를 불러오는 중입니다.</p>)}
   </details>;
 }

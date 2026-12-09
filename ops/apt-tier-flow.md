@@ -43,3 +43,9 @@ Optional gap-exact-links.json allows naming older/new transaction codes per veri
 ## Earlier independent survey panel (not reported transactions)
 
 The “2006년 이전 가격 흐름” panel does not affect map indices, comparisons or ranks. The officially published monthly Korea Real Estate Board series (formerly KAB) covers the same-month Seoul, Gyeonggi and Incheon apartment sample-price indices from November 2003 through December 2005, rebased at each region's November 2003 observation. Source workbook: 17_6월 전국주택가격동향조사 시계열.xlsx, 매매_아파트; series publishing metadata [공공데이터포털 15069821](https://www.data.go.kr/data/15069821/fileData.do). The secondary chart contains nationwide *all dwelling* nominal prices, not apartment-only and not a series for individual districts, from 1986 Q1 through 2005 Q4; BIS, original Korean sources Bank of Korea and Korea Appraisal Board, [FRED QKRN628BIS](https://fred.stlouisfed.org/series/QKRN628BIS). Its earlier pre-1986 segment is a land-price series and not included. Source terms [BIS statistics](https://data.bis.org/help/legal). Neither series is a substitute for a missing historical transaction.
+
+### 서울시 2006년 이전 아파트 매매시세
+
+[서울시 시정통계 DT_201004_K020007](https://stat.eseoul.go.kr/statHtml/statHtml.do?conn_path=I2&obj_var_id=&orgId=201&tblId=DT_201004_K020007&up_itm_id=)에서 분기 항목 Q와 평당아파트가격 항목 T002를 선택한다. 2000년 1분기부터 2005년 4분기까지 공개표에서 확인한 서울 전체 24개 관측값만 사용한다. 원단위는 만원/3.3㎡이며 표본 시세를 세대수로 가중한 조사값이다. 지수는 2000년 1분기(원표 668.0)를 100으로 환산했다. 2005년 4분기 원표는 1,286.0이다. 공개표에는 이 조회에서 자치구 차원이 없으므로 시계열을 구성하지 않았다. [서울특별시·알투코리아, 공공누리 제1유형](https://www.data.go.kr/data/15047124/fileData.do). 실거래 지도나 생활권 급지 산정에 사용하지 않는다.
+
+재현: 해당 조회의 `html.do` JSON을 `ops/build_apt_legacy_index.py --seoul`에 넘긴다. 배포 매니페스트의 서울시 해시는 서버 응답의 `result[0]` 원본 표 HTML을 대상으로 하며 세션 메타데이터는 포함하지 않는다.

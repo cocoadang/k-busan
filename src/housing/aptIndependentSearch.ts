@@ -828,10 +828,29 @@ export function createAptRecentMarketPeaksHandler(makeDb = firestore, clock = Da
           olderCache.result,
         ]);
         const collected=[...collectedSalesByDistrictMonth(batch.docs).values()];
-        const copies=[...savedSalesByMonth(archive).values(),...older,...collected];
+        const districtReports=[...older,...collected];
+        const copies=[...savedSalesByMonth(archive).values(),...districtReports];
+        const survivingCancelledKeys=new Map<string,Set<string>>();
+        // A latest district report can explicitly contain both an active row and a
+        // cancellation with identical projected fields. Only that report can prove
+        // the surviving occurrence; an archived match alone may be the cancelled one.
+        for(const {sales,cancelled,unresolved} of districtReports) {
+          const unresolvedIds=new Set(unresolved ?? []);
+          for(const [id,keys] of Object.entries(cancelled)) {
+            if(unresolvedIds.has(id) || !sales[id]?.length)continue;
+            const rejected=new Set(keys);
+            for(const row of sales[id]) {
+              const key=row.join('|');
+              if(!rejected.has(key))continue;
+              const surviving=survivingCancelledKeys.get(id) ?? new Set<string>();
+              surviving.add(key);
+              survivingCancelledKeys.set(id,surviving);
+            }
+          }
+        }
         const {peaks,latestObservedContractDate}=calculateRecentMarketPeaks([
           ...copies.map(copy=>copy.sales), aptCatalogSavedMarketRows,
-        ],copies.map(copy=>copy.cancelled),window);
+        ],copies.map(copy=>copy.cancelled),window,survivingCancelledKeys);
         const latestApiSyncAt=collected.reduce((latest,report)=>report.fetchedAt>latest?report.fetchedAt:latest,'') || null;
         return {since:window.since,through:window.through,days:recentMarketPeakDays,fallbackSince:window.fallbackSince,fallbackDays:recentMarketPeakFallbackDays,basis:recentMarketPeakBasis,latestApiSyncAt,latestObservedContractDate,peaks};
       })();

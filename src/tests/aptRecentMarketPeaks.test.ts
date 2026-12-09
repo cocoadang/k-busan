@@ -11,6 +11,9 @@ const id='A10023043';
 const winner=['2026-09-22',133.95,1200000,22] as const;
 const lesser=['2026-10-20',133.91,960000,34] as const;
 const canceled=['2026-09-23',200,1400000,22] as const;
+const twin=['2026-09-25',84.6043,200000,9] as const;
+const survivingId='A10024719';
+const unresolvedId='A10020004';
 test('Korea 90-day window, same-row area, and cancellation across snapshots',()=>{
   const range=recentMarketPeakWindow(now);
   assert.equal(range.since,'2026-09-11');assert.equal(range.through,'2026-12-09');
@@ -44,8 +47,9 @@ test('map summary handler reads each bounded source once across simultaneous and
           assert.equal(months.length,4);
           return {get:async()=>{recentDistrictReads++;return {docs:[{id:'11650_202609',data:()=>({
             month:'202609',fetchedAt:'2026-12-08T00:00:00Z',
-            salesJson:JSON.stringify({[id]:[winner]}),
-            cancelledJson:JSON.stringify({[id]:[canceled.join('|')]}),
+            salesJson:JSON.stringify({[id]:[winner],[survivingId]:[twin],[unresolvedId]:[twin]}),
+            cancelledJson:JSON.stringify({[id]:[canceled.join('|')],[survivingId]:[twin.join('|')],[unresolvedId]:[twin.join('|')]}),
+            unresolved:[unresolvedId],
           })}]};}};
         },
       };
@@ -76,6 +80,8 @@ test('map summary handler reads each bounded source once across simultaneous and
     first:'30.2억', second:'59.9925㎡', title:'서울숲아이파크리버포레1차 · 최근 90일 ㎡당 최고 실거래 30.2억 · 전용 59.9925㎡',
   });
   assert.equal(response.peaks[id].area,133.95);assert.equal(response.peaks[id].price,1200000);
+  assert.deepEqual(response.peaks[survivingId],{price:200000,area:84.6043,date:'2026-09-25',older:false});
+  assert.equal(response.peaks[unresolvedId],undefined);
 });
 test('selects highest price per square metre across all types, and uses older records only without recent sales',()=>{
   const s=(date:string,area:number,price:number):[string,number,number,number]=>[date,area,price,5];

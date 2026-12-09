@@ -2,9 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { type TierFlow } from '../../../src/housing/aptTierFlow';
-import { flowMapLocations, flowMapMarker, flowPriceBands, missingFlowBand } from '../../../src/housing/aptTierFlowMapBands';
+import { flowMapLocations, flowMapMarker, flowIndexBands, missingFlowBand } from '../../../src/housing/aptTierFlowMapBands';
 
-const unit='만원/㎡';
 const attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>';
 const longMonth=(label:string)=>label.replace('-','년 ').replace(/ 0([1-9])$/,' $1')+'월';
 const initialSize:[number,number]=[22,22];
@@ -23,8 +22,41 @@ export default function AptTierFlowMap({data,focus,onFocus,picks,onAdd}:{
 
   useEffect(()=>{
     if (!host.current || locations.length===0) return;
-    const map=L.map(host.current,{scrollWheelZoom:false,zoomControl:false,minZoom:7,maxZoom:18});
+    const map=L.map(host.current,{scrollWheelZoom:true,boxZoom:true,dragging:true,touchZoom:true,zoomControl:false,minZoom:7,maxZoom:18});
     const records=markerNodes.current;
+    const surface=host.current;
+    let zoomDrag:{id:number;y:number;zoom:number;at:L.Point;captured:boolean} | null=null;
+    const startZoom=(ev:PointerEvent)=>{
+      if (ev.button!==2 || ev.pointerType==='touch' || (ev.target as HTMLElement).closest('.leaflet-control')) return;
+      const {left,top}=surface.getBoundingClientRect();
+      zoomDrag={id:ev.pointerId,y:ev.clientY,zoom:map.getZoom(),at:L.point(ev.clientX-left,ev.clientY-top),captured:false};
+    };
+    const dragZoom=(ev:PointerEvent)=>{
+      if (!zoomDrag || ev.pointerId!==zoomDrag.id) return;
+      const delta=zoomDrag.y-ev.clientY;
+      if (!zoomDrag.captured && Math.abs(delta)>=8) {
+        surface.setPointerCapture(ev.pointerId);
+        zoomDrag.captured=true;
+      }
+      if (!zoomDrag.captured) return;
+      ev.preventDefault();
+      const zoom=Math.max(map.getMinZoom(), Math.min(map.getMaxZoom(), zoomDrag.zoom+Math.trunc(delta/50)));
+      if(zoom!==map.getZoom()) map.setZoomAround(zoomDrag.at,zoom,{animate:false});
+    };
+    let suppressMenuUntil=0;
+    const stopZoom=(ev:PointerEvent)=>{
+      if(ev.pointerId!==zoomDrag?.id)return;
+      if(zoomDrag.captured) suppressMenuUntil=performance.now()+350;
+      zoomDrag=null;
+    };
+    const contextMenu=(ev:MouseEvent)=>{
+      if(zoomDrag?.captured || performance.now()<suppressMenuUntil)ev.preventDefault();
+    };
+    surface.addEventListener('pointerdown',startZoom);
+    surface.addEventListener('pointermove',dragZoom);
+    window.addEventListener('pointerup',stopZoom);
+    window.addEventListener('pointercancel',stopZoom);
+    surface.addEventListener('contextmenu',contextMenu);
     // Attribution is visible in the map; no guessed living-area polygons are drawn.
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution}).addTo(map);
     map.attributionControl.setPrefix(false);
@@ -66,6 +98,11 @@ export default function AptTierFlowMap({data,focus,onFocus,picks,onAdd}:{
     const resize=typeof ResizeObserver!=='undefined' ? new ResizeObserver(()=>map.invalidateSize({pan:false,debounceMoveend:true})) : null;
     resize?.observe(host.current);
     return ()=>{
+      surface.removeEventListener('pointerdown',startZoom);
+      surface.removeEventListener('pointermove',dragZoom);
+      window.removeEventListener('pointerup',stopZoom);
+      window.removeEventListener('pointercancel',stopZoom);
+      surface.removeEventListener('contextmenu',contextMenu);
       resize?.disconnect();
       records.clear();
       map.remove();
@@ -83,17 +120,17 @@ export default function AptTierFlowMap({data,focus,onFocus,picks,onAdd}:{
       marker.setZIndexOffset(isSelected?2_000:band.id==='missing'?-1_000:0);
       const el=marker.getElement();
       if (el) {
-        el.dataset.priceBand=band.id;
+        el.dataset.indexBand=band.id;
         el.setAttribute('aria-label',label);
         el.setAttribute('aria-pressed',String(isSelected));
       }
     }
   },[data,focus,selected]);
 
-  return <section aria-labelledby="flow-price-map" className="space-y-3 rounded-2xl border border-slate-200 bg-white p-3 sm:p-5">
+  return <section aria-labelledby="flow-index-map" className="space-y-3 rounded-2xl border border-slate-200 bg-white p-3 sm:p-5">
     <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-      <h3 id="flow-price-map" className="text-sm font-bold">가격대 지도</h3>
-      <output htmlFor="flow-time-slider" className="rounded-lg bg-blue-50 px-2.5 py-1 text-sm font-bold tabular-nums text-blue-900">{month}{coverage==='서울'&&<span className="ml-1.5 text-[10px] font-semibold text-slate-500">서울 자료만</span>}</output>
+      <h3 id="flow-index-map" className="text-sm font-bold">상대지수 지도</h3>
+      <output htmlFor="flow-time-slider" className="rounded-lg bg-blue-50 px-2.5 py-1 text-sm font-bold tabular-nums text-blue-900">{month}{coverage==='서울'&&<span className="ml-1.5 text-[10px] font-semibold text-slate-500">서울 자료만</span>}{data.periods[focus].tradeMethodUnknown&&<span className="ml-1.5 text-[10px] font-semibold text-slate-500">거래유형 미공개 포함</span>}</output>
     </div>
     <div className="rounded-xl bg-slate-50 px-3 py-2.5">
       <label htmlFor="flow-time-slider" className="text-xs font-semibold text-slate-700">기준 시점</label>
@@ -103,18 +140,18 @@ export default function AptTierFlowMap({data,focus,onFocus,picks,onAdd}:{
         <span>{longMonth(data.periods[0].label)}</span><span>{longMonth(data.periods[last].label)}</span>
       </div>
     </div>
-    {locations.length>0 ? <div ref={host} role="region" aria-label="생활권 실거래 가격대 지도" className="isolate h-[20rem] w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-100 sm:h-[26rem]"/> :
+    {locations.length>0 ? <div ref={host} role="region" aria-label="생활권 실거래 상대지수 지도" className="isolate h-[20rem] w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-100 sm:h-[26rem]"/> :
       <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-600">지도로 표시할 생활권 좌표가 아직 없습니다.</p>}
     {selected && selectedData&&<div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2 text-sm" aria-live="polite">
-      <span className="flex flex-wrap items-center gap-x-2"><strong>{selected}</strong><span className="tabular-nums text-slate-700">{selectedData.priceText}</span></span>
+      <span className="flex flex-wrap items-center gap-x-2"><strong>{selected}</strong><span className="tabular-nums text-slate-700">{selectedData.indexText}</span></span>
       {!picks.includes(selected)&&picks.length<4&&data.areas[selected]?.points.some(point=>point && point[0]>0)&&
         <button type="button" onClick={()=>onAdd(selected)} className="font-semibold text-blue-800 underline underline-offset-2">{selected} 비교에 추가</button>}
     </div>}
-    <div aria-label="가격 범례" className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] leading-tight text-slate-700">
-      <span className="font-bold">{unit}</span>
-      {[...flowPriceBands,missingFlowBand].map(b=><span key={b.id} className="inline-flex items-center gap-1 whitespace-nowrap">
+    <div aria-label="상대지수 범례" className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] leading-tight text-slate-700">
+      <span className="font-bold">{data.anchor}=100</span>
+      {[...flowIndexBands,missingFlowBand].map(b=><span key={b.id} className="inline-flex items-center gap-1 whitespace-nowrap">
         <span aria-hidden="true" className="size-3 rounded-full border border-slate-700" style={{backgroundColor:b.color}}/>{b.label}</span>)}
     </div>
-    <p className="text-xs text-slate-500">점은 생활권 중심 위치입니다. 가격대 범례는 모든 시점에 같습니다.</p>
+    <p className="text-xs text-slate-500"><span className="hidden sm:inline">드래그로 이동 · 오른쪽 버튼을 위아래로 끌거나 휠로 확대·축소</span><span className="sm:hidden">드래그로 이동 · 두 손가락으로 확대·축소</span></p>
   </section>;
 }

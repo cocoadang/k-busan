@@ -30,6 +30,8 @@ import m17 from './apt-map-outlines/market-official-dec08-18.json';
 import type { AptOutline, AptOutlineSource } from './aptComplexOutline';
 import type { Sale } from './aptBudgetSales';
 import { aptCatalogLocationGrades } from './aptCatalogFacts';
+import { applyAptPreoccupancyGrade } from './aptPreoccupancy';
+import { applyAptApprovedPlanAccess } from './aptApprovedPlanAccess';
 import { reviewedAptNearEightGrade } from './aptSchoolProximity';
 import { mixedTenureHouseholds } from './aptMixedTenure';
 import mixedMap from './apt-map-outlines/market-mixed-tenure-dec09.json';
@@ -80,8 +82,11 @@ export function aptVerifiedRightsProjectLink(area:string, item:Match & {tradeKin
   return url.protocol==='https:' && !url.username && !url.password && !url.port
     && explicitProjectHosts.has(url.hostname) ? url.href : undefined;
 }
-function catalogGrades(id:string, homes:number, approval:string|null, year:number, name:string) {
-  const grades = aptCatalogLocationGrades(homes,approval,year,name);
+function catalogGrades(id:string, homes:number, approval:string|null, year:number, name:string, outlineSource?: AptOutlineSource) {
+  const grades = applyAptApprovedPlanAccess(
+    applyAptPreoccupancyGrade(aptCatalogLocationGrades(homes,approval,year,name), id, approval),
+    id, outlineSource,
+  );
   const reviewed = reviewedAptNearEightGrade(id);
   return reviewed ? grades.map((g,i)=>i===5 ? reviewed : g) : grades;
 }
@@ -96,7 +101,7 @@ export function aptCatalogMarketDirectory() {
       ...(mixed ? {details:{rentalShare:100*mixed.rentalHomes/homes}} : {}),
       approvalDate:value.approvalDate,outline:value.outline,...(value.outline?.length ? {outlineSource:value.outlineSource ?? 'vworld' as const} : {}),marketOnly:true,
       ...(value.outlineReference ? {outlineReference:value.outlineReference} : {}),
-      grades:catalogGrades(id, homes, value.approvalDate ?? null, year, value.name),
+      grades:catalogGrades(id, homes, value.approvalDate ?? null, year, value.name, value.outlineSource),
       district:value.district ?? '',dong:value.dong ?? '',region:value.region ?? '',
     }];
   });

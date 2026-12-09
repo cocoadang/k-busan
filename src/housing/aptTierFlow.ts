@@ -1,8 +1,28 @@
-export type FlowPeriod = {label:string;start:string;end:string;coverage?:string};
-export type FlowPoint = [won10kPerM2:number,sales:number];
-export type FlowArea = {district:string;total:number;sample:[id:string,name:string,homes:number][];points:(FlowPoint|null)[];coordinates?:[lat:number,lng:number]};
-export type TierFlow = {version:2;periods:FlowPeriod[];anchor:string;areas:Record<string,FlowArea>;sources:{seoul:string;molit:string;historicalSeoul?:string}};
-export const tierFlowAsset = '/apt-tier-flow-v2.json';
+export type FlowPeriod = {label:string;start:string;end:string;coverage?:string;tradeMethodUnknown?:boolean};
+export type FlowPoint = [relativeIndex:number,sales:number];
+export type FlowArea = {district:string;total:number;sample:[id:string,name:string,homes:number][];points:(FlowPoint|null)[];periodSamples?:([id:string,name:string,homes:number][]|null)[];coordinates?:[lat:number,lng:number]};
+export type TierFlow = {version:3;periods:FlowPeriod[];anchor:string;areas:Record<string,FlowArea>;sources:{seoul:string;molit:string;historicalSeoul?:string}};
+export const tierFlowAsset = '/apt-tier-flow-v3.json';
+
+type PackedFlow = Omit<TierFlow,'areas'> & {
+  representatives: FlowArea['sample'];
+  areas: Record<string,Omit<FlowArea,'sample'|'periodSamples'> & {sampleIndices:(number[]|null)[]}>;
+};
+export function unpackTierFlow(raw:PackedFlow):TierFlow {
+  if (raw.version!==3 || !raw.areas?.[raw.anchor] || raw.periods.length<2 ||
+      !Array.isArray(raw.representatives)) throw Error('APT_TIER_FLOW_INVALID');
+  const areas=Object.fromEntries(Object.entries(raw.areas).map(([name,area])=>{
+    const {sampleIndices,...rest}=area;
+    if (rest.points.length!==sampleIndices.length || (rest.points.length && rest.points.length!==raw.periods.length)) throw Error('APT_TIER_FLOW_INDEX_MISMATCH');
+    const periodSamples=sampleIndices.map(row=>row?.map(id=>{
+      const entry=raw.representatives[id];
+      if (!entry) throw Error('APT_TIER_FLOW_SAMPLE_MISSING');
+      return entry;
+    }) ?? null);
+    return [name,{...rest,sample:periodSamples.at(-1) ?? [],periodSamples}];
+  }));
+  return {version:3,areas,anchor:raw.anchor,periods:raw.periods,sources:raw.sources};
+}
 
 export function flowPointAt(area:FlowArea|undefined,index:number) {
   const point=area?.points[index];

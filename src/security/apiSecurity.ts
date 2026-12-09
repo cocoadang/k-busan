@@ -9,6 +9,7 @@ const PUBLIC_READS = new Set([
   '/api/apt/living-prices',
   '/api/apt/map-config',
   '/api/apt/market-history',
+  '/api/apt/map-recent-peaks',
   '/api/apt/transit-network',
   '/api/housing/apartment-trade-history',
   '/api/housing/collected-apartments',

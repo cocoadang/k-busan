@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import { X } from 'lucide-react';
 import { AptKakaoMap, loadAptKakaoMaps } from './AptKakaoMap';
-import { aptOutlineLabelPoint, outlineAttribution, loadAptComplexOutline, type AptOutline, type AptOutlineSource } from '../../../src/housing/aptComplexOutline';
+import { aptOutlineLabelPoint, aptProjectAreaColor, outlineAttribution, loadAptComplexOutline, type AptOutline, type AptOutlineSource } from '../../../src/housing/aptComplexOutline';
 import { aptCatalogLocationGrades, fetchAptCatalogFacts, type AptCatalogFacts } from '../../../src/housing/aptCatalogFacts';
 import { applyAptHexAccess, fetchCatalogAptHexAccess, type AptHexAccess } from '../../../src/housing/aptHexAccess';
 import { scoreAptLocation } from '../../../src/housing/aptLocationScores';
@@ -77,7 +77,7 @@ function ComplexMap({ complexes, selected, onSelect, peaks }: {
       if (!usablePoint(complex)) continue;
       const name = document.createElement('span');
       name.textContent = aptDisplayName(complex);
-      const point = aptOutlineLabelPoint(complex.outline) ?? complex.coordinates;
+      const point = aptOutlineLabelPoint(complex.outline, complex.outlineSource) ?? complex.coordinates;
       const marker = L.marker(point,{icon:supplementalMarkerStyle(false,undefined,false),title:aptDisplayName(complex),keyboard:true,riseOnHover:true}).bindTooltip(name)
         .on('click', () => onSelect(complex.id)).addTo(instance);
       items.set(complex.id, marker);
@@ -148,7 +148,7 @@ function ComplexMap({ complexes, selected, onSelect, peaks }: {
     map.current = instance;
     markers.current = items;
     const target = selection.current;
-    if (target && usablePoint(target)) instance.setView(aptOutlineLabelPoint(target.outline) ?? target.coordinates, 17, { animate: false });
+    if (target && usablePoint(target)) instance.setView(aptOutlineLabelPoint(target.outline, target.outlineSource) ?? target.coordinates, 17, { animate: false });
     const resize = new ResizeObserver(() => instance.invalidateSize({ animate: false }));
     resize.observe(host.current);
     updateCatalog();
@@ -171,14 +171,15 @@ function ComplexMap({ complexes, selected, onSelect, peaks }: {
     if (!selected || !usablePoint(selected)) return;
     const instance = map.current;
     if (!instance) return;
-    instance.setView(aptOutlineLabelPoint(selected.outline) ?? selected.coordinates, 17, { animate: false });
+    instance.setView(aptOutlineLabelPoint(selected.outline, selected.outlineSource) ?? selected.coordinates, 17, { animate: false });
     const selectedId = selected.id;
     const controller = new AbortController();
     let outline: L.Polygon | undefined;
     function showOutline(polygons: Awaited<ReturnType<typeof loadAptComplexOutline>>) {
       if (!polygons.length || controller.signal.aborted || map.current !== instance) return;
-      outline = L.polygon(polygons, { color: '#1d4ed8', weight: 3, fillOpacity: 0.10, interactive: false }).addTo(instance);
-      const middle=aptOutlineLabelPoint(polygons);
+      const interim = selected?.outlineSource === 'project_area';
+      outline = L.polygon(polygons, { color: interim ? aptProjectAreaColor : '#1d4ed8', weight: 3, ...(interim ? { dashArray: '6 4' } : {}), fillOpacity: interim ? 0.04 : 0.10, interactive: false }).addTo(instance);
+      const middle=aptOutlineLabelPoint(polygons, selected?.outlineSource);
       const dot=markers.current.get(selectedId);
       if (middle) {
         const actual = dot ?? supplementalPins.current.get(selectedId);

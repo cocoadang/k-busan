@@ -1,6 +1,7 @@
 """Verify a tagged Apt revision before promoting it, and verify production afterward."""
 
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
 import hashlib
 import json
 import math
@@ -830,9 +831,24 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
         require(peak is not None and len(history["rows"]) > 0
                 and any(row[:3] == [peak["date"], peak["area"], peak["price"]] for row in history["rows"]),
                 f"Verified registry alias is not connected to its map price: {apt_id}")
-    flow = json.loads(read(origin, "/apt-tier-flow-v2.json"))
-    require(not flow["areas"]["정자"]["points"] and len(flow["periods"]) == 19 and flow["periods"][0]["label"] == "2022-06" and flow["periods"][-1]["label"] == "2026-11",
-            "The historical flow must not retain the former Jeongja representative set")
+    flow = json.loads(read(origin, "/apt-tier-flow-v3.json"))
+    require(flow["version"] == 3 and len(flow["periods"]) >= 75
+            and flow["periods"][0]["label"] == "2006-06" and flow["periods"][-1]["label"] >= "2026-11"
+            and all(x and x[0] == 100 for x in flow["areas"]["압구정"]["points"]),
+            "Historical relative flow missing verified timeline or same-window anchor")
+    current_month = datetime.now(timezone(timedelta(hours=9))).strftime("%Y-%m")
+    for project_id, scheduled_month in {"catalog-3eb342de667d836b8744596a": "2027-02",
+                                        "catalog-a9acbd7896c008a2a0dd54bf": "2027-10"}.items():
+        project = by_catalog[project_id]
+        if current_month < scheduled_month and project.get("approvalDate") is None:
+            require(project["grades"][3].get("score") == 10,
+                    f"Official pre-occupancy score not delivered: {project_id}")
+    river = by_catalog["catalog-3eb342de667d836b8744596a"]
+    if current_month < "2027-02" and river.get("outlineSource") == "housing_plan":
+        river_access = river["grades"]
+        require(river_access[1].get("score") == 10 and river_access[5].get("score") == 3
+                and river_access[1].get("distanceBasis") == river_access[5].get("distanceBasis") == "boundary",
+                "Approved housing-plan reference distances missing")
     reviewed_access = json.loads(read(origin, "/apt-hex-access/20261209/parcel-reviewed-fill.json"))
     require(all(axis[3] in {"boundary", "walk", "boundary-touch"}
                 for entry in reviewed_access.values() for axis in entry.values())

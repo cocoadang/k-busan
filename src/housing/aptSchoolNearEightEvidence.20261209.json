@@ -103,5 +103,109 @@
     "campus": "way/381466614",
     "assigned": false,
     "aerial": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=14130999.344185747%2C4494908.574729955%2C14131095.344185747%2C4495004.574729955&bboxSR=3857&imageSR=3857&size=320%2C320&format=jpg&f=image"
+  },
+  "A10023260": {
+    "name": "쌍동초등학교",
+    "metres": 5.81203303285889,
+    "campus": "way/1241150405",
+    "assigned": true,
+    "aerial": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=14169737.019155059%2C4491702.405021502%2C14169833.019155059%2C4491798.405021502&bboxSR=3857&imageSR=3857&size=320%2C320&format=jpg&f=image",
+    "footway": "https://www.openstreetmap.org/way/1241150413"
+  },
+  "A10025070": {
+    "name": "서울대방초등학교",
+    "metres": 5.33465158580302,
+    "campus": "way/466730053",
+    "assigned": true,
+    "aerial": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=14128638.229212876%2C4509442.588289084%2C14128734.229212876%2C4509538.588289084&bboxSR=3857&imageSR=3857&size=320%2C320&format=jpg&f=image",
+    "footway": "https://www.openstreetmap.org/way/845530031"
+  },
+  "A10028126": {
+    "name": "자란초등학교",
+    "metres": 6.133270583797219,
+    "campus": "way/480571260",
+    "assigned": true,
+    "aerial": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=14148533.713966813%2C4439509.365456605%2C14148629.713966813%2C4439605.365456605&bboxSR=3857&imageSR=3857&size=320%2C320&format=jpg&f=image",
+    "footway": "https://www.openstreetmap.org/way/830021850"
+  },
+  "A13408003": {
+    "name": "서울묘곡초등학교",
+    "metres": 7.6993722070386506,
+    "campus": "way/695958852",
+    "assigned": true,
+    "aerial": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=14154602.933791816%2C4517296.141665302%2C14154698.933791816%2C4517392.141665302&bboxSR=3857&imageSR=3857&size=320%2C320&format=jpg&f=image",
+    "footway": "https://www.openstreetmap.org/way/297161182"
+  },
+  "catalog-06c368784b22812e879e9b2e": {
+    "name": "장성초등학교",
+    "metres": 7.557516123525908,
+    "campus": "way/499636137",
+    "assigned": true,
+    "aerial": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=14109678.411092523%2C4534060.439030701%2C14109774.411092523%2C4534156.439030701&bboxSR=3857&imageSR=3857&size=320%2C320&format=jpg&f=image",
+    "footway": "https://www.openstreetmap.org/way/532554470"
+  },
+  "catalog-1fce91a4b4fb97bb306a93a9": {
+    "name": "평촌초등학교",
+    "metres": 6.746627998080895,
+    "campus": "way/249856081",
+    "assigned": true,
+    "aerial": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=14133240.793979388%2C4493253.757983199%2C14133336.793979388%2C4493349.757983199&bboxSR=3857&imageSR=3857&size=320%2C320&format=jpg&f=image",
+    "footway": "https://www.openstreetmap.org/way/953915677"
+  },
+  "catalog-3c728b1193ca77b483582379": {
+    "name": "남양주신촌초등학교",
+    "metres": 7.5892268879751965,
+    "campus": "way/472045764",
+    "assigned": false,
+    "aerial": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=14164309.98385341%2C4529391.94719377%2C14164405.98385341%2C4529487.94719377&bboxSR=3857&imageSR=3857&size=320%2C320&format=jpg&f=image",
+    "footway": "https://www.openstreetmap.org/way/706562578"
+  },
+  "catalog-6a9f44928cffce96dd0b34b5": {
+    "name": "벌말초등학교",
+    "metres": 6.280007091815026,
+    "campus": "way/379077698",
+    "assigned": true,
+    "aerial": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=14135458.396808486%2C4494078.431951657%2C14135554.396808486%2C4494174.431951657&bboxSR=3857&imageSR=3857&size=320%2C320&format=jpg&f=image",
+    "footway": "https://www.openstreetmap.org/way/379077696"
+  },
+  "catalog-893b92908868589a55f30891": {
+    "name": "아람초등학교",
+    "metres": 7.35589785244983,
+    "campus": "way/608679259",
+    "assigned": true,
+    "aerial": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=14120849.899431713%2C4525839.609220658%2C14120945.899431713%2C4525935.609220658&bboxSR=3857&imageSR=3857&size=320%2C320&format=jpg&f=image",
+    "footway": "https://www.openstreetmap.org/way/410745198"
+  },
+  "catalog-be3fa25c97127f9f08093713": {
+    "name": "옥길버들초등학교",
+    "metres": 6.071090510827209,
+    "campus": "way/471101080",
+    "assigned": true,
+    "aerial": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=14118144.592858523%2C4504052.429789329%2C14118240.592858523%2C4504148.429789329&bboxSR=3857&imageSR=3857&size=320%2C320&format=jpg&f=image",
+    "footway": "https://www.openstreetmap.org/way/471101076"
+  },
+  "catalog-d8f1954bfd955d6696635788": {
+    "name": "상탄초등학교",
+    "metres": 5.21502434297489,
+    "campus": "way/786489392",
+    "assigned": true,
+    "aerial": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=14111516.018226113%2C4536280.077755055%2C14111612.018226113%2C4536376.077755055&bboxSR=3857&imageSR=3857&size=320%2C320&format=jpg&f=image",
+    "footway": "https://www.openstreetmap.org/way/1013694537"
+  },
+  "catalog-ee5671fef412440a812f90c9": {
+    "name": "고양백석초등학교",
+    "metres": 7.827226439738187,
+    "campus": "way/645944402",
+    "assigned": true,
+    "aerial": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=14114152.981084233%2C4530268.30314781%2C14114248.981084233%2C4530364.30314781&bboxSR=3857&imageSR=3857&size=320%2C320&format=jpg&f=image",
+    "footway": "https://www.openstreetmap.org/way/626349369"
+  },
+  "catalog-fbb654bc49d9a79a2f9a6a8d": {
+    "name": "관곡초등학교",
+    "metres": 5.929705270784803,
+    "campus": "way/544963398",
+    "assigned": true,
+    "aerial": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=14150097.005729232%2C4478614.772429209%2C14150193.005729232%2C4478710.772429209&bboxSR=3857&imageSR=3857&size=320%2C320&format=jpg&f=image",
+    "footway": "https://www.openstreetmap.org/way/462703029"
   }
 }

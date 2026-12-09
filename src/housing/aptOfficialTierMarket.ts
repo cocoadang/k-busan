@@ -84,6 +84,11 @@ export function aptCatalogMarketHistory(id:string) {
     ...(item.historyNote ? {historyNote:item.historyNote} : {})};
 }
 
+// Use the same saved, verified transactions as the catalog detail endpoint.
+export const aptCatalogSavedMarketRows: Readonly<Record<string, Sale[]>> = Object.fromEntries(
+  Object.entries(table).flatMap(([id, item]) => item ? [[id, item.rows] as const] : []),
+);
+
 /** The southern old component is the adjacent 힐스테이트녹번's verified cadastral footprint. */
 export function cleanKnownAptOutlineOverlap(id:string,outline:AptOutline): AptOutline {
   if(id!=='A10027816' || outline.length!==2)return outline;

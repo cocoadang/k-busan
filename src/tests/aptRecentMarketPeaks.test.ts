@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Firestore } from '@google-cloud/firestore';
 import { calculateRecentMarketPeaks,recentMarketPeakLabel,recentMarketPeakWindow } from '../housing/aptRecentMarketPeaks';
+import { aptRecentMarketPinText } from '../../apps/apt/screens/aptRecentMarketPin';
+import { aptCatalogMarketHistory } from '../housing/aptOfficialTierMarket';
 import { createAptRecentMarketPeaksHandler } from '../housing/aptIndependentSearch';
 
 const now=Date.parse('2026-12-08T15:00:00Z');
@@ -67,6 +69,12 @@ test('map summary handler reads each bounded source once across simultaneous and
   const response=results[0] as {peaks:Record<string,{area:number;price:number;older:boolean}>;since:string;latestApiSyncAt:string;fallbackSince:string;basis:string};
   assert.equal(response.since,'2026-09-11');assert.equal(response.fallbackSince,'2025-12-10');assert.equal(response.basis,'sqm-90d-fallback-365d-v3');assert.equal(response.latestApiSyncAt,'2026-12-08T00:00:00Z');
   assert.deepEqual(response.peaks.A10020230,{price:356300,area:59.8151,date:'2026-02-27',older:true});
+  const forestId='catalog-ed08ad7506a7e1e8598ceb58';
+  const [date,area,price]=aptCatalogMarketHistory(forestId)!.rows[0];
+  assert.deepEqual(response.peaks[forestId],{price,area,date,older:false});
+  assert.deepEqual(aptRecentMarketPinText('서울숲아이파크리버포레1차', {date,price,area,older:false}), {
+    first:'30.2억', second:'59.9925㎡', title:'서울숲아이파크리버포레1차 · 최근 90일 ㎡당 최고 실거래 30.2억 · 전용 59.9925㎡',
+  });
   assert.equal(response.peaks[id].area,133.95);assert.equal(response.peaks[id].price,1200000);
 });
 test('selects highest price per square metre across all types, and uses older records only without recent sales',()=>{

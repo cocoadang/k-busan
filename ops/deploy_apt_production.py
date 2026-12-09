@@ -555,6 +555,15 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     forest_history = json.loads(read(origin, f"/api/apt/market-history?complex={forest_id}"))
     require(forest_history["rows"] == [["2026-11-09", 59.9925, 302000, 22], ["2026-04-06", 59.9304, 274000, 25]],
             "Seoul Forest River Foret Phase 1 reported sale history is not verified")
+    summary = json.loads(read(origin, "/api/apt/map-recent-peaks"))
+    pin = summary["peaks"].get(forest_id)
+    eligible = [row for row in forest_history["rows"] if summary["fallbackSince"] <= row[0] <= summary["through"]]
+    if eligible:
+        date, area, price, _ = max(eligible, key=lambda row: (row[0] >= summary["since"], row[2] / row[1], row[0], row[2]))
+        require(pin == {"price": price, "area": area, "date": date, "older": date < summary["since"]},
+                "Seoul Forest River Foret Phase 1 map price does not match saved detail trade")
+    else:
+        require(pin is None, "Apt map price pin must not show a trade outside its history window")
     for area, apt_id, minimum in (
         ("마포", "catalog-b231daf20a57763f90676041", 8),
         ("위례", "catalog-dfe784369b7870d6f6594287", 7),

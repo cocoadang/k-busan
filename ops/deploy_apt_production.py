@@ -571,7 +571,9 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
             and all(row.get("status") in ("eligible", "sample_short", "no_sales", "excluded_by_households") for row in yongsan_targets)
             and not any(row.get("reviewedTargets") for name, row in tier_rows.items() if name != "한강로"),
             "The reviewed Yongsan comparison list is incomplete or duplicated")
-    require(frontend_entry(origin, "/?view=tiers") == entry, "Apt tier view must use the current Apt frontend")
+    tier_entry = frontend_entry(origin, "/?view=tiers")
+    require(tier_entry == entry,
+            f"Apt tier view must use the current Apt frontend (home {entry}, tier {tier_entry})")
     map_directory = json.loads(read(origin, "/api/apt/directory"))
     require({row["id"] for row in map_directory["directory"]} == set(by_id) and "prices" not in map_directory,
             "Apt map directory is incomplete or contains transaction history")

@@ -938,12 +938,10 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distPath = path.join(process.cwd(), 'dist');
-    app.get('/', (req, res) => {
-      // Every Apt view uses the same app shell; the query only chooses a client tab.
-      // Do not let an intermediary keep a different shell per view across rollouts.
-      const entry = req.query.view === 'redevelopment' ? 'apps/redevelopment/index.html' : 'index.html';
-      res.setHeader('Cache-Control', 'no-store, max-age=0');
-      return res.sendFile(path.join(distPath, entry), { cacheControl: false });
+    app.get('/', (req, res, next) => {
+      if (req.query.view !== 'redevelopment') return next();
+      res.setHeader('Cache-Control', 'no-cache');
+      return res.sendFile(path.join(distPath, 'apps/redevelopment/index.html'));
     });
     app.use(express.static(distPath, {
       // Vite fingerprints everything under /assets (name-hash.js), so those files never change

@@ -12,7 +12,7 @@ import time
 from pathlib import Path
 from statistics import median
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlencode, urlsplit
+from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
 from official_egress import validate_official_egress
@@ -131,11 +131,6 @@ def read(origin, path):
 
 
 def frontend_entry(origin, page="/"):
-    # The candidate tag is reused across releases. Each workflow needs fresh
-    # HTML for root, tier and redevelopment views before comparing bundles.
-    release = "-".join(os.environ.get(key, "") for key in ("GITHUB_SHA", "GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT"))
-    if release.strip("-"):
-        page += ("&" if "?" in page else "?") + urlencode({"apt_deploy_probe": release})
     html = read(origin, page).decode()
     entry = re.search(r'<script[^>]+src="(/assets/[a-zA-Z0-9_.-]+\.js)"', html)
     require('<div id="root">' in html and entry, "Apt entry bundle was not found")
@@ -188,19 +183,19 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     def entries():
         return frontend_entry(origin), frontend_entry(origin, "/?view=redevelopment")
 
-    entry, redevelopment_entry = entries()
+    apt_entry, redevelopment_entry = entries()
     if expected_entries is not None:
         for _ in range(4):
-            if (entry, redevelopment_entry) == expected_entries:
+            if (apt_entry, redevelopment_entry) == expected_entries:
                 break
             time.sleep(5)
-            entry, redevelopment_entry = entries()
-        require((entry, redevelopment_entry) == expected_entries, "Production did not serve both verified bundles")
-    require(entry != redevelopment_entry, "Apt and redevelopment should have separate entry bundles")
+            apt_entry, redevelopment_entry = entries()
+        require((apt_entry, redevelopment_entry) == expected_entries, "Production did not serve both verified bundles")
+    require(apt_entry != redevelopment_entry, "Apt and redevelopment should have separate entry bundles")
     redevelopment_bundle = read(origin, redevelopment_entry).decode()
     require("단지계획" in redevelopment_bundle and "아파트 찾기" not in redevelopment_bundle,
             "The redevelopment entry is missing or includes the Apt search UI")
-    bundle = read(origin, entry).decode()
+    bundle = read(origin, apt_entry).decode()
     require(all(label in bundle for label in ("아파트 찾기", "최소 매매가", "최대 매매가", "회사 위치", "검색 결과")), "Apt search UI is missing")
     require(all(text not in bundle for text in (
         "전용 59㎡형 이하 · 입력한 예산 내 최고 실거래가",
@@ -326,15 +321,15 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     require(len(reviewed_eight) == 15 and sum(row["assigned"] for row in reviewed_eight.values()) == 12
             and not (reviewed_eight.keys() & school_roads.keys()),
             "Unexpected scope of the fifteen user-approved school proximity cases")
-    for apt_id, entry in reviewed_eight.items():
+    for apt_id, reviewed in reviewed_eight.items():
         old = school_neighbours.get(apt_id)
-        require(5 < entry["metres"] <= 8 and entry["aerial"].startswith("https://server.arcgisonline.com/")
-                and (old is None or old == [entry["name"],entry["metres"],entry["campus"],"near"]),
+        require(5 < reviewed["metres"] <= 8 and reviewed["aerial"].startswith("https://server.arcgisonline.com/")
+                and (old is None or old == [reviewed["name"],reviewed["metres"],reviewed["campus"],"near"]),
                 f"Invalid or mismatched aerial evidence for {apt_id}")
         if apt_id in by_id:
             grade = by_id[apt_id]["grades"][5]
             require(grade.get("schoolProximity") == "near-eight-reviewed" and grade.get("score") == 10
-                    and grade.get("source") == entry["aerial"] and grade.get("crossings") is None,
+                    and grade.get("source") == reviewed["aerial"] and grade.get("crossings") is None,
                     f"User-approved school score missing for {apt_id}")
     for apt_id, (name, distance, ref, kind) in school_neighbours.items():
         require(kind == "touch" and distance == 0 or kind == "near-five" and 0 < distance <= 5
@@ -572,8 +567,8 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
             and not any(row.get("reviewedTargets") for name, row in tier_rows.items() if name != "한강로"),
             "The reviewed Yongsan comparison list is incomplete or duplicated")
     tier_entry = frontend_entry(origin, "/?view=tiers")
-    require(tier_entry == entry,
-            f"Apt tier view must use the current Apt frontend (home {entry}, tier {tier_entry})")
+    require(tier_entry == apt_entry,
+            f"Apt tier view must use the current Apt frontend (home {apt_entry}, tier {tier_entry})")
     map_directory = json.loads(read(origin, "/api/apt/directory"))
     require({row["id"] for row in map_directory["directory"]} == set(by_id) and "prices" not in map_directory,
             "Apt map directory is incomplete or contains transaction history")
@@ -752,8 +747,8 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
         else:
             raise RuntimeError("A legacy search route is still active")
     require(json.loads(read(origin, "/api/housing/floor-plans/raemian-sur")), "Saved floor plans are empty")
-    print(f"{origin}: {len(directory)} Apt complexes, {len(search.get('prices', {}))} with trades, bundle {entry}", flush=True)
-    return entry, redevelopment_entry
+    print(f"{origin}: {len(directory)} Apt complexes, {len(search.get('prices', {}))} with trades, bundle {apt_entry}", flush=True)
+    return apt_entry, redevelopment_entry
 
 
 def set_traffic(revision):

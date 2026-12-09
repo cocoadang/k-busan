@@ -147,7 +147,7 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailu
         const close=map.getLevel()<=4;
         for(const [id,button] of markers) {
           const peak=close?priceRows.current[id]:undefined;
-          const key=close?[peak?.price,peak?.area,peak?.date].join('|'):'';
+          const key=close?[peak?.price,peak?.area,peak?.date,peak?.older].join('|'):'';
           if(button.dataset.peak===key)continue;
           button.dataset.peak=key;
           const title=button.dataset.pinTitle ?? '';

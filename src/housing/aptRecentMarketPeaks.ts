@@ -1,37 +1,34 @@
 import type { Sale } from './aptBudgetSales';
 
-export type RecentMarketPeak = { price: number; area: number; date: string };
+export type RecentMarketPeak = { price: number; area: number; date: string; older: boolean };
 export type RecentMarketPeaks = Readonly<Record<string, RecentMarketPeak>>;
 export const recentMarketPeakDays = 90;
+export const recentMarketPeakFallbackDays = 365;
+export const recentMarketPeakBasis = 'gross-90d-fallback-365d-v2';
 const day = 86_400_000;
 const iso = (time:number) => new Date(time).toISOString().slice(0,10);
 
 export function recentMarketPeakWindow(now = Date.now()) {
   const kst = now + 9 * 3_600_000;
   const through=iso(kst), since=iso(kst-(recentMarketPeakDays-1)*day);
+  const recentMonths=new Set<string>();
+  for(let i=0;i<recentMarketPeakDays;++i) recentMonths.add(iso(kst-i*day).slice(0,7).replace('-',''));
+  const fallbackSince=iso(kst-(recentMarketPeakFallbackDays-1)*day);
   const months=new Set<string>();
-  for(let i=0;i<recentMarketPeakDays;++i) months.add(iso(kst-i*day).slice(0,7).replace('-',''));
-  return {since,through,months:[...months].sort()};
-}
-
-// Official exclusive-area values commonly include decimals (e.g., 59.96㎡).
-export function recentMarketPeakPriority(area:number) {
-  return area>=59 && area<60 ? 2 : area>=84 && area<85 ? 1 : 0;
+  for(let i=0;i<recentMarketPeakFallbackDays;++i) months.add(iso(kst-i*day).slice(0,7).replace('-',''));
+  return {since,through,fallbackSince,months:[...months].sort(),recentMonths:[...recentMonths].sort()};
 }
 
 function preferred(candidate:RecentMarketPeak,current:RecentMarketPeak) {
-  const family=recentMarketPeakPriority(candidate.area), old=recentMarketPeakPriority(current.area);
-  if(family!==old)return family>old;
-  // 59/84: use the largest actual contract amount. Other types: compare ₩/㎡.
-  const diff=family ? candidate.price-current.price : candidate.price*current.area-current.price*candidate.area;
-  return diff>0 || (diff===0 && (candidate.price>current.price || (candidate.price===current.price &&
-    (candidate.date>current.date || (candidate.date===current.date && candidate.area>current.area)))));
+  if(candidate.older!==current.older)return !candidate.older;
+  return candidate.price>current.price || (candidate.price===current.price &&
+    (candidate.date>current.date || (candidate.date===current.date && candidate.area>current.area)));
 }
 
 export function calculateRecentMarketPeaks(
   sources: ReadonlyArray<Readonly<Record<string, Sale[]>>>,
   cancellations: ReadonlyArray<Readonly<Record<string, string[]>>>,
-  {since,through}: ReturnType<typeof recentMarketPeakWindow>,
+  {since,through,fallbackSince}: ReturnType<typeof recentMarketPeakWindow>,
 ): {peaks:RecentMarketPeaks;latestObservedContractDate:string|null} {
   const cancelled=new Map<string,Set<string>>();
   for(const source of cancellations) for(const [id,keys] of Object.entries(source)) {
@@ -45,11 +42,11 @@ export function calculateRecentMarketPeaks(
     if(!/^A\d{8}$|^catalog-[a-f0-9]{24}$/.test(id))continue;
     for(const row of rows) {
       const [date,area,price]=row;
-      if(!/^\d{4}-\d{2}-\d{2}$/.test(date) || date<since || date>through || !Number.isFinite(area) || area<=0 ||
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(date) || date<fallbackSince || date>through || !Number.isFinite(area) || area<=0 ||
         !Number.isSafeInteger(price) || price<=0 || cancelled.get(id)?.has(row.join('|'))) continue;
       if(latestObservedContractDate===null || date>latestObservedContractDate)latestObservedContractDate=date;
       const current=peaks[id];
-      const candidate={price,area,date};
+      const candidate={price,area,date,older:date<since};
       if(!current || preferred(candidate,current))peaks[id]=candidate;
     }
   }

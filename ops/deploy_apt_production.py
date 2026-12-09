@@ -264,6 +264,9 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
         ("A13187305", "A13176902", 1650, 335),
         ("A13201208", "A13275302", 2450, 734),
         ("A15303002", "A15303202", 2336, 564),
+        ("A41222114", "A41271701", 2922, 504),
+        ("A13606004", "A13606005", 4516, 580),
+        ("A12181103", "A12181102", 1992, 568),
     )
     for sale_id, rental_id, total, rental in mixed_pairs:
         require(sale_id in by_id and rental_id not in by_id and by_id[sale_id]["homes"] == total
@@ -677,6 +680,26 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
         require(not (set(reviewed) & set(review_data)), "Duplicate reviewed Apt market IDs")
         review_data.update(reviewed)
     by_catalog = {row["id"]: row for row in catalog_ref["directory"]}
+    mixed_map_only = (
+        ("A13302001", "A13388001", 1332, 510),
+        ("A13373301", "A13373302", 1148, 211),
+        ("A15210107", "A15278301", 1236, 304),
+        ("A41183811", "A41137221", 1150, 645),
+        ("A41183807", "A41174822", 912, 496),
+        ("A12119007", "A12177802", 951, 311),
+        ("A13402305", "A13472201", 643, 247),
+        ("A14207202", "A14207201", 690, 180),
+        ("A13813006", "A13873701", 438, 153),
+        ("A13402002", "A13402304", 649, 264),
+        ("A12009304", "A12009001", 704, 150),
+        ("catalog-f5fe1acece67ceed18e9c35b", "A13375904", 774, 238),
+    )
+    for owner, rental_id, total, rent in mixed_map_only:
+        row = by_catalog.get(owner, {})
+        require(owner not in by_id and rental_id not in (by_catalog.keys() | by_id.keys())
+                and row.get("homes") == total and row.get("coordinates")
+                and abs(row.get("details", {}).get("rentalShare", -1) - 100*rent/total) < 1e-8,
+                f"Verified mixed-tenure catalog listing missing or duplicated: {owner}")
     # The map can also resolve catalog-only selections directly from its static facts shards.
     facts_shards = {}
     for apt_id in mapped_footway.keys() - (by_id.keys() | by_catalog.keys()):
@@ -714,6 +737,9 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
         entries = json.loads(source.read_text(encoding="utf-8"))
         require(not (set(entries) & set(pin_source_data)), "Duplicate saved Apt market IDs")
         pin_source_data.update(entries)
+    mixed_map_records = json.loads((review_dir / "market-mixed-tenure-dec09.json").read_text(encoding="utf-8"))
+    require(not (mixed_map_records.keys() & pin_source_data.keys()), "Duplicate mixed-tenure market IDs")
+    pin_source_data.update(mixed_map_records)
     require(set(pin_source_data) == catalog_ids, "Apt catalog pin audit does not cover every saved market entry")
     for ref_id, saved_market in pin_source_data.items():
         rows = [row for row in saved_market["rows"] if summary["fallbackSince"] <= row[0] <= summary["through"]]

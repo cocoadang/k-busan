@@ -14,7 +14,7 @@ import { applyAptSchoolProximity } from '../../../src/housing/aptSchoolProximity
 import { catalogBoundaries, catalogBoundaryRecordForSelection, canonicalAptMapId, canonicalAptMapPoints, verifiedAptParcelCorrections,type CorrectedAptParcel, type CatalogBoundary } from '../../../src/housing/aptCatalogBoundaryTiles';
 import { type AptLocationGrade } from '../../../src/housing/aptLocationScores';
 import { aptComplexGroup, aptDisplayName } from '../../../src/housing/aptComplexNames';
-import { mixedTenureOwnershipId } from '../../../src/housing/aptMixedTenure';
+import { mixedTenureOwnershipId, mixedTenureHouseholds } from '../../../src/housing/aptMixedTenure';
 import 'leaflet/dist/leaflet.css';
 import { ApartmentFacts, LocationRadar, type Complex } from './ApartmentBudgetSearch';
 import { aptRentalMapLabel, type RentalMapLabel } from '../../../src/housing/aptRentalMap';
@@ -230,7 +230,8 @@ function MarketDetails({ complex, preferredArea, facts, catalogOnly, catalogMark
   const name = aptDisplayName(complex);
   const rental = aptRentalMapLabel(complex);
   const kstYear = Number(new Intl.DateTimeFormat('en', { year:'numeric',timeZone:'Asia/Seoul' }).format(new Date()));
-  const catalogGrades = complex.marketOnly ? aptCatalogLocationGrades(facts?.[5] ?? null, facts?.[6] ?? null, kstYear, facts?.[0] ?? complex.name) : null;
+  const mixed = mixedTenureHouseholds(complex.id);
+  const catalogGrades = complex.marketOnly ? aptCatalogLocationGrades(facts?.[5] ?? (mixed ? mixed.homes : null), facts?.[6] ?? (mixed ? complex.approvalDate : null) ?? null, kstYear, facts?.[0] ?? complex.name) : null;
   const grades = catalogGrades ?? complex.grades;
   const schoolGrade = school && complex.marketOnly ? aptCatalogSchoolBoundaryGrade(school) : undefined;
   const allGrades = grades.map((grade,index) => index===5 && schoolGrade ? schoolGrade :
@@ -249,7 +250,7 @@ function MarketDetails({ complex, preferredArea, facts, catalogOnly, catalogMark
     {!complex.marketOnly && groupName && <p className="mt-1 text-xs text-slate-600">세대수는 {complex.name} 통합 관리 기준입니다.</p>}
     {verifiedParcel?.[1] === null && <p className="mt-1 text-xs text-slate-600">새 지번의 단지 경계 미확인</p>}
     {!catalogOnly && !usablePoint(complex) && <p className="mt-1 text-xs text-slate-600">지도 위치 확인 중</p>}
-    {!complex.marketOnly && <ApartmentFacts complex={complex} />}
+    {(!complex.marketOnly || mixed) && <ApartmentFacts complex={complex} />}
     <LocationRadar grades={displayGrades} />
     {assignedSchool && displayGrades[5]?.grade === null && !schoolGrade && <p className="mt-1 text-xs text-slate-600">배정 초등학교: {assignedSchool} <span>· 통학로 미확인</span></p>}
     {schoolGrade && !access?.school && displayGrades[5]?.schoolProximity !== 'near-eight-reviewed' && <details className="mt-1 text-xs text-slate-600">

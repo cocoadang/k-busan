@@ -637,6 +637,20 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
         review_data.update(reviewed)
     by_catalog = {row["id"]: row for row in catalog_ref["directory"]}
     require(set(review_data).issubset(catalog_ids), "Reviewed market entries are missing from the public directory")
+    # Shared legal parcel: require two distinct market pins, building groups and saved histories.
+    phase_ids = ("catalog-9b2bf36db8e440d8e5c7de23", "catalog-73d677522b97604ecfefe7f8")
+    phases = [by_catalog[phase_id] for phase_id in phase_ids]
+    require(phases[0]["address"] == phases[1]["address"]
+            and phases[0]["coordinates"] != phases[1]["coordinates"]
+            and [p.get("homes") for p in phases] == [448, 896]
+            and all(p.get("outlineSource") == "building_footprints" for p in phases)
+            and [len(p.get("outline", [])) for p in phases] == [5, 11],
+            "Gwangjang Geukdong phases must be distinct building groups, not separate inferred land parcels")
+    phase_history = [json.loads(read(origin, f"/api/apt/market-history?complex={phase_id}")).get("rows", [])
+                     for phase_id in phase_ids]
+    require([len(rows) for rows in phase_history] == [4, 15]
+            and not ({tuple(row) for row in phase_history[0]} & {tuple(row) for row in phase_history[1]}),
+            "Gwangjang Geukdong independently reported sales were lost or duplicated")
     pin_source_data = dict(review_data)
     for source in sorted(review_dir.glob("market-official-dec08-*.json")):
         entries = json.loads(source.read_text(encoding="utf-8"))

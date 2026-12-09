@@ -22,8 +22,8 @@ test('map-only identities link to source-matched transaction history, not the ex
     assert.equal(aptCatalogMarketHistory(known.id)?.rows.length,expected);
   }
   const records=aptCatalogMarketDirectory();
-  assert.equal(records.length,172);
-  assert.equal(records.reduce((n,value)=>n+(aptCatalogMarketHistory(value.id)?.rows.length ?? 0),0),5898);
+  assert.equal(records.length,173);
+  assert.equal(records.reduce((n,value)=>n+(aptCatalogMarketHistory(value.id)?.rows.length ?? 0),0),5913);
   assert.equal(aptCatalogMarketHistory('toString'),undefined);
   assert.match(aptCatalogMarketTierLink('잠원',{name:'반포센트럴자이',homes:757,coordinates:[37.507069,127.001701]}) ?? '',/^catalog-/);
   assert.equal(aptCatalogMarketTierLink('잠원',{name:'반포센트럴자이',homes:758,coordinates:[37.507069,127.001701]}),undefined);
@@ -179,4 +179,24 @@ test('gazette-area references draw separately and never move the complex pin', a
     assert.equal(row.name, name);
     assert.match(aptCatalogMarketHistory(id)?.historyNote ?? '', /확정 대지 경계 아님/);
   }
+});
+
+test('Gwangjang Geukdong phases share the legal lot but not their buildings or reported sales', () => {
+  const rows = aptCatalogMarketDirectory().filter(row => /^광장극동[12]차$/.test(row.name));
+  assert.equal(rows.length, 2);
+  const one = rows.find(row => row.name.endsWith('1차'))!;
+  const two = rows.find(row => row.name.endsWith('2차'))!;
+  assert.equal(one.address, two.address);
+  assert.notDeepEqual(one.coordinates, two.coordinates);
+  assert.equal(two.id, 'catalog-73d677522b97604ecfefe7f8');
+  assert.equal(two.homes, 896);
+  assert.equal(two.outlineSource, 'building_footprints');
+  assert.equal(two.outline?.length, 11);
+  assert.ok(two.outline?.every(shape => !one.outline?.some(other => JSON.stringify(other) === JSON.stringify(shape))));
+  const history1 = aptCatalogMarketHistory(one.id)?.rows ?? [];
+  const history2 = aptCatalogMarketHistory(two.id)?.rows ?? [];
+  assert.equal(history1.length, 4);
+  assert.equal(history2.length, 15);
+  assert.deepEqual(history2[0], ['2026-11-10',84.55,227000,1]);
+  assert.ok(history2.every(trade => !history1.some(other => trade.join('|') === other.join('|'))));
 });

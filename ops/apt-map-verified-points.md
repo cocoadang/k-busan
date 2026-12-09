@@ -1,0 +1,9 @@
+# Verified pin-only apartment inventory
+
+Map coverage is independent of the household minimum for the Apt search/ranking dataset. A complex can be a map pin without a verified parcel polygon or a connected current sale history.
+
+The December 9 point-only cohort covers 161 Seoul complexes, including 13 explicitly rental listings. Every one was missing from both live map APIs and all current outline packs, and was joined from the [Seoul apartment management inventory OA-15818](https://data.seoul.go.kr/dataList/OA-15818/S/1/datasetView.do) to one existing catalog fact ID. The join required a unique normalized exact name, district, matching approval day and household count, and either the exact recorded legal lot (103) or the exact road address confirmed against the [BuildingHUB residential ledger](https://www.hub.go.kr/portal/opn/tyb/idx-bdrg-ttlldr.do) (58). Points inside existing apt shapes, identical candidate points, conflicting addresses, and mixed-tenure candidates reserved for a separate official review were withheld. The source file SHA-256 is `bed39d1c3cc605822d308919c3ce0397df602f997b0c1253af09414cd407d37c`.
+
+Also register 15 Gyeonggi points from the November 8 VWorld cadastre extract, where BuildingHUB had a unique exact legal parcel, name, and residential household count. These are points inside the verified main parcel, not assertions about the full lot extent.
+
+Normal browse loads this small static point list only at neighborhood zoom, filters to the visible bounds, then deduplicates existing outline and market markers. A selected point-only entry uses the real coordinates and existing facts shard, never calls the fuzzy outline fallback, and never creates an artificial price. Coverage still requires reconciliations in larger parts of Seoul and Gyeonggi; the 176 records do not claim full coverage.

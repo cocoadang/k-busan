@@ -3,7 +3,7 @@ import { aptRecentMarketPin, aptRecentMarketPinText, aptMarketStart, aptMarketSt
 import { type RecentMarketPeaks } from '../../../src/housing/aptRecentMarketPeaks';
 import { useEffect, useRef, useState } from 'react';
 import { aptOutlineLabelPoint, aptProjectAreaColor, outlineAttribution, loadAptComplexOutline, type AptOutline, type AptOutlineSource } from '../../../src/housing/aptComplexOutline';
-import { catalogBoundaries, catalogBoundaryRecordForSelection, type CatalogBounds, type CatalogBoundary } from '../../../src/housing/aptCatalogBoundaryTiles';
+import { aptCatalogMapMarkers, catalogBoundaryRecordForSelection, type CatalogBounds, type CatalogBoundary } from '../../../src/housing/aptCatalogBoundaryTiles';
 import { aptDisplayName } from '../../../src/housing/aptComplexNames';
 import { aptProjectTimelineUrl, aptRedevelopmentPlaces } from '../../../src/housing/aptRedevelopmentPlaces';
 
@@ -139,6 +139,7 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailu
       const permanentIds = new Set(markers.keys());
       const clearCatalogPins = () => {
         for (const id of supplementalIds) {
+          rentalMarkers.delete(id);
           pinOverlays.get(id)?.setMap(null);
           pinOverlays.delete(id);
           markers.delete(id);
@@ -172,12 +173,13 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailu
         if (map.getLevel()>5) { clearCatalogPins(); return; }
         const b=map.getBounds(), sw=b.getSouthWest(), ne=b.getNorthEast();
         const view: CatalogBounds=[sw.getLat(),sw.getLng(),ne.getLat(),ne.getLng()];
-        void catalogBoundaries(view).then(rows=>{
+        void aptCatalogMapMarkers(view).then(rows=>{
           if (sequence!==positionSequence) return;
           clearCatalogPins();
           for (const shape of rows) {
             const [id,name,coords]=shape;
             if (permanentIds.has(id)) continue;
+            if (shape[6]) rentalMarkers.set(id,'임대단지');
             const item=pin(point(coords),name,false,()=>onSelect(id,shape),true);
             item.button.setAttribute('aria-pressed',String(initialSelection.current?.id===id));
             markers.set(id,item.button);

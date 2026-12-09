@@ -42,3 +42,17 @@ test('a positive gap up to and including exactly five metres earns ten points wi
   assert.equal(schoolProximityGrade(['초',0,'way/123','near-five']),undefined);
   assert.equal(applyAptSchoolProximity(grades,'A13407104')[5].score,10);
 });
+
+test('only a road confirmed at the exact measured school gap reduces five metres or less to nine', () => {
+  const road = { campus: 'way/123', metres: 5, road: '테스트길',
+    streetView: 'https://www.google.com/maps/', aerial: 'https://server.arcgisonline.com/' };
+  const confirmed = schoolProximityGrade(['초',5,'way/123','near-five'], road)!;
+  assert.equal(confirmed.score,9);
+  assert.equal(confirmed.schoolProximity,'near-five-road');
+  assert.equal(confirmed.crossings,undefined);
+  assert.match(confirmed.label ?? '', /차도 확인/);
+  assert.equal(scoreAptLocation([...grades.slice(0,5),confirmed],0,null)[5].score,9);
+  assert.equal(schoolProximityGrade(['초',5,'way/124','near-five'],road)?.score,10);
+  assert.equal(schoolProximityGrade(['초',4,'way/123','near-five'],road)?.score,10);
+  assert.equal(schoolProximityGrade(['초',0,'way/123','touch'],road)?.score,10);
+});

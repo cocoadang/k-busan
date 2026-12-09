@@ -551,6 +551,17 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     forest_history = json.loads(read(origin, f"/api/apt/market-history?complex={forest_id}"))
     require(forest_history["rows"] == [["2026-11-09", 59.9925, 302000, 22], ["2026-04-06", 59.9304, 274000, 25]],
             "Seoul Forest River Foret Phase 1 reported sale history is not verified")
+    for area, apt_id, minimum in (
+        ("마포", "catalog-b231daf20a57763f90676041", 8),
+        ("위례", "catalog-dfe784369b7870d6f6594287", 7),
+        ("평촌", "catalog-28fb17ef9f2275852689f319", 62),
+    ):
+        record = next(row for row in catalog_ref["directory"] if row["id"] == apt_id)
+        representative = next(row for row in tier_rows[area]["rankedComparisons"] if row.get("marketId") == apt_id)
+        history = json.loads(read(origin, f"/api/apt/market-history?complex={apt_id}"))
+        require(representative.get("outline") == record.get("outline") and representative.get("coordinates") == record.get("coordinates")
+                and bool(record.get("outline")) and len(history.get("rows", [])) >= minimum,
+                f"Reviewed Apt map market link did not verify for {apt_id}")
     sample_market = json.loads(read(origin, "/api/apt/market-history?complex=catalog-d9ab675f3ab0ee2acce2c16f"))
     require(len(sample_market.get("rows", [])) >= 10 and sample_market.get("officialThrough"),
             "Banpo Central Xi does not resolve to verified public transaction history")

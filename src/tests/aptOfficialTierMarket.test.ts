@@ -22,8 +22,8 @@ test('map-only identities link to source-matched transaction history, not the ex
     assert.equal(aptCatalogMarketHistory(known.id)?.rows.length,expected);
   }
   const records=aptCatalogMarketDirectory();
-  assert.equal(records.length,116);
-  assert.equal(records.reduce((n,value)=>n+(aptCatalogMarketHistory(value.id)?.rows.length ?? 0),0),4673);
+  assert.equal(records.length,119);
+  assert.equal(records.reduce((n,value)=>n+(aptCatalogMarketHistory(value.id)?.rows.length ?? 0),0),4750);
   assert.equal(aptCatalogMarketHistory('toString'),undefined);
   assert.match(aptCatalogMarketTierLink('잠원',{name:'반포센트럴자이',homes:757,coordinates:[37.507069,127.001701]}) ?? '',/^catalog-/);
   assert.equal(aptCatalogMarketTierLink('잠원',{name:'반포센트럴자이',homes:758,coordinates:[37.507069,127.001701]}),undefined);
@@ -84,4 +84,19 @@ test('Seoul Forest River Foret Phase 1 uses lot 721, never Phase 2 or the old ou
   assert.deepEqual(officialAptTierBoundary('성수',ref),{outline:map.outline,coordinates:map.coordinates,outlineSource:'vworld'});
   assert.notDeepEqual(map.coordinates,ref.coordinates);
   assert.deepEqual(aptCatalogMarketHistory(id)?.rows,[['2026-11-09',59.9925,302000,22],['2026-04-06',59.9304,274000,25]]);
+});
+
+
+test('reviewed aliases with off-center or phase-sensitive pins remain one linked reference', async () => {
+  const { default: saved } = await import('../housing/apt-map-outlines/market-reviewed-dec09.json');
+  const count = {'래미안마포리버웰':8,'위례2차아이파크':7,'향촌현대4차':62} as Record<string,number>;
+  for (const [id, entry] of Object.entries(saved).filter(([,v])=>count[v.name])) {
+    const old = {name:entry.name,homes:entry.homes,coordinates: entry.tierAnchor as [number,number]};
+    const listed = aptCatalogMarketDirectory().filter(row=>row.id===id);
+    assert.equal(listed.length,1);
+    assert.equal(aptCatalogMarketTierLink(entry.tierArea,old),id);
+    assert.deepEqual(officialAptTierBoundary(entry.tierArea,old)?.coordinates,listed[0].coordinates);
+    assert.equal(aptCatalogMarketHistory(id)?.rows.length,count[entry.name]);
+  }
+  assert.equal(aptCatalogMarketTierLink('평촌',{name:'향촌현대5차',homes:780,coordinates:[37.386208959,126.959985579]}),undefined);
 });

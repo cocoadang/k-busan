@@ -22,8 +22,8 @@ test('map-only identities link to source-matched transaction history, not the ex
     assert.equal(aptCatalogMarketHistory(known.id)?.rows.length,expected);
   }
   const records=aptCatalogMarketDirectory();
-  assert.equal(records.length,190);
-  assert.equal(records.reduce((n,value)=>n+(aptCatalogMarketHistory(value.id)?.rows.length ?? 0),0),6306);
+  assert.equal(records.length,193);
+  assert.equal(records.reduce((n,value)=>n+(aptCatalogMarketHistory(value.id)?.rows.length ?? 0),0),6343);
   assert.equal(aptCatalogMarketHistory('toString'),undefined);
   assert.match(aptCatalogMarketTierLink('잠원',{name:'반포센트럴자이',homes:757,coordinates:[37.507069,127.001701]}) ?? '',/^catalog-/);
   assert.equal(aptCatalogMarketTierLink('잠원',{name:'반포센트럴자이',homes:758,coordinates:[37.507069,127.001701]}),undefined);
@@ -119,7 +119,7 @@ test('bulk repaired tier references stay unique and open the same stored market 
 
 test('rights-only entries get verified project links and cannot appear as ordinary transactions', async () => {
   const { default: refs } = await import('../housing/aptRightsProjectRefs.json');
-  assert.equal(Object.keys(refs).length,12);
+  assert.equal(Object.keys(refs).length,11);
   for (const [key,entry] of Object.entries(refs)) {
     const [area,name] = key.split('|');
     assert.equal(aptVerifiedRightsProjectLink(area,{name,homes:entry.homes,tradeKind:entry.tradeKind}),entry.href);
@@ -144,7 +144,8 @@ test('Acro Samsung links to its own two MOLIT trades and retains the OSM attribu
 test('verified rights have an internal detail without becoming ordinary sales', () => {
   for (const [id,n] of [['catalog-a9acbd7896c008a2a0dd54bf',23],['catalog-b322aac0280f35453c4ee2ad',3],['catalog-3eb342de667d836b8744596a',7]] as const) {
     const history=aptCatalogMarketHistory(id);
-    assert.ok(history?.rightsSource);
+    assert.ok(history);
+    if(id!=='catalog-3eb342de667d836b8744596a') assert.ok(history.rightsSource);
     assert.equal(history.rightsRows?.length,n);
     assert.deepEqual(history.rows,[]);
     assert.ok(history.rightsRows?.every(row=>row[4]==='입주권' || row[4]==='분양권'));
@@ -213,7 +214,7 @@ test('Seohyeon Hyoja Hyundai and Seongdong Xi link to their own market details',
   assert.equal(aptCatalogMarketHistory(hyo.id)?.rows.length,13);
   const xi=catalog.find(row=>row.id==='catalog-3eb342de667d836b8744596a')!;
   assert.equal(aptCatalogMarketTierLink('답십리',xi),xi.id);
-  assert.equal(aptVerifiedRightsProjectLink('답십리',{...xi,tradeKind:2}),'https://xi.co.kr/cgr/view?cmsMenuSeq=19318');
+  assert.equal(aptVerifiedRightsProjectLink('답십리',{...xi,tradeKind:2}),undefined);
   assert.equal(xi.outlineSource,'housing_plan');
   assert.equal(aptOutlineLabelPoint(xi.outline,xi.outlineSource),undefined);
   assert.match(outlineAttribution(xi.outlineSource,xi.outlineReference).label,/확정 지적 경계 아님/);
@@ -231,4 +232,26 @@ test('Lacerbo renders the sales-plan reference without using it to move the pin 
   assert.match(outlineAttribution(ref.outlineSource,ref.outlineReference).label,/청약·조합 배치도.*확정 지적 경계 아님/);
   assert.deepEqual(officialAptTierBoundary('왕십리',ref)?.outline,ref.outline);
   assert.match(aptCatalogMarketHistory(id)?.recruitmentNotice ?? '',/\.pdf$/);
+});
+
+test('verified Gyeonggi additions link without mixing initial supply with market data', async () => {
+  const {officialAptUnpricedPlan} = await import('../housing/aptOfficialTierMarket');
+  const byId=new Map(aptCatalogMarketDirectory().map(row=>[row.id,row]));
+  const ti='catalog-28d332097b302b33ffd531077';
+  const tiereone=byId.get(ti)!;
+  const plan=officialAptUnpricedPlan(ti,tiereone.name)!;
+  assert.equal(plan.outlineSource,'sales_plan');
+  assert.deepEqual(plan.supply?.bands,[[66,191000,197400],[74,223000,231800],[84,243000,268400]]);
+  const history=aptCatalogMarketHistory(ti)!;
+  assert.deepEqual(history.rows,[]);
+  assert.equal(history.rightsRows,undefined);
+  assert.deepEqual(history.noticeSupply,plan.supply);
+  assert.equal(officialAptUnpricedPlan(ti,'느티마을4단지'),undefined);
+  for (const [zone,suffix,count] of [['미금','eb90c76bb06d03403a07e642',16],['수지','b63fede45de22b7d91445a74',21]] as const) {
+    const id='catalog-'+suffix, detail=byId.get(id)!;
+    assert.equal(aptCatalogMarketTierLink(zone,detail),id);
+    assert.equal(aptCatalogMarketHistory(id)?.rows.length,count);
+  }
+  assert.equal(aptCatalogMarketHistory('catalog-3eb342de667d836b8744596a')?.rightsSource,undefined);
+  assert.ok(aptCatalogMarketHistory('catalog-3eb342de667d836b8744596a')?.rightsRows?.length);
 });

@@ -1,7 +1,7 @@
 import { calculateRecentMarketPeaks, recentMarketPeakWindow, recentMarketPeakDays, recentMarketPeakFallbackDays, recentMarketPeakBasis } from './aptRecentMarketPeaks';
 import indeogwonTheFirstSales from './aptIndeogwonTheFirstSales.json';
 import { aptMarketBackfillSales, aptOperatingMarketBackfill } from './aptMarketBackfill';
-import { aptCatalogMarketHistory, aptCatalogSavedMarketRows, aptCatalogMarketTierLink, aptVerifiedRightsProjectLink, cleanKnownAptOutlineOverlap, officialAptTierBoundary } from './aptOfficialTierMarket';
+import { aptCatalogMarketHistory, aptCatalogSavedMarketRows, aptCatalogMarketTierLink, aptVerifiedRightsProjectLink, cleanKnownAptOutlineOverlap, officialAptTierBoundary, officialAptUnpricedPlan } from './aptOfficialTierMarket';
 import { verifiedAptBatchBoundary, verifiedAptBatchReferenceBoundary } from './aptBatchMapBoundaries';
 import { addAptGtxA } from './aptGtxA';
 import type { AptTransitNetwork } from './aptTransitRouting';
@@ -742,7 +742,11 @@ export function createAptLivingPriceHandler(makeDb = firestore): RequestHandler 
             const projectReference = item.id ? undefined : aptVerifiedRightsProjectLink(row.name,item);
             return {...item,...geometry,...(marketId ? {marketId} : {}),...(projectReference ? {projectReference} : {})};
           });
-          return {...row, rankedComparisons, anchor: aptRepresentativeMedian(rankedComparisons) ?? row.anchor};
+          const unpricedRepresentatives = row.unpricedRepresentatives?.map(item=>{
+            const plan=officialAptUnpricedPlan(item.marketId,item.name);
+            return plan ? {...item,...plan} : item;
+          });
+          return {...row, rankedComparisons, ...(unpricedRepresentatives ? {unpricedRepresentatives} : {}), anchor: aptRepresentativeMedian(rankedComparisons) ?? row.anchor};
         });
         const full = {...info,
           smallReferenceAsOf:smallReference.asOf,

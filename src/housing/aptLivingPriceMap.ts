@@ -1,3 +1,4 @@
+import type { AptOutline, AptOutlineSource } from './aptComplexOutline';
 import { aptExpansionLivingArea, aptReferenceExpansion, isAptReferenceExpansion } from './aptReferenceExpansion';
 import yongsanTargets from './aptYongsanReviewedTargets.json';
 import wiryeVerified from './aptWiryeVerifiedScope.json';
@@ -182,6 +183,8 @@ const verifiedSameLivingAreas: Readonly<Record<string,string>> = {
 
 type UnpricedTierRepresentative = {
   name:string; homes:number; price:null; sales:0; projectReference:string; moveIn:string; parcel:string; source:string; rightsCheckedThrough:string;
+  marketId?:string; coordinates?:[number,number]; outline?:AptOutline; outlineSource?:AptOutlineSource; outlineReference?:string;
+  supply?:{notice:string;bands:readonly (readonly [area:number,min:number,max:number])[]};
 };
 type ReviewedTierSelectionRule = {exclude?:string[];only?:string[];include?:string[][];unpricedRepresentatives?:UnpricedTierRepresentative[]};
 

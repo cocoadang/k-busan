@@ -63,7 +63,8 @@ for d in primary:
  if not seoul and district.endswith('구') and city and not district.startswith(city[1]+' '):district=city[1]+' '+district
  l=(loc(('서울특별시' if seoul else '경기도')+' '+district+' '+(d.get('dong') or '')),lot(d.get('parcel')))
  claim(i,l,name(d.get('name')),(d.get('approvalDate') or '')[:4],road(ad))
-for d in market:
+market_ids={m['id'] for m in market}
+for d in [*market, *({'id':i,**v} for i,v in reviewed.items() if i not in market_ids)]:
  i=d['id']; v=reviewed.get(i,{}); base=metadata.get(i,{})
  if d.get('approvalDate'):
   eligible(i,{**base,**d,'district':d.get('district') or base.get('district') or v.get('district'), 'dong':d.get('dong') or base.get('dong') or v.get('dong')})

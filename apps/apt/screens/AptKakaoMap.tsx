@@ -1,3 +1,4 @@
+import { aptRentalMapLabel } from '../../../src/housing/aptRentalMap';
 import { aptRecentMarketPin, aptRecentMarketPinText, aptMarketStart, aptMarketStartZoom } from './aptRecentMarketPin';
 import { type RecentMarketPeaks } from '../../../src/housing/aptRecentMarketPeaks';
 import { useEffect, useRef, useState } from 'react';
@@ -123,6 +124,7 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailu
         if (!supplemental) overlays.push(overlay);
         return {button,overlay};
       }
+      const rentalMarkers = new Map(complexes.flatMap(complex=>{const kind=aptRentalMapLabel(complex);return kind ? [[complex.id,kind] as const] : [];}));
       complexes.forEach(complex => {
         const position = point(aptOutlineLabelPoint(complex.outline) ?? complex.coordinates);
         const marker = pin(position,aptDisplayName(complex),false,()=>onSelect(complex.id));
@@ -146,16 +148,17 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailu
       const drawPrices=()=>{
         const close=map.getLevel()<=4;
         for(const [id,button] of markers) {
-          const peak=close?priceRows.current[id]:undefined;
+          const rental=rentalMarkers.get(id);
+          const peak=close&&!rental?priceRows.current[id]:undefined;
           const key=close?[peak?.price,peak?.area,peak?.date,peak?.older].join('|'):'';
           if(button.dataset.peak===key)continue;
           button.dataset.peak=key;
           const title=button.dataset.pinTitle ?? '';
-          button.title=close ? aptRecentMarketPinText(title,peak).title : title;
+          button.title=close ? aptRecentMarketPinText(title,peak,rental).title : title;
           button.setAttribute('aria-label',button.title);
           if(close) {
             button.className='block rounded-md aria-pressed:ring-2 aria-pressed:ring-blue-700';
-            button.replaceChildren(aptRecentMarketPin(title,peak));
+            button.replaceChildren(aptRecentMarketPin(title,peak,rental));
           } else {
             button.className=button.dataset.pinClass ?? '';
             button.replaceChildren();
@@ -240,7 +243,8 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailu
         const current=catalogPins.current.get(selected.id);
         if (current) current.setPosition(pinPosition);
         else {
-          const pinContent=aptRecentMarketPin(aptDisplayName(selected),priceRows.current[selected.id]);
+          const rental=aptRentalMapLabel(selected);
+          const pinContent=aptRecentMarketPin(aptDisplayName(selected),rental ? undefined : priceRows.current[selected.id],rental);
           pinContent.setAttribute('aria-hidden','true');
           const pin=new sdk.CustomOverlay({position:pinPosition,content:pinContent,clickable:false,zIndex:5});
           pin.setMap(map);

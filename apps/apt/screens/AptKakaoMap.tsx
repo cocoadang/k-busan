@@ -2,7 +2,7 @@ import { aptRentalMapLabel } from '../../../src/housing/aptRentalMap';
 import { aptRecentMarketPin, aptRecentMarketPinText, aptMarketStart, aptMarketStartZoom } from './aptRecentMarketPin';
 import { type RecentMarketPeaks } from '../../../src/housing/aptRecentMarketPeaks';
 import { useEffect, useRef, useState } from 'react';
-import { aptOutlineLabelPoint, outlineAttribution, loadAptComplexOutline, type AptOutline, type AptOutlineSource } from '../../../src/housing/aptComplexOutline';
+import { aptOutlineLabelPoint, aptProjectAreaColor, outlineAttribution, loadAptComplexOutline, type AptOutline, type AptOutlineSource } from '../../../src/housing/aptComplexOutline';
 import { catalogBoundaries, catalogBoundaryRecordForSelection, type CatalogBounds, type CatalogBoundary } from '../../../src/housing/aptCatalogBoundaryTiles';
 import { aptDisplayName } from '../../../src/housing/aptComplexNames';
 import { aptProjectTimelineUrl, aptRedevelopmentPlaces } from '../../../src/housing/aptRedevelopmentPlaces';
@@ -30,7 +30,7 @@ type KakaoMaps = {
   LatLngBounds: new () => Bounds;
   Map: new (element: HTMLElement, options: { center: Position; level: number }) => KakaoMap;
   CustomOverlay: new (options: { position: Position; content: HTMLElement; clickable: boolean; zIndex: number }) => Overlay & { setPosition(position: Position): void };
-  Polygon: new (options: { path: Position[][]; strokeColor: string; strokeWeight: number; fillColor: string; fillOpacity: number; zIndex?: number }) => Overlay;
+  Polygon: new (options: { path: Position[][]; strokeColor: string; strokeWeight: number; strokeStyle?: 'shortdash'; fillColor: string; fillOpacity: number; zIndex?: number }) => Overlay;
   event: {
     preventMap(): void;
     addListener(target: KakaoMap | Overlay, event: 'idle' | 'zoom_changed' | 'click', fn: () => void): void;
@@ -102,7 +102,7 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailu
     let positionSequence = 0;
     try {
       const initial = initialSelection.current;
-      const map = new sdk.Map(element, { center: point(aptOutlineLabelPoint(initial?.outline) ?? initial?.coordinates ?? aptMarketStart), level: initial ? 3 : aptMarketStartZoom.kakao });
+      const map = new sdk.Map(element, { center: point(aptOutlineLabelPoint(initial?.outline, initial?.outlineSource) ?? initial?.coordinates ?? aptMarketStart), level: initial ? 3 : aptMarketStartZoom.kakao });
       activeMap.current = map;
       buttons.current = markers;
       const pinOverlays = new Map<string, InstanceType<KakaoMaps['CustomOverlay']>>();
@@ -126,7 +126,7 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailu
       }
       const rentalMarkers = new Map(complexes.flatMap(complex=>{const kind=aptRentalMapLabel(complex);return kind ? [[complex.id,kind] as const] : [];}));
       complexes.forEach(complex => {
-        const position = point(aptOutlineLabelPoint(complex.outline) ?? complex.coordinates);
+        const position = point(aptOutlineLabelPoint(complex.outline, complex.outlineSource) ?? complex.coordinates);
         const marker = pin(position,aptDisplayName(complex),false,()=>onSelect(complex.id));
         markers.set(complex.id,marker.button);
         pinOverlays.set(complex.id,marker.overlay);
@@ -220,7 +220,7 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailu
     buttons.current.forEach((button, id) => button.setAttribute('aria-pressed', String(id === selected?.id)));
     const map = activeMap.current;
     if (!map || !selected) return;
-    const position = new sdk.LatLng(...(aptOutlineLabelPoint(selected.outline) ?? selected.coordinates));
+    const position = new sdk.LatLng(...(aptOutlineLabelPoint(selected.outline, selected.outlineSource) ?? selected.coordinates));
     map.setCenter(position);
     map.setLevel(3);
     const controller = new AbortController();
@@ -237,7 +237,7 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailu
       if (signal.aborted || !polygons.length) return;
       const bounds = new sdk.LatLngBounds();
       bounds.extend(position);
-      const middle = aptOutlineLabelPoint(polygons);
+      const middle = aptOutlineLabelPoint(polygons, selected?.outlineSource);
       if (middle) {
         const pinPosition=new sdk.LatLng(...middle);
         const current=catalogPins.current.get(selected.id);
@@ -257,7 +257,9 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailu
           bounds.extend(vertex);
           return vertex;
         }));
-        const shape = new sdk.Polygon({ path, strokeColor: '#1d4ed8', strokeWeight: 3, fillColor: '#1d4ed8', fillOpacity: 0.10, zIndex:3 });
+        const interim = selected.outlineSource === 'project_area';
+        const color = interim ? aptProjectAreaColor : '#1d4ed8';
+        const shape = new sdk.Polygon({ path, strokeColor: color, strokeWeight: 3, ...(interim ? { strokeStyle: 'shortdash' } : {}), fillColor: color, fillOpacity: interim ? 0.04 : 0.10, zIndex:3 });
         shapes.push(shape);
         shape.setMap(map);
       });

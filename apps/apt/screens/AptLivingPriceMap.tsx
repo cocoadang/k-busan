@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Search, X } from 'lucide-react';
 import { loadAptKakaoMaps } from './AptKakaoMap';
-import { aptOutlineLabelPoint, loadAptComplexOutline, outlineAttribution, type AptOutline, type AptOutlineSource } from '../../../src/housing/aptComplexOutline';
+import { aptOutlineLabelPoint, aptProjectAreaColor, loadAptComplexOutline, outlineAttribution, type AptOutline, type AptOutlineSource } from '../../../src/housing/aptComplexOutline';
 import {
   aptLivingPriceColor, aptLivingMinimumHouseholds, aptLivingPriceText, aptRepresentativeBandText, aptLivingRankText, type AptLivingPriceResult,
 } from '../../../src/housing/aptLivingPriceMap';
@@ -88,10 +88,11 @@ function PriceMap({ rows, highestScore, selection, onSelect, onFocus, onMapClick
       let shownArea: string | null = null;
       const paleOutline = {strokeColor:'#60a5fa',strokeWeight:2,fillColor:'#93c5fd',fillOpacity:0.10};
       const activeOutline = {strokeColor:'#1d4ed8',strokeWeight:3,fillColor:'#2563eb',fillOpacity:0.22};
+      const referenceOutline = {strokeColor:aptProjectAreaColor,strokeWeight:2,fillColor:aptProjectAreaColor,fillOpacity:0.04,strokeStyle:'shortdash' as const};
       type Outline = InstanceType<Maps['Polygon']> & {setOptions(options:typeof paleOutline):void};
       type Representative = {
         position:InstanceType<Maps['LatLng']>; overlay:InstanceType<Maps['CustomOverlay']>; button:HTMLButtonElement;
-        shapes:Outline[]; pointer:boolean; keyboard:boolean; boundaryHover:boolean; index:number;
+        shapes:Outline[]; pointer:boolean; keyboard:boolean; boundaryHover:boolean; index:number; interim:boolean;
       };
       let representatives: Representative[] = [];
       let pressed: number | null = null;
@@ -99,7 +100,7 @@ function PriceMap({ rows, highestScore, selection, onSelect, onFocus, onMapClick
         const highlighted = pressed===pin.index || pin.pointer || pin.keyboard || pin.boundaryHover;
         pin.button.dataset.highlighted = String(highlighted);
         pin.button.setAttribute('aria-pressed',String(pressed===pin.index));
-        pin.shapes.forEach(shape=>shape.setOptions(highlighted ? activeOutline : paleOutline));
+        pin.shapes.forEach(shape=>shape.setOptions(pin.interim ? {...referenceOutline,strokeWeight:highlighted?3:2} : highlighted ? activeOutline : paleOutline));
       };
       let outlineRequest: AbortController | undefined;
       type Position = InstanceType<Maps['LatLng']>;
@@ -132,7 +133,7 @@ function PriceMap({ rows, highestScore, selection, onSelect, onFocus, onMapClick
           for (const polygon of polygons) {
             if (!polygon.length || polygon.some(ring=>ring.length<4 || ring.some(([lat,lng])=>!Number.isFinite(lat) || !Number.isFinite(lng)))) continue;
             const path = polygon.map(ring=>ring.map(point=>new sdk.LatLng(...point)));
-            const shape = new sdk.Polygon({path,...paleOutline}) as Outline;
+            const shape = new sdk.Polygon({path,...(pin.interim ? referenceOutline : paleOutline)}) as Outline;
             pin.shapes.push(shape);
             sdk.event.addListener(shape,'mouseover',()=>{pin.boundaryHover=true; emphasize(pin);});
             sdk.event.addListener(shape,'mouseout',()=>{pin.boundaryHover=false; emphasize(pin);});
@@ -160,7 +161,7 @@ function PriceMap({ rows, highestScore, selection, onSelect, onFocus, onMapClick
         const row = rows.find(x=>x.name===name);
         row?.rankedComparisons.forEach((item,index)=>{
           if (!item.coordinates) return;
-          const position = new sdk.LatLng(...(aptOutlineLabelPoint(item.outline) ?? item.coordinates));
+          const position = new sdk.LatLng(...(aptOutlineLabelPoint(item.outline, item.outlineSource) ?? item.coordinates));
           const button = document.createElement('button');
           button.type = 'button';
           button.className = 'grid size-8 cursor-pointer place-items-center rounded-full border-2 border-white bg-blue-100 text-sm font-bold text-blue-900 shadow-md data-[highlighted=true]:bg-blue-700 data-[highlighted=true]:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-900';
@@ -169,7 +170,7 @@ function PriceMap({ rows, highestScore, selection, onSelect, onFocus, onMapClick
           button.setAttribute('aria-label',`대표 단지 ${index+1}위 ${item.name}`);
           const overlay = new sdk.CustomOverlay({position,content:button,clickable:true,zIndex:20});
           overlay.setMap(map);
-          const pin:Representative = {position,overlay,button,shapes:[],pointer:false,keyboard:false,boundaryHover:false,index};
+          const pin:Representative = {position,overlay,button,shapes:[],pointer:false,keyboard:false,boundaryHover:false,index,interim:item.outlineSource === 'project_area'};
           representatives.push(pin);
           emphasize(pin);
           button.addEventListener('pointerenter',()=>{pin.pointer=true; emphasize(pin);});

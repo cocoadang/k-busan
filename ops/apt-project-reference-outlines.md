@@ -1,0 +1,7 @@
+# Redevelopment-area map references (2026-12-09)
+
+These two amber dashed outlines are display-only project areas, not the legal boundary of the apartment land. They cannot relocate market pins or enter the school boundary audit.
+
+- 프레스티어자이: official Gwacheon continuous-cadastral release [2026-07-27](https://www.data.go.kr/data/15144894/fileData.do), EPSG:5186, union of PNU 4129010900100070000 and 4129010900100070001. This union measures 60,678.48 m², matching the 60,678.8 m² project area in [Gwacheon notice 2025-64](https://www.gccity.go.kr/portal/saeol/gosi/view.do?mId=0301040000&notAncmtMgtNo=30285). It is not the 55,948.7 m² apartment lot in that notice.
+- 라체르보푸르지오써밋: official [서울플랜+ public spatial layer](https://data.seoul.go.kr/dataList/OA-22712/F/1/datasetView.do), September 2026 release, PRESENT_SN 11000UQ120PS202411014428, SIGNGU_SE 11200, DGM_NM 행당7. This is the municipal planning reference geometry for the development in [Seongdong notice 2025-76](https://www.sd.go.kr/pr/selectBbsNttView.do?bbsNo=170&key=4191&nttNo=347207), not a trace of the 2025 notice attachment or a cadastral survey. Geographic area agrees with SHAPE_AREA (49,445.4 m²) to <1 m². Do not use DGM_AR as geometric plot area or claim the polygon matches the gazette annex.
+- Replace each only with a positively identified official apartment lot when a final notice and usable parcel geometry are available. Preserve the stable catalog IDs and saved transaction data.

@@ -1,19 +1,23 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
-import {flowChange,flowPointAt,flowRanking,flowRelative,tierFlowAsset,unpackTierFlow} from '../housing/aptTierFlow';
+import {flowChange,fullWindowStart,flowPointAt,flowRanking,flowRelative,tierFlowAsset,unpackTierFlow} from '../housing/aptTierFlow';
 
 const data=unpackTierFlow(JSON.parse(readFileSync('public'+tierFlowAsset,'utf8')));
 const last=data.periods.length-1;
-test('six-month windows cover verified months and never fill absent regions',()=>{
-  assert.equal(data.version,4);
+test('short reference windows and complete six-month windows cover verified actual sales',()=>{
+  assert.equal(data.version,5);
   assert.equal(data.anchor,'압구정');
-  assert.ok(data.periods.length>=83);
-  assert.equal(data.periods[0].label,'2006-06');
+  assert.ok(data.periods.length>=88);
+  assert.equal(data.periods[0].label,'2006-01');
+  assert.equal(fullWindowStart(data),5);
+  assert.equal(data.periods[fullWindowStart(data)].label,'2006-06');
   assert.ok(data.periods[last].label>='2026-11');
   for (const [i,p] of data.periods.entries()) {
     const start=new Date(p.start+'T00:00:00Z'), end=new Date(p.end+'T00:00:00Z');
-    assert.equal((end.getUTCFullYear()-start.getUTCFullYear())*12+end.getUTCMonth()-start.getUTCMonth(),5);
+    assert.equal((end.getUTCFullYear()-start.getUTCFullYear())*12+end.getUTCMonth()-start.getUTCMonth(),p.months-1);
+    assert.equal(p.months,i<5?i+1:6);
+    if(i<5) assert.equal(p.start,'2006-01-01');
     assert.equal(start.getUTCDate(),1);
     assert.equal(new Date(end.getTime()+86_400_000).getUTCDate(),1);
     assert.match(p.coverage ?? '',/^서울(?:·경기)?(?:·인천)?$/);
@@ -25,10 +29,13 @@ test('six-month windows cover verified months and never fill absent regions',()=
   assert.ok(flowRanking(data,last).length>=138);
   assert.equal(data.periods[0].coverage,'서울·경기·인천');
   assert.equal(data.periods[last].coverage,'서울·경기·인천');
-  assert.ok(Object.values(data.areas).some(a=>a.region==='인천' && flowPointAt(a,0)));
+  assert.ok(Object.values(data.areas).some(a=>a.region==='인천' && flowPointAt(a,fullWindowStart(data))));
+  assert.equal(data.periods[0].anchorMissing,true);
+  assert.ok((data.periods[0].observedSales ?? 0)>0);
+  assert.equal(flowRanking(data,0).length,0);
   assert.ok(Object.values(data.areas).some(a=>a.region==='인천' && flowPointAt(a,last)));
-  assert.ok(flowPointAt(data.areas['대화·주엽'],0));
-  assert.ok(flowPointAt(data.areas['부천상동역'],0));
+  assert.ok(flowPointAt(data.areas['대화·주엽'],fullWindowStart(data)));
+  assert.ok(flowPointAt(data.areas['부천상동역'],fullWindowStart(data)));
   assert.ok(flowPointAt(data.areas['송도센트럴파크'],last));
 });
 test('each index ranks observed top representatives and allows the selected cohort to change',()=>{
@@ -47,12 +54,22 @@ test('each index ranks observed top representatives and allows the selected coho
   assert.ok(dynamic);
   for(let i=0;i<=last;i++) {
     const ranking=flowRanking(data,i), anchor=ranking.find(row=>row.name===data.anchor);
-    assert.equal(anchor?.relative,100);
+    assert.equal(anchor?.relative,data.periods[i].anchorMissing?undefined:100);
     assert.ok(ranking.every((r,pos)=>!pos||r.price<=ranking[pos-1].price));
     const observed=ranking.flatMap(r=>(r.area.periodSamples?.[i] ?? []).map(([id])=>id));
     assert.equal(new Set(observed).size,observed.length,'repeated complex across two living areas');
   }
   assert.equal(flowRelative(undefined,5000),null);
   assert.equal(flowRelative(3000,6000),50);
-  assert.equal(flowChange(data.areas['압구정'],data.areas['압구정'],0,last),0);
+  assert.equal(flowChange(data.areas['압구정'],data.areas['압구정'],fullWindowStart(data),last),0);
+});
+
+test('the previously blank gaps have source-backed ordinary-sale observations',()=>{
+  for(const zone of ['방배','둔촌','방이','수내','오리','의왕시청','고촌','인천터미널역','인천가좌역','검암역']){
+    assert.ok(flowPointAt(data.areas[zone],last),zone);
+  }
+  assert.ok(!data.areas['고양장항']?.points[last]);
+  const phases=data.areas['방이'].periodSamples?.[last] ?? [];
+  assert.ok(phases.length>=2);
+  assert.equal(new Set(phases.map(([id])=>id)).size,phases.length);
 });

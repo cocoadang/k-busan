@@ -17,6 +17,7 @@ export default function AptTierFlowMap({data,focus,onFocus,picks,onAdd}:{
   const locations=useMemo(()=>flowMapLocations(data),[data]);
   const month=longMonth(data.periods[focus].label);
   const coverage=data.periods[focus].coverage;
+  const months=data.periods[focus].months;
   const last=data.periods.length-1;
   const selectedData=selected ? flowMapMarker(data,selected,focus) : null;
 
@@ -130,8 +131,9 @@ export default function AptTierFlowMap({data,focus,onFocus,picks,onAdd}:{
   return <section aria-labelledby="flow-index-map" className="space-y-3 rounded-2xl border border-slate-200 bg-white p-3 sm:p-5">
     <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
       <h3 id="flow-index-map" className="text-sm font-bold">상대지수 지도</h3>
-      <output htmlFor="flow-time-slider" className="rounded-lg bg-blue-50 px-2.5 py-1 text-sm font-bold tabular-nums text-blue-900">{month}{coverage&&<span className="ml-1.5 text-[10px] font-semibold text-slate-500">{coverage==='서울'?'서울 자료만':coverage}</span>}{data.periods[focus].tradeMethodUnknown&&<span className="ml-1.5 text-[10px] font-semibold text-slate-500">거래유형 미공개 포함</span>}</output>
+      <output htmlFor="flow-time-slider" className="rounded-lg bg-blue-50 px-2.5 py-1 text-sm font-bold tabular-nums text-blue-900">{month}{coverage&&<span className="ml-1.5 text-[10px] font-semibold text-slate-500">{coverage==='서울'?'서울 자료만':coverage}</span>}{months<6&&<span className="ml-1.5 text-[10px] font-semibold text-amber-800">{months}개월 참고</span>}{data.periods[focus].tradeMethodUnknown&&<span className="ml-1.5 text-[10px] font-semibold text-slate-500">거래유형 미공개 포함</span>}</output>
     </div>
+    {data.periods[focus].anchorMissing&&<p className="text-xs text-slate-600">확인한 단지 거래 {new Intl.NumberFormat('ko-KR').format(data.periods[focus].observedSales ?? 0)}건 · {data.anchor} 기준 거래가 없어 상대지수는 표시하지 않습니다.</p>}
     <div className="rounded-xl bg-slate-50 px-3 py-2.5">
       <label htmlFor="flow-time-slider" className="text-xs font-semibold text-slate-700">기준 시점</label>
       <input id="flow-time-slider" type="range" min={0} max={last} step={1} value={focus} onChange={e=>onFocus(Number(e.currentTarget.value))}

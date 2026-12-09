@@ -1,0 +1,519 @@
+[
+ {
+  "id": "A13771001",
+  "name": "방배롯데캐슬아르떼",
+  "homes": 744,
+  "district": "서초구",
+  "dong": "방배동",
+  "address": "서울특별시 서초구 방배천로18길 11",
+  "legalAddress": "서울특별시 서초구 방배동 424-28",
+  "roadAddress": "방배천로18길 11",
+  "coordinates": [
+   37.483623145,
+   126.98444668
+  ],
+  "approvalDate": "2013-11-20",
+  "registrationSource": "https://openapt.seoul.go.kr/openApt/index.do?aptCode=A13771001",
+  "locationSource": "Apt canonical verified address/complex point; not polygon",
+  "registeredNames": [
+   "롯데캐슬아르떼"
+  ],
+  "fixedArea": "방배",
+  "matchKeys": [
+   [
+    "서울특별시 서초구 방배동 424-28",
+    "롯데캐슬아르떼",
+    "2013",
+    "방배천로18길 11"
+   ]
+  ],
+  "inheritSelector": "reference:eca015ca363785e572049fc9",
+  "rebId": "11650120293669",
+  "existingCanonicalAliases": [
+   "catalog-cb4a44570dcb0c26ff987b41"
+  ]
+ },
+ {
+  "id": "A10021122",
+  "name": "올림픽파크포레온",
+  "homes": 12032,
+  "district": "강동구",
+  "dong": "둔촌동",
+  "address": "서울특별시 강동구 양재대로 1300",
+  "legalAddress": "서울특별시 강동구 둔촌동 633",
+  "roadAddress": "양재대로 1300",
+  "coordinates": [
+   37.523895,
+   127.139407
+  ],
+  "approvalDate": "2024-11-25",
+  "registrationSource": "https://openapt.seoul.go.kr/openApt/index.do?aptCode=A10021122",
+  "locationSource": "Apt canonical verified address/complex point; not polygon",
+  "registeredNames": [
+   "올림픽파크포레온"
+  ],
+  "fixedArea": "둔촌",
+  "matchKeys": [
+   [
+    "서울특별시 강동구 둔촌동 633",
+    "올림픽파크포레온",
+    "2024",
+    "양재대로 1300"
+   ]
+  ]
+ },
+ {
+  "id": "reb-11710120021805",
+  "name": "올림픽선수기자촌1단지",
+  "homes": 1848,
+  "district": "송파구",
+  "dong": "방이동",
+  "address": "서울특별시 송파구 양재대로 1218",
+  "legalAddress": "서울특별시 송파구 방이동 89",
+  "roadAddress": "양재대로 1218",
+  "coordinates": [
+   37.51778,
+   127.13632
+  ],
+  "approvalDate": "1988-06-14",
+  "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+  "locationSource": "https://openapt.seoul.go.kr/openApt/index.do?aptCode=A13805002 (공통 단지 기준점; 차수별 건물 중심을 아님)",
+  "registeredNames": [
+   "올림픽선수기자촌1단지"
+  ],
+  "fixedArea": "방이",
+  "matchKeys": [
+   [
+    "서울특별시 송파구 방이동 89",
+    "올림픽선수기자촌1단지",
+    "1988",
+    "양재대로 1218"
+   ]
+  ],
+  "inheritSelector": "large:A13805002",
+  "rebId": "11710120021805",
+  "parentKaptId": "A13805002"
+ },
+ {
+  "id": "reb-11710120021806",
+  "name": "올림픽선수기자촌2단지",
+  "homes": 2188,
+  "district": "송파구",
+  "dong": "방이동",
+  "address": "서울특별시 송파구 양재대로 1218",
+  "legalAddress": "서울특별시 송파구 방이동 89",
+  "roadAddress": "양재대로 1218",
+  "coordinates": [
+   37.51778,
+   127.13632
+  ],
+  "approvalDate": "1988-06-14",
+  "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+  "locationSource": "https://openapt.seoul.go.kr/openApt/index.do?aptCode=A13805002 (공통 단지 기준점; 차수별 건물 중심을 아님)",
+  "registeredNames": [
+   "올림픽선수기자촌2단지"
+  ],
+  "fixedArea": "방이",
+  "matchKeys": [
+   [
+    "서울특별시 송파구 방이동 89",
+    "올림픽선수기자촌2단지",
+    "1988",
+    "양재대로 1218"
+   ]
+  ],
+  "inheritSelector": "large:A13805002",
+  "rebId": "11710120021806",
+  "parentKaptId": "A13805002"
+ },
+ {
+  "id": "reb-11710100002300",
+  "name": "올림픽선수기자촌3단지",
+  "homes": 1504,
+  "district": "송파구",
+  "dong": "방이동",
+  "address": "서울특별시 송파구 양재대로 1218",
+  "legalAddress": "서울특별시 송파구 방이동 89",
+  "roadAddress": "양재대로 1218",
+  "coordinates": [
+   37.51778,
+   127.13632
+  ],
+  "approvalDate": "1988-06-14",
+  "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+  "locationSource": "https://openapt.seoul.go.kr/openApt/index.do?aptCode=A13805002 (공통 단지 기준점; 차수별 건물 중심을 아님)",
+  "registeredNames": [
+   "올림픽선수기자촌3단지"
+  ],
+  "fixedArea": "방이",
+  "matchKeys": [
+   [
+    "서울특별시 송파구 방이동 89",
+    "올림픽선수기자촌3단지",
+    "1988",
+    "양재대로 1218"
+   ]
+  ],
+  "inheritSelector": "large:A13805002",
+  "rebId": "11710100002300",
+  "parentKaptId": "A13805002"
+ },
+ {
+  "id": "reb-41135100006269",
+  "name": "파크타운(롯데)",
+  "homes": 842,
+  "district": "성남시 분당구",
+  "dong": "수내동",
+  "address": "경기도 성남시 분당구 내정로 152",
+  "legalAddress": "경기도 성남시 분당구 수내동 55",
+  "roadAddress": "내정로 152",
+  "coordinates": [
+   37.371624,
+   127.119541
+  ],
+  "approvalDate": "1993-05-27",
+  "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+  "locationSource": "Apt canonical verified address/complex point; not polygon",
+  "registeredNames": [
+   "파크타운(롯데)"
+  ],
+  "fixedArea": "수내",
+  "matchKeys": [
+   [
+    "경기도 성남시 분당구 수내동 55",
+    "파크타운(롯데)",
+    "1993",
+    "내정로 152"
+   ]
+  ],
+  "inheritSelector": "large:A10026318",
+  "rebId": "41135100006269"
+ },
+ {
+  "id": "reb-41135100006268",
+  "name": "파크타운(대림)",
+  "homes": 749,
+  "district": "성남시 분당구",
+  "dong": "수내동",
+  "address": "경기도 성남시 분당구 내정로 186",
+  "legalAddress": "경기도 성남시 분당구 수내동 51",
+  "roadAddress": "내정로 186",
+  "coordinates": [
+   37.374657727521,
+   127.1211030447
+  ],
+  "approvalDate": "1993-05-27",
+  "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+  "locationSource": "https://jusoga.com/b/4113510200100510000011015/",
+  "registeredNames": [
+   "파크타운(대림)"
+  ],
+  "fixedArea": "수내",
+  "matchKeys": [
+   [
+    "경기도 성남시 분당구 수내동 51",
+    "파크타운(대림)",
+    "1993",
+    "내정로 186"
+   ],
+   [
+    "경기도 성남시 분당구 수내동 51",
+    "파크타운(대림)",
+    "1993",
+    "내정로166번길 7-6"
+   ]
+  ],
+  "inheritSelector": "large:A10026318",
+  "rebId": "41135100006268",
+  "roadNotes": "Alternate check requires exact PNU + raw phase name + raw year, not road alone."
+ },
+ {
+  "id": "reb-41135100006271",
+  "name": "파크타운(서안)",
+  "homes": 798,
+  "district": "성남시 분당구",
+  "dong": "수내동",
+  "address": "경기도 성남시 분당구 수내로 148",
+  "legalAddress": "경기도 성남시 분당구 수내동 52",
+  "roadAddress": "수내로 148",
+  "coordinates": [
+   37.3720023,
+   127.1228665
+  ],
+  "approvalDate": "1993-05-27",
+  "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+  "locationSource": "https://findby.co.kr/details/13599-411353180039-st-652beef04e0223ae180292b4",
+  "registeredNames": [
+   "파크타운(서안)"
+  ],
+  "fixedArea": "수내",
+  "matchKeys": [
+   [
+    "경기도 성남시 분당구 수내동 52",
+    "파크타운(서안)",
+    "1993",
+    "수내로 148"
+   ],
+   [
+    "경기도 성남시 분당구 수내동 52",
+    "파크타운(서안)",
+    "1993",
+    "내정로174번길 42"
+   ]
+  ],
+  "inheritSelector": "large:A10026318",
+  "rebId": "41135100006271",
+  "roadNotes": "Alternate check requires exact PNU + raw phase name + raw year, not road alone."
+ },
+ {
+  "id": "reb-41135100006270",
+  "name": "파크타운(삼익)",
+  "homes": 639,
+  "district": "성남시 분당구",
+  "dong": "수내동",
+  "address": "경기도 성남시 분당구 내정로166번길 42",
+  "legalAddress": "경기도 성남시 분당구 수내동 54",
+  "roadAddress": "내정로166번길 42",
+  "coordinates": [
+   37.3700236,
+   127.1216492
+  ],
+  "approvalDate": "1993-05-27",
+  "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+  "locationSource": "https://findby.co.kr/details/13599-411354340035-st-652beef04e0223ae180292b3",
+  "registeredNames": [
+   "파크타운(삼익)"
+  ],
+  "fixedArea": "수내",
+  "matchKeys": [
+   [
+    "경기도 성남시 분당구 수내동 54",
+    "파크타운(삼익)",
+    "1993",
+    "내정로166번길 42"
+   ]
+  ],
+  "inheritSelector": "large:A10026318",
+  "rebId": "41135100006270",
+  "roadNotes": "Alternate check requires exact PNU + raw phase name + raw year, not road alone."
+ },
+ {
+  "id": "reb-41135100050507",
+  "name": "까치마을(4단지)(선경)",
+  "homes": 550,
+  "district": "성남시 분당구",
+  "dong": "구미동",
+  "address": "경기도 성남시 분당구 미금일로 58",
+  "legalAddress": "경기도 성남시 분당구 구미동 63",
+  "roadAddress": "미금일로 58",
+  "coordinates": [
+   37.346651,
+   127.114029
+  ],
+  "approvalDate": "1995-07-28",
+  "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+  "locationSource": "Apt canonical complex shared official parcel 구미동 63 and main address 미금일로 58; not phase centroid",
+  "registeredNames": [
+   "까치마을(4단지)(선경)"
+  ],
+  "fixedArea": "오리",
+  "matchKeys": [
+   [
+    "경기도 성남시 분당구 구미동 63",
+    "까치마을(4단지)(선경)",
+    "1995",
+    "미금일로 58"
+   ]
+  ],
+  "inheritSelector": "large:A46374321",
+  "rebId": "41135100050507"
+ },
+ {
+  "id": "reb-41135100006366",
+  "name": "까치마을(4단지)(롯데)",
+  "homes": 574,
+  "district": "성남시 분당구",
+  "dong": "구미동",
+  "address": "경기도 성남시 분당구 미금일로 58",
+  "legalAddress": "경기도 성남시 분당구 구미동 63",
+  "roadAddress": "미금일로 58",
+  "coordinates": [
+   37.346651,
+   127.114029
+  ],
+  "approvalDate": "1995-07-28",
+  "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+  "locationSource": "Apt canonical complex shared official parcel 구미동 63 and main address 미금일로 58; not phase centroid",
+  "registeredNames": [
+   "까치마을(4단지)(롯데)"
+  ],
+  "fixedArea": "오리",
+  "matchKeys": [
+   [
+    "경기도 성남시 분당구 구미동 63",
+    "까치마을(4단지)(롯데)",
+    "1995",
+    "미금일로 58"
+   ]
+  ],
+  "inheritSelector": "large:A46374321",
+  "rebId": "41135100006366"
+ },
+ {
+  "id": "catalog-e15a6d39f857a8318bb46fae",
+  "name": "까치마을(2단지)(주공)",
+  "homes": 768,
+  "district": "성남시 분당구",
+  "dong": "구미동",
+  "address": "경기도 성남시 분당구 미금일로 22",
+  "legalAddress": "경기도 성남시 분당구 구미동 88",
+  "roadAddress": "미금일로 22",
+  "coordinates": [
+   37.347557807,
+   127.117287545
+  ],
+  "approvalDate": "1995-04-24",
+  "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+  "locationSource": "Apt canonical verified address/complex point; not polygon",
+  "registeredNames": [
+   "까치마을(2단지)(주공)"
+  ],
+  "fixedArea": "오리",
+  "matchKeys": [
+   [
+    "경기도 성남시 분당구 구미동 88",
+    "까치마을(2단지)(주공)",
+    "1995",
+    "미금일로 22"
+   ],
+   [
+    "경기도 성남시 분당구 구미동 88",
+    "까치마을(2단지)(주공)",
+    "1996",
+    "미금일로 22"
+   ]
+  ],
+  "rebId": "41135100006370",
+  "rawAlternativeYear": "Same exact road and lot, MOLIT has 1995 and 1996; REB has 1995-04-24; 1996 holds the only valid 59+ transaction in this latest window."
+ },
+ {
+  "id": "reb-41430120447802",
+  "name": "e편한세상고천파크루체",
+  "homes": 870,
+  "district": "의왕시",
+  "dong": "고천동",
+  "address": "경기도 의왕시 시청1로 10",
+  "legalAddress": "경기도 의왕시 고천동 522",
+  "roadAddress": "시청1로 10",
+  "coordinates": [
+   37.347158,
+   126.9687392
+  ],
+  "approvalDate": "2023-08-18",
+  "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+  "locationSource": "Apt reviewed source exact road: https://findby.co.kr/details/16075-414303354609-st-6704a3dc6ef91393296918ec",
+  "registeredNames": [
+   "e편한세상고천파크루체"
+  ],
+  "fixedArea": "의왕시청",
+  "matchKeys": [
+   [
+    "경기도 의왕시 고천동 522",
+    "e편한세상고천파크루체",
+    "2023",
+    "시청1로 10"
+   ]
+  ],
+  "rebId": "41430120447802"
+ },
+ {
+  "id": "reb-4143010100105500000",
+  "name": "의왕시청역 풍경채어바니티",
+  "homes": 900,
+  "district": "의왕시",
+  "dong": "고천동",
+  "address": "경기도 의왕시 시청로 42",
+  "legalAddress": "경기도 의왕시 고천동 550",
+  "roadAddress": "시청로 42",
+  "coordinates": [
+   37.3466789,
+   126.9720597
+  ],
+  "approvalDate": "2026-02-11",
+  "registrationSource": "https://www.gc-jeil.co.kr/pdf/gonggo_srt.pdf",
+  "locationSource": "Apt reviewed source exact road: https://findby.co.kr/details/16076-414303201041-st-69820473a50871f495212f6f",
+  "registeredNames": [
+   "의왕시청역풍경채어바니티"
+  ],
+  "fixedArea": "의왕시청",
+  "matchKeys": [
+   [
+    "경기도 의왕시 고천동 550",
+    "의왕시청역풍경채어바니티",
+    "2026",
+    "시청로 42"
+   ]
+  ]
+ },
+ {
+  "id": "A41581210",
+  "name": "수기마을 힐스테이트 2단지",
+  "homes": 1149,
+  "district": "김포시",
+  "dong": "고촌읍 신곡리",
+  "address": "경기도 김포시 수기로 67-53",
+  "legalAddress": "경기도 김포시 고촌읍 신곡리 1256",
+  "roadAddress": "수기로 67-53",
+  "coordinates": [
+   37.5974408,
+   126.7695721
+  ],
+  "approvalDate": "2008-04-14",
+  "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+  "locationSource": "Apt canonical verified address/complex point; not polygon",
+  "registeredNames": [
+   "수기마을힐스테이트2단지"
+  ],
+  "fixedArea": "고촌",
+  "matchKeys": [
+   [
+    "경기도 김포시 고촌읍 신곡리 1256",
+    "수기마을힐스테이트2단지",
+    "2008",
+    "수기로 67-53"
+   ]
+  ],
+  "rebId": "41570120092486"
+ },
+ {
+  "id": "A10022570",
+  "name": "고촌센트럴자이",
+  "homes": 1297,
+  "district": "김포시",
+  "dong": "고촌읍 신곡리",
+  "address": "경기도 김포시 수기로 137",
+  "legalAddress": "경기도 김포시 고촌읍 신곡리 968-1",
+  "roadAddress": "수기로 137",
+  "coordinates": [
+   37.591328,
+   126.7627306
+  ],
+  "approvalDate": "2024-06-03",
+  "registrationSource": "https://www.gimpo.go.kr/portal/selectBbsNttList.do?bbsNo=461&key=1565",
+  "locationSource": "Apt canonical verified address/complex point; not polygon",
+  "registeredNames": [
+   "고촌센트럴자이"
+  ],
+  "fixedArea": "고촌",
+  "matchKeys": [
+   [
+    "경기도 김포시 고촌읍 신곡리 가-",
+    "고촌센트럴자이",
+    "2024",
+    "수기로 137"
+   ]
+  ],
+  "rebId": "41570120451411",
+  "rawPlaceholderLot": true
+ }
+]

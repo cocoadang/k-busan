@@ -1,15 +1,15 @@
-export type FlowPeriod = {label:string;start:string;end:string;coverage?:string;tradeMethodUnknown?:boolean};
+export type FlowPeriod = {label:string;start:string;end:string;months:number;anchorMissing?:boolean;observedSales?:number;coverage?:string;tradeMethodUnknown?:boolean};
 export type FlowPoint = [relativeIndex:number,sales:number];
 export type FlowArea = {district:string;region?:'서울'|'경기'|'인천';total:number;sample:[id:string,name:string,homes:number][];points:(FlowPoint|null)[];periodSamples?:([id:string,name:string,homes:number][]|null)[];coordinates?:[lat:number,lng:number]};
-export type TierFlow = {version:4;periods:FlowPeriod[];anchor:string;areas:Record<string,FlowArea>;sources:{seoul:string;molit:string;historicalSeoul?:string}};
-export const tierFlowAsset = '/apt-tier-flow-v4.json';
+export type TierFlow = {version:5;periods:FlowPeriod[];anchor:string;areas:Record<string,FlowArea>;sources:{seoul:string;molit:string;historicalSeoul?:string}};
+export const tierFlowAsset = '/apt-tier-flow-v5.json';
 
 type PackedFlow = Omit<TierFlow,'areas'> & {
   representatives: FlowArea['sample'];
   areas: Record<string,Omit<FlowArea,'sample'|'periodSamples'> & {sampleIndices:(number[]|null)[]}>;
 };
 export function unpackTierFlow(raw:PackedFlow):TierFlow {
-  if (raw.version!==4 || !raw.areas?.[raw.anchor] || raw.periods.length<2 ||
+  if (raw.version!==5 || !raw.areas?.[raw.anchor] || raw.periods.length<2 ||
       !Array.isArray(raw.representatives)) throw Error('APT_TIER_FLOW_INVALID');
   const areas=Object.fromEntries(Object.entries(raw.areas).map(([name,area])=>{
     const {sampleIndices,...rest}=area;
@@ -21,7 +21,11 @@ export function unpackTierFlow(raw:PackedFlow):TierFlow {
     }) ?? null);
     return [name,{...rest,sample:periodSamples.at(-1) ?? [],periodSamples}];
   }));
-  return {version:4,areas,anchor:raw.anchor,periods:raw.periods,sources:raw.sources};
+  return {version:5,areas,anchor:raw.anchor,periods:raw.periods,sources:raw.sources};
+}
+
+export function fullWindowStart(data:TierFlow) {
+  return Math.max(0,data.periods.findIndex(period=>period.months===6));
 }
 
 export function flowPointAt(area:FlowArea|undefined,index:number) {

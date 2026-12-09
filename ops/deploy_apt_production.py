@@ -564,6 +564,15 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
                 "Seoul Forest River Foret Phase 1 map price does not match saved detail trade")
     else:
         require(pin is None, "Apt map price pin must not show a trade outside its history window")
+    # Pin and detail must agree for a valid active transaction that has a
+    # distinct cancellation with the same projected date/area/price/floor.
+    twin_id = "A10024719"
+    twin_history = json.loads(read(origin, f"/api/apt/market-history?complex={twin_id}"))
+    twin_rows = [row for row in twin_history["rows"] if summary["fallbackSince"] <= row[0] <= summary["through"]]
+    if ["2026-10-06", 84.6043, 200000, 9] in twin_rows:
+        date, area, price, _ = max(twin_rows, key=lambda row: (row[0] >= summary["since"], row[2] / row[1], row[0], row[2]))
+        require(summary["peaks"].get(twin_id) == {"price": price, "area": area, "date": date, "older": date < summary["since"]},
+                "An active Apt transaction was wrongly hidden by a cancelled twin")
     for area, apt_id, minimum in (
         ("마포", "catalog-b231daf20a57763f90676041", 8),
         ("위례", "catalog-dfe784369b7870d6f6594287", 7),
@@ -577,9 +586,29 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
                 f"Reviewed Apt map market link did not verify for {apt_id}")
     # Any currently published reviewed reference must resolve to the exact
     # same market record; no inferred aliases or rights-to-sale substitution.
-    review_data = json.loads((Path(__file__).resolve().parents[1] / "src/housing/apt-map-outlines/market-reviewed-dec09.json").read_text(encoding="utf-8"))
+    review_dir = Path(__file__).resolve().parents[1] / "src/housing/apt-map-outlines"
+    review_data = {}
+    for source in sorted(review_dir.glob("market-reviewed-dec09*.json")):
+        reviewed = json.loads(source.read_text(encoding="utf-8"))
+        require(not (set(reviewed) & set(review_data)), "Duplicate reviewed Apt market IDs")
+        review_data.update(reviewed)
     by_catalog = {row["id"]: row for row in catalog_ref["directory"]}
     require(set(review_data).issubset(catalog_ids), "Reviewed market entries are missing from the public directory")
+    pin_source_data = dict(review_data)
+    for source in sorted(review_dir.glob("market-official-dec08-*.json")):
+        entries = json.loads(source.read_text(encoding="utf-8"))
+        require(not (set(entries) & set(pin_source_data)), "Duplicate saved Apt market IDs")
+        pin_source_data.update(entries)
+    require(set(pin_source_data) == catalog_ids, "Apt catalog pin audit does not cover every saved market entry")
+    for ref_id, saved_market in pin_source_data.items():
+        rows = [row for row in saved_market["rows"] if summary["fallbackSince"] <= row[0] <= summary["through"]]
+        actual_peak = summary["peaks"].get(ref_id)
+        if rows:
+            date, area, price, _ = max(rows, key=lambda row: (row[0] >= summary["since"], row[2] / row[1], row[0], row[2]))
+            require(actual_peak == {"price": price, "area": area, "date": date, "older": date < summary["since"]},
+                    f"Verified catalog detail and price pin differ: {ref_id}")
+        else:
+            require(actual_peak is None, f"Catalog pin must not show an out-of-window saved trade: {ref_id}")
     for ref_id, review in review_data.items():
         region = tier_rows.get(review["tierArea"], {})
         active_refs = [row for row in region.get("rankedComparisons", [])

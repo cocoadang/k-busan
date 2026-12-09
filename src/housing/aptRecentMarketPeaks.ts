@@ -31,6 +31,7 @@ export function calculateRecentMarketPeaks(
   sources: ReadonlyArray<Readonly<Record<string, Sale[]>>>,
   cancellations: ReadonlyArray<Readonly<Record<string, string[]>>>,
   {since,through,fallbackSince}: ReturnType<typeof recentMarketPeakWindow>,
+  survivingCancelledKeys: ReadonlyMap<string,ReadonlySet<string>> = new Map(),
 ): {peaks:RecentMarketPeaks;latestObservedContractDate:string|null} {
   const cancelled=new Map<string,Set<string>>();
   for(const source of cancellations) for(const [id,keys] of Object.entries(source)) {
@@ -45,7 +46,9 @@ export function calculateRecentMarketPeaks(
     for(const row of rows) {
       const [date,area,price]=row;
       if(!/^\d{4}-\d{2}-\d{2}$/.test(date) || date<fallbackSince || date>through || !Number.isFinite(area) || area<=0 ||
-        !Number.isSafeInteger(price) || price<=0 || cancelled.get(id)?.has(row.join('|'))) continue;
+        !Number.isSafeInteger(price) || price<=0) continue;
+      const key=row.join('|');
+      if(cancelled.get(id)?.has(key) && !survivingCancelledKeys.get(id)?.has(key)) continue;
       if(latestObservedContractDate===null || date>latestObservedContractDate)latestObservedContractDate=date;
       const current=peaks[id];
       const candidate={price,area,date,older:date<since};

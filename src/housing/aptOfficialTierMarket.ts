@@ -1,5 +1,7 @@
 import rightsProjectRefs from './aptRightsProjectRefs.json';
-import reviewedRefs from './apt-map-outlines/market-reviewed-dec09.json';
+import firstReviewedRefs from './apt-map-outlines/market-reviewed-dec09.json';
+import followupReviewedRefs from './apt-map-outlines/market-reviewed-dec09-followup.json';
+const reviewedRefs={...firstReviewedRefs,...followupReviewedRefs};
 import g0 from './apt-map-outlines/tier-vworld-dec08-01.json';
 import g1 from './apt-map-outlines/tier-vworld-dec08-02.json';
 import g2 from './apt-map-outlines/tier-vworld-dec08-03.json';

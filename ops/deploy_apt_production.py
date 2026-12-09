@@ -716,6 +716,12 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     xi = next(q for q in tier_rows["답십리"]["rankedComparisons"] if q.get("marketId") == "catalog-3eb342de667d836b8744596a")
     require(xi.get("projectReference") == "https://xi.co.kr/cgr/view?cmsMenuSeq=19318"
             and xi.get("outline") and xi.get("outlineSource") == "housing_plan", "Seongdong Xi reference or site-plan outline missing")
+    lacerbo = by_catalog["catalog-b322aac0280f35453c4ee2ad"]
+    lacerbo_rights = json.loads(read(origin, "/api/apt/market-history?complex=catalog-b322aac0280f35453c4ee2ad"))
+    require(lacerbo.get("outlineSource") == "sales_plan" and len(lacerbo.get("outline", [])) == 1
+            and "cleanup.seoul.go.kr/" in lacerbo.get("outlineReference", "")
+            and lacerbo_rights.get("recruitmentNotice", "").endswith(".pdf"),
+            "Lacerbo must show its sales-plan reference and both source links")
     point_boundary_records = verified_point_index.get("boundaryEvidence", {})
     require(len(point_boundary_records) == 23
             and point_boundary_records.keys() == {apt_id for apt_id, p in points.items() if len(p) >= 7 and p[6]},

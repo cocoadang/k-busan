@@ -27,7 +27,7 @@ records=repo/'src/housing/apt-map-outlines'
 for file in sorted(records.glob('market-*.json')):
  for id,r in json.loads(file.read_text()).items():
   canonical=index['aliases'].get(id,id)
-  outline = r.get('outline') if r.get('outlineSource','vworld') not in {'plan','building_layout','building_footprints','project_area'} else None
+  outline = r.get('outline') if r.get('outlineSource','vworld') not in {'plan','building_layout','building_footprints','project_area','housing_plan','sales_plan'} else None
   if canonical in by:
    by[canonical]['marketOnly']=True
    if outline and by[canonical].get('outline')!=outline:

@@ -168,7 +168,6 @@ test('gazette-area references draw separately and never move the complex pin', a
   const rows = aptCatalogMarketDirectory();
   for (const [id, area, name, url] of [
     ['catalog-a9acbd7896c008a2a0dd54bf', '과천', '프레스티어자이', 'https://www.gccity.go.kr/portal/saeol/gosi/view.do?mId=0301040000&notAncmtMgtNo=30285'],
-    ['catalog-b322aac0280f35453c4ee2ad', '왕십리', '라체르보푸르지오써밋', 'https://data.seoul.go.kr/dataList/OA-22712/F/1/datasetView.do'],
   ]) {
     const row = rows.find(x => x.id === id)!;
     assert.equal(row.outlineSource, 'project_area');
@@ -215,4 +214,18 @@ test('Seohyeon Hyoja Hyundai and Seongdong Xi link to their own market details',
   assert.equal(xi.outlineSource,'housing_plan');
   assert.equal(aptOutlineLabelPoint(xi.outline,xi.outlineSource),undefined);
   assert.match(outlineAttribution(xi.outlineSource,xi.outlineReference).label,/확정 지적 경계 아님/);
+});
+
+
+test('Lacerbo renders the sales-plan reference without using it to move the pin or claim a legal boundary', async () => {
+  const {aptOutlineLabelPoint,outlineAttribution}=await import('../housing/aptComplexOutline');
+  const id='catalog-b322aac0280f35453c4ee2ad';
+  const ref=aptCatalogMarketDirectory().find(r=>r.id===id)!;
+  assert.equal(ref.outlineSource,'sales_plan');
+  assert.equal(ref.outline?.length,1);
+  assert.deepEqual(ref.coordinates,[37.5576522,127.037622]);
+  assert.equal(aptOutlineLabelPoint(ref.outline,ref.outlineSource),undefined);
+  assert.match(outlineAttribution(ref.outlineSource,ref.outlineReference).label,/청약·조합 배치도.*확정 지적 경계 아님/);
+  assert.deepEqual(officialAptTierBoundary('왕십리',ref)?.outline,ref.outline);
+  assert.match(aptCatalogMarketHistory(id)?.recruitmentNotice ?? '',/\.pdf$/);
 });

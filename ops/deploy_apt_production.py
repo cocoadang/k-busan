@@ -284,6 +284,10 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     require(official_contact.get("score") == 10 and official_contact.get("distanceBasis") == "boundary-touch"
             and official_contact.get("crossings") is None and "도덕초등학교" in official_contact.get("label", ""),
             "Shared school boundary must score 10 without claiming the road crossing condition")
+    cheolsan_xi = by_id["A42370301"]["grades"][5]
+    require(cheolsan_xi.get("score") == 10 and cheolsan_xi.get("distanceBasis") == "boundary-touch"
+            and cheolsan_xi.get("crossings") is None and "철산초등학교" in cheolsan_xi.get("label", ""),
+            "The verified Cheolsan Elementary map-boundary contact was not applied")
     cat_access = json.loads(read(origin, "/apt-hex-access/20261209/5.json"))
     central = cat_access["538ac89a15676929b9cf4d32"]
     require(central["station"][3] == "boundary" and central["school"][0] == "청계초등학교"
@@ -493,7 +497,7 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     for apt_id in sorted(adjacent_schools | reviewed_straight.keys() | (boundary_distances.keys() & by_id.keys())):
         require(map_by_id[apt_id]["grades"][5] == by_id[apt_id]["grades"][5],
                 f"Apt map and search differ for the school score of {apt_id}")
-    for apt_id in ("A10020623", "A42983405", "A13611202", "A13704104"):
+    for apt_id in ("A10020623", "A42370301", "A42983405", "A13611202", "A13704104"):
         require(map_by_id[apt_id]["grades"] == by_id[apt_id]["grades"],
                 f"Apt map and search differ for policy check {apt_id}")
     print(f"Verified {len(adjacent_schools)} reviewed school passages, boundary and name scoring in map and search", flush=True)

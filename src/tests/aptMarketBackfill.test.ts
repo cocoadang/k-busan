@@ -9,8 +9,8 @@ test('market archives and browser availability list match without merging apartm
   const expected = JSON.parse(readFileSync('public' + aptMarketBackfillAvailabilityPath, 'utf8'));
   assert.deepEqual(Object.keys(aptCatalogMarketBackfill).sort(), expected);
   assert.equal(expected.length,2020);
-  assert.equal(Object.keys(aptOperatingMarketBackfill).length,21);
-  assert.equal(Object.keys(aptMarketBackfillSales).length,2041);
+  assert.equal(Object.keys(aptOperatingMarketBackfill).length,38);
+  assert.equal(Object.keys(aptMarketBackfillSales).length,2058);
   let rows = 0;
   for (const [id,saved] of Object.entries(aptCatalogMarketBackfill)) {
     assert.match(id,/^catalog-[a-f0-9]{24}$/);
@@ -36,7 +36,7 @@ test('potential pins use existing recent formula and later reported cancellation
   const now = Date.parse('2026-12-09T09:28:00Z');
   const window=recentMarketPeakWindow(now);
   const first=calculateRecentMarketPeaks([aptMarketBackfillSales],[],window);
-  assert.equal(Object.keys(first.peaks).length,2033);
+  assert.equal(Object.keys(first.peaks).length,2050);
   const id = 'A10020294';
   const record=aptOperatingMarketBackfill[id]!;
   const cancelled = {[id]:record.rows.map(r=>r.join('|'))};

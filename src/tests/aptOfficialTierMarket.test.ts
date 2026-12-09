@@ -22,8 +22,8 @@ test('map-only identities link to source-matched transaction history, not the ex
     assert.equal(aptCatalogMarketHistory(known.id)?.rows.length,expected);
   }
   const records=aptCatalogMarketDirectory();
-  assert.equal(records.length,114);
-  assert.equal(records.reduce((n,value)=>n+(aptCatalogMarketHistory(value.id)?.rows.length ?? 0),0),4662);
+  assert.equal(records.length,116);
+  assert.equal(records.reduce((n,value)=>n+(aptCatalogMarketHistory(value.id)?.rows.length ?? 0),0),4673);
   assert.equal(aptCatalogMarketHistory('toString'),undefined);
   assert.match(aptCatalogMarketTierLink('잠원',{name:'반포센트럴자이',homes:757,coordinates:[37.507069,127.001701]}) ?? '',/^catalog-/);
   assert.equal(aptCatalogMarketTierLink('잠원',{name:'반포센트럴자이',homes:758,coordinates:[37.507069,127.001701]}),undefined);
@@ -51,4 +51,37 @@ test('Indeogwon The First uses its official MOLIT alias by verified lot, not the
 import { aptBrandNameGrade } from '../housing/aptBrandNameGrade';
 test('market-only API directory exposes the same name-only brand score', () => {
   for (const row of aptCatalogMarketDirectory()) assert.deepEqual(row.grades[0], aptBrandNameGrade(row.name));
+});
+
+
+test('Hannam The Hill resolves to one verified market record, outline, and exact apartment sales', () => {
+  const id = 'catalog-9ac9aa45354121a7ec9768e8';
+  const ref = {name:'한남더힐',homes:600,coordinates:[37.536978,127.009496] as [number,number]};
+  assert.equal(aptCatalogMarketTierLink('한남',ref),id);
+  assert.equal(aptCatalogMarketTierLink('한남',{...ref,homes:601}),undefined);
+  assert.equal(aptCatalogMarketTierLink('한남',{...ref,coordinates:[37.539,127.009496]}),undefined);
+  assert.equal(aptCatalogMarketTierLink('옥수',ref),undefined);
+  const matches = aptCatalogMarketDirectory().filter(row => row.name==='한남더힐');
+  assert.equal(matches.length,1);
+  assert.equal(matches[0].id,id);
+  assert.equal(matches[0].district,'용산구');
+  assert.equal(matches[0].outline[0][0].length,168);
+  assert.deepEqual(officialAptTierBoundary('한남',ref),{outline:matches[0].outline,coordinates:matches[0].coordinates,outlineSource:'vworld'});
+  const sales=aptCatalogMarketHistory(id);
+  assert.equal(sales?.rows.length,9);
+  assert.deepEqual(sales?.rows[0],['2026-11-10',208.478,1375000,5]);
+  assert.equal(sales?.officialThrough,'2026-11-30');
+});
+
+
+test('Seoul Forest River Foret Phase 1 uses lot 721, never Phase 2 or the old outside pin', () => {
+  const id = 'catalog-ed08ad7506a7e1e8598ceb58';
+  const ref = {name:'서울숲아이파크리버포레1차',homes:825,coordinates:[37.549848468056,127.04401666258] as [number,number]};
+  assert.equal(aptCatalogMarketTierLink('성수',ref),id);
+  assert.equal(aptCatalogMarketTierLink('성수',{...ref, name:'서울숲아이파크리버포레2차',homes:528}),undefined);
+  const map = aptCatalogMarketDirectory().find(row => row.id === id)!;
+  assert.equal(map.grades[0].score,7);
+  assert.deepEqual(officialAptTierBoundary('성수',ref),{outline:map.outline,coordinates:map.coordinates,outlineSource:'vworld'});
+  assert.notDeepEqual(map.coordinates,ref.coordinates);
+  assert.deepEqual(aptCatalogMarketHistory(id)?.rows,[['2026-11-09',59.9925,302000,22],['2026-04-06',59.9304,274000,25]]);
 });

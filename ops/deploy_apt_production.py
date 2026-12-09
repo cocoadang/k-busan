@@ -529,6 +529,28 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
             and "catalog-5d74e47161b6e725d8e9cf50" in catalog_ids
             and all("rows" not in row and row.get("marketOnly") for row in catalog_ref["directory"]),
             "Public Apt catalog must only expose official map directory facts")
+    hill_id = "catalog-9ac9aa45354121a7ec9768e8"
+    hill_map = next(row for row in catalog_ref["directory"] if row["id"] == hill_id)
+    hill_tier = next(row for row in tier_rows["한남"]["rankedComparisons"] if row["name"] == "한남더힐")
+    require(hill_tier.get("marketId") == hill_id and hill_tier.get("outlineSource") == "vworld"
+            and hill_tier.get("outline") == hill_map.get("outline")
+            and hill_tier.get("coordinates") == hill_map.get("coordinates")
+            and len(hill_map["outline"][0][0]) == 168 and hill_map.get("homes") == 600,
+            "Hannam The Hill must share its official outline and marker across both maps")
+    hill_history = json.loads(read(origin, f"/api/apt/market-history?complex={hill_id}"))
+    require(len(hill_history["rows"]) >= 9 and ["2026-11-10", 208.478, 1375000, 5] in hill_history["rows"],
+            "Hannam The Hill is missing the saved verified apartment sales")
+    forest_id = "catalog-ed08ad7506a7e1e8598ceb58"
+    forest_map = next(row for row in catalog_ref["directory"] if row["id"] == forest_id)
+    forest_tier = next(row for row in tier_rows["성수"]["rankedComparisons"] if row["name"] == "서울숲아이파크리버포레1차")
+    require(forest_tier.get("marketId") == forest_id and forest_tier.get("outlineSource") == "vworld"
+            and forest_tier.get("outline") == forest_map.get("outline")
+            and forest_tier.get("coordinates") == forest_map.get("coordinates")
+            and forest_map.get("homes") == 825 and forest_map["grades"][0].get("score") == 7,
+            "Seoul Forest River Foret Phase 1 is not linked to its exact outline and public facts")
+    forest_history = json.loads(read(origin, f"/api/apt/market-history?complex={forest_id}"))
+    require(forest_history["rows"] == [["2026-11-09", 59.9925, 302000, 22], ["2026-04-06", 59.9304, 274000, 25]],
+            "Seoul Forest River Foret Phase 1 reported sale history is not verified")
     sample_market = json.loads(read(origin, "/api/apt/market-history?complex=catalog-d9ab675f3ab0ee2acce2c16f"))
     require(len(sample_market.get("rows", [])) >= 10 and sample_market.get("officialThrough"),
             "Banpo Central Xi does not resolve to verified public transaction history")

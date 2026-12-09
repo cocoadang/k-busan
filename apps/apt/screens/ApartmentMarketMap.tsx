@@ -10,6 +10,7 @@ import { aptCatalogLocationGrades, fetchAptCatalogFacts, type AptCatalogFacts } 
 import { applyAptHexAccess, fetchCatalogAptHexAccess, type AptHexAccess } from '../../../src/housing/aptHexAccess';
 import { scoreAptLocation } from '../../../src/housing/aptLocationScores';
 import { aptCatalogSchoolBoundaryGrade, fetchAptCatalogMapExtras, type AptCatalogMapExtras } from '../../../src/housing/aptCatalogMapDetails';
+import { applyAptSchoolProximity } from '../../../src/housing/aptSchoolProximity';
 import { catalogBoundaries, catalogBoundaryRecordForSelection, canonicalAptMapId, canonicalAptMapPoints, verifiedAptParcelCorrections,type CorrectedAptParcel, type CatalogBoundary } from '../../../src/housing/aptCatalogBoundaryTiles';
 import { type AptLocationGrade } from '../../../src/housing/aptLocationScores';
 import { aptComplexGroup, aptDisplayName } from '../../../src/housing/aptComplexNames';
@@ -229,7 +230,8 @@ function MarketDetails({ complex, preferredArea, facts, catalogOnly, catalogMark
   const schoolGrade = school && complex.marketOnly ? aptCatalogSchoolBoundaryGrade(school) : undefined;
   const allGrades = grades.map((grade,index) => index===5 && schoolGrade ? schoolGrade :
     index===4 ? useSupplementalAptTerrain(grade, terrain) : grade);
-  const withAccess = catalogGrades && access ? applyAptHexAccess(allGrades, access) : allGrades;
+  const inferred = catalogGrades && access ? applyAptHexAccess(allGrades, access) : allGrades;
+  const withAccess = catalogGrades ? applyAptSchoolProximity(inferred,complex.id) : inferred;
   const displayGrades = withAccess === allGrades ? allGrades : scoreAptLocation(withAccess, complex.homes, null)
     .map((grade, index) => index === 1 || index === 5 ? grade : allGrades[index]);
   return <article className="rounded-xl border border-slate-200 bg-white p-4" aria-labelledby="market-complex">

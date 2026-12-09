@@ -32,6 +32,7 @@ import type { AptUnitType } from './aptSearchMatches';
 import { aptSearchSales, isNewerAptSale, type Sale } from './aptBudgetSales';
 import { scoreAptLocation, type AptLocationGrade } from './aptLocationScores';
 import { applyAptHexAccess, type AptHexAccess } from "./aptHexAccess";
+import { applyAptSchoolProximity } from './aptSchoolProximity';
 import hexAccess from "./aptHexAccess.20261209.json";
 import { aptLivingMinimumHouseholds, aptLivingPriceMonths, aptLivingPriceRows, aptRepresentativeMedian, aptLivingAssignment, aptLivingCenters, type AptSmallReferenceRow, type AptTierVerifiedRow, type AptTierComplex } from './aptLivingPriceMap';
 import smallReference from './aptSmallReference.json';
@@ -517,7 +518,7 @@ function aptPublicComplex(complex: Omit<Complex, 'seedSalesJson'>) {
     ...(livingArea ? { livingArea } : {}),
     ...(coordinates ? { coordinates } : {}),
     details: { ...complex.details, ...official, rentalShare: official.rentalShare ?? complex.details?.rentalShare },
-    grades: scoreAptLocation(applyAptHexAccess(locationEvidence, (hexAccess as unknown as Record<string, AptHexAccess>)[complex.id]), homes, age),
+    grades: scoreAptLocation(applyAptSchoolProximity(applyAptHexAccess(locationEvidence, (hexAccess as unknown as Record<string, AptHexAccess>)[complex.id]),complex.id), homes, age),
   };
 }
 

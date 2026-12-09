@@ -1,4 +1,5 @@
 import inventory from './aptRentalInventory.json';
+import { mixedTenureHouseholds } from './aptMixedTenure';
 
 type BuildingRatios = {
   coverageRatio?: number; floorAreaRatio?: number; ratioSource?: string; ratioBasis?: string;
@@ -59,6 +60,7 @@ const facts: Readonly<Partial<Record<string, BuildingRatios>>> = {
 };
 
 export function aptOfficialComplexFacts(id: string) {
-  const [rental, total] = rentalHomes[id] ?? [];
+  const mixed = mixedTenureHouseholds(id);
+  const [rental, total] = mixed ? [mixed.rentalHomes, mixed.homes] : rentalHomes[id] ?? [];
   return { ...facts[id], rentalShare: total > 0 ? 100 * rental / total : undefined };
 }

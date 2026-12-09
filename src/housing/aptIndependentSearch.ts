@@ -14,6 +14,7 @@ import { classifyMolitTransport, confirmMolitReachability, molitErrorCode, retry
 import directory from './kaptLargeApartmentCatalog.json';
 import expansion from './aptGyeonggiCatalog.json';
 import { aptOfficialComplexFacts, aptVerifiedComplexIdentity } from './aptOfficialComplexFacts';
+import { mergeAptMixedTenureDirectory, mixedTenureHouseholds, mixedTenureOwnershipId, aptMixedTenureManagementSource } from './aptMixedTenure';
 import { applyAptCadastralWalks } from './aptCadastralWalks';
 import { reviewedAptSchoolGrade } from './aptReviewedSchoolRoutes';
 import { applyAptShortestWalks } from './aptShortestWalks';
@@ -145,7 +146,7 @@ function expandedComplex(row: ExpansionRow): Complex {
 
 const expandedComplexes = new Map<string, Complex>((expansion.complexes as ExpansionRow[]).map(row => [row.id, expandedComplex(row)]));
 const entirelyRental = (complex: Pick<Complex, 'id' | 'details'>) =>
-  (aptOfficialComplexFacts(complex.id)?.rentalShare ?? complex.details?.rentalShare) === 100;
+  !!mixedTenureOwnershipId(complex.id) || (aptOfficialComplexFacts(complex.id)?.rentalShare ?? complex.details?.rentalShare) === 100;
 
 function profileName(name: string, dong: string, lawd: string) {
   const aliases = [normalized(name)];
@@ -194,8 +195,8 @@ async function readDirectory(db: Firestore) {
   const snapshot = await db.collection('apt_search_seeds_v1').doc(manifest.revision).collection(collection).get();
   if (snapshot.size !== manifest.count) throw Error('APT_DIRECTORY_COUNT_MISMATCH');
   const existingIds = new Set(snapshot.docs.map(doc => doc.id));
-  const complexes = [...snapshot.docs.map(doc => doc.data() as Complex),
-    ...Array.from(expandedComplexes.values()).filter(complex => !existingIds.has(complex.id))].filter(complex =>
+  const complexes = mergeAptMixedTenureDirectory([...snapshot.docs.map(doc => doc.data() as Complex),
+    ...Array.from(expandedComplexes.values()).filter(complex => !existingIds.has(complex.id))]).filter(complex =>
     (aptVerifiedComplexIdentity(complex.id)?.homes ?? complex.homes) >= 1000);
   return { manifest: { ...manifest, count: complexes.length }, complexes };
 }
@@ -495,14 +496,15 @@ function aptPublicComplex(complex: Omit<Complex, 'seedSalesJson'>) {
   grades[0] = aptBrandNameGrade(complex.name);
   const reviewed = aptVerifiedComplexIdentity(complex.id);
   const parcel = reviewedOutline(complex);
-  const homes = reviewed?.homes ?? complex.homes;
+  const mixed = mixedTenureHouseholds(complex.id);
+  const homes = mixed?.homes ?? reviewed?.homes ?? complex.homes;
   const address = reviewed?.address ?? parcel?.address ?? complex.address;
   const coordinates = reviewed?.coordinates ?? parcel?.coordinates ?? complex.coordinates;
-  if (reviewed?.homes !== undefined) {
+  if (mixed || reviewed?.homes !== undefined) {
     grades[2] = {
       grade: 1 + [500, 1000, 1500, 2000].filter(limit => homes >= limit).length,
       label: homes.toLocaleString('ko-KR') + '세대',
-      source: reviewed.source,
+      source: mixed ? aptMixedTenureManagementSource : reviewed?.source,
     };
   }
   const official = aptOfficialComplexFacts(complex.id);
@@ -868,7 +870,8 @@ export function createAptRecentMarketPeaksHandler(makeDb = firestore, clock = Da
 
 export function createAptMarketHistoryHandler(makeDb = firestore): RequestHandler {
   return async (req, res) => {
-    const id = typeof req.query.complex === 'string' ? req.query.complex : '';
+    const suppliedId = typeof req.query.complex === 'string' ? req.query.complex : '';
+    const id = mixedTenureOwnershipId(suppliedId) ?? suppliedId;
     const catalog = aptCatalogMarketHistory(id);
     if (catalog) {
       res.setHeader('Cache-Control','public, max-age=120, s-maxage=300');

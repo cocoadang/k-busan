@@ -250,6 +250,17 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
                 for row in directory for metric in row["grades"]),
             "Apt location scores must be in the 0–10 range or missing")
     by_id = {row["id"]: row for row in directory}
+    for sale_id, rental_id, total, rental in (
+        ("A13307204", "A13377902", 3404, 1005),
+        ("A10045302", "A10045301", 5150, 2034),
+        ("A14272304", "A14272311", 5327, 1497),
+        ("A10044002", "A10044001", 1870, 336),
+        ("A10045404", "A10045402", 2282, 684),
+        ("A10027920", "A10027969", 1702, 333),
+    ):
+        require(sale_id in by_id and rental_id not in by_id and by_id[sale_id]["homes"] == total
+                and abs(by_id[sale_id].get("details", {}).get("rentalShare", -1)-100*rental/total)<1e-8,
+                f"Verified mixed-tenure total or duplicate rental marker is wrong for {sale_id}")
     living_areas = json.loads((Path(__file__).resolve().parents[1] /
                                "src/housing/aptSeoulLivingAreas.json").read_text(encoding="utf-8"))["complexes"]
     require(all(row.get("livingArea") == living_areas.get(row["id"]) for row in directory)

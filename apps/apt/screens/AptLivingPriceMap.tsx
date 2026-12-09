@@ -38,12 +38,14 @@ type Maps = NonNullable<Awaited<ReturnType<typeof loadAptKakaoMaps>>>;
 const closest = 2;
 const farthest = 12;
 
-function PriceMap({ rows, highestScore, selected, onSelect, onFocus, onMapClick }: { rows: Row[]; highestScore: number; selected: string | null; onSelect: (name: string) => void; onFocus: (area: string, index: number) => void; onMapClick: () => void }) {
+type MapSelection = {name: string | null; navigate: boolean};
+
+function PriceMap({ rows, highestScore, selection, onSelect, onFocus, onMapClick }: { rows: Row[]; highestScore: number; selection: MapSelection; onSelect: (name: string) => void; onFocus: (area: string, index: number) => void; onMapClick: () => void }) {
   const host = useRef<HTMLDivElement>(null);
-  const selectedName = useRef(selected);
-  selectedName.current = selected;
+  const selectedName = useRef(selection.name);
+  selectedName.current = selection.name;
   const update = useRef<() => void>(() => {});
-  const fit = useRef<() => void>(() => {});
+  const syncSelection = useRef<(navigate: boolean) => void>(() => {});
   const [sdk,setSdk] = useState<Maps | null>(null);
   const [failed,setFailed] = useState(false);
   const [ready,setReady] = useState(false);
@@ -187,8 +189,10 @@ function PriceMap({ rows, highestScore, selected, onSelect, onFocus, onMapClick 
             }).catch(()=>{ /* No confirmed boundary: keep the pin. */ });
         });
       };
-      fit.current = () => {
+      syncSelection.current = (navigate) => {
         showPins();
+        if (!navigate || !selectedName.current) return;
+        map.relayout();
         const row = rows.find(x=>x.name===selectedName.current);
         if (representatives.length > 1 || vertices.length) {
           const region = new sdk.LatLngBounds();
@@ -270,7 +274,6 @@ function PriceMap({ rows, highestScore, selected, onSelect, onFocus, onMapClick 
         if (nextSize===lastSize) return;
         lastSize = nextSize;
         map.relayout();
-        if (selectedName.current) fit.current();
         paint();
       });
       release = () => {
@@ -290,12 +293,12 @@ function PriceMap({ rows, highestScore, selected, onSelect, onFocus, onMapClick 
     } catch {
       setFailed(true);
     }
-    return ()=>{release();update.current=()=>{};fit.current=()=>{};element.replaceChildren();};
+    return ()=>{release();update.current=()=>{};syncSelection.current=()=>{};element.replaceChildren();};
   },[rows,onSelect,onFocus,onMapClick,sdk,highestScore]);
   useEffect(()=>{
-    fit.current();
+    syncSelection.current(selection.navigate);
     update.current();
-  },[selected,rows,sdk]);
+  },[selection,rows,sdk]);
   return <div className="relative h-full min-w-0 overflow-hidden bg-white">
     {failed ? <div role="alert" className="p-4 text-sm text-slate-700">카카오 지도를 불러오지 못했습니다. 생활권 목록은 이용할 수 있습니다.</div> :
       <div ref={host} aria-label="카카오맵 생활권 59㎡ 실거래 지도" aria-busy={!ready}
@@ -330,10 +333,11 @@ export default function AptLivingPriceMap() {
   const [feed,setFeed] = useState<PriceFeed|null>(null);
   const [error,setError] = useState(false);
   const [attempt,setAttempt] = useState(0);
-  const [selected,setSelected] = useState<string|null>(()=>{
+  const [selection,setSelection] = useState<MapSelection>(()=>{
     const area = new URLSearchParams(window.location.search).get('area');
-    return area==='올림픽훼밀리타운' ? '가락시장' : area==='의왕' ? '호계' : area;
+    return {name:area==='올림픽훼밀리타운' ? '가락시장' : area==='의왕' ? '호계' : area,navigate:Boolean(area)};
   });
+  const selected = selection.name;
   const [mobileSearch,setMobileSearch] = useState(false);
   const [focused,setFocused] = useState<{area:string;index:number} | null>(null);
   const [query,setQuery] = useState('');
@@ -359,14 +363,15 @@ export default function AptLivingPriceMap() {
   const minimumHomes=result?.minimumHouseholds ?? aptLivingMinimumHouseholds;
   const reviewedTargets=detail?.reviewedTargets?.filter(row=>row.homes>=minimumHomes && row.status!=='excluded_by_households') ?? [];
   const list = result?.rows.filter(row=>[row.name,row.district,...(row.reviewedTargets?.length ? ['용산역','신용산역'] : []),...(row.name==='가락시장' ? ['올림픽훼밀리타운','올림픽훼미리타운'] : []),...row.dongs,...row.includedDongs].some(label=>label.includes(query.trim())));
-  const select = useCallback((name:string) => {
-    setSelected(name);
+  const select = useCallback((name:string,navigate:boolean) => {
+    setSelection({name,navigate});
     setMobileSearch(false);
     setFocused(null);
   },[]);
+  const selectOnMap = useCallback((name:string)=>select(name,false),[select]);
   const dismissDetail = useCallback(()=>{
     setMobileSearch(false);
-    setSelected(null);
+    setSelection({name:null,navigate:false});
     setFocused(null);
   },[]);
   const focus = useCallback((area:string,index:number)=>setFocused({area,index}),[]);
@@ -376,7 +381,7 @@ export default function AptLivingPriceMap() {
     {result && !result.months.length && <p role="status">저장된 실거래 자료가 없습니다.</p>}
     {result && <div className="relative grid h-full min-h-0 min-w-0 grid-rows-[minmax(0,1fr)_minmax(0,auto)] overflow-hidden lg:block lg:overflow-visible">
       <div className="relative h-full min-h-0 min-w-0">
-        <PriceMap rows={result.rows} highestScore={result.highestScore} selected={selected} onSelect={select} onFocus={focus} onMapClick={dismissDetail}/>
+        <PriceMap rows={result.rows} highestScore={result.highestScore} selection={selection} onSelect={selectOnMap} onFocus={focus} onMapClick={dismissDetail}/>
       </div>
       <button type="button" aria-label="생활권 검색" aria-expanded={mobileSearch} aria-controls="apt-tier-sidebar"
         onClick={()=>setMobileSearch(value=>!value)}
@@ -402,7 +407,7 @@ export default function AptLivingPriceMap() {
         <ul aria-label="생활권 급지 목록" className={`mt-2 min-h-0 shrink-0 space-y-1 lg:block lg:flex-1 lg:shrink lg:overflow-y-auto lg:overscroll-contain ${mobileSearch ? 'block' : 'hidden'}`}>
           {list?.map(row=>{
             const band=aptLivingPriceColor(row.score,result.highestScore);
-            return <li key={row.name}><button type="button" aria-pressed={selected===row.name} onClick={()=>select(row.name)} className="flex w-full justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-slate-50 aria-pressed:bg-blue-50">
+            return <li key={row.name}><button type="button" aria-pressed={selected===row.name} onClick={()=>select(row.name,true)} className="flex w-full justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-slate-50 aria-pressed:bg-blue-50">
               <span className="min-w-0">
                 <strong className="block truncate">{row.name}{row.reviewedTargets?.length ? " · 용산역" : ""}<small className="ml-1 font-normal text-slate-500">{row.district}</small></strong>
                 <small className="block text-slate-600">{aptLivingPriceText(row.price)}{row.price!==null ? ' (59㎡ 환산)' : ''} · {row.complexCount}곳·{row.deals}건</small>

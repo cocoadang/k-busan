@@ -62,7 +62,3 @@ export function cleanKnownAptOutlineOverlap(id:string,outline:AptOutline): AptOu
   const north=outline.filter(part=>part.every(ring=>ring.length>0 && ring.every(([lat])=>lat>37.604)));
   return south.length===1 && north.length===1 ? north : outline;
 }
-
-export function aptCatalogOrdinarySaleRows() {
-  return Object.fromEntries(Object.entries(table).flatMap(([id,item])=>item?[[id,item.rows] as const]:[]));
-}

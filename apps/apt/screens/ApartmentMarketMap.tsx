@@ -111,7 +111,7 @@ function ComplexMap({ complexes, selected, onSelect, peaks }: {
         if(el){
           const label=peak?recentMarketPeakLabel(peak):undefined;
           const title=marker.options.title ?? '';
-          el.title=label?`${title} · 최근 90일 최고 실거래 ${label.price} · 전용 ${label.area} · ${peak?.date}`:title;
+          el.title=label?`${title} · 최근 90일 기준 실거래 ${label.price} · 전용 ${label.area} · ${peak?.date}`:title;
           el.setAttribute('aria-label',el.title);
         }
       }
@@ -261,7 +261,7 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
   const [peaks,setPeaks]=useState<RecentMarketPeaks>({});
   useEffect(()=>{
     const stop=new AbortController();
-    void fetch('/api/apt/map-recent-peaks',{signal:AbortSignal.any([stop.signal,AbortSignal.timeout(12_000)])})
+    void fetch('/api/apt/map-recent-peaks?basis=59-84-v1',{signal:AbortSignal.any([stop.signal,AbortSignal.timeout(12_000)])})
       .then(res=>{if(!res.ok)throw Error('APT_MARKET_PEAKS_UNAVAILABLE');return res.json() as Promise<{peaks:RecentMarketPeaks}>;})
       .then(data=>{if(!stop.signal.aborted)setPeaks(data.peaks);}).catch(()=>{});
     return()=>stop.abort();

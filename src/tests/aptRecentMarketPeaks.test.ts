@@ -58,3 +58,12 @@ test('map summary handler reads each bounded source once across simultaneous and
   assert.equal(response.since,'2026-09-11');assert.equal(response.latestApiSyncAt,'2026-12-08T00:00:00Z');
   assert.equal(response.peaks[id].area,133.95);assert.equal(response.peaks[id].price,1200000);
 });
+test('59㎡ family wins first, 84㎡ family is second, and other types use actual price per square metre',()=>{
+  const s=(area:number,price:number):[string,number,number,number]=>['2026-11-01',area,price,5];
+  const {peaks}=calculateRecentMarketPeaks([{
+    A10020001:[s(133.95,1200000),s(84.98,575000),s(59.96,485000),s(59.9,480000)],
+    A10020002:[s(133.95,1200000),s(84.98,575000),s(84.96,576000),s(58.99,450000)],
+    A10020003:[s(133.95,900000),s(101.97,780000),s(85,500000)],
+  }],[],recentMarketPeakWindow(now));
+  assert.deepEqual(Object.values(peaks).map(x=>[x.price,x.area]),[[485000,59.96],[576000,84.96],[780000,101.97]]);
+});

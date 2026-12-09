@@ -155,7 +155,7 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailu
           button.dataset.peak=key;
           const title=button.dataset.pinTitle ?? '';
           const label=peak?recentMarketPeakLabel(peak):undefined;
-          button.title=label?`${title} · 최근 90일 최고 실거래 ${label.price} · 전용 ${label.area} · ${peak?.date}`:title;
+          button.title=label?`${title} · 최근 90일 기준 실거래 ${label.price} · 전용 ${label.area} · ${peak?.date}`:title;
           button.setAttribute('aria-label',button.title);
           if(peak) {
             button.className='block rounded-md aria-pressed:ring-2 aria-pressed:ring-blue-700';

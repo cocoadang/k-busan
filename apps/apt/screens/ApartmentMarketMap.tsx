@@ -252,7 +252,7 @@ function MarketDetails({ complex, preferredArea, facts, catalogOnly, catalogMark
     {!complex.marketOnly && <ApartmentFacts complex={complex} />}
     <LocationRadar grades={displayGrades} />
     {assignedSchool && displayGrades[5]?.grade === null && !schoolGrade && <p className="mt-1 text-xs text-slate-600">배정 초등학교: {assignedSchool} <span>· 통학로 미확인</span></p>}
-    {schoolGrade && !access?.school && <details className="mt-1 text-xs text-slate-600">
+    {schoolGrade && !access?.school && displayGrades[5]?.schoolProximity !== 'near-eight-reviewed' && <details className="mt-1 text-xs text-slate-600">
       <summary className="cursor-pointer">{schoolGrade.label}</summary>
       <p>{schoolGrade.summary} <a href={schoolGrade.source} className="underline">학교 경계</a>
         {' · '}<a href="https://www.openstreetmap.org/copyright" className="underline">© OpenStreetMap contributors</a></p>

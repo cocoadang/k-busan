@@ -1,0 +1,107 @@
+{
+  "A10026230": {
+    "name": "수원금호초등학교",
+    "metres": 6.90098280552739,
+    "campus": "way/468020720",
+    "assigned": false,
+    "aerial": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=14132308.54767571%2C4475971.236432105%2C14132404.54767571%2C4476067.236432105&bboxSR=3857&imageSR=3857&size=320%2C320&format=jpg&f=image"
+  },
+  "A10027695": {
+    "name": "남양주샛별초등학교",
+    "metres": 6.627089561053308,
+    "campus": "way/581727258",
+    "assigned": true,
+    "aerial": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=14151998.676685164%2C4532350.456607519%2C14152094.676685164%2C4532446.456607519&bboxSR=3857&imageSR=3857&size=320%2C320&format=jpg&f=image"
+  },
+  "A13876114": {
+    "name": "서울송례초등학교",
+    "metres": 5.292507614949198,
+    "campus": "way/397407578",
+    "assigned": true,
+    "aerial": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=14152979.459116902%2C4505789.057012912%2C14153075.459116902%2C4505885.057012912&bboxSR=3857&imageSR=3857&size=320%2C320&format=jpg&f=image"
+  },
+  "A15003002": {
+    "name": "서울영원초등학교",
+    "metres": 6.471919769347516,
+    "campus": "way/467004012",
+    "assigned": true,
+    "aerial": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=14126572.1723928%2C4510500.306841326%2C14126668.1723928%2C4510596.306841326&bboxSR=3857&imageSR=3857&size=320%2C320&format=jpg&f=image"
+  },
+  "catalog-20171e3a1e432d783dc49288": {
+    "name": "갈뫼초등학교",
+    "metres": 5.574807857963184,
+    "campus": "way/379044920",
+    "assigned": true,
+    "aerial": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=14134431.24509621%2C4491757.357959259%2C14134527.24509621%2C4491853.357959259&bboxSR=3857&imageSR=3857&size=320%2C320&format=jpg&f=image"
+  },
+  "catalog-3b61fcf5b01cb10f832269bc": {
+    "name": "상탄초등학교",
+    "metres": 5.309436141614724,
+    "campus": "way/786489392",
+    "assigned": false,
+    "aerial": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=14111511.97228677%2C4536424.805321014%2C14111607.97228677%2C4536520.805321014&bboxSR=3857&imageSR=3857&size=320%2C320&format=jpg&f=image"
+  },
+  "catalog-44b1e7a5f619a6b7ab5d05f7": {
+    "name": "안화초등학교",
+    "metres": 5.477534725556181,
+    "campus": "way/481895852",
+    "assigned": true,
+    "aerial": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=14142913.75251273%2C4468722.563969836%2C14143009.75251273%2C4468818.563969836&bboxSR=3857&imageSR=3857&size=320%2C320&format=jpg&f=image"
+  },
+  "catalog-51de9347cd89b7f7a9abac5f": {
+    "name": "평촌초등학교",
+    "metres": 6.6609232158147895,
+    "campus": "way/249856081",
+    "assigned": true,
+    "aerial": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=14133111.929581577%2C4493202.719014849%2C14133207.929581577%2C4493298.719014849&bboxSR=3857&imageSR=3857&size=320%2C320&format=jpg&f=image"
+  },
+  "catalog-849c1923ebd43c90627c23f2": {
+    "name": "가내초등학교",
+    "metres": 6.7255055453120205,
+    "campus": "way/814578750",
+    "assigned": true,
+    "aerial": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=14150212.897767909%2C4439885.767337851%2C14150308.897767909%2C4439981.767337851&bboxSR=3857&imageSR=3857&size=320%2C320&format=jpg&f=image"
+  },
+  "catalog-a1a1f0a10755604f22fdce06": {
+    "name": "수청초등학교",
+    "metres": 7.208793383234806,
+    "campus": "way/885481049",
+    "assigned": true,
+    "aerial": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=14143643.327571608%2C4462952.936940437%2C14143739.327571608%2C4463048.936940437&bboxSR=3857&imageSR=3857&size=320%2C320&format=jpg&f=image"
+  },
+  "catalog-bb5c3d61d1bbd92ecaa12b03": {
+    "name": "장자초등학교",
+    "metres": 6.0843573913177345,
+    "campus": "way/471507748",
+    "assigned": true,
+    "aerial": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=14152666.654308975%2C4521111.287251852%2C14152762.654308975%2C4521207.287251852&bboxSR=3857&imageSR=3857&size=320%2C320&format=jpg&f=image"
+  },
+  "catalog-ca5285e158f50af18bfbb69d": {
+    "name": "만송초등학교",
+    "metres": 5.144384690077155,
+    "campus": "way/469396423",
+    "assigned": true,
+    "aerial": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=14146981.652715025%2C4550687.728639947%2C14147077.652715025%2C4550783.728639947&bboxSR=3857&imageSR=3857&size=320%2C320&format=jpg&f=image"
+  },
+  "catalog-d26903adf4ea60721cda3a86": {
+    "name": "서울강솔초등학교",
+    "metres": 6.89893925652596,
+    "campus": "way/668066104",
+    "assigned": true,
+    "aerial": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=14157558.579501608%2C4517751.554468526%2C14157654.579501608%2C4517847.554468526&bboxSR=3857&imageSR=3857&size=320%2C320&format=jpg&f=image"
+  },
+  "catalog-d8bde7f19d8429021beeecd3": {
+    "name": "은여울초등학교",
+    "metres": 7.222866244550499,
+    "campus": "way/475998000",
+    "assigned": true,
+    "aerial": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=14097431.94259335%2C4528431.471568789%2C14097527.94259335%2C4528527.471568789&bboxSR=3857&imageSR=3857&size=320%2C320&format=jpg&f=image"
+  },
+  "catalog-e1a6293dceebada2cb4182ee": {
+    "name": "샘모루초등학교",
+    "metres": 7.021440799033129,
+    "campus": "way/381466614",
+    "assigned": false,
+    "aerial": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=14130999.344185747%2C4494908.574729955%2C14131095.344185747%2C4495004.574729955&bboxSR=3857&imageSR=3857&size=320%2C320&format=jpg&f=image"
+  }
+}

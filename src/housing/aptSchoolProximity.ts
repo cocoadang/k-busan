@@ -1,5 +1,6 @@
 import geometry from './aptSchoolProximity.20261209.json';
 import roadGeometry from './aptSchoolRoadEvidence.20261209.json';
+import nearEightGeometry from './aptSchoolNearEightEvidence.20261209.json';
 import type { AptLocationGrade } from './aptLocationScores';
 
 type Evidence = [name: string, metres: number, campus: string, kind: 'touch' | 'near-five' | 'near'];
@@ -7,6 +8,25 @@ const measured = geometry as unknown as Readonly<Partial<Record<string, Evidence
 
 type RoadEvidence = { campus: string; metres: number; road: string; streetView: string; aerial: string };
 const roads: Readonly<Partial<Record<string, RoadEvidence>>> = roadGeometry;
+type NearEightEvidence = { name:string; metres:number; campus:string; assigned:boolean; aerial:string };
+const nearEight: Readonly<Partial<Record<string, NearEightEvidence>>> = nearEightGeometry;
+
+export function reviewedAptNearEightGrade(id:string): AptLocationGrade | undefined {
+  const entry = Object.hasOwn(nearEight,id) ? nearEight[id] : undefined;
+  if (!entry || !entry.name || !Number.isFinite(entry.metres) || entry.metres<=5 || entry.metres>8 ||
+      !/^(?:way|relation)\/\d+$/.test(entry.campus) ||
+      !entry.aerial.startsWith('https://server.arcgisonline.com/')) return;
+  const existing = Object.hasOwn(measured,id) ? measured[id] : undefined;
+  if (existing && (existing[3]!=='near' || existing[1]!==entry.metres || existing[2]!==entry.campus)) return;
+  if (Object.hasOwn(roads,id)) return;
+  return {
+    grade:5,score:10,distanceBasis:'boundary',schoolProximity:'near-eight-reviewed',
+    label:entry.name + ' · 초품아 · 경계 직선거리 ' + entry.metres.toLocaleString('ko-KR',{maximumFractionDigits:2}) + 'm · 항공사진 기준',
+    source:entry.aerial,
+    summary:'항공사진상 두 경계 사이에 차도가 보이지 않습니다. 실제 교문과 통학로는 확인하지 않았습니다.' +
+      (entry.assigned ? '' : ' 이 학교의 배정 여부는 미확인입니다.'),
+  };
+}
 
 export function schoolProximityGrade(evidence: Evidence | undefined, road?: RoadEvidence): AptLocationGrade | undefined {
   if (!evidence) return;
@@ -32,6 +52,6 @@ export function schoolProximityGrade(evidence: Evidence | undefined, road?: Road
 }
 
 export function applyAptSchoolProximity(grades: AptLocationGrade[], id: string): AptLocationGrade[] {
-  const school=schoolProximityGrade(Object.hasOwn(measured,id) ? measured[id] : undefined, Object.hasOwn(roads,id) ? roads[id] : undefined);
+  const school=reviewedAptNearEightGrade(id) ?? schoolProximityGrade(Object.hasOwn(measured,id) ? measured[id] : undefined, Object.hasOwn(roads,id) ? roads[id] : undefined);
   return school ? grades.map((grade,index)=>index===5 ? school : grade) : grades;
 }

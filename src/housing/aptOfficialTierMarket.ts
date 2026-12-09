@@ -29,6 +29,7 @@ import m17 from './apt-map-outlines/market-official-dec08-18.json';
 import type { AptOutline, AptOutlineSource } from './aptComplexOutline';
 import type { Sale } from './aptBudgetSales';
 import { aptCatalogLocationGrades } from './aptCatalogFacts';
+import { reviewedAptNearEightGrade } from './aptSchoolProximity';
 
 type Point=[number,number];
 export type AptMarketRight = [date:string,area:number,price:number,floor:number,kind:'분양권'|'입주권'];
@@ -71,13 +72,18 @@ export function aptVerifiedRightsProjectLink(area:string, item:Match & {tradeKin
   return url.protocol==='https:' && !url.username && !url.password && !url.port
     && explicitProjectHosts.has(url.hostname) ? url.href : undefined;
 }
+function catalogGrades(id:string, homes:number, approval:string|null, year:number, name:string) {
+  const grades = aptCatalogLocationGrades(homes,approval,year,name);
+  const reviewed = reviewedAptNearEightGrade(id);
+  return reviewed ? grades.map((g,i)=>i===5 ? reviewed : g) : grades;
+}
 export function aptCatalogMarketDirectory() {
   const year = new Date(Date.now() + 9 * 3_600_000).getUTCFullYear();
   return Object.entries(table).flatMap(([id,value])=>value ? [{
     id,name:value.name,address:value.address,homes:value.homes,coordinates:value.coordinates,
     approvalDate:value.approvalDate,outline:value.outline,...(value.outline?.length ? {outlineSource:value.outlineSource ?? 'vworld' as const} : {}),marketOnly:true,
     ...(value.outlineReference ? {outlineReference:value.outlineReference} : {}),
-    grades:aptCatalogLocationGrades(value.homes, value.approvalDate ?? null, year, value.name),
+    grades:catalogGrades(id, value.homes, value.approvalDate ?? null, year, value.name),
     district:value.district ?? '',dong:value.dong ?? '',region:value.region ?? '',
   }] : []);
 }

@@ -1,5 +1,5 @@
 import { aptRecentMarketPin, aptRecentMarketPinText, aptMarketStart, aptMarketStartZoom } from './aptRecentMarketPin';
-import { type RecentMarketPeak, type RecentMarketPeaks } from '../../../src/housing/aptRecentMarketPeaks';
+import { recentMarketPeakBasis, type RecentMarketPeak, type RecentMarketPeaks } from '../../../src/housing/aptRecentMarketPeaks';
 import { fetchAptMapTerrain, useSupplementalAptTerrain } from '../../../src/housing/aptCatalogTerrain';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
@@ -28,7 +28,7 @@ function usablePoint(complex: Complex): complex is Complex & { coordinates: [num
 const floorPlanNames = new Set(floorPlanCatalog.apartments.map(apartment => apartment.name));
 
 const supplementalMarkerStyle = (active: boolean, peak?:RecentMarketPeak, supplemental = true, name?:string) => L.divIcon({
-  ...(name ? {className:active?'rounded-md ring-2 ring-blue-700':'',html:aptRecentMarketPin(name,peak),iconSize:peak?[44,32]:[76,32],iconAnchor:peak?[22,16]:[38,16]} : {
+  ...(name ? {className:active?'rounded-md ring-2 ring-blue-700':'',html:aptRecentMarketPin(name,peak),iconSize:peak?.older?[60,44]:peak?[48,32]:[76,32],iconAnchor:peak?.older?[30,22]:peak?[24,16]:[38,16]} : {
 
   className: '',
   html: active
@@ -98,7 +98,7 @@ function ComplexMap({ complexes, selected, onSelect, peaks }: {
       for (const [id,marker] of [...items,...supplementalPins.current]) {
         const peak=close?priceRows.current[id]:undefined;
         const active=selection.current?.id===id;
-        const key=[active,close,peak?.price,peak?.area,peak?.date].join('|');
+        const key=[active,close,peak?.price,peak?.area,peak?.date,peak?.older].join('|');
         if(rendered.get(id)===key)continue;
         rendered.set(id,key);
         const title=marker.options.title ?? '';
@@ -255,7 +255,7 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
   const [peaks,setPeaks]=useState<RecentMarketPeaks>({});
   useEffect(()=>{
     const stop=new AbortController();
-    void fetch('/api/apt/map-recent-peaks?basis=59-84-v1',{signal:AbortSignal.any([stop.signal,AbortSignal.timeout(12_000)])})
+    void fetch('/api/apt/map-recent-peaks?basis='+recentMarketPeakBasis,{signal:AbortSignal.any([stop.signal,AbortSignal.timeout(12_000)])})
       .then(res=>{if(!res.ok)throw Error('APT_MARKET_PEAKS_UNAVAILABLE');return res.json() as Promise<{peaks:RecentMarketPeaks}>;})
       .then(data=>{if(!stop.signal.aborted)setPeaks(data.peaks);}).catch(()=>{});
     return()=>stop.abort();

@@ -1,4 +1,4 @@
-import { calculateRecentMarketPeaks, recentMarketPeakWindow, recentMarketPeakDays } from './aptRecentMarketPeaks';
+import { calculateRecentMarketPeaks, recentMarketPeakWindow, recentMarketPeakDays, recentMarketPeakFallbackDays, recentMarketPeakBasis } from './aptRecentMarketPeaks';
 import indeogwonTheFirstSales from './aptIndeogwonTheFirstSales.json';
 import { aptCatalogMarketHistory, aptCatalogMarketTierLink, cleanKnownAptOutlineOverlap, officialAptTierBoundary } from './aptOfficialTierMarket';
 import { verifiedAptBatchBoundary, verifiedAptBatchReferenceBoundary } from './aptBatchMapBoundaries';
@@ -855,22 +855,35 @@ export function projectAptHistoryMonth(id: string, parcel: string, month: string
 export function createAptRecentMarketPeaksHandler(makeDb = firestore, clock = Date.now): RequestHandler {
   let cache:{date:string; until:number; result:Promise<unknown>}|undefined;
   let db:Firestore|undefined;
+  let olderCache:{key:string;until:number;result:ReturnType<typeof readOlderDistrictPeakRows>}|undefined;
+  async function readOlderDistrictPeakRows(store:Firestore,months:string[]) {
+    const snapshot = await store.collection(batches).where('month','in',months).get();
+    return [...collectedSalesByDistrictMonth(snapshot.docs).values()];
+  }
   return async (_req,res) => {
     const now=clock(), window=recentMarketPeakWindow(now);
     if (!cache || cache.date!==window.through || cache.until<=now) {
       const result=(async()=>{
         const store=db ??= makeDb();
-        const [archive,batch]=await Promise.all([
+        const olderMonths=window.months.filter(month=>!window.recentMonths.includes(month));
+        const olderKey=olderMonths.join(',');
+        if(!olderCache || olderCache.key!==olderKey || olderCache.until<=now) {
+          const olderResult=readOlderDistrictPeakRows(store,olderMonths);
+          olderCache={key:olderKey,until:now+30*60_000,result:olderResult};
+          void olderResult.catch(()=>{if(olderCache?.result===olderResult)olderCache=undefined;});
+        }
+        const [archive,batch,older]=await Promise.all([
           store.getAll(...window.months.map(month=>store.collection(marketMonths).doc(month))),
-          store.collection(batches).where('month','in',window.months).get(),
+          store.collection(batches).where('month','in',window.recentMonths).get(),
+          olderCache.result,
         ]);
         const collected=[...collectedSalesByDistrictMonth(batch.docs).values()];
-        const copies=[...savedSalesByMonth(archive).values(),...collected];
+        const copies=[...savedSalesByMonth(archive).values(),...older,...collected];
         const {peaks,latestObservedContractDate}=calculateRecentMarketPeaks([
           ...copies.map(copy=>copy.sales),
         ],copies.map(copy=>copy.cancelled),window);
         const latestApiSyncAt=collected.reduce((latest,report)=>report.fetchedAt>latest?report.fetchedAt:latest,'') || null;
-        return {since:window.since,through:window.through,days:recentMarketPeakDays,basis:'prefer-59-then-84-then-unit-price',latestApiSyncAt,latestObservedContractDate,peaks};
+        return {since:window.since,through:window.through,days:recentMarketPeakDays,fallbackSince:window.fallbackSince,fallbackDays:recentMarketPeakFallbackDays,basis:recentMarketPeakBasis,latestApiSyncAt,latestObservedContractDate,peaks};
       })();
       cache={date:window.through,until:now+5*60_000,result};
       void result.catch(()=>{if(cache?.result===result)cache=undefined;});

@@ -24,8 +24,8 @@ regional={
  'originalSourceSha256':reb['source']['sha256'],
 }
 with arg.bis.open(newline='') as fp:
- indexed=[(r['observation_date'][:7],float(r['QKRN628BIS'])) for r in csv.DictReader(fp) if '1986-01'<=r['observation_date'][:7]<='2005-10']
-assert len(indexed)==80 and indexed[0][0]=='1986-01' and indexed[-1][0]=='2005-10'
+ indexed=[(r['observation_date'][:7],float(r['QKRN628BIS'])) for r in csv.DictReader(fp) if '1986-01'<=r['observation_date'][:7] and r['QKRN628BIS'] not in ('','.','NaN')]
+assert len(indexed)>=162 and indexed[0][0]=='1986-01' and indexed[79][0]=='2005-10'
 assert all(seq(b[0])-seq(a[0])==3 for a,b in zip(indexed,indexed[1:]))
 assert all(price>0 for _,price in indexed)
 national={
@@ -68,4 +68,4 @@ seoul={
  'series':[{'name':'서울 전체','values':[normalize(seoul_rows[d],seoul_rows[seoul_dates[0]]) for d in seoul_dates]}],
  'originalSourceSha256':hashlib.sha256(seoul_table.encode()).hexdigest(),
 }
-arg.out.write_text(json.dumps({'version':2,'surveys':[regional,national,seoul]},ensure_ascii=False,separators=(',',':'))+'\n')
+arg.out.write_text(json.dumps({'version':3,'surveys':[regional,national,seoul]},ensure_ascii=False,separators=(',',':'))+'\n')

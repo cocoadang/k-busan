@@ -323,13 +323,16 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
                                  "src/housing/aptSchoolNearEightEvidence.20261209.json").read_text(encoding="utf-8"))
     mapped_footway = {apt_id: row for apt_id, row in reviewed_eight.items() if row.get("footway")}
     naver_coverage = {apt_id: row for apt_id, row in reviewed_eight.items() if row.get("naver")}
-    require(len(reviewed_eight) == 43 and sum(row["assigned"] for row in reviewed_eight.values()) == 37
-            and len(naver_coverage) == 15 and sum(row["assigned"] for row in naver_coverage.values()) == 13
+    require(len(reviewed_eight) == 40 and sum(row["assigned"] for row in reviewed_eight.values()) == 34
+            and len(naver_coverage) == 12 and sum(row["assigned"] for row in naver_coverage.values()) == 10
             and sum(row["mappedRoad"] for row in naver_coverage.values()) == 2
             and not (mapped_footway.keys() & naver_coverage.keys())
             and len(mapped_footway) == 13 and sum(row["assigned"] for row in mapped_footway.values()) == 12
             and not (reviewed_eight.keys() & school_roads.keys()),
             "Unexpected scope of the aerial, mapped-footway and NAVER coverage school proximity cases")
+    owner_confirmed_roads = {"catalog-267e97f396e368dac6b92d00", "A15879502", "A12104007"}
+    require(owner_confirmed_roads <= school_neighbours.keys() and not (owner_confirmed_roads & reviewed_eight.keys()),
+            "Do not apply the Naver no-coverage override to the three roads confirmed by the owner")
     for apt_id, reviewed in reviewed_eight.items():
         old = school_neighbours.get(apt_id)
         require(5 < reviewed["metres"] <= 8 and (reviewed["aerial"].startswith("https://server.arcgisonline.com/")

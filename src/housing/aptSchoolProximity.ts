@@ -8,24 +8,29 @@ const measured = geometry as unknown as Readonly<Partial<Record<string, Evidence
 
 type RoadEvidence = { campus: string; metres: number; road: string; streetView: string; aerial: string };
 const roads: Readonly<Partial<Record<string, RoadEvidence>>> = roadGeometry;
-type NearEightEvidence = { name:string; metres:number; campus:string; assigned:boolean; aerial:string; footway?:string };
+type NearEightEvidence = { name:string; metres:number; campus:string; assigned:boolean; aerial:string; footway?:string; naver?:string; mappedRoad?:boolean };
 const nearEight: Readonly<Partial<Record<string, NearEightEvidence>>> = nearEightGeometry;
 
 export function reviewedAptNearEightGrade(id:string): AptLocationGrade | undefined {
   const entry = Object.hasOwn(nearEight,id) ? nearEight[id] : undefined;
   if (!entry || !entry.name || !Number.isFinite(entry.metres) || entry.metres<=5 || entry.metres>8 ||
       !/^(?:way|relation)\/\d+$/.test(entry.campus) ||
-      !entry.aerial.startsWith('https://server.arcgisonline.com/')) return;
-  const footway = entry.footway;
+      !(entry.aerial.startsWith('https://server.arcgisonline.com/') ||
+        (entry.naver && entry.aerial.startsWith('https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/')))) return;
+  const { footway, naver } = entry;
+  if (naver && (footway || naver !== 'https://navermaps.github.io/maps.js.ncp/docs/tutorial-1-Layers.html')) return;
   if (footway && !/^https:\/\/www\.openstreetmap\.org\/way\/\d+$/.test(footway)) return;
   const existing = Object.hasOwn(measured,id) ? measured[id] : undefined;
   if (existing && (existing[3]!=='near' || existing[1]!==entry.metres || existing[2]!==entry.campus)) return;
   if (Object.hasOwn(roads,id)) return;
   return {
     grade:5,score:10,distanceBasis:'boundary',schoolProximity:'near-eight-reviewed',
-    label:entry.name + ' · 초품아 · 경계 직선거리 ' + entry.metres.toLocaleString('ko-KR',{maximumFractionDigits:2}) + 'm · ' + (footway ? '차도 미확인 · 우선 반영' : '항공사진 기준'),
-    source:footway ?? entry.aerial,
-    summary:(footway
+    label:entry.name + ' · 초품아 · 경계 직선거리 ' + entry.metres.toLocaleString('ko-KR',{maximumFractionDigits:2}) + 'm · ' + (naver ? '네이버 거리뷰 표시 없음 · 우선 반영' : footway ? '차도 미확인 · 우선 반영' : '항공사진 기준'),
+    source:naver ?? footway ?? entry.aerial,
+    summary:(naver
+      ? '단지와 학교 사이에 네이버 거리뷰 촬영 표시가 없습니다. 차도가 없다는 뜻은 아니며, 요청에 따라 10점으로 표시합니다.' +
+        (entry.mappedRoad ? ' 지도상 차도 표기는 있으나 현장 확인은 되지 않았습니다.' : '')
+      : footway
       ? '지도상 보행로가 표시됩니다. 차도 유무가 확인되지 않아 요청에 따라 우선 10점으로 표시합니다. © OpenStreetMap contributors'
       : '항공사진상 두 경계 사이에 차도가 보이지 않습니다.') +
       ' 실제 교문과 통학로는 확인하지 않았습니다.' +

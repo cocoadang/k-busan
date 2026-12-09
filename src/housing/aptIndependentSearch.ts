@@ -1,6 +1,6 @@
 import { calculateRecentMarketPeaks, recentMarketPeakWindow, recentMarketPeakDays, recentMarketPeakFallbackDays, recentMarketPeakBasis } from './aptRecentMarketPeaks';
 import indeogwonTheFirstSales from './aptIndeogwonTheFirstSales.json';
-import { aptCatalogMarketHistory, aptCatalogMarketTierLink, aptVerifiedRightsProjectLink, cleanKnownAptOutlineOverlap, officialAptTierBoundary } from './aptOfficialTierMarket';
+import { aptCatalogMarketHistory, aptCatalogSavedMarketRows, aptCatalogMarketTierLink, aptVerifiedRightsProjectLink, cleanKnownAptOutlineOverlap, officialAptTierBoundary } from './aptOfficialTierMarket';
 import { verifiedAptBatchBoundary, verifiedAptBatchReferenceBoundary } from './aptBatchMapBoundaries';
 import { addAptGtxA } from './aptGtxA';
 import type { AptTransitNetwork } from './aptTransitRouting';
@@ -830,7 +830,7 @@ export function createAptRecentMarketPeaksHandler(makeDb = firestore, clock = Da
         const collected=[...collectedSalesByDistrictMonth(batch.docs).values()];
         const copies=[...savedSalesByMonth(archive).values(),...older,...collected];
         const {peaks,latestObservedContractDate}=calculateRecentMarketPeaks([
-          ...copies.map(copy=>copy.sales),
+          ...copies.map(copy=>copy.sales), aptCatalogSavedMarketRows,
         ],copies.map(copy=>copy.cancelled),window);
         const latestApiSyncAt=collected.reduce((latest,report)=>report.fetchedAt>latest?report.fetchedAt:latest,'') || null;
         return {since:window.since,through:window.through,days:recentMarketPeakDays,fallbackSince:window.fallbackSince,fallbackDays:recentMarketPeakFallbackDays,basis:recentMarketPeakBasis,latestApiSyncAt,latestObservedContractDate,peaks};

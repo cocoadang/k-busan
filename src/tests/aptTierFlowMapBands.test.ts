@@ -3,7 +3,7 @@ import test from 'node:test';
 import { flowRanking, type TierFlow } from '../housing/aptTierFlow';
 import { flowMapLocations, flowMapMarker, flowIndexBand } from '../housing/aptTierFlowMapBands';
 
-const data:TierFlow={version:3,anchor:'기준',periods:[],
+const data:TierFlow={version:4,anchor:'기준',periods:[],
   areas:{
     기준:{district:'서울',total:1,sample:[],points:[null,[2500,2]],coordinates:[37.525,127.025]},
     비교:{district:'서울',total:1,sample:[],points:[[1500,1],[2000,3]],coordinates:[37.52,127.022]},

@@ -17,7 +17,15 @@ def dict_csv(path,encoding):
 def norm(s):return re.sub(r'[^가-힣a-z0-9]','',unicodedata.normalize('NFKC',s or '').lower())
 def name(s):return norm(s).removesuffix('아파트').removesuffix('apt')
 def loc(s):
- return norm(re.sub(r'경기도\s+(고양|용인|화성|수원|성남|부천|안산|안양)(?=[가-힣]+구)',r'경기도 \1시 ',s or ''))
+ s=re.sub(r'경기도\s+(고양|용인|화성|수원|성남|부천|안산|안양)(?=[가-힣]+구)',r'경기도 \1시 ',s or '')
+ # Bucheon's same legal-dong and cadastral lot survive the 2016 removal and
+ # 2024 reinstatement of its three administrative districts.
+ s=re.sub(r'(경기도\s+부천시)\s*(?:원미|소사|오정)구\s*',r'\1 ',s)
+ # Keep the same legal dong and lot across documented district renames.
+ s=re.sub(r'(인천광역시\s+)(?:남구|미추홀구)\s+',r'\1미추홀구 ',s)
+ s=re.sub(r'(인천광역시\s+)(?:중구|동구|제물포구|영종구)\s+',r'\1중동권 ',s)
+ s=re.sub(r'(인천광역시\s+)(?:서구|서해구|검단구)\s+',r'\1서구권 ',s)
+ return norm(s)
 def lot(s):
  m=re.fullmatch(r'(산\s*)?(\d+)(?:-(\d+))?(?:번지)?',(s or '').strip())
  return ((('산' if m[1] else '')+str(int(m[2]))),str(int(m[3] or 0))) if m else None
@@ -27,8 +35,18 @@ def land(address):
 def road(s):
  m=re.search(r'([\w·.\-]+(?:로|길))\s+(\d+(?:-\d+)?)(?:\s|\)|$)',s or '')
  return norm(''.join(m.groups())) if m else ''
-def geo(place):return '서울' if place.startswith('서울') else '경기'
+def geo(place):
+ return next((r for r in ('서울','경기','인천') if place.startswith(r)),None)
+expanded=load(H/'expanded-zones.json') if (H/'expanded-zones.json').exists() else {'areas':[],'complexes':[]}
+for zone in expanded['areas']:
+ if not (zone['region'] in ('경기','인천') and len(zone['anchor'])==2):
+  raise ValueError(f'Invalid additional living area: {zone}')
+
 S=load(H/'tiers.json');areas={v['name']:v for v in S['rows']}
+existing_area_names=set(areas)
+for zone in expanded['areas']:
+ if zone['name'] in areas:raise ValueError('Duplicate area name '+zone['name'])
+ areas[zone['name']]=zone
 primary=load(H/'directory.json')['directory']
 market=load(H/'market-dir.json')['directory']
 roster=load(H/'roster.json')
@@ -51,7 +69,8 @@ for row in dict_csv(H/'kapt-stock.csv','utf-8-sig'):
  prefix=' '.join(dict.fromkeys(k for k in (row['province'],row['municipality'],row['district'],row['legalEupMyeon'],row['legalDong']) if k))
  l=land(prefix+' '+row['parcel'])
  d=(row['municipality']+' '+row['district']).strip() if row['province']=='경기도' and row['municipality']!=row['district'] and row['district'] else row['district'] or row['municipality']
- stock[i]={'id':r,'name':row['name'],'district':d,'dong':row['legalDong'] or row['legalEupMyeon'],'homes':int(row['households'] or 0),'approvalDate':row['approved'],'coordinates':roster.get(i,roster.get(r,{})).get('coordinates')}
+ position=roster.get(i,roster.get(r,{}))
+ stock[i]={'id':r,'name':row['name'],'district':d,'dong':row['legalDong'] or row['legalEupMyeon'],'homes':int(row['households'] or 0),'approvalDate':row['approved'],'address':position.get('address') or row['address'],'region':geo(prefix),'coordinates':position.get('coordinates')}
  if r in roster or i in roster:
   if r.startswith('catalog-'):eligible(r,stock[i])
   claim(r,l,name(row['name']),row['approved'][:4],road(row['address']))
@@ -71,9 +90,22 @@ for d in [*market, *({'id':i,**v} for i,v in reviewed.items() if i not in market
  if v.get('officialAptId') in claims:claims[i].update(claims[v['officialAptId']])
  p=v.get('pnu'); evidence=v.get('referenceSource') or {}
  if isinstance(p,str) and len(p)==19 and v.get('approvalDate') and evidence.get('saleRegisterName') and v.get('district') and v.get('dong'):
-  s=('서울특별시' if p.startswith('11') else '경기도')+' '+v['district']+' '+v['dong']
+  s={'11':'서울특별시','28':'인천광역시','41':'경기도'}[p[:2]]+' '+v['district']+' '+v['dong']
   l=(loc(s),(('산' if p[10]=='2' else '')+str(int(p[11:15])),str(int(p[15:19]))))
   claim(i,l,name(evidence['saleRegisterName']),v['approvalDate'][:4],road(v.get('address')))
+# Additional independently reviewed addresses. Every PNU/name/year is tied
+# to public identity/stock from REB or K-apt, not an inferred match by apartment name.
+verified_new={}
+for row in expanded.get('complexes',[]):
+ i=row['id']; key=land(row['legalAddress']); y=row['approvalDate'][:4]
+ if not key or not row.get('registrationSource') or not row.get('locationSource'):
+  raise ValueError('Missing official identity or location proof: '+i)
+ if i in metadata and metadata[i]['homes']!=row['homes']:
+  raise ValueError('Conflicting registered households: '+i)
+ if i not in metadata:eligible(i,row)
+ if i not in metadata:continue
+ verified_new[i]=row
+ for n in row['registeredNames']:claim(i,key,name(n),y,road(row.get('roadAddress')))
 # Exact user-reviewed current matches shape the same living-area model; historical selection
 # otherwise ranks the entire eligible population, without preferential latest-period picks.
 fixed={};maybe_same=defaultdict(set)
@@ -105,7 +137,7 @@ if (H/'new-proptech-proof.json').exists():
 reference_stock=defaultdict(set); current_register_by_road=defaultdict(set); current_register_by_name=defaultdict(set)
 for row in dict_csv(H/'reb.csv','cp949'):
  addr=row['주소']
- if row['단지종류']!='1' or not addr.startswith(('서울특별시 ','경기도 ')):continue
+ if row['단지종류']!='1' or not addr.startswith(('서울특별시 ','경기도 ','인천광역시 ')):continue
  l=land(addr)
  names=frozenset(name(row[k]) for k in ('단지명_공시가격','단지명_건축물대장','단지명_도로명주소') if row[k])
  y=row['사용승인일'][:4]
@@ -115,10 +147,15 @@ for row in dict_csv(H/'reb.csv','cp949'):
    h=int(row['세대수']); current_register_by_road[l[0],rr].add((l,register,h))
    for alias in names:current_register_by_name[l[0],alias,y,h].add((l,register))
 data=defaultdict(set);months=Counter();venues=defaultdict(set);canceled=defaultdict(set)
+full_months=defaultdict(set)
+archive_audit=[]
+archive_index=load(H/'molit-coverage.json') if (H/'molit-coverage.json').is_file() else {}
+modes_without_method=set()
 # Source windows must not overlap (city exports win before Seoul MOLIT window).
 def ingest(l,n,y,r,via,dd,a,price,floor,cancel):
- if not(dd and '2006-01-01'<=dd<='2026-11-30' and l and l[1]):return
- months[(geo(l[0]),dd[:7])]+=1
+ if not(dd and '2006-01-01'<=dd<='2026-11-30' and l and l[1] and geo(l[0])):return
+ region=geo(l[0]);months[(region,dd[:7])]+=1
+ if via not in ('중개거래','중개','직거래') and dd<'2021-11-01':modes_without_method.add((region,dd[:7]))
  if a<59 or price<=0 or via=='직거래' or (via not in ('중개거래','중개') and dd>='2021-11-01'):return
  if not n or not re.fullmatch(r'\d{4}',y or '') or int(y)>int(dd[:4]):return
  key=(l,n,y);venues[key].add(r)
@@ -137,15 +174,46 @@ for p in histfiles:
   if not a.strip() or not pay.strip() or not r['본번'].strip():continue
   l=(loc('서울특별시 '+r['자치구명']+' '+r['법정동명']),lot(('산' if r['지번구분명']=='산' else '')+r['본번']+'-'+(r['부번'] or '0')))
   ingest(l,name(r['건물명']),r['건축년도'],'',r['신고구분'].strip(),dd,float(a),int(pay.replace(',','')),r['층'],bool(r['취소일'].strip() and r['취소일'].strip()!='-'))
+def file_sha(p):
+ with p.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
 for p in sorted(H.glob('*-molit*.csv')):
+ entry=archive_index.get(p.name)
+ if entry:
+  if file_sha(p)!=entry['sha256']:raise ValueError('Original file hash differs: '+p.name)
+  if not re.fullmatch(r'20\d{2}-\d{2}-\d{2}',entry['start']) or not re.fullmatch(r'20\d{2}-\d{2}-\d{2}',entry['end']):raise ValueError('Bad source contract dates')
+  expected=entry['region']
+ else:
+  if p.name not in ('seoul-molit.csv','gyeonggi-molit-1.csv','gyeonggi-molit-2.csv'):
+   raise ValueError('New archive requires verified export dates and SHA-256: '+p.name)
+  expected='서울' if p.name.startswith('seoul') else '경기'
+ file_months=Counter();source_districts=set();file_rows=0
  with p.open(encoding='cp949',newline='') as f:
-  for h in f:
-   if h.startswith('"NO"'):break
+  for line in f:
+   if line.lstrip('\ufeff').startswith('"NO"'):break
   else:raise ValueError(f'Missing MOLIT header {p.name}')
-  for r in csv.DictReader(f,fieldnames=next(csv.reader([h]))):
-   m=r['계약년월'];dd=f'{m[:4]}-{m[4:]}-{int(r["계약일"]):02d}';l=(loc(r['시군구']),lot(r['번지']))
+  reader=csv.DictReader(f,fieldnames=next(csv.reader([line.lstrip('\ufeff')])))
+  for row in reader:
+   m=row['계약년월']
+   if not m or not re.fullmatch(r'20\d{4}',m) or not (row['계약일'] or '').strip():continue
+   dd=f'{m[:4]}-{m[4:]}-{int(row["계약일"]):02d}'; legal=row['시군구']; region=geo(legal)
+   if region!=expected:raise ValueError(f'Unexpected region {region} in {p.name}')
+   if entry and not entry['start']<=dd<=entry['end']:raise ValueError(f'Transaction {dd} outside manifest: {p.name}')
+   file_months[dd[:7]]+=1;file_rows+=1
+   if len(legal.split())>=2:source_districts.add(legal.split()[1])
    if p.name.startswith('seoul') and dd<'2025-12-01':continue
-   ingest(l,name(r['단지명']),r['건축년도'],road(r['도로명']),r['거래유형'],dd,float(r['전용면적(㎡)']),int(r['거래금액(만원)'].replace(',','')),r['층'],r['해제사유발생일']!='-')
+   r=(loc(legal),lot(row['번지']))
+   if not (row['전용면적(㎡)'] and row['거래금액(만원)']):continue
+   cancel=(row.get('해제사유발생일') or '').strip() not in ('','-')
+   ingest(r,name(row['단지명']),row['건축년도'],road(row['도로명']),row.get('거래유형','').strip(),dd,float(row['전용면적(㎡)']),int(row['거래금액(만원)'].replace(',','')),row['층'],cancel)
+ archive_audit.append({'file':p.name,'region':expected,'fileRows':file_rows,'districts':sorted(source_districts),'monthly':file_months})
+ if entry:
+  if file_rows!=entry['rows']:raise ValueError('Export row count differs: '+p.name)
+  start=dt.date.fromisoformat(entry['start']);end=dt.date.fromisoformat(entry['end'])
+  if expected in ('경기','인천') and len(source_districts)<(27 if expected=='경기' else 6):
+   raise ValueError('Province-wide source must cover its municipal districts: '+p.name)
+  for ym,n in file_months.items():
+   y,m=map(int,ym.split('-'))
+   if n>100 and start<=dt.date(y,m,1) and end>=dt.date(y,m,calendar.monthrange(y,m)[1]):full_months[expected].add(ym)
 for k,c in canceled.items():
  if k in data:data[k].difference_update(c)
 prior_matches=load(H/'prior-verified-matches.json').get('matched',{}) if (H/'prior-verified-matches.json').exists() else {}
@@ -222,6 +290,28 @@ def rule_ok(i,k):
  for alias,a in aliases.items():
   if a==i:ids.add(selector(alias))
  return not ids.intersection(rules.get('exclude',[])) and (not rules.get('only') or bool(ids.intersection(rules['only'])))
+# When a proven current living area already applies it stays authoritative.
+# Otherwise assign an address-verified point to the nearest new anchor once.
+def km(a,b):
+ from math import radians, cos, sin, asin, sqrt
+ lat1,lon1,lat2,lon2=map(radians,(*a,*b))
+ return 12742*asin(sqrt(sin((lat2-lat1)/2)**2+cos(lat1)*cos(lat2)*sin((lon2-lon1)/2)**2))
+new_zones=[z for z in expanded['areas']]
+def scope_ok(zone, i, region):
+ d=metadata[i]
+ ctx=' '.join((d.get('address') or '',d.get('district') or '',d.get('dong') or ''))
+ if region!=zone['region']:return False
+ return any(all(token in ctx for token in key.split()) for key in zone['scopeAliases'])
+for i, keys in matches.items():
+ if assignment.get(i) in existing_area_names:continue
+ regions={geo(q[0][0]) for q in keys}
+ if len(regions)!=1:continue
+ region=next(iter(regions))
+ point=metadata[i].get('coordinates')
+ if not point:continue
+ ranked=[(km(point,z['anchor']),z['name'],z['radiusKm']) for z in new_zones if scope_ok(z,i,region)]
+ eligible_zones=[(distance,n) for distance,n,radius in ranked if distance<=radius]
+ if eligible_zones:assignment[i]=min(eligible_zones)[1]
 samples_by=defaultdict(list)
 for i,k in assignment.items():
  if k in areas and rule_ok(i,k):
@@ -235,15 +325,20 @@ for y in range(first_year,2027):
   if (y,m)<(first_year,6) or (y,m)>(2026,11):continue
   periods.append((y,m))
 periods.append((2026,11))
+def in_base_archive(r,ym):
+ if months[r,ym]<=100:return False
+ if r=='서울':return True
+ if r=='경기' and ym>='2025-01':return True
+ return False
 def window(y,m):
  prev=y*12+m-1-5
  years=[(prev+i)//12 for i in range(6)];nums=[(prev+i)%12+1 for i in range(6)]
  needed=[f'{y:04d}-{m:02d}' for y,m in zip(years,nums)]
  # Existing Gyeonggi export opens Dec 8, 2024, not a full month.
- covered=[r for r in ('서울','경기') if all(months[r,x]>100 and not (r=='경기' and x=='2024-12' and not (H/'gyeonggi-complete-dec24').exists()) for x in needed)]
+ covered=[r for r in ('서울','경기','인천') if all(x in full_months[r] or in_base_archive(r,x) for x in needed)]
  start=needed[0]+'-01';end=f'{y:04d}-{m:02d}-{calendar.monthrange(y,m)[1]}'
- return {'label':needed[-1],'start':start,'end':end,'coverage':'·'.join(covered) or '자료 없음','tradeMethodUnknown':start<'2021-11-01'},covered
-result={k:{'district':v['district'],'coordinates':v.get('anchor'),'total':len(samples_by[k]),'sample':[],'points':[],'periodSamples':[]} for k,v in areas.items()}
+ return {'label':needed[-1],'start':start,'end':end,'coverage':'·'.join(covered) or '자료 없음','tradeMethodUnknown':any((r,x) in modes_without_method for r in covered for x in needed)},covered
+result={k:{'district':v['district'],'coordinates':v.get('anchor'),'region':v.get('region'),'total':len(samples_by[k]),'sample':[],'points':[],'periodSamples':[]} for k,v in areas.items()}
 manifest=[]
 monthly={}
 for i,keys in matches.items():
@@ -276,6 +371,16 @@ for y,m in periods:
   point,sample=picked.get(k,(None,None))
   area['points'].append([round(100*point[0]/picked['압구정'][0][0],4),point[1]] if point else None)
   area['periodSamples'].append(sample)
+# Keep existing unavailable markers; only publish added labels with an actual
+# index in at least one region-complete window.
+result={k:v for k,v in result.items() if k in existing_area_names or any(v['points'])}
+for k,area in result.items():
+ if k in existing_area_names:continue
+ last=next((sample for sample in reversed(area['periodSamples']) if sample), None)
+ if last:
+  from statistics import median
+  xy=[metadata[i]['coordinates'] for i,_,_ in last if metadata[i].get('coordinates')]
+  if xy:area['coordinates']=[round(median(p[axis] for p in xy),7) for axis in (0,1)]
 pool=[];pooled={}
 for k,a in result.items():
  if not any(a['points']):a['points']=[];a['periodSamples']=[]
@@ -290,5 +395,5 @@ for k,a in result.items():
    row.append(pooled[key])
   indices.append(row)
  a['sampleIndices']=indices
-write(args.out,{'version':3,'representatives':pool,'periods':manifest,'anchor':'압구정','areas':result,'sources':{'seoul':'https://data.seoul.go.kr/dataList/OA-21275/S/1/datasetView.do','molit':'https://rt.molit.go.kr/pt/xls/xls.do','historicalSeoul':'https://land.seoul.go.kr/land/rtms/transactionInfo.do'}})
-write(args.audit,{'matchedComplexes':len(matches),'assigned':sum(len(a) for a in samples_by.values()),'heldAmbiguous':unclear,'duplicateClaimsHeld':len(skip),'sourceMonthRows':{str(k):v for k,v in months.items()},'periodCoverage':[[p['label'],p['coverage'],sum(bool(a['points'] and a['points'][j]) for a in result.values())] for j,p in enumerate(manifest)]})
+write(args.out,{'version':4,'representatives':pool,'periods':manifest,'anchor':'압구정','areas':result,'sources':{'seoul':'https://data.seoul.go.kr/dataList/OA-21275/S/1/datasetView.do','molit':'https://rt.molit.go.kr/pt/xls/xls.do','historicalSeoul':'https://land.seoul.go.kr/land/rtms/transactionInfo.do'}})
+write(args.audit,{'archiveAudit':archive_audit,'matchedComplexes':len(matches),'assigned':sum(len(a) for a in samples_by.values()),'heldAmbiguous':unclear,'duplicateClaimsHeld':len(skip),'sourceMonthRows':{str(k):v for k,v in months.items()},'periodCoverage':[[p['label'],p['coverage'],sum(bool(a['points'] and a['points'][j]) for a in result.values())] for j,p in enumerate(manifest)]})

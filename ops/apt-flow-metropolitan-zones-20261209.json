@@ -1,0 +1,4134 @@
+{
+ "areas": [
+  {
+   "name": "킨텍스",
+   "district": "고양시 일산",
+   "region": "경기",
+   "anchor": [
+    37.6660541,
+    126.7494553
+   ],
+   "scopeAliases": [
+    "고양시 일산동구",
+    "고양시 일산서구"
+   ],
+   "radiusKm": 1.25,
+   "source": "canonical Apt directory plus verified parcel/road-address identity when present",
+   "referent": "포레나 킨텍스 아파트"
+  },
+  {
+   "name": "대화·주엽",
+   "district": "고양시 일산",
+   "region": "경기",
+   "anchor": [
+    37.672299156,
+    126.760953657
+   ],
+   "scopeAliases": [
+    "고양시 일산동구",
+    "고양시 일산서구"
+   ],
+   "radiusKm": 1.35,
+   "source": "canonical Apt directory plus verified parcel/road-address identity when present",
+   "referent": "문촌마을9단지"
+  },
+  {
+   "name": "마두·백마",
+   "district": "고양시 일산",
+   "region": "경기",
+   "anchor": [
+    37.6550225,
+    126.7914395
+   ],
+   "scopeAliases": [
+    "고양시 일산동구",
+    "고양시 일산서구"
+   ],
+   "radiusKm": 1.35,
+   "source": "canonical Apt directory plus verified parcel/road-address identity when present",
+   "referent": "마두백마마을3단지금호한양"
+  },
+  {
+   "name": "백석",
+   "district": "고양시 일산",
+   "region": "경기",
+   "anchor": [
+    37.6421823,
+    126.7925586
+   ],
+   "scopeAliases": [
+    "고양시 일산동구",
+    "고양시 일산서구"
+   ],
+   "radiusKm": 1.3,
+   "source": "canonical Apt directory plus verified parcel/road-address identity when present",
+   "referent": "일산와이시티"
+  },
+  {
+   "name": "고양장항",
+   "district": "고양시 일산",
+   "region": "경기",
+   "anchor": [
+    37.6513607,
+    126.7495682
+   ],
+   "scopeAliases": [
+    "고양시 일산동구",
+    "고양시 일산서구"
+   ],
+   "radiusKm": 1.1,
+   "source": "canonical Apt directory plus verified parcel/road-address identity when present",
+   "referent": "쌍용더플래티넘 장항4단지 아파트"
+  },
+  {
+   "name": "탄현",
+   "district": "고양시 일산",
+   "region": "경기",
+   "anchor": [
+    37.6940523,
+    126.7628237
+   ],
+   "scopeAliases": [
+    "고양시 일산동구",
+    "고양시 일산서구"
+   ],
+   "radiusKm": 1.45,
+   "source": "canonical Apt directory plus verified parcel/road-address identity when present",
+   "referent": "일산두산위브더제니스"
+  },
+  {
+   "name": "풍동숲속마을",
+   "district": "고양시 일산",
+   "region": "경기",
+   "anchor": [
+    37.671538,
+    126.7990604
+   ],
+   "scopeAliases": [
+    "고양시 일산동구",
+    "고양시 일산서구"
+   ],
+   "radiusKm": 1.4,
+   "source": "canonical Apt directory plus verified parcel/road-address identity when present",
+   "referent": "풍동숲속마을8단지"
+  },
+  {
+   "name": "식사위시티",
+   "district": "고양시 일산",
+   "region": "경기",
+   "anchor": [
+    37.682486,
+    126.8162451
+   ],
+   "scopeAliases": [
+    "고양시 일산동구",
+    "고양시 일산서구"
+   ],
+   "radiusKm": 1.3,
+   "source": "canonical Apt directory plus verified parcel/road-address identity when present",
+   "referent": "위시티일산자이2단지"
+  },
+  {
+   "name": "부천시청역",
+   "district": "부천시",
+   "region": "경기",
+   "anchor": [
+    37.50465743,
+    126.7640127
+   ],
+   "scopeAliases": [
+    "부천시"
+   ],
+   "radiusKm": 1.25,
+   "source": "https://www.data.go.kr/data/15166820/fileData.do",
+   "referent": "부천시청역"
+  },
+  {
+   "name": "신중동역",
+   "district": "부천시",
+   "region": "경기",
+   "anchor": [
+    37.50295254,
+    126.7768972
+   ],
+   "scopeAliases": [
+    "부천시"
+   ],
+   "radiusKm": 1.3,
+   "source": "https://www.data.go.kr/data/15166820/fileData.do",
+   "referent": "신중동역"
+  },
+  {
+   "name": "부천상동역",
+   "district": "부천시",
+   "region": "경기",
+   "anchor": [
+    37.5057886,
+    126.7531925
+   ],
+   "scopeAliases": [
+    "부천시"
+   ],
+   "radiusKm": 1.35,
+   "source": "https://www.data.go.kr/data/15166820/fileData.do",
+   "referent": "상동역"
+  },
+  {
+   "name": "중동역",
+   "district": "부천시",
+   "region": "경기",
+   "anchor": [
+    37.4899645,
+    126.7668046
+   ],
+   "scopeAliases": [
+    "부천시"
+   ],
+   "radiusKm": 1.1,
+   "source": "canonical Apt directory plus verified parcel/road-address identity when present",
+   "referent": "중동팰리스카운티"
+  },
+  {
+   "name": "옥길",
+   "district": "부천시",
+   "region": "경기",
+   "anchor": [
+    37.4643973,
+    126.8192472
+   ],
+   "scopeAliases": [
+    "부천시"
+   ],
+   "radiusKm": 1.15,
+   "source": "canonical Apt directory plus verified parcel/road-address identity when present",
+   "referent": "옥길센트리뷰"
+  },
+  {
+   "name": "소새울·범박",
+   "district": "부천시",
+   "region": "경기",
+   "anchor": [
+    37.4717256,
+    126.8077241
+   ],
+   "scopeAliases": [
+    "부천시"
+   ],
+   "radiusKm": 1.25,
+   "source": "canonical Apt directory plus verified parcel/road-address identity when present",
+   "referent": "부천범박힐스테이트4단지"
+  },
+  {
+   "name": "부천종합운동장역",
+   "district": "부천시",
+   "region": "경기",
+   "anchor": [
+    37.50542551,
+    126.7972338
+   ],
+   "scopeAliases": [
+    "부천시"
+   ],
+   "radiusKm": 1.2,
+   "source": "https://www.data.go.kr/data/15166820/fileData.do",
+   "referent": "부천종합운동장역"
+  },
+  {
+   "name": "까치울역",
+   "district": "부천시",
+   "region": "경기",
+   "anchor": [
+    37.50622735,
+    126.8113396
+   ],
+   "scopeAliases": [
+    "부천시"
+   ],
+   "radiusKm": 1.15,
+   "source": "https://www.data.go.kr/data/15166820/fileData.do",
+   "referent": "까치울역"
+  },
+  {
+   "name": "삼송",
+   "district": "고양시 덕양",
+   "region": "경기",
+   "anchor": [
+    37.6504431,
+    126.8872148
+   ],
+   "scopeAliases": [
+    "고양시 덕양"
+   ],
+   "radiusKm": 1.3,
+   "source": "canonical Apt directory plus verified parcel/road-address identity when present",
+   "referent": "삼송2차 아이파크"
+  },
+  {
+   "name": "원흥·도래울",
+   "district": "고양시 덕양",
+   "region": "경기",
+   "anchor": [
+    37.6260221,
+    126.8712153
+   ],
+   "scopeAliases": [
+    "고양시 덕양"
+   ],
+   "radiusKm": 1.4,
+   "source": "canonical Apt directory plus verified parcel/road-address identity when present",
+   "referent": "원흥동일스위트아파트"
+  },
+  {
+   "name": "지축",
+   "district": "고양시 덕양",
+   "region": "경기",
+   "anchor": [
+    37.6533111,
+    126.9110135
+   ],
+   "scopeAliases": [
+    "고양시 덕양"
+   ],
+   "radiusKm": 1.25,
+   "source": "canonical Apt directory plus verified parcel/road-address identity when present",
+   "referent": "지축역 한림풀에버"
+  },
+  {
+   "name": "미사강변",
+   "district": "하남시",
+   "region": "경기",
+   "anchor": [
+    37.558931,
+    127.185348
+   ],
+   "scopeAliases": [
+    "하남시"
+   ],
+   "radiusKm": 1.45,
+   "source": "canonical Apt directory plus verified parcel/road-address identity when present",
+   "referent": "미사강변센트럴자이"
+  },
+  {
+   "name": "감일지구",
+   "district": "하남시",
+   "region": "경기",
+   "anchor": [
+    37.506204,
+    127.155351
+   ],
+   "scopeAliases": [
+    "하남시"
+   ],
+   "radiusKm": 1.2,
+   "source": "canonical Apt directory plus verified parcel/road-address identity when present",
+   "referent": "하남감일제일풍경채아파트"
+  },
+  {
+   "name": "다산지금",
+   "district": "남양주시",
+   "region": "경기",
+   "anchor": [
+    37.5981325,
+    127.1717859
+   ],
+   "scopeAliases": [
+    "남양주시"
+   ],
+   "radiusKm": 1.4,
+   "source": "canonical Apt directory plus verified parcel/road-address identity when present",
+   "referent": "다산 금강펜테리움 리버테라스2차아파트"
+  },
+  {
+   "name": "별내별가람",
+   "district": "남양주시",
+   "region": "경기",
+   "anchor": [
+    37.6642707,
+    127.1165998
+   ],
+   "scopeAliases": [
+    "남양주시"
+   ],
+   "radiusKm": 1.35,
+   "source": "canonical Apt directory plus verified parcel/road-address identity when present",
+   "referent": "별내아이파크2차아파트"
+  },
+  {
+   "name": "갈매역",
+   "district": "구리시",
+   "region": "경기",
+   "anchor": [
+    37.6346316,
+    127.117085
+   ],
+   "scopeAliases": [
+    "구리시"
+   ],
+   "radiusKm": 1.25,
+   "source": "canonical Apt directory plus verified parcel/road-address identity when present",
+   "referent": "갈매역 아이파크"
+  },
+  {
+   "name": "운정중앙역",
+   "district": "파주시",
+   "region": "경기",
+   "anchor": [
+    37.7148723,
+    126.7205151
+   ],
+   "scopeAliases": [
+    "파주시"
+   ],
+   "radiusKm": 1.55,
+   "source": "canonical Apt directory plus verified parcel/road-address identity when present",
+   "referent": "물향기마을10단지 운정중앙역 하우스디"
+  },
+  {
+   "name": "풍무",
+   "district": "김포시",
+   "region": "경기",
+   "anchor": [
+    37.5974786,
+    126.7238461
+   ],
+   "scopeAliases": [
+    "김포시"
+   ],
+   "radiusKm": 1.35,
+   "source": "canonical Apt directory plus verified parcel/road-address identity when present",
+   "referent": "풍무유현마을신동아"
+  },
+  {
+   "name": "고촌",
+   "district": "김포시",
+   "region": "경기",
+   "anchor": [
+    37.591328,
+    126.7627306
+   ],
+   "scopeAliases": [
+    "김포시"
+   ],
+   "radiusKm": 1.4,
+   "source": "canonical Apt directory plus verified parcel/road-address identity when present",
+   "referent": "고촌센트럴자이아파트"
+  },
+  {
+   "name": "배곧",
+   "district": "시흥시",
+   "region": "경기",
+   "anchor": [
+    37.3842158,
+    126.732131
+   ],
+   "scopeAliases": [
+    "시흥시"
+   ],
+   "radiusKm": 1.5,
+   "source": "canonical Apt directory plus verified parcel/road-address identity when present",
+   "referent": "배곧 중흥S-클래스아파트"
+  },
+  {
+   "name": "은계지구",
+   "district": "시흥시",
+   "region": "경기",
+   "anchor": [
+    37.4335576,
+    126.8026753
+   ],
+   "scopeAliases": [
+    "시흥시"
+   ],
+   "radiusKm": 1.3,
+   "source": "canonical Apt directory plus verified parcel/road-address identity when present",
+   "referent": "시흥은계한양수자인더클래스아파트"
+  },
+  {
+   "name": "장현지구",
+   "district": "시흥시",
+   "region": "경기",
+   "anchor": [
+    37.3825353,
+    126.7935416
+   ],
+   "scopeAliases": [
+    "시흥시"
+   ],
+   "radiusKm": 1.4,
+   "source": "canonical Apt directory plus verified parcel/road-address identity when present",
+   "referent": "시흥장현LH23단지아파트"
+  },
+  {
+   "name": "초지역",
+   "district": "안산시",
+   "region": "경기",
+   "anchor": [
+    37.3238412,
+    126.8030893
+   ],
+   "scopeAliases": [
+    "안산시"
+   ],
+   "radiusKm": 1.35,
+   "source": "canonical Apt directory plus verified parcel/road-address identity when present",
+   "referent": "초지역메이저타운-에코단지"
+  },
+  {
+   "name": "고잔신도시",
+   "district": "안산시",
+   "region": "경기",
+   "anchor": [
+    37.2959498,
+    126.8182097
+   ],
+   "scopeAliases": [
+    "안산시"
+   ],
+   "radiusKm": 1.45,
+   "source": "canonical Apt directory plus verified parcel/road-address identity when present",
+   "referent": "안산고잔7차푸르지오"
+  },
+  {
+   "name": "고덕국제신도시",
+   "district": "평택시",
+   "region": "경기",
+   "anchor": [
+    37.036311,
+    127.019164
+   ],
+   "scopeAliases": [
+    "평택시"
+   ],
+   "radiusKm": 1.65,
+   "source": "canonical Apt directory plus verified parcel/road-address identity when present",
+   "referent": "고덕국제신도시로제비앙&엘가에듀센트럴"
+  },
+  {
+   "name": "소사벌지구",
+   "district": "평택시",
+   "region": "경기",
+   "anchor": [
+    37.0033031,
+    127.0945768
+   ],
+   "scopeAliases": [
+    "평택시"
+   ],
+   "radiusKm": 1.5,
+   "source": "canonical Apt directory plus verified parcel/road-address identity when present",
+   "referent": "평택소사벌휴먼시아1단지"
+  },
+  {
+   "name": "의정부역",
+   "district": "의정부시",
+   "region": "경기",
+   "anchor": [
+    37.7318108,
+    127.0518081
+   ],
+   "scopeAliases": [
+    "의정부시"
+   ],
+   "radiusKm": 1.6,
+   "source": "canonical Apt directory plus verified parcel/road-address identity when present",
+   "referent": "의정부역센트럴자이앤위브캐슬"
+  },
+  {
+   "name": "민락2지구",
+   "district": "의정부시",
+   "region": "경기",
+   "anchor": [
+    37.7452693,
+    127.1014688
+   ],
+   "scopeAliases": [
+    "의정부시"
+   ],
+   "radiusKm": 1.35,
+   "source": "canonical Apt directory plus verified parcel/road-address identity when present",
+   "referent": "민락호반베르디움1차"
+  },
+  {
+   "name": "고산지구",
+   "district": "의정부시",
+   "region": "경기",
+   "anchor": [
+    37.7261735,
+    127.1043373
+   ],
+   "scopeAliases": [
+    "의정부시"
+   ],
+   "radiusKm": 1.3,
+   "source": "canonical Apt directory plus verified parcel/road-address identity when present",
+   "referent": "고산수자인디에스티지아트포레아파트"
+  },
+  {
+   "name": "호매실",
+   "district": "수원시",
+   "region": "경기",
+   "anchor": [
+    37.264634,
+    126.9513084
+   ],
+   "scopeAliases": [
+    "수원시"
+   ],
+   "radiusKm": 1.55,
+   "source": "canonical Apt directory plus verified parcel/road-address identity when present",
+   "referent": "호매실한양수자인파크원"
+  },
+  {
+   "name": "수원역",
+   "district": "수원시",
+   "region": "경기",
+   "anchor": [
+    37.2747156,
+    126.9989166
+   ],
+   "scopeAliases": [
+    "수원시"
+   ],
+   "radiusKm": 1.45,
+   "source": "canonical Apt directory plus verified parcel/road-address identity when present",
+   "referent": "수원역푸르지오자이"
+  },
+  {
+   "name": "화서역",
+   "district": "수원시",
+   "region": "경기",
+   "anchor": [
+    37.2897925,
+    126.9947575
+   ],
+   "scopeAliases": [
+    "수원시"
+   ],
+   "radiusKm": 1.45,
+   "source": "canonical Apt directory plus verified parcel/road-address identity when present",
+   "referent": "화서역 파크 푸르지오"
+  },
+  {
+   "name": "병점역",
+   "district": "화성시",
+   "region": "경기",
+   "anchor": [
+    37.2034233,
+    127.0272919
+   ],
+   "scopeAliases": [
+    "화성시"
+   ],
+   "radiusKm": 1.4,
+   "source": "canonical Apt directory plus verified parcel/road-address identity when present",
+   "referent": "병점역아이파크캐슬"
+  },
+  {
+   "name": "송도센트럴파크",
+   "district": "인천광역시 연수구",
+   "region": "인천",
+   "anchor": [
+    37.3927136,
+    126.6349946
+   ],
+   "scopeAliases": [
+    "인천광역시 연수구"
+   ],
+   "radiusKm": 1.45,
+   "source": "https://www.data.go.kr/data/15166820/fileData.do",
+   "referent": "센트럴파크역"
+  },
+  {
+   "name": "송도캠퍼스타운",
+   "district": "인천광역시 연수구",
+   "region": "인천",
+   "anchor": [
+    37.3883567,
+    126.6621868
+   ],
+   "scopeAliases": [
+    "인천광역시 연수구"
+   ],
+   "radiusKm": 1.4,
+   "source": "https://www.data.go.kr/data/15166820/fileData.do",
+   "referent": "캠퍼스타운역"
+  },
+  {
+   "name": "송도달빛축제공원",
+   "district": "인천광역시 연수구",
+   "region": "인천",
+   "anchor": [
+    37.40706048,
+    126.6259235
+   ],
+   "scopeAliases": [
+    "인천광역시 연수구"
+   ],
+   "radiusKm": 1.5,
+   "source": "https://www.data.go.kr/data/15166820/fileData.do",
+   "referent": "송도달빛축제공원역"
+  },
+  {
+   "name": "신검단중앙역",
+   "district": "인천광역시 서구",
+   "region": "인천",
+   "anchor": [
+    37.6026592,
+    126.6978161
+   ],
+   "scopeAliases": [
+    "인천광역시 서구",
+    "인천광역시 검단구"
+   ],
+   "radiusKm": 1.55,
+   "source": "https://www.data.go.kr/data/15166820/fileData.do",
+   "referent": "신검단중앙역"
+  },
+  {
+   "name": "검단아라역",
+   "district": "인천광역시 서구",
+   "region": "인천",
+   "anchor": [
+    37.59217889,
+    126.713342
+   ],
+   "scopeAliases": [
+    "인천광역시 서구",
+    "인천광역시 검단구"
+   ],
+   "radiusKm": 1.45,
+   "source": "https://www.data.go.kr/data/15166820/fileData.do",
+   "referent": "아라역"
+  },
+  {
+   "name": "루원시티",
+   "district": "인천광역시 서구",
+   "region": "인천",
+   "anchor": [
+    37.5247081,
+    126.675285
+   ],
+   "scopeAliases": [
+    "인천광역시 서구",
+    "인천광역시 서해구"
+   ],
+   "radiusKm": 1.35,
+   "source": "https://www.data.go.kr/data/15166820/fileData.do",
+   "referent": "가정역"
+  },
+  {
+   "name": "검암역",
+   "district": "인천광역시 서구",
+   "region": "인천",
+   "anchor": [
+    37.5689261,
+    126.6754242
+   ],
+   "scopeAliases": [
+    "인천광역시 서구",
+    "인천광역시 서해구"
+   ],
+   "radiusKm": 1.25,
+   "source": "https://www.data.go.kr/data/15166820/fileData.do",
+   "referent": "검암역"
+  },
+  {
+   "name": "부평역",
+   "district": "인천광역시 부평구",
+   "region": "인천",
+   "anchor": [
+    37.4904473,
+    126.7234864
+   ],
+   "scopeAliases": [
+    "인천광역시 부평구"
+   ],
+   "radiusKm": 1.35,
+   "source": "https://www.data.go.kr/data/15166820/fileData.do",
+   "referent": "부평역"
+  },
+  {
+   "name": "부평구청역",
+   "district": "인천광역시 부평구",
+   "region": "인천",
+   "anchor": [
+    37.5082254,
+    126.7205148
+   ],
+   "scopeAliases": [
+    "인천광역시 부평구"
+   ],
+   "radiusKm": 1.35,
+   "source": "https://www.data.go.kr/data/15166820/fileData.do",
+   "referent": "부평구청역"
+  },
+  {
+   "name": "삼산체육관역",
+   "district": "인천광역시 부평구",
+   "region": "인천",
+   "anchor": [
+    37.50650315,
+    126.7414221
+   ],
+   "scopeAliases": [
+    "인천광역시 부평구"
+   ],
+   "radiusKm": 1.3,
+   "source": "https://www.data.go.kr/data/15166820/fileData.do",
+   "referent": "삼산체육관역"
+  },
+  {
+   "name": "산곡역",
+   "district": "인천광역시 부평구",
+   "region": "인천",
+   "anchor": [
+    37.5086072,
+    126.7035437
+   ],
+   "scopeAliases": [
+    "인천광역시 부평구"
+   ],
+   "radiusKm": 1.35,
+   "source": "https://www.data.go.kr/data/15166820/fileData.do",
+   "referent": "산곡역"
+  },
+  {
+   "name": "구월예술회관",
+   "district": "인천광역시 남동구",
+   "region": "인천",
+   "anchor": [
+    37.4494459,
+    126.7011634
+   ],
+   "scopeAliases": [
+    "인천광역시 남동구"
+   ],
+   "radiusKm": 1.35,
+   "source": "https://www.data.go.kr/data/15166820/fileData.do",
+   "referent": "예술회관역"
+  },
+  {
+   "name": "인천시청역",
+   "district": "인천광역시 남동구",
+   "region": "인천",
+   "anchor": [
+    37.4568809,
+    126.7013016
+   ],
+   "scopeAliases": [
+    "인천광역시 남동구"
+   ],
+   "radiusKm": 1.3,
+   "source": "https://www.data.go.kr/data/15166820/fileData.do",
+   "referent": "인천시청역"
+  },
+  {
+   "name": "동춘역",
+   "district": "인천광역시 연수구",
+   "region": "인천",
+   "anchor": [
+    37.4047182,
+    126.6807028
+   ],
+   "scopeAliases": [
+    "인천광역시 연수구"
+   ],
+   "radiusKm": 1.3,
+   "source": "https://www.data.go.kr/data/15166820/fileData.do",
+   "referent": "동춘역"
+  },
+  {
+   "name": "계산역",
+   "district": "인천광역시 계양구",
+   "region": "인천",
+   "anchor": [
+    37.5432736,
+    126.7284603
+   ],
+   "scopeAliases": [
+    "인천광역시 계양구"
+   ],
+   "radiusKm": 1.35,
+   "source": "https://www.data.go.kr/data/15166820/fileData.do",
+   "referent": "계산역"
+  },
+  {
+   "name": "청라국제도시",
+   "district": "인천광역시 서해구",
+   "region": "인천",
+   "anchor": [
+    37.539078328202216,
+    126.656572851178
+   ],
+   "scopeAliases": [
+    "인천광역시 서해구",
+    "인천광역시 서구"
+   ],
+   "radiusKm": 1.65,
+   "source": "https://www.incheon.go.kr/mf/MFCivilEvct/searchListEvctPopup?rowNum=398",
+   "referent": "청라지구17단지웰카운티"
+  },
+  {
+   "name": "영종하늘도시",
+   "district": "인천광역시 영종구",
+   "region": "인천",
+   "anchor": [
+    37.4897027,
+    126.5599491
+   ],
+   "scopeAliases": [
+    "인천광역시 영종구",
+    "인천광역시 중구"
+   ],
+   "radiusKm": 1.65,
+   "source": "https://www.incheon.go.kr/IC040102",
+   "referent": "하늘중앙로 201 (중산동 1886-23)"
+  },
+  {
+   "name": "주안역",
+   "district": "인천광역시 미추홀구",
+   "region": "인천",
+   "anchor": [
+    37.464767,
+    126.679517
+   ],
+   "scopeAliases": [
+    "인천광역시 미추홀구",
+    "인천광역시 남구"
+   ],
+   "radiusKm": 1.3,
+   "source": "https://www.data.go.kr/data/15166820/fileData.do",
+   "referent": "주안역"
+  },
+  {
+   "name": "시민공원역",
+   "district": "인천광역시 미추홀구",
+   "region": "인천",
+   "anchor": [
+    37.458398,
+    126.6810823
+   ],
+   "scopeAliases": [
+    "인천광역시 미추홀구",
+    "인천광역시 남구"
+   ],
+   "radiusKm": 1.25,
+   "source": "https://www.data.go.kr/data/15166820/fileData.do",
+   "referent": "시민공원역"
+  },
+  {
+   "name": "석바위시장역",
+   "district": "인천광역시 미추홀구",
+   "region": "인천",
+   "anchor": [
+    37.4578217,
+    126.6924606
+   ],
+   "scopeAliases": [
+    "인천광역시 미추홀구",
+    "인천광역시 남구"
+   ],
+   "radiusKm": 1.1,
+   "source": "https://www.data.go.kr/data/15166820/fileData.do",
+   "referent": "석바위시장역"
+  },
+  {
+   "name": "인천터미널역",
+   "district": "인천광역시 미추홀구·남동구",
+   "region": "인천",
+   "anchor": [
+    37.441905,
+    126.6996908
+   ],
+   "scopeAliases": [
+    "인천광역시 미추홀구",
+    "인천광역시 남구",
+    "인천광역시 남동구"
+   ],
+   "radiusKm": 1.25,
+   "source": "https://www.data.go.kr/data/15166820/fileData.do",
+   "referent": "인천터미널역"
+  },
+  {
+   "name": "문학경기장역",
+   "district": "인천광역시 미추홀구·연수구",
+   "region": "인천",
+   "anchor": [
+    37.4345033,
+    126.6978527
+   ],
+   "scopeAliases": [
+    "인천광역시 미추홀구",
+    "인천광역시 남구",
+    "인천광역시 연수구"
+   ],
+   "radiusKm": 1.3,
+   "source": "https://www.data.go.kr/data/15166820/fileData.do",
+   "referent": "문학경기장역"
+  },
+  {
+   "name": "만수역",
+   "district": "인천광역시 남동구",
+   "region": "인천",
+   "anchor": [
+    37.4552219,
+    126.7315414
+   ],
+   "scopeAliases": [
+    "인천광역시 남동구"
+   ],
+   "radiusKm": 1.35,
+   "source": "https://www.data.go.kr/data/15166820/fileData.do",
+   "referent": "만수역"
+  },
+  {
+   "name": "모래내시장역",
+   "district": "인천광역시 남동구",
+   "region": "인천",
+   "anchor": [
+    37.4558796,
+    126.7195142
+   ],
+   "scopeAliases": [
+    "인천광역시 남동구"
+   ],
+   "radiusKm": 1.15,
+   "source": "https://www.data.go.kr/data/15166820/fileData.do",
+   "referent": "모래내시장역"
+  },
+  {
+   "name": "작전역",
+   "district": "인천광역시 계양구",
+   "region": "인천",
+   "anchor": [
+    37.5303126,
+    126.7225696
+   ],
+   "scopeAliases": [
+    "인천광역시 계양구"
+   ],
+   "radiusKm": 1.3,
+   "source": "https://www.data.go.kr/data/15166820/fileData.do",
+   "referent": "작전역"
+  },
+  {
+   "name": "박촌역",
+   "district": "인천광역시 계양구",
+   "region": "인천",
+   "anchor": [
+    37.5533209,
+    126.7448534
+   ],
+   "scopeAliases": [
+    "인천광역시 계양구"
+   ],
+   "radiusKm": 1.35,
+   "source": "https://www.data.go.kr/data/15166820/fileData.do",
+   "referent": "박촌역"
+  },
+  {
+   "name": "인천가좌역",
+   "district": "인천광역시 서해구",
+   "region": "인천",
+   "anchor": [
+    37.4900776,
+    126.6752728
+   ],
+   "scopeAliases": [
+    "인천광역시 서해구",
+    "인천광역시 서구"
+   ],
+   "radiusKm": 1.3,
+   "source": "https://www.data.go.kr/data/15166820/fileData.do",
+   "referent": "인천가좌역"
+  },
+  {
+   "name": "석남역",
+   "district": "인천광역시 서해구",
+   "region": "인천",
+   "anchor": [
+    37.5070671,
+    126.6762537
+   ],
+   "scopeAliases": [
+    "인천광역시 서해구",
+    "인천광역시 서구"
+   ],
+   "radiusKm": 1.2,
+   "source": "https://www.data.go.kr/data/15166820/fileData.do",
+   "referent": "석남역"
+  },
+  {
+   "name": "완정역",
+   "district": "인천광역시 검단구",
+   "region": "인천",
+   "anchor": [
+    37.5927225,
+    126.6731409
+   ],
+   "scopeAliases": [
+    "인천광역시 검단구",
+    "인천광역시 서구"
+   ],
+   "radiusKm": 1.35,
+   "source": "https://www.data.go.kr/data/15166820/fileData.do",
+   "referent": "완정역"
+  },
+  {
+   "name": "검단사거리역",
+   "district": "인천광역시 검단구",
+   "region": "인천",
+   "anchor": [
+    37.601675,
+    126.6564585
+   ],
+   "scopeAliases": [
+    "인천광역시 검단구",
+    "인천광역시 서구"
+   ],
+   "radiusKm": 1.25,
+   "source": "https://www.data.go.kr/data/15166820/fileData.do",
+   "referent": "검단사거리역"
+  },
+  {
+   "name": "신연수역",
+   "district": "인천광역시 연수구",
+   "region": "인천",
+   "anchor": [
+    37.4179545,
+    126.6938545
+   ],
+   "scopeAliases": [
+    "인천광역시 연수구"
+   ],
+   "radiusKm": 1.25,
+   "source": "https://www.data.go.kr/data/15166820/fileData.do",
+   "referent": "신연수역"
+  }
+ ],
+ "complexes": [
+  {
+   "id": "reb-28177120381483",
+   "name": "용현엘크루윈드포레",
+   "registeredNames": [
+    "용현엘크루윈드포레"
+   ],
+   "homes": 870,
+   "district": "인천광역시 미추홀구",
+   "dong": "용현동",
+   "address": "인천광역시 미추홀구 용현동 689",
+   "legalAddress": "인천광역시 미추홀구 용현동 689",
+   "roadAddress": "낙섬동로 135",
+   "coordinates": [
+    37.45658192406281,
+    126.64475389445147
+   ],
+   "approvalDate": "2018-11-22",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://imap.incheon.go.kr/sgp/idt/main.do"
+  },
+  {
+   "id": "reb-28177120382183",
+   "name": "엘에이치미추홀3단지",
+   "registeredNames": [
+    "엘에이치미추홀3단지"
+   ],
+   "homes": 1500,
+   "district": "인천광역시 미추홀구",
+   "dong": "용현동",
+   "address": "인천광역시 미추홀구 용현동 690",
+   "legalAddress": "인천광역시 미추홀구 용현동 690",
+   "roadAddress": "낙섬중로 129",
+   "coordinates": [
+    37.45826008986851,
+    126.6426621558971
+   ],
+   "approvalDate": "2018-12-03",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://imap.incheon.go.kr/sgp/idt/main.do"
+  },
+  {
+   "id": "reb-28177120143565",
+   "name": "인천학익두산위브",
+   "registeredNames": [
+    "인천학익두산위브",
+    "인천학익 두산위브"
+   ],
+   "homes": 432,
+   "district": "인천광역시 미추홀구",
+   "dong": "학익동",
+   "address": "인천광역시 미추홀구 학익동 739",
+   "legalAddress": "인천광역시 미추홀구 학익동 739",
+   "roadAddress": "노적산로 43",
+   "coordinates": [
+    37.44306265700509,
+    126.6557739280744
+   ],
+   "approvalDate": "2011-09-28",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://imap.incheon.go.kr/sgp/idt/main.do"
+  },
+  {
+   "id": "reb-28177120450839",
+   "name": "힐스테이트푸르지오주안",
+   "registeredNames": [
+    "힐스테이트푸르지오주안"
+   ],
+   "homes": 2958,
+   "district": "인천광역시 미추홀구",
+   "dong": "주안동",
+   "address": "인천광역시 미추홀구 주안동 1678",
+   "legalAddress": "인천광역시 미추홀구 주안동 1678",
+   "roadAddress": "남주길 150",
+   "coordinates": [
+    37.453443935138814,
+    126.67680831557588
+   ],
+   "approvalDate": "2023-10-23",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://imap.incheon.go.kr/sgp/idt/main.do"
+  },
+  {
+   "id": "reb-28177120456041",
+   "name": "더샵아르테",
+   "registeredNames": [
+    "더샵아르테"
+   ],
+   "homes": 1146,
+   "district": "인천광역시 미추홀구",
+   "dong": "주안동",
+   "address": "인천광역시 미추홀구 주안동 1691",
+   "legalAddress": "인천광역시 미추홀구 주안동 1691",
+   "roadAddress": "구월로8번길 18-62",
+   "coordinates": [
+    37.4559414,
+    126.69107220218568
+   ],
+   "approvalDate": "2024-09-24",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/1422774551"
+  },
+  {
+   "id": "reb-28185100009624",
+   "name": "윤성",
+   "registeredNames": [
+    "윤성",
+    "윤성아파트"
+   ],
+   "homes": 423,
+   "district": "인천광역시 연수구",
+   "dong": "선학동",
+   "address": "인천광역시 연수구 선학동 387",
+   "legalAddress": "인천광역시 연수구 선학동 387",
+   "roadAddress": "넘말로79번길 45",
+   "coordinates": [
+    37.43040729438779,
+    126.6959302996435
+   ],
+   "approvalDate": "1995-08-04",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://imap.incheon.go.kr/sgp/idt/main.do"
+  },
+  {
+   "id": "reb-28185120447989",
+   "name": "한화포레나인천연수",
+   "registeredNames": [
+    "한화포레나인천연수",
+    "한화 포레나 인천 연수"
+   ],
+   "homes": 767,
+   "district": "인천광역시 연수구",
+   "dong": "선학동",
+   "address": "인천광역시 연수구 선학동 442",
+   "legalAddress": "인천광역시 연수구 선학동 442",
+   "roadAddress": "넘말로 81",
+   "coordinates": [
+    37.43143112493593,
+    126.69612629310761
+   ],
+   "approvalDate": "2023-09-22",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://imap.incheon.go.kr/sgp/idt/main.do"
+  },
+  {
+   "id": "reb-28200120072066",
+   "name": "구월힐스테이트1단지",
+   "registeredNames": [
+    "구월힐스테이트1단지",
+    "구월힐스테이트/롯데캐슬골드",
+    "구월 힐스테이트"
+   ],
+   "homes": 5076,
+   "district": "인천광역시 남동구",
+   "dong": "구월동",
+   "address": "인천광역시 남동구 구월동 23",
+   "legalAddress": "인천광역시 남동구 구월동 23",
+   "roadAddress": "구월로 192",
+   "coordinates": [
+    37.45648247361928,
+    126.71043819071306
+   ],
+   "approvalDate": "2007-08-01",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://imap.incheon.go.kr/sgp/idt/main.do"
+  },
+  {
+   "id": "reb-28200100008972",
+   "name": "극동",
+   "registeredNames": [
+    "극동",
+    "극동아파트"
+   ],
+   "homes": 760,
+   "district": "인천광역시 남동구",
+   "dong": "간석동",
+   "address": "인천광역시 남동구 간석동 501",
+   "legalAddress": "인천광역시 남동구 간석동 501",
+   "roadAddress": "구월로 78",
+   "coordinates": [
+    37.45633302795838,
+    126.69826603921241
+   ],
+   "approvalDate": "1989-05-31",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://imap.incheon.go.kr/sgp/idt/main.do"
+  },
+  {
+   "id": "reb-28200100009016",
+   "name": "광명아파트",
+   "registeredNames": [
+    "광명아파트"
+   ],
+   "homes": 870,
+   "district": "인천광역시 남동구",
+   "dong": "만수동",
+   "address": "인천광역시 남동구 만수동 1042",
+   "legalAddress": "인천광역시 남동구 만수동 1042",
+   "roadAddress": "담방로21번길 24",
+   "coordinates": [
+    37.44184111137812,
+    126.73680451768317
+   ],
+   "approvalDate": "1991-11-29",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://imap.incheon.go.kr/sgp/idt/main.do"
+  },
+  {
+   "id": "reb-28200100009019",
+   "name": "만수뉴서울아파트",
+   "registeredNames": [
+    "만수뉴서울아파트"
+   ],
+   "homes": 1234,
+   "district": "인천광역시 남동구",
+   "dong": "만수동",
+   "address": "인천광역시 남동구 만수동 1044",
+   "legalAddress": "인천광역시 남동구 만수동 1044",
+   "roadAddress": "담방로21번길 61",
+   "coordinates": [
+    37.440692849334674,
+    126.73535252323347
+   ],
+   "approvalDate": "1992-07-09",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://imap.incheon.go.kr/sgp/idt/main.do"
+  },
+  {
+   "id": "reb-28200100009018",
+   "name": "금호타운",
+   "registeredNames": [
+    "금호타운"
+   ],
+   "homes": 414,
+   "district": "인천광역시 남동구",
+   "dong": "만수동",
+   "address": "인천광역시 남동구 만수동 1048",
+   "legalAddress": "인천광역시 남동구 만수동 1048",
+   "roadAddress": "담방로 22-16",
+   "coordinates": [
+    37.441107758648265,
+    126.7393282070248
+   ],
+   "approvalDate": "1992-10-05",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://imap.incheon.go.kr/sgp/idt/main.do"
+  },
+  {
+   "id": "reb-28200120411380",
+   "name": "하우스토리만수",
+   "registeredNames": [
+    "하우스토리만수",
+    "하우스토리 만수"
+   ],
+   "homes": 795,
+   "district": "인천광역시 남동구",
+   "dong": "만수동",
+   "address": "인천광역시 남동구 만수동 1123",
+   "legalAddress": "인천광역시 남동구 만수동 1123",
+   "roadAddress": "구월로372번길 90",
+   "coordinates": [
+    37.450441219525445,
+    126.73103838186186
+   ],
+   "approvalDate": "2020-07-27",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://imap.incheon.go.kr/sgp/idt/main.do"
+  },
+  {
+   "id": "reb-28200120094901",
+   "name": "서해그랑블",
+   "registeredNames": [
+    "서해그랑블",
+    "서해그랑블아파트"
+   ],
+   "homes": 523,
+   "district": "인천광역시 남동구",
+   "dong": "서창동",
+   "address": "인천광역시 남동구 서창동 540",
+   "legalAddress": "인천광역시 남동구 서창동 540",
+   "roadAddress": "독곡로48번길 9",
+   "coordinates": [
+    37.43511680837255,
+    126.7471321522143
+   ],
+   "approvalDate": "2008-05-30",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://imap.incheon.go.kr/sgp/idt/main.do"
+  },
+  {
+   "id": "reb-28237120449577",
+   "name": "힐스테이트부평",
+   "registeredNames": [
+    "힐스테이트부평",
+    "힐스테이트 부평"
+   ],
+   "homes": 1409,
+   "district": "인천광역시 부평구",
+   "dong": "십정동",
+   "address": "인천광역시 부평구 십정동 642",
+   "legalAddress": "인천광역시 부평구 십정동 642",
+   "roadAddress": "경원대로 1192",
+   "coordinates": [
+    37.4841067,
+    126.70564961987952
+   ],
+   "approvalDate": "2023-06-07",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/1215825010"
+  },
+  {
+   "id": "reb-28237100005702",
+   "name": "현대1차",
+   "registeredNames": [
+    "현대1차",
+    "현대아파트"
+   ],
+   "homes": 2204,
+   "district": "인천광역시 부평구",
+   "dong": "산곡동",
+   "address": "인천광역시 부평구 산곡동 307",
+   "legalAddress": "인천광역시 부평구 산곡동 307",
+   "roadAddress": "경원대로 1269",
+   "coordinates": [
+    37.49050374856351,
+    126.7064071034479
+   ],
+   "approvalDate": "1985-09-30",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://imap.incheon.go.kr/sgp/idt/main.do"
+  },
+  {
+   "id": "reb-28245100009461",
+   "name": "주공",
+   "registeredNames": [
+    "주공",
+    "계산주공아파트"
+   ],
+   "homes": 1140,
+   "district": "인천광역시 계양구",
+   "dong": "계산동",
+   "address": "인천광역시 계양구 계산동 20",
+   "legalAddress": "인천광역시 계양구 계산동 20",
+   "roadAddress": "경명대로1142번길 3",
+   "coordinates": [
+    37.54141825,
+    126.73460169219169
+   ],
+   "approvalDate": "1990-06-30",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/227916442"
+  },
+  {
+   "id": "reb-28245120073585",
+   "name": "일신휴먼빌",
+   "registeredNames": [
+    "일신휴먼빌",
+    "동양동 휴먼빌아파트"
+   ],
+   "homes": 466,
+   "district": "인천광역시 계양구",
+   "dong": "동양동",
+   "address": "인천광역시 계양구 동양동 613",
+   "legalAddress": "인천광역시 계양구 동양동 613",
+   "roadAddress": "당미길 43",
+   "coordinates": [
+    37.56331751243329,
+    126.7581048280544
+   ],
+   "approvalDate": "2007-10-04",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://imap.incheon.go.kr/sgp/idt/main.do"
+  },
+  {
+   "id": "reb-28260100009113",
+   "name": "한국",
+   "registeredNames": [
+    "한국",
+    "한국아파트"
+   ],
+   "homes": 620,
+   "district": "인천광역시 서해구",
+   "dong": "가정동",
+   "address": "인천광역시 서구 가정동 567",
+   "legalAddress": "인천광역시 서구 가정동 567",
+   "roadAddress": "가석로 324",
+   "coordinates": [
+    37.513715827387365,
+    126.67735767135083
+   ],
+   "approvalDate": "1992-12-31",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://imap.incheon.go.kr/sgp/idt/main.do"
+  },
+  {
+   "id": "reb-28260120089851",
+   "name": "금호어울림",
+   "registeredNames": [
+    "금호어울림",
+    "인천 석남 금호어울림"
+   ],
+   "homes": 769,
+   "district": "인천광역시 서해구",
+   "dong": "석남동",
+   "address": "인천광역시 서구 석남동 532",
+   "legalAddress": "인천광역시 서구 석남동 532",
+   "roadAddress": "가정로223번길 28",
+   "coordinates": [
+    37.50617179976069,
+    126.66935620796434
+   ],
+   "approvalDate": "2007-11-30",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://imap.incheon.go.kr/sgp/idt/main.do"
+  },
+  {
+   "id": "reb-28260100009210",
+   "name": "서해",
+   "registeredNames": [
+    "서해",
+    "서해아파트"
+   ],
+   "homes": 464,
+   "district": "인천광역시 검단구",
+   "dong": "마전동",
+   "address": "인천광역시 서구 마전동 925",
+   "legalAddress": "인천광역시 서구 마전동 925",
+   "roadAddress": "검단로487번길 44",
+   "coordinates": [
+    37.60580691490962,
+    126.66109900821637
+   ],
+   "approvalDate": "1992-12-26",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://imap.incheon.go.kr/sgp/idt/main.do"
+  },
+  {
+   "id": "reb-28260100218986",
+   "name": "대한항공",
+   "registeredNames": [
+    "대한항공",
+    "대한항공아파트"
+   ],
+   "homes": 687,
+   "district": "인천광역시 검단구",
+   "dong": "원당동",
+   "address": "인천광역시 서구 원당동 567",
+   "legalAddress": "인천광역시 서구 원당동 567",
+   "roadAddress": "고산로 19",
+   "coordinates": [
+    37.59396897067647,
+    126.70005172739991
+   ],
+   "approvalDate": "1998-07-03",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://imap.incheon.go.kr/sgp/idt/main.do"
+  },
+  {
+   "id": "reb-28260100009219",
+   "name": "동부",
+   "registeredNames": [
+    "동부",
+    "동부아파트"
+   ],
+   "homes": 534,
+   "district": "인천광역시 검단구",
+   "dong": "불로동",
+   "address": "인천광역시 서구 불로동 179",
+   "legalAddress": "인천광역시 서구 불로동 179",
+   "roadAddress": "검단로 851",
+   "coordinates": [
+    37.61964873116102,
+    126.69183142252088
+   ],
+   "approvalDate": "1999-11-25",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://imap.incheon.go.kr/sgp/idt/main.do"
+  },
+  {
+   "id": "reb-28260100009223",
+   "name": "월드",
+   "registeredNames": [
+    "월드",
+    "월드아파트"
+   ],
+   "homes": 1699,
+   "district": "인천광역시 검단구",
+   "dong": "불로동",
+   "address": "인천광역시 서구 불로동 308",
+   "legalAddress": "인천광역시 서구 불로동 308",
+   "roadAddress": "검단로 836",
+   "coordinates": [
+    37.618425272508944,
+    126.6930745147355
+   ],
+   "approvalDate": "1998-05-15",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://imap.incheon.go.kr/sgp/idt/main.do"
+  },
+  {
+   "id": "reb-28260100448902",
+   "name": "불로e-편한세상",
+   "registeredNames": [
+    "불로e-편한세상"
+   ],
+   "homes": 545,
+   "district": "인천광역시 검단구",
+   "dong": "불로동",
+   "address": "인천광역시 서구 불로동 806",
+   "legalAddress": "인천광역시 서구 불로동 806",
+   "roadAddress": "고산후로 398",
+   "coordinates": [
+    37.617998507646895,
+    126.69404244502269
+   ],
+   "approvalDate": "2005-06-13",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://imap.incheon.go.kr/sgp/idt/main.do"
+  },
+  {
+   "id": "reb-28260120458800",
+   "name": "신검단중앙역금강펜테리움센트럴파크",
+   "registeredNames": [
+    "신검단중앙역금강펜테리움센트럴파크",
+    "신검단중앙역 금강펜테리움 센트럴파크"
+   ],
+   "homes": 1049,
+   "district": "인천광역시 검단구",
+   "dong": "불로동",
+   "address": "인천광역시 서구 불로동 971",
+   "legalAddress": "인천광역시 서구 불로동 971",
+   "roadAddress": "동화시로 97",
+   "coordinates": [
+    37.61132581676502,
+    126.69433057046778
+   ],
+   "approvalDate": "2025-10-31",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://imap.incheon.go.kr/sgp/idt/main.do"
+  },
+  {
+   "id": "reb-28260120455265",
+   "name": "힐스테이트신검단센트럴",
+   "registeredNames": [
+    "힐스테이트신검단센트럴",
+    "힐스테이트 신검단 센트럴"
+   ],
+   "homes": 1535,
+   "district": "인천광역시 검단구",
+   "dong": "불로동",
+   "address": "인천광역시 서구 불로동 1001",
+   "legalAddress": "인천광역시 서구 불로동 1001",
+   "roadAddress": "고산후로 249",
+   "coordinates": [
+    37.607683052461894,
+    126.69790589873071
+   ],
+   "approvalDate": "2025-01-23",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://imap.incheon.go.kr/sgp/idt/main.do"
+  },
+  {
+   "id": "reb-28110120162436",
+   "name": "인천영종동보노빌리티",
+   "registeredNames": [
+    "인천영종동보노빌리티",
+    "인천영종 동보노빌리티아파트"
+   ],
+   "homes": 585,
+   "district": "인천광역시 영종구",
+   "dong": "중산동",
+   "address": "인천광역시 중구 중산동 1872-2",
+   "legalAddress": "인천광역시 중구 중산동 1872-2",
+   "roadAddress": "하늘달빛로 65",
+   "coordinates": [
+    37.48471805,
+    126.55916250710875
+   ],
+   "approvalDate": "2012-08-08",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/591700091"
+  },
+  {
+   "id": "reb-28110120374470",
+   "name": "e편한세상영종하늘도시",
+   "registeredNames": [
+    "e편한세상영종하늘도시",
+    "e편한세상 영종하늘도시"
+   ],
+   "homes": 577,
+   "district": "인천광역시 영종구",
+   "dong": "운남동",
+   "address": "인천광역시 중구 운남동 1680-2",
+   "legalAddress": "인천광역시 중구 운남동 1680-2",
+   "roadAddress": "숲쟁이로 12",
+   "coordinates": [
+    37.47775335,
+    126.51386242990714
+   ],
+   "approvalDate": "2018-08-20",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/713605930"
+  },
+  {
+   "id": "reb-28110120453065",
+   "name": "호반써밋스카이센트럴2차",
+   "registeredNames": [
+    "호반써밋스카이센트럴2차",
+    "호반써밋 스카이센트럴 2차"
+   ],
+   "homes": 583,
+   "district": "인천광역시 영종구",
+   "dong": "운남동",
+   "address": "인천광역시 중구 운남동 1681-2",
+   "legalAddress": "인천광역시 중구 운남동 1681-2",
+   "roadAddress": "숲쟁이로 11",
+   "coordinates": [
+    37.47887895,
+    126.51191607552525
+   ],
+   "approvalDate": "2024-10-16",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/1369513081"
+  },
+  {
+   "id": "reb-28110120432569",
+   "name": "운서SKVIEWSkycity",
+   "registeredNames": [
+    "운서SKVIEWSkycity",
+    "운서 SK VIEW Skycity"
+   ],
+   "homes": 1153,
+   "district": "인천광역시 영종구",
+   "dong": "운서동",
+   "address": "인천광역시 중구 운서동 3104-1",
+   "legalAddress": "인천광역시 중구 운서동 3104-1",
+   "roadAddress": "흰바위로 203",
+   "coordinates": [
+    37.48254825,
+    126.50104345091029
+   ],
+   "approvalDate": "2022-01-25",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/896589783"
+  },
+  {
+   "id": "reb-28140100005474",
+   "name": "송현2",
+   "registeredNames": [
+    "송현2",
+    "송현2차아파트"
+   ],
+   "homes": 400,
+   "district": "인천광역시 제물포구",
+   "dong": "송현동",
+   "address": "인천광역시 동구 송현동 1-9",
+   "legalAddress": "인천광역시 동구 송현동 1-9",
+   "roadAddress": "인중로 635",
+   "coordinates": [
+    37.4830613,
+    126.64242380237627
+   ],
+   "approvalDate": "1984-04-18",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/912672129"
+  },
+  {
+   "id": "reb-28140100005475",
+   "name": "송현주공",
+   "registeredNames": [
+    "송현주공",
+    "송현주공아파트"
+   ],
+   "homes": 575,
+   "district": "인천광역시 제물포구",
+   "dong": "송현동",
+   "address": "인천광역시 동구 송현동 6-26",
+   "legalAddress": "인천광역시 동구 송현동 6-26",
+   "roadAddress": "인중로 653",
+   "coordinates": [
+    37.482028650000004,
+    126.64412263614113
+   ],
+   "approvalDate": "1993-05-02",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/912672130"
+  },
+  {
+   "id": "reb-28140120133613",
+   "name": "동산휴먼시아2단지",
+   "registeredNames": [
+    "동산휴먼시아2단지",
+    "동산휴먼시아"
+   ],
+   "homes": 863,
+   "district": "인천광역시 제물포구",
+   "dong": "송림동",
+   "address": "인천광역시 동구 송림동 343",
+   "legalAddress": "인천광역시 동구 송림동 343",
+   "roadAddress": "새천년로38번길 11",
+   "coordinates": [
+    37.47296435,
+    126.65096111635566
+   ],
+   "approvalDate": "2010-11-18",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/862662922"
+  },
+  {
+   "id": "reb-28140120447329",
+   "name": "동인천역파크푸르지오",
+   "registeredNames": [
+    "동인천역파크푸르지오",
+    "동인천역 파크 푸르지오"
+   ],
+   "homes": 2562,
+   "district": "인천광역시 제물포구",
+   "dong": "송림동",
+   "address": "인천광역시 동구 송림동 348",
+   "legalAddress": "인천광역시 동구 송림동 348",
+   "roadAddress": "화도진로 16",
+   "coordinates": [
+    37.47542405,
+    126.63728575415686
+   ],
+   "approvalDate": "2023-05-16",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/911860200"
+  },
+  {
+   "id": "reb-28177120454677",
+   "name": "시티오씨엘3단지",
+   "registeredNames": [
+    "시티오씨엘3단지",
+    "시티오씨엘 3단지"
+   ],
+   "homes": 977,
+   "district": "인천광역시 미추홀구",
+   "dong": "학익동",
+   "address": "인천광역시 미추홀구 학익동 587-349",
+   "legalAddress": "인천광역시 미추홀구 학익동 587-349",
+   "roadAddress": "학익로80번길 11",
+   "coordinates": [
+    37.4413732,
+    126.64740523713229
+   ],
+   "approvalDate": "2024-12-26",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/949650511"
+  },
+  {
+   "id": "reb-28177120450245",
+   "name": "시티오씨엘1단지",
+   "registeredNames": [
+    "시티오씨엘1단지",
+    "시티오씨엘 1단지"
+   ],
+   "homes": 1131,
+   "district": "인천광역시 미추홀구",
+   "dong": "학익동",
+   "address": "인천광역시 미추홀구 학익동 587-397",
+   "legalAddress": "인천광역시 미추홀구 학익동 587-397",
+   "roadAddress": "학익로 116",
+   "coordinates": [
+    37.44216865,
+    126.64397385282305
+   ],
+   "approvalDate": "2024-03-22",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/949650521"
+  },
+  {
+   "id": "reb-28177120455276",
+   "name": "시티오씨엘4단지",
+   "registeredNames": [
+    "시티오씨엘4단지"
+   ],
+   "homes": 428,
+   "district": "인천광역시 미추홀구",
+   "dong": "학익동",
+   "address": "인천광역시 미추홀구 학익동 595-28",
+   "legalAddress": "인천광역시 미추홀구 학익동 595-28",
+   "roadAddress": "학익로 30",
+   "coordinates": [
+    37.439940050000004,
+    126.65138498383783
+   ],
+   "approvalDate": "2025-01-24",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/949650525"
+  },
+  {
+   "id": "reb-28177120420908",
+   "name": "힐스테이트학익",
+   "registeredNames": [
+    "힐스테이트학익"
+   ],
+   "homes": 616,
+   "district": "인천광역시 미추홀구",
+   "dong": "학익동",
+   "address": "인천광역시 미추홀구 학익동 744-1",
+   "legalAddress": "인천광역시 미추홀구 학익동 744-1",
+   "roadAddress": "독배로251번길 24",
+   "coordinates": [
+    37.44343175,
+    126.64821306785389
+   ],
+   "approvalDate": "2021-05-18",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/955217459"
+  },
+  {
+   "id": "reb-28177120456811",
+   "name": "학익SKVIEW",
+   "registeredNames": [
+    "학익SKVIEW",
+    "학익 SK VIEW"
+   ],
+   "homes": 1581,
+   "district": "인천광역시 미추홀구",
+   "dong": "학익동",
+   "address": "인천광역시 미추홀구 학익동 757",
+   "legalAddress": "인천광역시 미추홀구 학익동 757",
+   "roadAddress": "매소홀로 385",
+   "coordinates": [
+    37.4411998,
+    126.6649126905269
+   ],
+   "approvalDate": "2025-07-14",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/1131514501"
+  },
+  {
+   "id": "reb-28177120430909",
+   "name": "주안역센트레빌",
+   "registeredNames": [
+    "주안역센트레빌",
+    "주안역 센트레빌"
+   ],
+   "homes": 1458,
+   "district": "인천광역시 미추홀구",
+   "dong": "주안동",
+   "address": "인천광역시 미추홀구 주안동 1628",
+   "legalAddress": "인천광역시 미추홀구 주안동 1628",
+   "roadAddress": "염전로 414",
+   "coordinates": [
+    37.4674866,
+    126.68532142777778
+   ],
+   "approvalDate": "2021-07-27",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/1131912093"
+  },
+  {
+   "id": "reb-28177120446351",
+   "name": "주안파크자이더플래티넘",
+   "registeredNames": [
+    "주안파크자이더플래티넘"
+   ],
+   "homes": 2054,
+   "district": "인천광역시 미추홀구",
+   "dong": "주안동",
+   "address": "인천광역시 미추홀구 주안동 1662",
+   "legalAddress": "인천광역시 미추홀구 주안동 1662",
+   "roadAddress": "인하로222번길 20",
+   "coordinates": [
+    37.446816,
+    126.67169451544379
+   ],
+   "approvalDate": "2023-02-24",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/1422775898"
+  },
+  {
+   "id": "reb-28185100009643",
+   "name": "유천",
+   "registeredNames": [
+    "유천",
+    "연수유천아파트"
+   ],
+   "homes": 788,
+   "district": "인천광역시 연수구",
+   "dong": "연수동",
+   "address": "인천광역시 연수구 연수동 534",
+   "legalAddress": "인천광역시 연수구 연수동 534",
+   "roadAddress": "먼우금로 302",
+   "coordinates": [
+    37.42271095,
+    126.68445261869849
+   ],
+   "approvalDate": "1993-09-15",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/404381896"
+  },
+  {
+   "id": "reb-28185100009648",
+   "name": "태산",
+   "registeredNames": [
+    "태산",
+    "태산아파트"
+   ],
+   "homes": 420,
+   "district": "인천광역시 연수구",
+   "dong": "연수동",
+   "address": "인천광역시 연수구 연수동 576",
+   "legalAddress": "인천광역시 연수구 연수동 576",
+   "roadAddress": "먼우금로 282",
+   "coordinates": [
+    37.4207435,
+    126.68206004268477
+   ],
+   "approvalDate": "1993-12-03",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/401710220"
+  },
+  {
+   "id": "reb-28185100009639",
+   "name": "영남",
+   "registeredNames": [
+    "영남",
+    "영남아파트"
+   ],
+   "homes": 622,
+   "district": "인천광역시 연수구",
+   "dong": "연수동",
+   "address": "인천광역시 연수구 연수동 577",
+   "legalAddress": "인천광역시 연수구 연수동 577",
+   "roadAddress": "새말로 111",
+   "coordinates": [
+    37.418791299999995,
+    126.68352378316686
+   ],
+   "approvalDate": "1992-12-28",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/400722598"
+  },
+  {
+   "id": "reb-28185100257068",
+   "name": "세경",
+   "registeredNames": [
+    "세경",
+    "세경아파트"
+   ],
+   "homes": 567,
+   "district": "인천광역시 연수구",
+   "dong": "연수동",
+   "address": "인천광역시 연수구 연수동 578-1",
+   "legalAddress": "인천광역시 연수구 연수동 578-1",
+   "roadAddress": "새말로 134",
+   "coordinates": [
+    37.4166704,
+    126.68332975891258
+   ],
+   "approvalDate": "1997-08-08",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/400722603"
+  },
+  {
+   "id": "reb-28185100009646",
+   "name": "주공3",
+   "registeredNames": [
+    "주공3",
+    "연수주공3차아파트"
+   ],
+   "homes": 1170,
+   "district": "인천광역시 연수구",
+   "dong": "연수동",
+   "address": "인천광역시 연수구 연수동 578-2",
+   "legalAddress": "인천광역시 연수구 연수동 578-2",
+   "roadAddress": "새말로 154",
+   "coordinates": [
+    37.4155827,
+    126.68503745186368
+   ],
+   "approvalDate": "1993-10-28",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/400722601"
+  },
+  {
+   "id": "reb-28185100009630",
+   "name": "대동",
+   "registeredNames": [
+    "대동",
+    "연수대동아파트",
+    "대동아파트"
+   ],
+   "homes": 768,
+   "district": "인천광역시 연수구",
+   "dong": "연수동",
+   "address": "인천광역시 연수구 연수동 633",
+   "legalAddress": "인천광역시 연수구 연수동 633",
+   "roadAddress": "벚꽃로 172",
+   "coordinates": [
+    37.41377865,
+    126.68303851568993
+   ],
+   "approvalDate": "1993-11-13",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/402586810"
+  },
+  {
+   "id": "reb-28185120009222",
+   "name": "송도풍림아이원1단지",
+   "registeredNames": [
+    "송도풍림아이원1단지",
+    "송도풍림아이원아파트"
+   ],
+   "homes": 1024,
+   "district": "인천광역시 연수구",
+   "dong": "송도동",
+   "address": "인천광역시 연수구 송도동 2-7",
+   "legalAddress": "인천광역시 연수구 송도동 2-7",
+   "roadAddress": "신송로118번길 6",
+   "coordinates": [
+    37.39516035,
+    126.65483779650572
+   ],
+   "approvalDate": "2005-07-18",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/372692795"
+  },
+  {
+   "id": "reb-28185100448861",
+   "name": "송도풍림아이원4단지",
+   "registeredNames": [
+    "송도풍림아이원4단지",
+    "송도풍림아이원아파트"
+   ],
+   "homes": 504,
+   "district": "인천광역시 연수구",
+   "dong": "송도동",
+   "address": "인천광역시 연수구 송도동 2-9",
+   "legalAddress": "인천광역시 연수구 송도동 2-9",
+   "roadAddress": "신송로82번길 6",
+   "coordinates": [
+    37.394051250000004,
+    126.65717627369008
+   ],
+   "approvalDate": "2005-03-28",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/372693918"
+  },
+  {
+   "id": "reb-28185120048815",
+   "name": "성지리벨루스",
+   "registeredNames": [
+    "성지리벨루스",
+    "송도 성지리벨루스"
+   ],
+   "homes": 626,
+   "district": "인천광역시 연수구",
+   "dong": "송도동",
+   "address": "인천광역시 연수구 송도동 2-12",
+   "legalAddress": "인천광역시 연수구 송도동 2-12",
+   "roadAddress": "신송로6번길 7",
+   "coordinates": [
+    37.3905503,
+    126.66176205094234
+   ],
+   "approvalDate": "2006-06-14",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/228781889"
+  },
+  {
+   "id": "reb-28185120009226",
+   "name": "송도풍림아이원2단지",
+   "registeredNames": [
+    "송도풍림아이원2단지",
+    "송도풍림아이원아파트"
+   ],
+   "homes": 958,
+   "district": "인천광역시 연수구",
+   "dong": "송도동",
+   "address": "인천광역시 연수구 송도동 3-10",
+   "legalAddress": "인천광역시 연수구 송도동 3-10",
+   "roadAddress": "해돋이로120번길 16",
+   "coordinates": [
+    37.39345165,
+    126.65192366851963
+   ],
+   "approvalDate": "2005-07-18",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/372688500"
+  },
+  {
+   "id": "reb-28185120009225",
+   "name": "송도풍림아이원3단지",
+   "registeredNames": [
+    "송도풍림아이원3단지",
+    "송도풍림아이원아파트"
+   ],
+   "homes": 504,
+   "district": "인천광역시 연수구",
+   "dong": "송도동",
+   "address": "인천광역시 연수구 송도동 3-13",
+   "legalAddress": "인천광역시 연수구 송도동 3-13",
+   "roadAddress": "해돋이로84번길 29",
+   "coordinates": [
+    37.39204705,
+    126.65319147639734
+   ],
+   "approvalDate": "2005-07-18",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/372693024"
+  },
+  {
+   "id": "reb-28185120009224",
+   "name": "송도금호어울림",
+   "registeredNames": [
+    "송도금호어울림",
+    "송도금호 어울림"
+   ],
+   "homes": 510,
+   "district": "인천광역시 연수구",
+   "dong": "송도동",
+   "address": "인천광역시 연수구 송도동 3-38",
+   "legalAddress": "인천광역시 연수구 송도동 3-38",
+   "roadAddress": "해돋이로84번길 30",
+   "coordinates": [
+    37.3917892,
+    126.65598270138956
+   ],
+   "approvalDate": "2005-06-24",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/372693916"
+  },
+  {
+   "id": "reb-28185120039383",
+   "name": "송도한진해모로",
+   "registeredNames": [
+    "송도한진해모로",
+    "송도해모로아파트"
+   ],
+   "homes": 661,
+   "district": "인천광역시 연수구",
+   "dong": "송도동",
+   "address": "인천광역시 연수구 송도동 3-44",
+   "legalAddress": "인천광역시 연수구 송도동 3-44",
+   "roadAddress": "해돋이로6번길 33",
+   "coordinates": [
+    37.38916945,
+    126.66015163214331
+   ],
+   "approvalDate": "2006-05-12",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/228781890"
+  },
+  {
+   "id": "reb-28185120090232",
+   "name": "송도웰카운티1단지",
+   "registeredNames": [
+    "송도웰카운티1단지"
+   ],
+   "homes": 980,
+   "district": "인천광역시 연수구",
+   "dong": "송도동",
+   "address": "인천광역시 연수구 송도동 9-31",
+   "legalAddress": "인천광역시 연수구 송도동 9-31",
+   "roadAddress": "해송로 143",
+   "coordinates": [
+    37.37775535,
+    126.6482980419176
+   ],
+   "approvalDate": "2008-02-01",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/372714349"
+  },
+  {
+   "id": "reb-28185120324721",
+   "name": "송도아트윈푸르지오",
+   "registeredNames": [
+    "송도아트윈푸르지오"
+   ],
+   "homes": 999,
+   "district": "인천광역시 연수구",
+   "dong": "송도동",
+   "address": "인천광역시 연수구 송도동 33-1",
+   "legalAddress": "인천광역시 연수구 송도동 33-1",
+   "roadAddress": "인천타워대로 253-25",
+   "coordinates": [
+    37.3926484,
+    126.63183650154032
+   ],
+   "approvalDate": "2015-08-27",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/384158999"
+  },
+  {
+   "id": "reb-28185120167436",
+   "name": "해모로월드뷰",
+   "registeredNames": [
+    "해모로월드뷰",
+    "송도 해모로월드뷰 아파트"
+   ],
+   "homes": 638,
+   "district": "인천광역시 연수구",
+   "dong": "송도동",
+   "address": "인천광역시 연수구 송도동 157",
+   "legalAddress": "인천광역시 연수구 송도동 157",
+   "roadAddress": "송도과학로27번길 30",
+   "coordinates": [
+    37.38390285,
+    126.66436570346764
+   ],
+   "approvalDate": "2012-12-03",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/371453098"
+  },
+  {
+   "id": "reb-28185120275655",
+   "name": "송도캐슬&해모로",
+   "registeredNames": [
+    "송도캐슬&해모로",
+    "송도 캐슬&해모로"
+   ],
+   "homes": 1439,
+   "district": "인천광역시 연수구",
+   "dong": "송도동",
+   "address": "인천광역시 연수구 송도동 161-3",
+   "legalAddress": "인천광역시 연수구 송도동 161-3",
+   "roadAddress": "송도과학로51번길 136",
+   "coordinates": [
+    37.384284550000004,
+    126.67502043442539
+   ],
+   "approvalDate": "2013-09-30",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/384463542"
+  },
+  {
+   "id": "reb-28185120411147",
+   "name": "더샵송도마리나베이",
+   "registeredNames": [
+    "더샵송도마리나베이",
+    "더샵송도 마리나베이"
+   ],
+   "homes": 3100,
+   "district": "인천광역시 연수구",
+   "dong": "송도동",
+   "address": "인천광역시 연수구 송도동 308-1",
+   "legalAddress": "인천광역시 연수구 송도동 308-1",
+   "roadAddress": "랜드마크로 160",
+   "coordinates": [
+    37.412010800000004,
+    126.61203571149464
+   ],
+   "approvalDate": "2020-07-13",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/674056147"
+  },
+  {
+   "id": "reb-28185120411148",
+   "name": "랜드마크시티센트럴더샵",
+   "registeredNames": [
+    "랜드마크시티센트럴더샵",
+    "랜드마크시티 센트럴 더샵"
+   ],
+   "homes": 2230,
+   "district": "인천광역시 연수구",
+   "dong": "송도동",
+   "address": "인천광역시 연수구 송도동 311",
+   "legalAddress": "인천광역시 연수구 송도동 311",
+   "roadAddress": "랜드마크로 68",
+   "coordinates": [
+    37.415811399999996,
+    126.61983817540857
+   ],
+   "approvalDate": "2020-07-16",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/899915409"
+  },
+  {
+   "id": "reb-28185120380778",
+   "name": "e편한세상송도",
+   "registeredNames": [
+    "e편한세상송도",
+    "e편한세상 송도"
+   ],
+   "homes": 2708,
+   "district": "인천광역시 연수구",
+   "dong": "송도동",
+   "address": "인천광역시 연수구 송도동 319-1",
+   "legalAddress": "인천광역시 연수구 송도동 319-1",
+   "roadAddress": "랜드마크로 113",
+   "coordinates": [
+    37.41160175,
+    126.61722925173903
+   ],
+   "approvalDate": "2018-11-06",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/669435111"
+  },
+  {
+   "id": "reb-28185120392974",
+   "name": "힐스테이트레이크송도1차",
+   "registeredNames": [
+    "힐스테이트레이크송도1차",
+    "힐스테이트레이크송도"
+   ],
+   "homes": 886,
+   "district": "인천광역시 연수구",
+   "dong": "송도동",
+   "address": "인천광역시 연수구 송도동 397-11",
+   "legalAddress": "인천광역시 연수구 송도동 397-11",
+   "roadAddress": "아카데미로312번길 177",
+   "coordinates": [
+    37.4002798,
+    126.62113468600995
+   ],
+   "approvalDate": "2019-06-27",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/669435107"
+  },
+  {
+   "id": "reb-28200120072065",
+   "name": "구월힐스테이트3단지",
+   "registeredNames": [
+    "구월힐스테이트3단지",
+    "구월 힐스테이트"
+   ],
+   "homes": 474,
+   "district": "인천광역시 남동구",
+   "dong": "구월동",
+   "address": "인천광역시 남동구 구월동 20",
+   "legalAddress": "인천광역시 남동구 구월동 20",
+   "roadAddress": "용천로87번길 23",
+   "coordinates": [
+    37.456698200000005,
+    126.71370902615982
+   ],
+   "approvalDate": "2007-08-07",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/472540809"
+  },
+  {
+   "id": "reb-28200120320937",
+   "name": "구월아시아드선수촌센트럴자이",
+   "registeredNames": [
+    "구월아시아드선수촌센트럴자이",
+    "구월 아시아드선수촌 센트럴자이"
+   ],
+   "homes": 850,
+   "district": "인천광역시 남동구",
+   "dong": "구월동",
+   "address": "인천광역시 남동구 구월동 1510",
+   "legalAddress": "인천광역시 남동구 구월동 1510",
+   "roadAddress": "선수촌로 55",
+   "coordinates": [
+    37.4442676,
+    126.71347089029567
+   ],
+   "approvalDate": "2015-06-02",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/589755887"
+  },
+  {
+   "id": "reb-28200120450814",
+   "name": "한화포레나인천구월",
+   "registeredNames": [
+    "한화포레나인천구월",
+    "한화 포레나 인천구월"
+   ],
+   "homes": 1115,
+   "district": "인천광역시 남동구",
+   "dong": "구월동",
+   "address": "인천광역시 남동구 구월동 1636",
+   "legalAddress": "인천광역시 남동구 구월동 1636",
+   "roadAddress": "용천로105번길 8",
+   "coordinates": [
+    37.4586617,
+    126.71341285075516
+   ],
+   "approvalDate": "2023-11-29",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/1131514506"
+  },
+  {
+   "id": "reb-28200120386268",
+   "name": "간석한신더휴",
+   "registeredNames": [
+    "간석한신더휴"
+   ],
+   "homes": 643,
+   "district": "인천광역시 남동구",
+   "dong": "간석동",
+   "address": "인천광역시 남동구 간석동 616-6",
+   "legalAddress": "인천광역시 남동구 간석동 616-6",
+   "roadAddress": "석정로461번길 50",
+   "coordinates": [
+    37.46804275,
+    126.68797842484285
+   ],
+   "approvalDate": "2019-01-25",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/1131912091"
+  },
+  {
+   "id": "reb-28200100052363",
+   "name": "현대홈타운(900-153)",
+   "registeredNames": [
+    "현대홈타운(900-153)",
+    "현대홈타운"
+   ],
+   "homes": 649,
+   "district": "인천광역시 남동구",
+   "dong": "간석동",
+   "address": "인천광역시 남동구 간석동 900-153",
+   "legalAddress": "인천광역시 남동구 간석동 900-153",
+   "roadAddress": "구월로 65",
+   "coordinates": [
+    37.4581626,
+    126.69773589361907
+   ],
+   "approvalDate": "2003-04-15",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/445624223"
+  },
+  {
+   "id": "reb-28200120021545",
+   "name": "어울림마을",
+   "registeredNames": [
+    "어울림마을"
+   ],
+   "homes": 1733,
+   "district": "인천광역시 남동구",
+   "dong": "간석동",
+   "address": "인천광역시 남동구 간석동 938-1",
+   "legalAddress": "인천광역시 남동구 간석동 938-1",
+   "roadAddress": "석산로 138",
+   "coordinates": [
+    37.459571249999996,
+    126.70692365465084
+   ],
+   "approvalDate": "2005-10-27",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/472542669"
+  },
+  {
+   "id": "reb-28200120090470",
+   "name": "간석래미안자이",
+   "registeredNames": [
+    "간석래미안자이",
+    "간석래미안자이아파트"
+   ],
+   "homes": 2432,
+   "district": "인천광역시 남동구",
+   "dong": "간석동",
+   "address": "인천광역시 남동구 간석동 939-1",
+   "legalAddress": "인천광역시 남동구 간석동 939-1",
+   "roadAddress": "남동대로 860",
+   "coordinates": [
+    37.45862615,
+    126.71063960448123
+   ],
+   "approvalDate": "2008-10-17",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/472540810"
+  },
+  {
+   "id": "reb-28200100009034",
+   "name": "신동아",
+   "registeredNames": [
+    "신동아",
+    "신동아아파트"
+   ],
+   "homes": 750,
+   "district": "인천광역시 남동구",
+   "dong": "만수동",
+   "address": "인천광역시 남동구 만수동 5-426",
+   "legalAddress": "인천광역시 남동구 만수동 5-426",
+   "roadAddress": "만수로111번길 38",
+   "coordinates": [
+    37.4666828,
+    126.73713127905631
+   ],
+   "approvalDate": "1990-10-20",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/468378106"
+  },
+  {
+   "id": "reb-28200100009050",
+   "name": "주공11단지",
+   "registeredNames": [
+    "주공11단지",
+    "만수11단지주공아파트"
+   ],
+   "homes": 902,
+   "district": "인천광역시 남동구",
+   "dong": "만수동",
+   "address": "인천광역시 남동구 만수동 1113",
+   "legalAddress": "인천광역시 남동구 만수동 1113",
+   "roadAddress": "만수서로105번길 40-18",
+   "coordinates": [
+    37.46249375,
+    126.73673248412453
+   ],
+   "approvalDate": "1997-11-21",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/468590648"
+  },
+  {
+   "id": "reb-28200120113504",
+   "name": "서창자이",
+   "registeredNames": [
+    "서창자이"
+   ],
+   "homes": 500,
+   "district": "인천광역시 남동구",
+   "dong": "서창동",
+   "address": "인천광역시 남동구 서창동 561-1",
+   "legalAddress": "인천광역시 남동구 서창동 561-1",
+   "roadAddress": "장아산로 157",
+   "coordinates": [
+    37.437398599999995,
+    126.75069807475643
+   ],
+   "approvalDate": "2008-12-19",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/469662528"
+  },
+  {
+   "id": "reb-28200100009068",
+   "name": "풍림",
+   "registeredNames": [
+    "풍림",
+    "소래마을풍림아파트"
+   ],
+   "homes": 1517,
+   "district": "인천광역시 남동구",
+   "dong": "논현동",
+   "address": "인천광역시 남동구 논현동 577",
+   "legalAddress": "인천광역시 남동구 논현동 577",
+   "roadAddress": "청능대로718번길 7",
+   "coordinates": [
+    37.4058293,
+    126.73828860451303
+   ],
+   "approvalDate": "2000-03-25",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/718248485"
+  },
+  {
+   "id": "reb-28237100005800",
+   "name": "대림1차",
+   "registeredNames": [
+    "대림1차",
+    "대림아파트"
+   ],
+   "homes": 1470,
+   "district": "인천광역시 부평구",
+   "dong": "부평동",
+   "address": "인천광역시 부평구 부평동 64-20",
+   "legalAddress": "인천광역시 부평구 부평동 64-20",
+   "roadAddress": "부영로 196",
+   "coordinates": [
+    37.501777950000005,
+    126.71754986104267
+   ],
+   "approvalDate": "1989-12-07",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/367644128"
+  },
+  {
+   "id": "reb-28237120442188",
+   "name": "부평SKVIEW해모로",
+   "registeredNames": [
+    "부평SKVIEW해모로",
+    "부평 SK VIEW 해모로"
+   ],
+   "homes": 1559,
+   "district": "인천광역시 부평구",
+   "dong": "부평동",
+   "address": "인천광역시 부평구 부평동 962",
+   "legalAddress": "인천광역시 부평구 부평동 962",
+   "roadAddress": "동수천로 71",
+   "coordinates": [
+    37.4922988,
+    126.73458541422515
+   ],
+   "approvalDate": "2023-02-24",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/1298939819"
+  },
+  {
+   "id": "reb-28237120455530",
+   "name": "부평역해링턴플레이스",
+   "registeredNames": [
+    "부평역해링턴플레이스",
+    "부평역 해링턴 플레이스"
+   ],
+   "homes": 1909,
+   "district": "인천광역시 부평구",
+   "dong": "부평동",
+   "address": "인천광역시 부평구 부평동 1017",
+   "legalAddress": "인천광역시 부평구 부평동 1017",
+   "roadAddress": "동수로 36",
+   "coordinates": [
+    37.4838686,
+    126.72232739499115
+   ],
+   "approvalDate": "2024-11-29",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/1392105513"
+  },
+  {
+   "id": "reb-28237100005672",
+   "name": "뉴서울1차",
+   "registeredNames": [
+    "뉴서울1차",
+    "뉴서울아파트"
+   ],
+   "homes": 565,
+   "district": "인천광역시 부평구",
+   "dong": "산곡동",
+   "address": "인천광역시 부평구 산곡동 255-1",
+   "legalAddress": "인천광역시 부평구 산곡동 255-1",
+   "roadAddress": "마장로264번길 33",
+   "coordinates": [
+    37.501537299999995,
+    126.70509991108977
+   ],
+   "approvalDate": "1989-11-03",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/367644126"
+  },
+  {
+   "id": "reb-28237120449207",
+   "name": "부평두산위브더파크",
+   "registeredNames": [
+    "부평두산위브더파크",
+    "부평 두산위브 더파크"
+   ],
+   "homes": 799,
+   "district": "인천광역시 부평구",
+   "dong": "산곡동",
+   "address": "인천광역시 부평구 산곡동 534",
+   "legalAddress": "인천광역시 부평구 산곡동 534",
+   "roadAddress": "마곡로 14",
+   "coordinates": [
+    37.51284205,
+    126.70005584140489
+   ],
+   "approvalDate": "2022-11-29",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/1312605763"
+  },
+  {
+   "id": "reb-28237120455187",
+   "name": "부평캐슬&더샵퍼스트",
+   "registeredNames": [
+    "부평캐슬&더샵퍼스트",
+    "부평 캐슬&더샵퍼스트"
+   ],
+   "homes": 1623,
+   "district": "인천광역시 부평구",
+   "dong": "산곡동",
+   "address": "인천광역시 부평구 산곡동 550",
+   "legalAddress": "인천광역시 부평구 산곡동 550",
+   "roadAddress": "산청로 60",
+   "coordinates": [
+    37.5151882,
+    126.70315216097649
+   ],
+   "approvalDate": "2024-10-18",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/1312605768"
+  },
+  {
+   "id": "reb-28237100218898",
+   "name": "삼산마을주공1단지(101-105동)",
+   "registeredNames": [
+    "삼산마을주공1단지(101-105동)",
+    "인천삼산엘에이치1단지",
+    "삼산동주공아파트"
+   ],
+   "homes": 1470,
+   "district": "인천광역시 부평구",
+   "dong": "삼산동",
+   "address": "인천광역시 부평구 삼산동 157-3",
+   "legalAddress": "인천광역시 부평구 삼산동 157-3",
+   "roadAddress": "평천로 447",
+   "coordinates": [
+    37.5176703,
+    126.7415382922666
+   ],
+   "approvalDate": "1991-08-26",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/228939973"
+  },
+  {
+   "id": "reb-28237100005726",
+   "name": "광명12차",
+   "registeredNames": [
+    "광명12차",
+    "광명아파트"
+   ],
+   "homes": 456,
+   "district": "인천광역시 부평구",
+   "dong": "삼산동",
+   "address": "인천광역시 부평구 삼산동 359",
+   "legalAddress": "인천광역시 부평구 삼산동 359",
+   "roadAddress": "후정동로 63",
+   "coordinates": [
+    37.52332749999999,
+    126.73719009997919
+   ],
+   "approvalDate": "1990-07-02",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/469068500"
+  },
+  {
+   "id": "reb-28237120021019",
+   "name": "삼산타운주공1단지",
+   "registeredNames": [
+    "삼산타운주공1단지",
+    "삼산타운1단지아파트"
+   ],
+   "homes": 1873,
+   "district": "인천광역시 부평구",
+   "dong": "삼산동",
+   "address": "인천광역시 부평구 삼산동 440-1",
+   "legalAddress": "인천광역시 부평구 삼산동 440-1",
+   "roadAddress": "굴포로 105",
+   "coordinates": [
+    37.5131124,
+    126.73358187066657
+   ],
+   "approvalDate": "2005-06-08",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/330610009"
+  },
+  {
+   "id": "reb-28237100448889",
+   "name": "신성미소지움3단지",
+   "registeredNames": [
+    "신성미소지움3단지",
+    "신성 미소지움아파트"
+   ],
+   "homes": 1030,
+   "district": "인천광역시 부평구",
+   "dong": "삼산동",
+   "address": "인천광역시 부평구 삼산동 448-1",
+   "legalAddress": "인천광역시 부평구 삼산동 448-1",
+   "roadAddress": "수변로 334",
+   "coordinates": [
+    37.51545365,
+    126.74098926212523
+   ],
+   "approvalDate": "2005-05-03",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/468244500"
+  },
+  {
+   "id": "reb-28237100218901",
+   "name": "서해그랑블5단지",
+   "registeredNames": [
+    "서해그랑블5단지",
+    "행복한마을서해그랑블"
+   ],
+   "homes": 822,
+   "district": "인천광역시 부평구",
+   "dong": "삼산동",
+   "address": "인천광역시 부평구 삼산동 454-4",
+   "legalAddress": "인천광역시 부평구 삼산동 454-4",
+   "roadAddress": "굴포로 158",
+   "coordinates": [
+    37.51093095,
+    126.7392302252491
+   ],
+   "approvalDate": "2004-08-02",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/330610014"
+  },
+  {
+   "id": "reb-28237120442181",
+   "name": "브라운스톤부평",
+   "registeredNames": [
+    "브라운스톤부평"
+   ],
+   "homes": 726,
+   "district": "인천광역시 부평구",
+   "dong": "삼산동",
+   "address": "인천광역시 부평구 삼산동 553",
+   "legalAddress": "인천광역시 부평구 삼산동 553",
+   "roadAddress": "후정로 8",
+   "coordinates": [
+    37.51965675,
+    126.7342784987585
+   ],
+   "approvalDate": "2023-02-17",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/794411504"
+  },
+  {
+   "id": "reb-28237100005783",
+   "name": "욱일",
+   "registeredNames": [
+    "욱일",
+    "욱일아파트"
+   ],
+   "homes": 468,
+   "district": "인천광역시 부평구",
+   "dong": "부개동",
+   "address": "인천광역시 부평구 부개동 477",
+   "legalAddress": "인천광역시 부평구 부개동 477",
+   "roadAddress": "장제로 234",
+   "coordinates": [
+    37.506229250000004,
+    126.73234601357453
+   ],
+   "approvalDate": "1988-10-29",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/471342201"
+  },
+  {
+   "id": "reb-28237100005762",
+   "name": "대동",
+   "registeredNames": [
+    "대동",
+    "대동아파트"
+   ],
+   "homes": 708,
+   "district": "인천광역시 부평구",
+   "dong": "부개동",
+   "address": "인천광역시 부평구 부개동 477-1",
+   "legalAddress": "인천광역시 부평구 부개동 477-1",
+   "roadAddress": "길주로 640",
+   "coordinates": [
+    37.5056639,
+    126.73378210115754
+   ],
+   "approvalDate": "1988-10-29",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/510645659"
+  },
+  {
+   "id": "reb-28237100005761",
+   "name": "뉴서울",
+   "registeredNames": [
+    "뉴서울",
+    "뉴서울아파트"
+   ],
+   "homes": 1140,
+   "district": "인천광역시 부평구",
+   "dong": "부개동",
+   "address": "인천광역시 부평구 부개동 477-3",
+   "legalAddress": "인천광역시 부평구 부개동 477-3",
+   "roadAddress": "충선로 191",
+   "coordinates": [
+    37.50563545,
+    126.73592939764883
+   ],
+   "approvalDate": "1989-09-19",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/510645673"
+  },
+  {
+   "id": "reb-28237100005778",
+   "name": "성일",
+   "registeredNames": [
+    "성일",
+    "성일아파트"
+   ],
+   "homes": 415,
+   "district": "인천광역시 부평구",
+   "dong": "부개동",
+   "address": "인천광역시 부평구 부개동 494",
+   "legalAddress": "인천광역시 부평구 부개동 494",
+   "roadAddress": "수변로52번길 6",
+   "coordinates": [
+    37.49058975,
+    126.74130850878171
+   ],
+   "approvalDate": "1990-11-23",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/470187879"
+  },
+  {
+   "id": "reb-28237100005763",
+   "name": "대동(494-1)",
+   "registeredNames": [
+    "대동(494-1)",
+    "대동아파트"
+   ],
+   "homes": 686,
+   "district": "인천광역시 부평구",
+   "dong": "부개동",
+   "address": "인천광역시 부평구 부개동 494-1",
+   "legalAddress": "인천광역시 부평구 부개동 494-1",
+   "roadAddress": "부일로113번길 11",
+   "coordinates": [
+    37.4892554,
+    126.7412669900757
+   ],
+   "approvalDate": "1991-06-08",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/470187483"
+  },
+  {
+   "id": "reb-28237120417995",
+   "name": "부평코오롱하늘채",
+   "registeredNames": [
+    "부평코오롱하늘채"
+   ],
+   "homes": 922,
+   "district": "인천광역시 부평구",
+   "dong": "부개동",
+   "address": "인천광역시 부평구 부개동 520",
+   "legalAddress": "인천광역시 부평구 부개동 520",
+   "roadAddress": "동수천로 117",
+   "coordinates": [
+    37.49542235,
+    126.73620534880769
+   ],
+   "approvalDate": "2020-12-15",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/636562864"
+  },
+  {
+   "id": "reb-28245100009572",
+   "name": "두산",
+   "registeredNames": [
+    "두산",
+    "두산아파트"
+   ],
+   "homes": 957,
+   "district": "인천광역시 계양구",
+   "dong": "효성동",
+   "address": "인천광역시 계양구 효성동 33-2",
+   "legalAddress": "인천광역시 계양구 효성동 33-2",
+   "roadAddress": "안남로573번길 18",
+   "coordinates": [
+    37.53620145,
+    126.70837219188333
+   ],
+   "approvalDate": "1997-09-19",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/1062088551"
+  },
+  {
+   "id": "reb-28245100009563",
+   "name": "뉴서울3차",
+   "registeredNames": [
+    "뉴서울3차",
+    "효성동3차뉴서울아파트",
+    "뉴서울3차아파트"
+   ],
+   "homes": 542,
+   "district": "인천광역시 계양구",
+   "dong": "효성동",
+   "address": "인천광역시 계양구 효성동 207-1",
+   "legalAddress": "인천광역시 계양구 효성동 207-1",
+   "roadAddress": "새벌로 88",
+   "coordinates": [
+    37.525106199999996,
+    126.71580742146799
+   ],
+   "approvalDate": "1993-08-14",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/relation/14111327"
+  },
+  {
+   "id": "reb-28245100009564",
+   "name": "뉴서울5차",
+   "registeredNames": [
+    "뉴서울5차",
+    "효성동 뉴서울5차아파트",
+    "뉴서울5차아파트"
+   ],
+   "homes": 648,
+   "district": "인천광역시 계양구",
+   "dong": "효성동",
+   "address": "인천광역시 계양구 효성동 238-1",
+   "legalAddress": "인천광역시 계양구 효성동 238-1",
+   "roadAddress": "아나지로 199",
+   "coordinates": [
+    37.5261158,
+    126.71453539580335
+   ],
+   "approvalDate": "1994-12-17",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/1057791905"
+  },
+  {
+   "id": "reb-28245120009243",
+   "name": "금호어울림",
+   "registeredNames": [
+    "금호어울림",
+    "금호어울림아파트"
+   ],
+   "homes": 410,
+   "district": "인천광역시 계양구",
+   "dong": "효성동",
+   "address": "인천광역시 계양구 효성동 675",
+   "legalAddress": "인천광역시 계양구 효성동 675",
+   "roadAddress": "아나지로198번길 11",
+   "coordinates": [
+    37.5244204,
+    126.71485138495422
+   ],
+   "approvalDate": "2005-08-19",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/1060009194"
+  },
+  {
+   "id": "reb-28245120435013",
+   "name": "효성이편한세상계양더프리미어",
+   "registeredNames": [
+    "효성이편한세상계양더프리미어",
+    "e편한세상 계양 더프리미어"
+   ],
+   "homes": 1646,
+   "district": "인천광역시 계양구",
+   "dong": "효성동",
+   "address": "인천광역시 계양구 효성동 677",
+   "legalAddress": "인천광역시 계양구 효성동 677",
+   "roadAddress": "효서로 145",
+   "coordinates": [
+    37.52859505,
+    126.7133559909422
+   ],
+   "approvalDate": "2021-10-13",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/1060002808"
+  },
+  {
+   "id": "reb-28245100009462",
+   "name": "태산",
+   "registeredNames": [
+    "태산",
+    "태산아파트"
+   ],
+   "homes": 408,
+   "district": "인천광역시 계양구",
+   "dong": "계산동",
+   "address": "인천광역시 계양구 계산동 36",
+   "legalAddress": "인천광역시 계양구 계산동 36",
+   "roadAddress": "계산새로33번길 26",
+   "coordinates": [
+    37.5400362,
+    126.73335183290399
+   ],
+   "approvalDate": "1990-07-20",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/310400809"
+  },
+  {
+   "id": "reb-28245100009463",
+   "name": "태평",
+   "registeredNames": [
+    "태평",
+    "태평아파트"
+   ],
+   "homes": 432,
+   "district": "인천광역시 계양구",
+   "dong": "계산동",
+   "address": "인천광역시 계양구 계산동 49-4",
+   "legalAddress": "인천광역시 계양구 계산동 49-4",
+   "roadAddress": "주부토로532번길 42",
+   "coordinates": [
+    37.5389014,
+    126.73236176521836
+   ],
+   "approvalDate": "1990-12-17",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/relation/5864036"
+  },
+  {
+   "id": "reb-28245100009467",
+   "name": "하나",
+   "registeredNames": [
+    "하나",
+    "하나아파트"
+   ],
+   "homes": 994,
+   "district": "인천광역시 계양구",
+   "dong": "계산동",
+   "address": "인천광역시 계양구 계산동 348-2",
+   "legalAddress": "인천광역시 계양구 계산동 348-2",
+   "roadAddress": "경명대로1114번길 6",
+   "coordinates": [
+    37.5419383,
+    126.73076078328393
+   ],
+   "approvalDate": "1987-08-26",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/391571321"
+  },
+  {
+   "id": "reb-28245100009429",
+   "name": "극동",
+   "registeredNames": [
+    "극동",
+    "극동아파트"
+   ],
+   "homes": 629,
+   "district": "인천광역시 계양구",
+   "dong": "계산동",
+   "address": "인천광역시 계양구 계산동 899",
+   "legalAddress": "인천광역시 계양구 계산동 899",
+   "roadAddress": "하느재로19번길 8",
+   "coordinates": [
+    37.546435,
+    126.72413357551184
+   ],
+   "approvalDate": "1985-07-04",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/227757131"
+  },
+  {
+   "id": "reb-28245100009524",
+   "name": "삼보",
+   "registeredNames": [
+    "삼보",
+    "삼보아파트"
+   ],
+   "homes": 454,
+   "district": "인천광역시 계양구",
+   "dong": "작전동",
+   "address": "인천광역시 계양구 작전동 64-1",
+   "legalAddress": "인천광역시 계양구 작전동 64-1",
+   "roadAddress": "주부토로472번길 36",
+   "coordinates": [
+    37.53400335,
+    126.73125251812422
+   ],
+   "approvalDate": "1994-02-28",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/313369870"
+  },
+  {
+   "id": "reb-28245100009511",
+   "name": "도두리마을동보",
+   "registeredNames": [
+    "도두리마을동보",
+    "도두리마을동보아파트",
+    "도두리마을 동보아파트"
+   ],
+   "homes": 1276,
+   "district": "인천광역시 계양구",
+   "dong": "작전동",
+   "address": "인천광역시 계양구 작전동 912-3",
+   "legalAddress": "인천광역시 계양구 작전동 912-3",
+   "roadAddress": "도두리로 52",
+   "coordinates": [
+    37.532499900000005,
+    126.73932548948973
+   ],
+   "approvalDate": "1996-12-20",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/226311684"
+  },
+  {
+   "id": "reb-28245100009510",
+   "name": "도두리마을동남",
+   "registeredNames": [
+    "도두리마을동남",
+    "도두리마을 동남,롯데아파트",
+    "도두리마을 동남아파트"
+   ],
+   "homes": 641,
+   "district": "인천광역시 계양구",
+   "dong": "작전동",
+   "address": "인천광역시 계양구 작전동 912-4",
+   "legalAddress": "인천광역시 계양구 작전동 912-4",
+   "roadAddress": "도두리로 62",
+   "coordinates": [
+    37.5322513,
+    126.7406584598342
+   ],
+   "approvalDate": "1997-10-31",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/226311680"
+  },
+  {
+   "id": "reb-28245100009509",
+   "name": "도두리마을대동",
+   "registeredNames": [
+    "도두리마을대동",
+    "도두리마을 대동아파트"
+   ],
+   "homes": 1299,
+   "district": "인천광역시 계양구",
+   "dong": "작전동",
+   "address": "인천광역시 계양구 작전동 912-5",
+   "legalAddress": "인천광역시 계양구 작전동 912-5",
+   "roadAddress": "도두리로 74",
+   "coordinates": [
+    37.5322485,
+    126.74203223057847
+   ],
+   "approvalDate": "1997-09-30",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/226311678"
+  },
+  {
+   "id": "reb-28245120451000",
+   "name": "힐스테이트자이계양",
+   "registeredNames": [
+    "힐스테이트자이계양"
+   ],
+   "homes": 2371,
+   "district": "인천광역시 계양구",
+   "dong": "작전동",
+   "address": "인천광역시 계양구 작전동 953",
+   "legalAddress": "인천광역시 계양구 작전동 953",
+   "roadAddress": "봉오대로651번길 9",
+   "coordinates": [
+    37.5319662,
+    126.71931710290552
+   ],
+   "approvalDate": "2024-08-30",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/949907725"
+  },
+  {
+   "id": "reb-28245120420209",
+   "name": "계양효성해링턴플레이스",
+   "registeredNames": [
+    "계양효성해링턴플레이스",
+    "계양 효성해링턴 플레이스"
+   ],
+   "homes": 1669,
+   "district": "인천광역시 계양구",
+   "dong": "서운동",
+   "address": "인천광역시 계양구 서운동 230",
+   "legalAddress": "인천광역시 계양구 서운동 230",
+   "roadAddress": "서운로 34",
+   "coordinates": [
+    37.52892345,
+    126.74575495622307
+   ],
+   "approvalDate": "2021-01-27",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/966336454"
+  },
+  {
+   "id": "reb-28245120354297",
+   "name": "인천계양코아루센트럴파크",
+   "registeredNames": [
+    "인천계양코아루센트럴파크",
+    "인천 계양 코아루 센트럴파크"
+   ],
+   "homes": 724,
+   "district": "인천광역시 계양구",
+   "dong": "용종동",
+   "address": "인천광역시 계양구 용종동 207-1",
+   "legalAddress": "인천광역시 계양구 용종동 207-1",
+   "roadAddress": "계양문화로 119",
+   "coordinates": [
+    37.54186755,
+    126.73789745004885
+   ],
+   "approvalDate": "2017-06-23",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/1202549278"
+  },
+  {
+   "id": "reb-28245100009486",
+   "name": "초정마을(두산)",
+   "registeredNames": [
+    "초정마을(두산)",
+    "초정마을 두산.쌍용아파트",
+    "초정마을 두산아파트"
+   ],
+   "homes": 414,
+   "district": "인천광역시 계양구",
+   "dong": "용종동",
+   "address": "인천광역시 계양구 용종동 213-2",
+   "legalAddress": "인천광역시 계양구 용종동 213-2",
+   "roadAddress": "계양문화로 142",
+   "coordinates": [
+    37.5400249,
+    126.74055945913157
+   ],
+   "approvalDate": "1997-10-30",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/226419201"
+  },
+  {
+   "id": "reb-28245100009485",
+   "name": "초정마을(동아)",
+   "registeredNames": [
+    "초정마을(동아)",
+    "초정마을 동아아파트"
+   ],
+   "homes": 616,
+   "district": "인천광역시 계양구",
+   "dong": "용종동",
+   "address": "인천광역시 계양구 용종동 213-3",
+   "legalAddress": "인천광역시 계양구 용종동 213-3",
+   "roadAddress": "계산새로 109",
+   "coordinates": [
+    37.5388442,
+    126.74043312580054
+   ],
+   "approvalDate": "1998-01-06",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/227321386"
+  },
+  {
+   "id": "reb-28245100009488",
+   "name": "초정마을하나",
+   "registeredNames": [
+    "초정마을하나",
+    "초정마을 하나아파트"
+   ],
+   "homes": 972,
+   "district": "인천광역시 계양구",
+   "dong": "용종동",
+   "address": "인천광역시 계양구 용종동 228-1",
+   "legalAddress": "인천광역시 계양구 용종동 228-1",
+   "roadAddress": "계양문화로 168",
+   "coordinates": [
+    37.54012635,
+    126.74309271001835
+   ],
+   "approvalDate": "1997-08-19",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/227321381"
+  },
+  {
+   "id": "reb-28245100009477",
+   "name": "아주",
+   "registeredNames": [
+    "아주",
+    "아주아파트"
+   ],
+   "homes": 468,
+   "district": "인천광역시 계양구",
+   "dong": "병방동",
+   "address": "인천광역시 계양구 병방동 381",
+   "legalAddress": "인천광역시 계양구 병방동 381",
+   "roadAddress": "장제로927번길 15",
+   "coordinates": [
+    37.54874595,
+    126.74022899503339
+   ],
+   "approvalDate": "1989-09-04",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/226419178"
+  },
+  {
+   "id": "reb-28245100009478",
+   "name": "학마을서원",
+   "registeredNames": [
+    "학마을서원",
+    "학마을 서원아파트"
+   ],
+   "homes": 688,
+   "district": "인천광역시 계양구",
+   "dong": "병방동",
+   "address": "인천광역시 계양구 병방동 432-3",
+   "legalAddress": "인천광역시 계양구 병방동 432-3",
+   "roadAddress": "용종로 123",
+   "coordinates": [
+    37.5458373,
+    126.74172062563628
+   ],
+   "approvalDate": "1997-05-27",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/224643541"
+  },
+  {
+   "id": "reb-28245100009480",
+   "name": "학마을영남",
+   "registeredNames": [
+    "학마을영남",
+    "학마을 영남아파트"
+   ],
+   "homes": 1047,
+   "district": "인천광역시 계양구",
+   "dong": "병방동",
+   "address": "인천광역시 계양구 병방동 432-5",
+   "legalAddress": "인천광역시 계양구 병방동 432-5",
+   "roadAddress": "장제로 878",
+   "coordinates": [
+    37.544489,
+    126.74074578750192
+   ],
+   "approvalDate": "1997-10-17",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/226419158"
+  },
+  {
+   "id": "reb-28245100009481",
+   "name": "학마을한진",
+   "registeredNames": [
+    "학마을한진",
+    "학마을 한진아파트"
+   ],
+   "homes": 1500,
+   "district": "인천광역시 계양구",
+   "dong": "병방동",
+   "address": "인천광역시 계양구 병방동 433-1",
+   "legalAddress": "인천광역시 계양구 병방동 433-1",
+   "roadAddress": "용종로 124",
+   "coordinates": [
+    37.545015,
+    126.74374326818074
+   ],
+   "approvalDate": "1998-11-20",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/224643515"
+  },
+  {
+   "id": "reb-28245100009473",
+   "name": "아주",
+   "registeredNames": [
+    "아주"
+   ],
+   "homes": 480,
+   "district": "인천광역시 계양구",
+   "dong": "방축동",
+   "address": "인천광역시 계양구 방축동 37-2",
+   "legalAddress": "인천광역시 계양구 방축동 37-2",
+   "roadAddress": "장제로995번길 44",
+   "coordinates": [
+    37.5555576,
+    126.740826337719
+   ],
+   "approvalDate": "1991-04-17",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/224643523"
+  },
+  {
+   "id": "reb-28245120050450",
+   "name": "한진해모로아파트",
+   "registeredNames": [
+    "한진해모로아파트"
+   ],
+   "homes": 478,
+   "district": "인천광역시 계양구",
+   "dong": "동양동",
+   "address": "인천광역시 계양구 동양동 582",
+   "legalAddress": "인천광역시 계양구 동양동 582",
+   "roadAddress": "동양로 100",
+   "coordinates": [
+    37.55830095,
+    126.75730545618245
+   ],
+   "approvalDate": "2006-06-22",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/226064384"
+  },
+  {
+   "id": "reb-28245100009482",
+   "name": "신동아",
+   "registeredNames": [
+    "신동아",
+    "신동아아파트"
+   ],
+   "homes": 1192,
+   "district": "인천광역시 계양구",
+   "dong": "오류동",
+   "address": "인천광역시 계양구 오류동 180",
+   "legalAddress": "인천광역시 계양구 오류동 180",
+   "roadAddress": "황어로115번길 12",
+   "coordinates": [
+    37.580577250000005,
+    126.73348298724876
+   ],
+   "approvalDate": "1997-03-26",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/226270562"
+  },
+  {
+   "id": "reb-28260120359413",
+   "name": "인천경서아시아드대광로제비앙",
+   "registeredNames": [
+    "인천경서아시아드대광로제비앙",
+    "인천 경서 아시아드 대광로제비앙"
+   ],
+   "homes": 720,
+   "district": "인천광역시 서해구",
+   "dong": "경서동",
+   "address": "인천광역시 서구 경서동 994",
+   "legalAddress": "인천광역시 서구 경서동 994",
+   "roadAddress": "모월곶로 41",
+   "coordinates": [
+    37.5561765,
+    126.66598695804257
+   ],
+   "approvalDate": "2017-12-18",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/590331236"
+  },
+  {
+   "id": "reb-28260120360110",
+   "name": "루원호반베르디움더센트럴",
+   "registeredNames": [
+    "루원호반베르디움더센트럴",
+    "루원 호반베르디움 더센트럴"
+   ],
+   "homes": 980,
+   "district": "인천광역시 서해구",
+   "dong": "가정동",
+   "address": "인천광역시 서구 가정동 609-1",
+   "legalAddress": "인천광역시 서구 가정동 609-1",
+   "roadAddress": "봉오재3로 75",
+   "coordinates": [
+    37.52872035,
+    126.66793883089309
+   ],
+   "approvalDate": "2018-01-08",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/660696221"
+  },
+  {
+   "id": "reb-28260120362357",
+   "name": "루원시티프라디움",
+   "registeredNames": [
+    "루원시티프라디움"
+   ],
+   "homes": 1598,
+   "district": "인천광역시 서해구",
+   "dong": "가정동",
+   "address": "인천광역시 서구 가정동 610-1",
+   "legalAddress": "인천광역시 서구 가정동 610-1",
+   "roadAddress": "봉오재3로 66",
+   "coordinates": [
+    37.52687025,
+    126.66616999574603
+   ],
+   "approvalDate": "2018-03-30",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/660696219"
+  },
+  {
+   "id": "reb-28260120357387",
+   "name": "대성베르힐",
+   "registeredNames": [
+    "대성베르힐",
+    "루원시티 대성베르힐"
+   ],
+   "homes": 1147,
+   "district": "인천광역시 서해구",
+   "dong": "신현동",
+   "address": "인천광역시 서구 신현동 304-1",
+   "legalAddress": "인천광역시 서구 신현동 304-1",
+   "roadAddress": "봉오재1로 15",
+   "coordinates": [
+    37.5236951,
+    126.6648895
+   ],
+   "approvalDate": "2017-09-27",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/node/6188052268"
+  },
+  {
+   "id": "reb-28260120366062",
+   "name": "루원시티루에블리",
+   "registeredNames": [
+    "루원시티루에블리"
+   ],
+   "homes": 686,
+   "district": "인천광역시 서해구",
+   "dong": "신현동",
+   "address": "인천광역시 서구 신현동 304-2",
+   "legalAddress": "인천광역시 서구 신현동 304-2",
+   "roadAddress": "봉오재1로 49",
+   "coordinates": [
+    37.523534,
+    126.6678183
+   ],
+   "approvalDate": "2018-05-15",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/node/6202849185"
+  },
+  {
+   "id": "reb-28260120359421",
+   "name": "루원시티센트럴타운",
+   "registeredNames": [
+    "루원시티센트럴타운"
+   ],
+   "homes": 743,
+   "district": "인천광역시 서해구",
+   "dong": "신현동",
+   "address": "인천광역시 서구 신현동 306-1",
+   "legalAddress": "인천광역시 서구 신현동 306-1",
+   "roadAddress": "봉오재1로 36",
+   "coordinates": [
+    37.5214953,
+    126.6663089
+   ],
+   "approvalDate": "2017-12-12",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/node/6202921447"
+  },
+  {
+   "id": "reb-28260120067940",
+   "name": "검단아이파크",
+   "registeredNames": [
+    "검단아이파크"
+   ],
+   "homes": 573,
+   "district": "인천광역시 검단구",
+   "dong": "마전동",
+   "address": "인천광역시 서구 마전동 998-1",
+   "legalAddress": "인천광역시 서구 마전동 998-1",
+   "roadAddress": "완정로92번길 28",
+   "coordinates": [
+    37.60185165,
+    126.66505114277062
+   ],
+   "approvalDate": "2007-01-23",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/469429093"
+  },
+  {
+   "id": "reb-28260120129524",
+   "name": "검단2차아이파크",
+   "registeredNames": [
+    "검단2차아이파크",
+    "검단2차I'PARK"
+   ],
+   "homes": 409,
+   "district": "인천광역시 검단구",
+   "dong": "마전동",
+   "address": "인천광역시 서구 마전동 999-1",
+   "legalAddress": "인천광역시 서구 마전동 999-1",
+   "roadAddress": "검단로540번길 59",
+   "coordinates": [
+    37.599204799999995,
+    126.66631291763274
+   ],
+   "approvalDate": "2010-05-19",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/469429090"
+  },
+  {
+   "id": "reb-28260100009208",
+   "name": "동아",
+   "registeredNames": [
+    "동아",
+    "동아아파트"
+   ],
+   "homes": 1351,
+   "district": "인천광역시 검단구",
+   "dong": "마전동",
+   "address": "인천광역시 서구 마전동 1003-1",
+   "legalAddress": "인천광역시 서구 마전동 1003-1",
+   "roadAddress": "완정로34번길 20",
+   "coordinates": [
+    37.5967612,
+    126.67248707455
+   ],
+   "approvalDate": "1999-01-14",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/469429089"
+  },
+  {
+   "id": "reb-28260120428400",
+   "name": "검단신도시유승한내들에듀파크",
+   "registeredNames": [
+    "검단신도시유승한내들에듀파크",
+    "검단신도시 유승한내들에듀파크"
+   ],
+   "homes": 938,
+   "district": "인천광역시 검단구",
+   "dong": "당하동",
+   "address": "인천광역시 서구 당하동 1272-2",
+   "legalAddress": "인천광역시 서구 당하동 1272-2",
+   "roadAddress": "이음3로 130",
+   "coordinates": [
+    37.58681235,
+    126.706069602693
+   ],
+   "approvalDate": "2021-08-27",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/947718447"
+  },
+  {
+   "id": "reb-28260120436925",
+   "name": "검단신도시로제비앙라포레",
+   "registeredNames": [
+    "검단신도시로제비앙라포레",
+    "검단신도시 로제비앙 라포레"
+   ],
+   "homes": 735,
+   "district": "인천광역시 검단구",
+   "dong": "원당동",
+   "address": "인천광역시 서구 원당동 987",
+   "legalAddress": "인천광역시 서구 원당동 987",
+   "roadAddress": "서로3로 277",
+   "coordinates": [
+    37.603473,
+    126.71154084684798
+   ],
+   "approvalDate": "2022-05-30",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/947718440"
+  },
+  {
+   "id": "reb-28260120439877",
+   "name": "검단신도시디에트르더힐",
+   "registeredNames": [
+    "검단신도시디에트르더힐",
+    "검단신도시 디에트르 더힐"
+   ],
+   "homes": 1417,
+   "district": "인천광역시 검단구",
+   "dong": "원당동",
+   "address": "인천광역시 서구 원당동 987-1",
+   "legalAddress": "인천광역시 서구 원당동 987-1",
+   "roadAddress": "서로3로 255",
+   "coordinates": [
+    37.602416149999996,
+    126.70904439020276
+   ],
+   "approvalDate": "2022-09-29",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/947718439"
+  },
+  {
+   "id": "reb-28260120438295",
+   "name": "검단신도시예미지트리플에듀",
+   "registeredNames": [
+    "검단신도시예미지트리플에듀",
+    "검단신도시 예미지 트리플에듀"
+   ],
+   "homes": 1249,
+   "district": "인천광역시 검단구",
+   "dong": "원당동",
+   "address": "인천광역시 서구 원당동 1014",
+   "legalAddress": "인천광역시 서구 원당동 1014",
+   "roadAddress": "서로4로 89",
+   "coordinates": [
+    37.6004474,
+    126.71338387423202
+   ],
+   "approvalDate": "2022-06-30",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/947718441"
+  },
+  {
+   "id": "reb-28260120453486",
+   "name": "신검단중앙역풍경채어바니티",
+   "registeredNames": [
+    "신검단중앙역풍경채어바니티",
+    "신검단중앙역 풍경채 어바니티"
+   ],
+   "homes": 1425,
+   "district": "인천광역시 검단구",
+   "dong": "불로동",
+   "address": "인천광역시 서구 불로동 1005-4",
+   "legalAddress": "인천광역시 서구 불로동 1005-4",
+   "roadAddress": "금정로 12",
+   "coordinates": [
+    37.6055174,
+    126.70086569770365
+   ],
+   "approvalDate": "2024-11-28",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/1415667495"
+  },
+  {
+   "id": "reb-28260120145291",
+   "name": "청라한라비발디",
+   "registeredNames": [
+    "청라한라비발디",
+    "청라 한라비발디"
+   ],
+   "homes": 992,
+   "district": "인천광역시 서해구",
+   "dong": "청라동",
+   "address": "인천광역시 서구 청라동 107-1",
+   "legalAddress": "인천광역시 서구 청라동 107-1",
+   "roadAddress": "청라한울로 17",
+   "coordinates": [
+    37.5402985,
+    126.6384479
+   ],
+   "approvalDate": "2011-10-19",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/node/5320026649"
+  },
+  {
+   "id": "reb-28260120154010",
+   "name": "청라제일풍경채",
+   "registeredNames": [
+    "청라제일풍경채"
+   ],
+   "homes": 1071,
+   "district": "인천광역시 서해구",
+   "dong": "청라동",
+   "address": "인천광역시 서구 청라동 115-1",
+   "legalAddress": "인천광역시 서구 청라동 115-1",
+   "roadAddress": "청라한울로 95",
+   "coordinates": [
+    37.5397838,
+    126.6468686
+   ],
+   "approvalDate": "2012-04-24",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/node/5327518952"
+  },
+  {
+   "id": "reb-28260120152512",
+   "name": "청라한화꿈에그린",
+   "registeredNames": [
+    "청라한화꿈에그린",
+    "청라 한화 꿈에그린"
+   ],
+   "homes": 1172,
+   "district": "인천광역시 서해구",
+   "dong": "청라동",
+   "address": "인천광역시 서구 청라동 139-1",
+   "legalAddress": "인천광역시 서구 청라동 139-1",
+   "roadAddress": "크리스탈로 148",
+   "coordinates": [
+    37.5378053,
+    126.6386679
+   ],
+   "approvalDate": "2012-03-26",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/node/5320026650"
+  },
+  {
+   "id": "reb-28260120180151",
+   "name": "대우푸르지오",
+   "registeredNames": [
+    "대우푸르지오",
+    "청라푸르지오아파트"
+   ],
+   "homes": 751,
+   "district": "인천광역시 서해구",
+   "dong": "청라동",
+   "address": "인천광역시 서구 청라동 150-1",
+   "legalAddress": "인천광역시 서구 청라동 150-1",
+   "roadAddress": "크리스탈로102번길 25",
+   "coordinates": [
+    37.5349874,
+    126.6385366
+   ],
+   "approvalDate": "2013-06-27",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/node/5317954969"
+  },
+  {
+   "id": "reb-28260120174554",
+   "name": "청라더샵레이크파크",
+   "registeredNames": [
+    "청라더샵레이크파크"
+   ],
+   "homes": 766,
+   "district": "인천광역시 서해구",
+   "dong": "청라동",
+   "address": "인천광역시 서구 청라동 154-1",
+   "legalAddress": "인천광역시 서구 청라동 154-1",
+   "roadAddress": "크리스탈로74번길 26",
+   "coordinates": [
+    37.5309468,
+    126.6385554
+   ],
+   "approvalDate": "2013-04-01",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/node/5317808714"
+  },
+  {
+   "id": "reb-28260120375542",
+   "name": "청라센트럴에일린의뜰",
+   "registeredNames": [
+    "청라센트럴에일린의뜰"
+   ],
+   "homes": 1163,
+   "district": "인천광역시 서해구",
+   "dong": "청라동",
+   "address": "인천광역시 서구 청라동 156-1",
+   "legalAddress": "인천광역시 서구 청라동 156-1",
+   "roadAddress": "청라커낼로 300",
+   "coordinates": [
+    37.5350538,
+    126.6466587
+   ],
+   "approvalDate": "2018-09-21",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/node/6205076558"
+  },
+  {
+   "id": "reb-28260120173317",
+   "name": "청라롯데캐슬",
+   "registeredNames": [
+    "청라롯데캐슬",
+    "청라 롯데캐슬"
+   ],
+   "homes": 828,
+   "district": "인천광역시 서해구",
+   "dong": "청라동",
+   "address": "인천광역시 서구 청라동 159-1",
+   "legalAddress": "인천광역시 서구 청라동 159-1",
+   "roadAddress": "청라커낼로 252",
+   "coordinates": [
+    37.5308544,
+    126.6467568
+   ],
+   "approvalDate": "2013-02-27",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/node/5340101987"
+  },
+  {
+   "id": "reb-28260120143519",
+   "name": "청라휴먼시아",
+   "registeredNames": [
+    "청라휴먼시아",
+    "청라엘에이치"
+   ],
+   "homes": 1767,
+   "district": "인천광역시 서해구",
+   "dong": "청라동",
+   "address": "인천광역시 서구 청라동 184-1",
+   "legalAddress": "인천광역시 서구 청라동 184-1",
+   "roadAddress": "청라커낼로 232",
+   "coordinates": [
+    37.5285732,
+    126.6465989
+   ],
+   "approvalDate": "2011-09-16",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/node/5398341050"
+  },
+  {
+   "id": "reb-28260120141438",
+   "name": "힐데스하임",
+   "registeredNames": [
+    "힐데스하임",
+    "청라 힐데스하임"
+   ],
+   "homes": 1284,
+   "district": "인천광역시 서해구",
+   "dong": "청라동",
+   "address": "인천광역시 서구 청라동 185-1",
+   "legalAddress": "인천광역시 서구 청라동 185-1",
+   "roadAddress": "청라라임로 17",
+   "coordinates": [
+    37.5285394,
+    126.6516611
+   ],
+   "approvalDate": "2011-07-28",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/node/5404679360"
+  },
+  {
+   "id": "reb-28260120130031",
+   "name": "청라자이",
+   "registeredNames": [
+    "청라자이"
+   ],
+   "homes": 884,
+   "district": "인천광역시 서해구",
+   "dong": "청라동",
+   "address": "인천광역시 서구 청라동 193-1",
+   "legalAddress": "인천광역시 서구 청라동 193-1",
+   "roadAddress": "청라에메랄드로 30",
+   "coordinates": [
+    37.528442,
+    126.6590967
+   ],
+   "approvalDate": "2010-06-11",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/node/5468464746"
+  },
+  {
+   "id": "reb-28710100448908",
+   "name": "세광엔리치빌1차",
+   "registeredNames": [
+    "세광엔리치빌1차",
+    "세광엔리치빌"
+   ],
+   "homes": 576,
+   "district": "인천광역시 강화군",
+   "dong": "창리",
+   "address": "인천광역시 강화군 선원면 창리 663",
+   "legalAddress": "인천광역시 강화군 선원면 창리 663",
+   "roadAddress": "중앙로 274",
+   "coordinates": [
+    37.723918749999996,
+    126.47873877770348
+   ],
+   "approvalDate": "2001-01-04",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "https://www.openstreetmap.org/way/469890929"
+  },
+  {
+   "id": "catalog-da8b153d1c1da30f15f20dc8",
+   "name": "백마마을1단지 삼성",
+   "registeredNames": [
+    "백마마을(삼성)",
+    "백마마을1(삼성)"
+   ],
+   "homes": 772,
+   "district": "고양시 일산동구",
+   "dong": "마두동",
+   "address": "경기도 고양시 일산동구 일산로 241",
+   "legalAddress": "경기도 고양시 일산동구 마두동 755",
+   "roadAddress": "일산로 241",
+   "coordinates": [
+    37.6570259,
+    126.7866277
+   ],
+   "approvalDate": "1993-01-29",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "Apt release catalog verified parcel anchor 4128510500107550000"
+  },
+  {
+   "id": "catalog-cecdd0554b496d5559cee367",
+   "name": "백마마을6단지 벽산",
+   "registeredNames": [
+    "백마마을(벽산)"
+   ],
+   "homes": 438,
+   "district": "고양시 일산동구",
+   "dong": "마두동",
+   "address": "경기도 고양시 일산동구 일산로 242",
+   "legalAddress": "경기도 고양시 일산동구 마두동 719",
+   "roadAddress": "일산로 242",
+   "coordinates": [
+    37.6580493,
+    126.7892609
+   ],
+   "approvalDate": "1994-08-30",
+   "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+   "locationSource": "Apt release catalog verified parcel anchor 4128510500107190000"
+  }
+ ]
+}

@@ -1,0 +1,322 @@
+{
+ "incheon-molit-2006.csv": {
+  "source": "https://rt.molit.go.kr/pt/xls/xls.do",
+  "region": "인천",
+  "rows": 40910,
+  "start": "2006-01-01",
+  "end": "2006-12-31",
+  "sha256": "e461594f6de77a445bb170df97ee61bd2f2eaf4095e5b1270ecc966d77cfa461"
+ },
+ "incheon-molit-2007.csv": {
+  "source": "https://rt.molit.go.kr/pt/xls/xls.do",
+  "region": "인천",
+  "rows": 37864,
+  "start": "2007-01-01",
+  "end": "2007-12-31",
+  "sha256": "e4bf654e9155bc268a0fe85d67a96e1d900ebcffe93c4be59c6a3341980afd83"
+ },
+ "incheon-molit-2008.csv": {
+  "source": "https://rt.molit.go.kr/pt/xls/xls.do",
+  "region": "인천",
+  "rows": 30744,
+  "start": "2008-01-01",
+  "end": "2008-12-31",
+  "sha256": "6873018225c2fda9134f44eafe455b0cb608afbe2d65579aa98f4879cabcc68e"
+ },
+ "incheon-molit-2009.csv": {
+  "source": "https://rt.molit.go.kr/pt/xls/xls.do",
+  "region": "인천",
+  "rows": 25342,
+  "start": "2009-01-01",
+  "end": "2009-12-31",
+  "sha256": "63c05fa6700f5bdbe4d85a6c0bfc67ccceca36e5d1529d558f4e87acff230dec"
+ },
+ "incheon-molit-2010.csv": {
+  "source": "https://rt.molit.go.kr/pt/xls/xls.do",
+  "region": "인천",
+  "rows": 19385,
+  "start": "2010-01-01",
+  "end": "2010-12-31",
+  "sha256": "da32ca2edab3ff322bde88fd77f1085132a1d2a5c545d9efe5857b6adeaffbf1"
+ },
+ "incheon-molit-2011.csv": {
+  "source": "https://rt.molit.go.kr/pt/xls/xls.do",
+  "region": "인천",
+  "rows": 22229,
+  "start": "2011-01-01",
+  "end": "2011-12-31",
+  "sha256": "8c0fdb1723a8f6821b8607fd6a4711dca314103deef22ab6ec2191dedb731a27"
+ },
+ "incheon-molit-2012.csv": {
+  "source": "https://rt.molit.go.kr/pt/xls/xls.do",
+  "region": "인천",
+  "rows": 20553,
+  "start": "2012-01-01",
+  "end": "2012-12-31",
+  "sha256": "d051895a5ff508cd67bc17d528b9269e9303ff0ac60dea478a49506e9db286bd"
+ },
+ "incheon-molit-2013.csv": {
+  "source": "https://rt.molit.go.kr/pt/xls/xls.do",
+  "region": "인천",
+  "rows": 34603,
+  "start": "2013-01-01",
+  "end": "2013-12-31",
+  "sha256": "c67e3206923713b49b67f226954caccaf9d4e433818d6ab2542aca605027b4c8"
+ },
+ "incheon-molit-2014.csv": {
+  "source": "https://rt.molit.go.kr/pt/xls/xls.do",
+  "region": "인천",
+  "rows": 42320,
+  "start": "2014-01-01",
+  "end": "2014-12-31",
+  "sha256": "b13c430420696fd12eb133624acd2a8cdca99043de96cd071f018d9204a82ad6"
+ },
+ "incheon-molit-2015.csv": {
+  "source": "https://rt.molit.go.kr/pt/xls/xls.do",
+  "region": "인천",
+  "rows": 49116,
+  "start": "2015-01-01",
+  "end": "2015-12-31",
+  "sha256": "d9d46eb39cbdf193446a77e6ddd126261436dd154f6172e4a508c1438eec2dac"
+ },
+ "incheon-molit-2016.csv": {
+  "source": "https://rt.molit.go.kr/pt/xls/xls.do",
+  "region": "인천",
+  "rows": 42929,
+  "start": "2016-01-01",
+  "end": "2016-12-31",
+  "sha256": "590b0abf522cc4ab6fc6b8b0f51048ce88a1b3913afa0131e90d0418120d6f1e"
+ },
+ "incheon-molit-2017.csv": {
+  "source": "https://rt.molit.go.kr/pt/xls/xls.do",
+  "region": "인천",
+  "rows": 36338,
+  "start": "2017-01-01",
+  "end": "2017-12-31",
+  "sha256": "64188c09951704b4c98888a7c6ed546ec3491bf17f6986502277109c83a8b04e"
+ },
+ "incheon-molit-2018.csv": {
+  "source": "https://rt.molit.go.kr/pt/xls/xls.do",
+  "region": "인천",
+  "rows": 30285,
+  "start": "2018-01-01",
+  "end": "2018-12-31",
+  "sha256": "a211c18457711a5ab38a2833cff94a34b43b982546c2768be44618573f22584a"
+ },
+ "incheon-molit-2019.csv": {
+  "source": "https://rt.molit.go.kr/pt/xls/xls.do",
+  "region": "인천",
+  "rows": 34278,
+  "start": "2019-01-01",
+  "end": "2019-12-31",
+  "sha256": "90799c85b379a096e2d16feeb27e714059d372f951ea0d4132d20047a6306550"
+ },
+ "incheon-molit-2020.csv": {
+  "source": "https://rt.molit.go.kr/pt/xls/xls.do",
+  "region": "인천",
+  "rows": 56833,
+  "start": "2020-01-01",
+  "end": "2020-12-31",
+  "sha256": "5c443549cb000f1b02b3aca2b3978e2aa45a26e2df3a6df366c8a995b0419b36"
+ },
+ "incheon-molit-2021.csv": {
+  "source": "https://rt.molit.go.kr/pt/xls/xls.do",
+  "region": "인천",
+  "rows": 40450,
+  "start": "2021-01-01",
+  "end": "2021-12-31",
+  "sha256": "5fa6c01bfb6353e20048bb4ecc565c2fda44449202cadcebc864a234032eebf7"
+ },
+ "incheon-molit-2022.csv": {
+  "source": "https://rt.molit.go.kr/pt/xls/xls.do",
+  "region": "인천",
+  "rows": 12345,
+  "start": "2022-01-01",
+  "end": "2022-12-31",
+  "sha256": "e11f5515d623f36638ccee6f2e2129736848a8ca116909dec84acb503222df2c"
+ },
+ "incheon-molit-2023.csv": {
+  "source": "https://rt.molit.go.kr/pt/xls/xls.do",
+  "region": "인천",
+  "rows": 25535,
+  "start": "2023-01-01",
+  "end": "2023-12-31",
+  "sha256": "988a43d4fa0a599b537fdde45dd51162135897f9184a46cd0477518d71c672db"
+ },
+ "incheon-molit-2024.csv": {
+  "source": "https://rt.molit.go.kr/pt/xls/xls.do",
+  "region": "인천",
+  "rows": 30020,
+  "start": "2024-01-01",
+  "end": "2024-12-31",
+  "sha256": "047ab425b550de8bf0fc5c5024b46b1d6ee14838244bd190235fdbf4baaad6dc"
+ },
+ "incheon-molit-2025.csv": {
+  "source": "https://rt.molit.go.kr/pt/xls/xls.do",
+  "region": "인천",
+  "rows": 29695,
+  "start": "2025-01-01",
+  "end": "2025-12-31",
+  "sha256": "18c82d96f9e93ba734e4957d3533741bab0ba37157c099abb957a7c048a0c3d3"
+ },
+ "incheon-molit-2026.csv": {
+  "source": "https://rt.molit.go.kr/pt/xls/xls.do",
+  "region": "인천",
+  "rows": 28425,
+  "start": "2026-01-01",
+  "end": "2026-11-30",
+  "sha256": "cb132862495069e3221e5e64f7b1800196ff5635611cde1996c93a7abea4ed72"
+ },
+ "gyeonggi-molit-2006.csv": {
+  "source": "https://rt.molit.go.kr/pt/xls/xls.do",
+  "region": "경기",
+  "rows": 206224,
+  "start": "2006-01-01",
+  "end": "2006-12-31",
+  "sha256": "92b378acc445a633a69046c5f5bfa9686100abb20718b751c4dff2d3e65178cb"
+ },
+ "gyeonggi-molit-2007.csv": {
+  "source": "https://rt.molit.go.kr/pt/xls/xls.do",
+  "region": "경기",
+  "rows": 117164,
+  "start": "2007-01-01",
+  "end": "2007-12-31",
+  "sha256": "5ffd8e9309a9961f08a1dc382bc73c59ffeda9a74c5200ce925d62da1fb0dda8"
+ },
+ "gyeonggi-molit-2008.csv": {
+  "source": "https://rt.molit.go.kr/pt/xls/xls.do",
+  "region": "경기",
+  "rows": 110054,
+  "start": "2008-01-01",
+  "end": "2008-12-31",
+  "sha256": "ca9a6ee1223b51cb1a5c12a0f568a87da1f7bcd3d9e84a6c898426427186a796"
+ },
+ "gyeonggi-molit-2009.csv": {
+  "source": "https://rt.molit.go.kr/pt/xls/xls.do",
+  "region": "경기",
+  "rows": 140860,
+  "start": "2009-01-01",
+  "end": "2009-12-31",
+  "sha256": "8b324ca20cf015ad406187fa484b23004f7070d3fccbe93405cd478d164913be"
+ },
+ "gyeonggi-molit-2010.csv": {
+  "source": "https://rt.molit.go.kr/pt/xls/xls.do",
+  "region": "경기",
+  "rows": 99751,
+  "start": "2010-01-01",
+  "end": "2010-12-31",
+  "sha256": "351b5018b336b6bfb7e19718b66862c1816358dcbce1842b6a72b39b5323acf0"
+ },
+ "gyeonggi-molit-2011.csv": {
+  "source": "https://rt.molit.go.kr/pt/xls/xls.do",
+  "region": "경기",
+  "rows": 129870,
+  "start": "2011-01-01",
+  "end": "2011-12-31",
+  "sha256": "1b2e1e9d54c8f5d8d64eaabaadc6a52016706c050edd9008da9d67bbbefd22c5"
+ },
+ "gyeonggi-molit-2012.csv": {
+  "source": "https://rt.molit.go.kr/pt/xls/xls.do",
+  "region": "경기",
+  "rows": 94646,
+  "start": "2012-01-01",
+  "end": "2012-12-31",
+  "sha256": "2cb04243ab228e6627e30b861adaeb3dca25cbc4a4f65f59855a0f3d8646b59a"
+ },
+ "gyeonggi-molit-2013.csv": {
+  "source": "https://rt.molit.go.kr/pt/xls/xls.do",
+  "region": "경기",
+  "rows": 147160,
+  "start": "2013-01-01",
+  "end": "2013-12-31",
+  "sha256": "459e29ed5efdf1f47b38ffcd7b63ac9b2c0a33b36ab884ab69f2482c49e684e5"
+ },
+ "gyeonggi-molit-2014.csv": {
+  "source": "https://rt.molit.go.kr/pt/xls/xls.do",
+  "region": "경기",
+  "rows": 172624,
+  "start": "2014-01-01",
+  "end": "2014-12-31",
+  "sha256": "b47a30834699017609f866912649d87b841231f8c4efc45cac5402c52eacafd1"
+ },
+ "gyeonggi-molit-2015.csv": {
+  "source": "https://rt.molit.go.kr/pt/xls/xls.do",
+  "region": "경기",
+  "rows": 200697,
+  "start": "2015-01-01",
+  "end": "2015-12-31",
+  "sha256": "3823f6d60aea1f1d6d30bb69252288b863cb395e25ed875eeafc96581be9458b"
+ },
+ "gyeonggi-molit-2016.csv": {
+  "source": "https://rt.molit.go.kr/pt/xls/xls.do",
+  "region": "경기",
+  "rows": 174762,
+  "start": "2016-01-01",
+  "end": "2016-12-31",
+  "sha256": "ae5f24ce1fda3b066b049b0f8721aea9925b9443226020fd145619f7687cb890"
+ },
+ "gyeonggi-molit-2017.csv": {
+  "source": "https://rt.molit.go.kr/pt/xls/xls.do",
+  "region": "경기",
+  "rows": 153710,
+  "start": "2017-01-01",
+  "end": "2017-12-31",
+  "sha256": "3fd6b6629116c4c0cee4d323818c8fa3937745d0a6d23c708041cba583f0932d"
+ },
+ "gyeonggi-molit-2018.csv": {
+  "source": "https://rt.molit.go.kr/pt/xls/xls.do",
+  "region": "경기",
+  "rows": 151683,
+  "start": "2018-01-01",
+  "end": "2018-12-31",
+  "sha256": "3d11ec55612fb457b44688bc346ddcca82528a8dc937b920cba5a77eee504827"
+ },
+ "gyeonggi-molit-2019.csv": {
+  "source": "https://rt.molit.go.kr/pt/xls/xls.do",
+  "region": "경기",
+  "rows": 141732,
+  "start": "2019-01-01",
+  "end": "2019-12-31",
+  "sha256": "e82831a277705ddb9f1a07bbea11d283642ca48789363b961a3b2dd7c786901b"
+ },
+ "gyeonggi-molit-2020.csv": {
+  "source": "https://rt.molit.go.kr/pt/xls/xls.do",
+  "region": "경기",
+  "rows": 257810,
+  "start": "2020-01-01",
+  "end": "2020-12-31",
+  "sha256": "bdb9db381f847affd05e4459e60543457feb0f6195adac6aab897626250845f4"
+ },
+ "gyeonggi-molit-2021.csv": {
+  "source": "https://rt.molit.go.kr/pt/xls/xls.do",
+  "region": "경기",
+  "rows": 154400,
+  "start": "2021-01-01",
+  "end": "2021-12-31",
+  "sha256": "9459068980a24a15d30bff0ef24093a5952807b1a97fb164ad002c0f88dad716"
+ },
+ "gyeonggi-molit-2022.csv": {
+  "source": "https://rt.molit.go.kr/pt/xls/xls.do",
+  "region": "경기",
+  "rows": 49380,
+  "start": "2022-01-01",
+  "end": "2022-12-31",
+  "sha256": "033e0bff3adf7d74e55cb6450d736f2477d1a57d74e3b6a6c960f45482bcf985"
+ },
+ "gyeonggi-molit-2023.csv": {
+  "source": "https://rt.molit.go.kr/pt/xls/xls.do",
+  "region": "경기",
+  "rows": 102892,
+  "start": "2023-01-01",
+  "end": "2023-12-31",
+  "sha256": "f061c8ffa179a3d14a245832c68999d552302f2f533a8722d5c5dbb22da49cea"
+ },
+ "gyeonggi-molit-2024.csv": {
+  "source": "https://rt.molit.go.kr/pt/xls/xls.do",
+  "region": "경기",
+  "rows": 125935,
+  "start": "2024-01-01",
+  "end": "2024-12-31",
+  "sha256": "e7d20e0e3f178797a5daa5fdc078137f91a04ff00be741cb8e8e7e9f9a7b946f"
+ }
+}

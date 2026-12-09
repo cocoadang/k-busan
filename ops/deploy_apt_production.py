@@ -847,10 +847,13 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
         require(peak is not None and len(history["rows"]) > 0
                 and any(row[:3] == [peak["date"], peak["area"], peak["price"]] for row in history["rows"]),
                 f"Verified registry alias is not connected to its map price: {apt_id}")
-    flow = json.loads(read(origin, "/apt-tier-flow-v3.json"))
-    require(flow["version"] == 3 and len(flow["periods"]) >= 75
+    flow = json.loads(read(origin, "/apt-tier-flow-v4.json"))
+    require(flow["version"] == 4 and len(flow["periods"]) >= 75
             and flow["periods"][0]["label"] == "2006-06" and flow["periods"][-1]["label"] >= "2026-11"
-            and all(x and x[0] == 100 for x in flow["areas"]["압구정"]["points"]),
+            and all(x and x[0] == 100 for x in flow["areas"]["압구정"]["points"])
+            and flow["periods"][0]["coverage"] == flow["periods"][-1]["coverage"] == "서울·경기·인천"
+            and flow["areas"]["대화·주엽"]["points"][0] and flow["areas"]["부천상동역"]["points"][0]
+            and flow["areas"]["송도센트럴파크"]["points"][-1],
             "Historical relative flow missing verified timeline or same-window anchor")
     current_month = datetime.now(timezone(timedelta(hours=9))).strftime("%Y-%m")
     for project_id, scheduled_month in {"catalog-3eb342de667d836b8744596a": "2027-02",

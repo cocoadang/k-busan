@@ -3,7 +3,7 @@ import { formatPrice } from './ApartmentBudgetSearch';
 import { excludeUnusuallyLowSales, type Sale } from '../../../src/housing/aptBudgetSales';
 
 type Ask = { area: number; price: number; checkedOn: string; registeredOn: string; url: string };
-type History = { rows: Sale[]; completeMonths: string[]; asks: Ask[]; historySource: string | null; officialThrough: string | null; officialSince?: string };
+type History = { rows: Sale[]; completeMonths: string[]; asks: Ask[]; historySource: string | null; officialThrough: string | null; officialSince?: string; historyNote?: string };
 
 function median(values: number[]) {
   const sorted = [...values].sort((a, b) => a - b);
@@ -115,6 +115,7 @@ export default function AptMarketPrices({ id, preferredArea, marketOnly }: { id:
     {history?.officialSince && <p className="mt-2 text-xs text-slate-600">국토부 일반 매매 · {history.officialSince}~{history.officialThrough}</p>}
     {error && <p role="status" className="mt-2 text-xs text-amber-800">실거래 이력을 불러오지 못했습니다.</p>}
     {!error && !history && <p role="status" className="mt-2 text-xs text-slate-600">실거래 이력을 불러오는 중입니다.</p>}
+    {history?.historyNote && <p className="mt-1 text-xs text-slate-600">{history.historyNote}</p>}
     {history && !history.officialThrough && history.completeMonths.filter(month => month >= start.slice(0, 7).replace('-', '')).length < period &&
       <p className="mt-2 text-xs text-slate-600">확보한 신고 거래만 표시합니다.</p>}
     <PriceChart rows={filtered} asks={listings} />

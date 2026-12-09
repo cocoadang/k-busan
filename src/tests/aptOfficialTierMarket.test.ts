@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { aptCatalogMarketDirectory, aptCatalogMarketHistory, aptCatalogMarketTierLink, cleanKnownAptOutlineOverlap, officialAptTierBoundary } from '../housing/aptOfficialTierMarket';
+import { aptCatalogMarketDirectory, aptCatalogMarketHistory, aptCatalogMarketTierLink, aptVerifiedRightsProjectLink, cleanKnownAptOutlineOverlap, officialAptTierBoundary } from '../housing/aptOfficialTierMarket';
 test('verified Jamwon boundaries preserve the existing two tier reference identities', () => {
   for(const [name,coords] of [
     ['아크로리버뷰신반포',[37.513555,127.006052] as [number,number]],
@@ -22,8 +22,8 @@ test('map-only identities link to source-matched transaction history, not the ex
     assert.equal(aptCatalogMarketHistory(known.id)?.rows.length,expected);
   }
   const records=aptCatalogMarketDirectory();
-  assert.equal(records.length,119);
-  assert.equal(records.reduce((n,value)=>n+(aptCatalogMarketHistory(value.id)?.rows.length ?? 0),0),4750);
+  assert.equal(records.length,151);
+  assert.equal(records.reduce((n,value)=>n+(aptCatalogMarketHistory(value.id)?.rows.length ?? 0),0),5610);
   assert.equal(aptCatalogMarketHistory('toString'),undefined);
   assert.match(aptCatalogMarketTierLink('잠원',{name:'반포센트럴자이',homes:757,coordinates:[37.507069,127.001701]}) ?? '',/^catalog-/);
   assert.equal(aptCatalogMarketTierLink('잠원',{name:'반포센트럴자이',homes:758,coordinates:[37.507069,127.001701]}),undefined);
@@ -99,4 +99,29 @@ test('reviewed aliases with off-center or phase-sensitive pins remain one linked
     assert.equal(aptCatalogMarketHistory(id)?.rows.length,count[entry.name]);
   }
   assert.equal(aptCatalogMarketTierLink('평촌',{name:'향촌현대5차',homes:780,coordinates:[37.386208959,126.959985579]}),undefined);
+});
+
+
+test('bulk repaired tier references stay unique and open the same stored market data', async () => {
+  const { default: saved } = await import('../housing/apt-map-outlines/market-reviewed-dec09.json');
+  for (const [id, row] of Object.entries(saved)) {
+    const ref = {name:row.name,homes:row.homes,coordinates: row.tierAnchor as [number,number]};
+    assert.equal(aptCatalogMarketTierLink(row.tierArea,ref),id);
+    assert.ok(officialAptTierBoundary(row.tierArea,ref)?.outline.length);
+    const rows = aptCatalogMarketHistory(id)?.rows ?? [];
+    assert.equal(rows.length,row.rows.length);
+    assert.equal(new Set(rows.map(r=>r.join('|'))).size,rows.length);
+  }
+});
+
+
+test('rights-only entries get verified project links and cannot appear as ordinary transactions', async () => {
+  const { default: refs } = await import('../housing/aptRightsProjectRefs.json');
+  assert.equal(Object.keys(refs).length,12);
+  for (const [key,entry] of Object.entries(refs)) {
+    const [area,name] = key.split('|');
+    assert.equal(aptVerifiedRightsProjectLink(area,{name,homes:entry.homes,tradeKind:entry.tradeKind}),entry.href);
+    assert.equal(aptVerifiedRightsProjectLink(area,{name,homes:entry.homes,tradeKind:0}),undefined);
+    assert.equal(aptVerifiedRightsProjectLink(area,{name,homes:entry.homes+1,tradeKind:entry.tradeKind}),undefined);
+  }
 });

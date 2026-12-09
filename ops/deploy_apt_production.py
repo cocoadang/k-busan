@@ -562,6 +562,25 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
         require(representative.get("outline") == record.get("outline") and representative.get("coordinates") == record.get("coordinates")
                 and bool(record.get("outline")) and len(history.get("rows", [])) >= minimum,
                 f"Reviewed Apt map market link did not verify for {apt_id}")
+    # Any currently published reviewed reference must resolve to the exact
+    # same market record; no inferred aliases or rights-to-sale substitution.
+    review_data = json.loads((Path(__file__).resolve().parents[1] / "src/housing/apt-map-outlines/market-reviewed-dec09.json").read_text(encoding="utf-8"))
+    by_catalog = {row["id"]: row for row in catalog_ref["directory"]}
+    require(set(review_data).issubset(catalog_ids), "Reviewed market entries are missing from the public directory")
+    for ref_id, review in review_data.items():
+        region = tier_rows.get(review["tierArea"], {})
+        active_refs = [row for row in region.get("rankedComparisons", [])
+                       if row["name"] == review["name"] and row["homes"] == review["homes"]]
+        for row in active_refs:
+            require(row.get("marketId") == ref_id and row.get("outline") == by_catalog[ref_id]["outline"],
+                    f"Verified representative did not link to its own market record: {ref_id}")
+    project_sources = json.loads((Path(__file__).resolve().parents[1] / "src/housing/aptRightsProjectRefs.json").read_text(encoding="utf-8"))
+    for key, project in project_sources.items():
+        area, name = key.split("|", 1)
+        for row in tier_rows.get(area, {}).get("rankedComparisons", []):
+            if row["name"] == name and row["homes"] == project["homes"] and row.get("tradeKind") == project["tradeKind"] and not (row.get("id") or row.get("marketId")):
+                require(row.get("projectReference") == project["href"],
+                        f"Rights-only representative is missing the verified project reference: {key}")
     sample_market = json.loads(read(origin, "/api/apt/market-history?complex=catalog-d9ab675f3ab0ee2acce2c16f"))
     require(len(sample_market.get("rows", [])) >= 10 and sample_market.get("officialThrough"),
             "Banpo Central Xi does not resolve to verified public transaction history")

@@ -45,8 +45,8 @@ const projectStyle = L.divIcon({
   iconAnchor: [8, 8],
 });
 
-function ComplexMap({ complexes, selected, onSelect, peaks }: {
-  complexes: Complex[]; peaks:RecentMarketPeaks; selected: Complex | undefined; onSelect: (id: string, shape?: CatalogBoundary) => void;
+function ComplexMap({ complexes, selected, onSelect, peaks, catalogAliases }: {
+  complexes: Complex[]; peaks:RecentMarketPeaks; catalogAliases:Readonly<Record<string,string>>; selected: Complex | undefined; onSelect: (id: string, shape?: CatalogBoundary) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
@@ -123,7 +123,7 @@ function ComplexMap({ complexes, selected, onSelect, peaks }: {
         resetSupplemental();
         for (const shape of rows) {
           const [id,name,coordinates]=shape;
-          if (items.has(id)) continue;
+          if (items.has(catalogAliases[id] ?? id)) continue;
           const label=document.createElement('span');
           label.textContent=name;
           const marker=L.marker(coordinates, {icon:supplementalMarkerStyle(selection.current?.id===id),title:name,keyboard:true})
@@ -157,7 +157,7 @@ function ComplexMap({ complexes, selected, onSelect, peaks }: {
       map.current = null;
       markers.current = new Map();
     };
-  }, [complexes, onSelect]);
+  }, [complexes, onSelect, catalogAliases]);
 
   useEffect(()=>{renderPrices.current();},[peaks]);
   useEffect(() => {
@@ -222,7 +222,7 @@ function MarketDetails({ complex, preferredArea, facts, catalogOnly, catalogMark
   const groupName = aptComplexGroup(complex.id);
   const name = aptDisplayName(complex);
   const kstYear = Number(new Intl.DateTimeFormat('en', { year:'numeric',timeZone:'Asia/Seoul' }).format(new Date()));
-  const catalogGrades = complex.marketOnly ? aptCatalogLocationGrades(facts?.[5] ?? null, facts?.[6] ?? null, kstYear) : null;
+  const catalogGrades = complex.marketOnly ? aptCatalogLocationGrades(facts?.[5] ?? complex.homes, facts?.[6] ?? complex.approvalDate ?? null, kstYear) : null;
   const grades = catalogGrades ?? complex.grades;
   const schoolGrade = school && complex.marketOnly ? aptCatalogSchoolBoundaryGrade(school) : undefined;
   const displayGrades = grades.map((grade,index) => index===5 && schoolGrade ? schoolGrade :
@@ -270,6 +270,7 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
   }, []);
 
   const [extraDirectory,setExtraDirectory] = useState<Complex[]>([]);
+  const [catalogAliases,setCatalogAliases]=useState<Readonly<Record<string,string>>>({});
   const [extraLoading,setExtraLoading] = useState(true);
   const [extraFailed,setExtraFailed] = useState(false);
   const [canonicalPoints,setCanonicalPoints] = useState<Record<string,[number,number]>>({});
@@ -309,25 +310,28 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
   useEffect(() => {
     const stop = new AbortController();
     const load=(path:string) => fetch(path,{signal:AbortSignal.any([stop.signal,AbortSignal.timeout(20_000)])})
-      .then(response=>{if(!response.ok)throw Error('APT_MAP_UNAVAILABLE');return response.json() as Promise<{directory:Complex[]}>;});
+      .then(response=>{if(!response.ok)throw Error('APT_MAP_UNAVAILABLE');
+        return response.json() as Promise<{directory:Complex[]; aliases?:Readonly<Record<string,string>>; marketCatalogUnified?:boolean}>;});
     setExtraLoading(true);
     setExtraFailed(false);
-    void load('/api/apt/catalog-market-directory')
-      .then(data=>{if(!stop.signal.aborted)setExtraDirectory(data.directory);})
+    const legacySupplement=()=>load('/api/apt/catalog-market-directory')
+      .then(data=>{if(!stop.signal.aborted){setExtraDirectory(data.directory);setCatalogAliases(data.aliases??{});}})
       .catch(()=>{if(!stop.signal.aborted)setExtraFailed(true);}).finally(()=>{if(!stop.signal.aborted)setExtraLoading(false);});
     void load('/api/apt/directory')
       .then(data=>{
         if(stop.signal.aborted)return;
         setFeed({directory:data.directory.filter(complex=>(aptOfficialComplexFacts(complex.id).rentalShare ?? complex.details?.rentalShare)!==100)});
+        if(data.marketCatalogUnified){setCatalogAliases(data.aliases??{});setExtraDirectory([]);setExtraLoading(false);}
+        else return legacySupplement();
       })
-      .catch(()=>{if(!stop.signal.aborted)setFailed(true);});
+      .catch(()=>{if(!stop.signal.aborted){setFailed(true);void legacySupplement();}});
     return () => stop.abort();
   }, [attempt]);
 
   useEffect(() => {
     if (!selectedId?.startsWith('catalog-')) return;
     let current=true;
-    void canonicalAptMapId(selectedId).then(canonical=>{
+    void (catalogAliases[selectedId]?Promise.resolve(catalogAliases[selectedId]):canonicalAptMapId(selectedId)).then(canonical=>{
       if (!current || canonical === selectedId) return;
       setSelectedId(canonical);
       const url=new URL(window.location.href);
@@ -335,7 +339,7 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
       window.history.replaceState(null,'',url);
     }).catch(()=>{});
     return ()=>{current=false;};
-  },[selectedId]);
+  },[selectedId,catalogAliases]);
   const liveSelection = visibleDirectory.find(complex => complex.id === selectedId);
   const [brandResult,setBrandResult] = useState<{id:string;grade?:AptLocationGrade}>();
   useEffect(() => {
@@ -392,9 +396,9 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
     {!feed && !failed && <p role="status" className="p-4 text-sm">저장된 단지를 불러오는 중입니다.</p>}
     {feed && selectedId && !selected && (!selectedId.startsWith('catalog-') || (!extraLoading && match)) && <p role="status" className="absolute inset-x-3 top-3 z-10 rounded-lg bg-white px-3 py-2 text-sm text-slate-700 shadow">{match?.error ? '단지 정보를 불러오지 못했습니다. 다시 선택해 주세요.' : '요청한 단지를 찾을 수 없습니다. 지도에서 단지를 선택해 주세요.'}</p>}
     {feed && <div className="h-full">
-      {sdk ? <AptKakaoMap sdk={sdk} complexes={mapPoints} peaks={peaks} selected={selected && usablePoint(selected) ? selected : undefined}
+      {sdk ? <AptKakaoMap sdk={sdk} complexes={mapPoints} peaks={peaks} catalogAliases={catalogAliases} selected={selected && usablePoint(selected) ? selected : undefined}
         onSelect={select} onFailure={fallBackToLeaflet} /> :
-        <ComplexMap complexes={visibleDirectory} peaks={peaks} selected={selected} onSelect={select} />}
+        <ComplexMap complexes={visibleDirectory} peaks={peaks} catalogAliases={catalogAliases} selected={selected} onSelect={select} />}
       {selected && <aside key={selected.id} aria-label="선택한 아파트 상세" className="absolute inset-x-0 bottom-6 z-20 max-h-[44%] overflow-y-auto overscroll-contain rounded-xl border border-slate-200 bg-white shadow-md lg:inset-y-3 lg:left-auto lg:right-3 lg:max-h-none lg:w-[min(24rem,36vw)]">
         <div className="pointer-events-none sticky top-0 z-10 flex h-0 justify-end pr-2">
           <button type="button" aria-label="아파트 상세 닫기" onClick={clearSelection} className="pointer-events-auto mt-2 grid size-10 place-items-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm"><X aria-hidden="true" className="size-5"/></button>

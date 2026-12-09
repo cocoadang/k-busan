@@ -1,9 +1,8 @@
-import { aptCatalogMarketDirectory } from '../housing/aptOfficialTierMarket';
 import type { Express } from 'express';
 import { createAptWorkplaceHandler } from '../housing/aptWorkplaceLookup.ts';
 import { createAptKakaoCommuteHandler } from '../housing/aptKakaoCommute.ts';
 import { aptMapConfigHandler } from '../housing/aptMapConfig.ts';
-import { createAptDirectoryHandler, collectAptSalesForOperation, refreshAptSalesIfDue, createAptSearchHandler, createAptLivingPriceHandler, createAptTradeHistoryHandler, createAptTransitNetworkHandler, createAptMarketHistoryHandler, createAptRecentMarketPeaksHandler } from '../housing/aptIndependentSearch.ts';
+import { createAptDirectoryHandler, collectAptSalesForOperation, refreshAptSalesIfDue, createAptSearchHandler, createAptLivingPriceHandler, createAptTradeHistoryHandler, createAptTransitNetworkHandler, createAptMarketHistoryHandler, createAptRecentMarketPeaksHandler, createAptCatalogMarketDirectoryHandler } from '../housing/aptIndependentSearch.ts';
 import { refreshApartmentFloorPlans, readApartmentFloorPlans } from '../housing/apartmentFloorPlanStore.ts';
 
 export function registerApartmentRoutes(app: Express) {
@@ -12,10 +11,7 @@ export function registerApartmentRoutes(app: Express) {
   app.get('/api/apt/search', createAptSearchHandler());
   app.get('/api/apt/living-prices', createAptLivingPriceHandler());
   app.get('/api/apt/directory', createAptDirectoryHandler());
-  app.get('/api/apt/catalog-market-directory', (_req,res) => {
-    res.setHeader('Cache-Control','public, max-age=120, s-maxage=300');
-    res.json({directory:aptCatalogMarketDirectory()});
-  });
+  app.get('/api/apt/catalog-market-directory', createAptCatalogMarketDirectoryHandler());
   app.get('/api/apt/map-config', aptMapConfigHandler);
   app.post('/api/jobs/apt-trades', async (_req, res) => {
     try {

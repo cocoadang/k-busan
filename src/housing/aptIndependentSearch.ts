@@ -1,6 +1,8 @@
+import { canonicalSavedCatalogId, readReadyAptCatalogIndex, readSavedCatalogHistory } from './aptMarketCatalogStore';
+import { aptMarketCatalogMonthKey } from './aptMarketImportPlan';
 import { calculateRecentMarketPeaks, recentMarketPeakWindow, recentMarketPeakDays, recentMarketPeakFallbackDays, recentMarketPeakBasis } from './aptRecentMarketPeaks';
 import indeogwonTheFirstSales from './aptIndeogwonTheFirstSales.json';
-import { aptCatalogMarketHistory, aptCatalogMarketTierLink, cleanKnownAptOutlineOverlap, officialAptTierBoundary } from './aptOfficialTierMarket';
+import { aptCatalogMarketDirectory, aptCatalogMarketHistory, aptCatalogMarketTierLink, cleanKnownAptOutlineOverlap, officialAptTierBoundary } from './aptOfficialTierMarket';
 import { verifiedAptBatchBoundary, verifiedAptBatchReferenceBoundary } from './aptBatchMapBoundaries';
 import { addAptGtxA } from './aptGtxA';
 import type { AptTransitNetwork } from './aptTransitRouting';
@@ -586,17 +588,23 @@ function publicMapOutline(complex: Pick<Complex, 'id' | 'outlineJson'>) {
   return reviewedAptMapOutline(complex.id) ?? verifiedAptBatchBoundary(complex.id);
 }
 
-export function createAptDirectoryHandler(makeDb = firestore): RequestHandler {
+export function createAptDirectoryHandler(makeDb = firestore, useUnifiedCatalog = process.env.APT_UNIFIED_MARKET_CATALOG === 'true'): RequestHandler {
   let cached: { expiresAt: number; data: Promise<unknown> } | undefined;
   let db: Firestore | undefined;
   return async (_req, res) => {
     if (!cached || cached.expiresAt <= Date.now()) {
-      const data = readDirectory(db ??= makeDb()).then(({ manifest, complexes }) => ({
-        ...manifest, directory: complexes.map(({ seedSalesJson: _seed, buildingWalks: _walks, ...complex }) => {
-          const { outlineJson, ...display } = aptPublicComplex(complex);
-          return { ...display, ...publicMapOutline({ id: complex.id, outlineJson }) };
-        }),
-      }));
+      const store=db ??= makeDb();
+      const data = Promise.all([readDirectory(store),useUnifiedCatalog ? readReadyAptCatalogIndex(store) : null])
+        .then(([{manifest,complexes},index])=>{
+          const directory=complexes.map(({seedSalesJson:_seed,buildingWalks:_walks,...complex})=>{
+            const {outlineJson,...display}=aptPublicComplex(complex);
+            return {...display,...publicMapOutline({id:complex.id,outlineJson})};
+          });
+          if(!index)return {...manifest,directory};
+          const ids=new Set(directory.map(row=>row.id));
+          const unified=[...directory,...index.directory.filter(entry=>!ids.has(entry.id))];
+          return {...manifest,count:unified.length,directory:unified,aliases:index.aliases,marketCatalogUnified:true,source:'APT_FIRESTORE'};
+        });
       cached = { expiresAt: Date.now() + 300_000, data };
       void data.catch(() => { if (cached?.data === data) cached = undefined; });
     }
@@ -721,7 +729,7 @@ export function reconcileTierSales(id:string, district:string, dong:string, mont
   return [...new Map([...saved,...supplement].map(row=>[row.join('|'),row])).entries()].filter(([key])=>!removed.has(key)).map(([,row])=>row);
 }
 
-export function createAptLivingPriceHandler(makeDb = firestore): RequestHandler {
+export function createAptLivingPriceHandler(makeDb = firestore, useUnifiedCatalog = process.env.APT_UNIFIED_MARKET_CATALOG === 'true'): RequestHandler {
   let db: Firestore | undefined;
   let cache: {key:string; expiresAt:number; value:Promise<{full: object; recommendation: object}>} | undefined;
   return async (req,res) => {
@@ -731,7 +739,7 @@ export function createAptLivingPriceHandler(makeDb = firestore): RequestHandler 
     if (!cache || cache.key !== key || cache.expiresAt <= now) {
       const store = db ??= makeDb();
       const value = (async () => {
-        const {manifest,complexes} = await readDirectory(store);
+        const [{manifest,complexes},catalogIndex]=await Promise.all([readDirectory(store),useUnifiedCatalog ? readReadyAptCatalogIndex(store) : null]);
         const located = complexes.filter(complex=>!entirelyRental(complex)).map(complex=>{
           const reviewed = aptVerifiedComplexIdentity(complex.id);
           const point = reviewed?.coordinates ?? reviewedOutline(complex)?.coordinates ?? complex.coordinates;
@@ -787,7 +795,7 @@ export function createAptLivingPriceHandler(makeDb = firestore): RequestHandler 
               reviewedAptTierReferenceOutline(row.name,item) ?? verifiedAptBatchReferenceBoundary(row.name,item.name,item.coordinates) ??
               officialAptTierBoundary(row.name,item);
             const marketId = item.id ? undefined : aptCatalogMarketTierLink(row.name,item);
-            return {...item,...geometry,...(marketId ? {marketId} : {})};
+            return {...item,...geometry,...(marketId ? {marketId:canonicalSavedCatalogId(catalogIndex,marketId)} : {})};
           }),
         }));
         const full = {...info,
@@ -852,7 +860,7 @@ export function projectAptHistoryMonth(id: string, parcel: string, month: string
 }
 
 // One bounded, cached query for the map; never reads transaction history per visible pin.
-export function createAptRecentMarketPeaksHandler(makeDb = firestore, clock = Date.now): RequestHandler {
+export function createAptRecentMarketPeaksHandler(makeDb = firestore, clock = Date.now, useUnifiedCatalog = process.env.APT_UNIFIED_MARKET_CATALOG === 'true'): RequestHandler {
   let cache:{date:string; until:number; result:Promise<unknown>}|undefined;
   let db:Firestore|undefined;
   let olderCache:{key:string;until:number;result:ReturnType<typeof readOlderDistrictPeakRows>}|undefined;
@@ -877,8 +885,10 @@ export function createAptRecentMarketPeaksHandler(makeDb = firestore, clock = Da
           store.collection(batches).where('month','in',window.recentMonths).get(),
           olderCache.result,
         ]);
+        const index=useUnifiedCatalog ? await readReadyAptCatalogIndex(store,now) : null;
+        const additional=index ? await store.getAll(...window.months.map(month=>store.collection(marketMonths).doc(aptMarketCatalogMonthKey(month)))) : [];
         const collected=[...collectedSalesByDistrictMonth(batch.docs).values()];
-        const copies=[...savedSalesByMonth(archive).values(),...older,...collected];
+        const copies=[...savedSalesByMonth([...archive,...additional]).values(),...older,...collected];
         const {peaks,latestObservedContractDate}=calculateRecentMarketPeaks([
           ...copies.map(copy=>copy.sales),
         ],copies.map(copy=>copy.cancelled),window);
@@ -896,14 +906,44 @@ export function createAptRecentMarketPeaksHandler(makeDb = firestore, clock = Da
   };
 }
 
-export function createAptMarketHistoryHandler(makeDb = firestore): RequestHandler {
-  return async (req, res) => {
-    const id = typeof req.query.complex === 'string' ? req.query.complex : '';
-    const catalog = aptCatalogMarketHistory(id);
-    if (catalog) {
+export function createAptCatalogMarketDirectoryHandler(makeDb = firestore, useUnifiedCatalog = process.env.APT_UNIFIED_MARKET_CATALOG === 'true'):RequestHandler {
+  let db:Firestore|undefined;
+  return async (_req,res) => {
+    try {
+      const index=useUnifiedCatalog ? await readReadyAptCatalogIndex(db ??= makeDb()) : null;
       res.setHeader('Cache-Control','public, max-age=120, s-maxage=300');
-      res.json(catalog);
-      return;
+      res.json(index ? {directory:index.directory,aliases:index.aliases,source:'APT_FIRESTORE'} :
+        {directory:aptCatalogMarketDirectory(),aliases:{},source:'PRE_CUTOVER_ARCHIVE'});
+    } catch { res.status(503).json({error:'APT_MARKET_CATALOG_UNAVAILABLE'}); }
+  };
+}
+
+export function createAptMarketHistoryHandler(makeDb = firestore, useUnifiedCatalog = process.env.APT_UNIFIED_MARKET_CATALOG === 'true'): RequestHandler {
+  let catalogDb:Firestore|undefined;
+  return async (req, res) => {
+    let id = typeof req.query.complex === 'string' ? req.query.complex : '';
+    const catalog = aptCatalogMarketHistory(id);
+    let migratedPrimary=false;
+    if (catalog || (useUnifiedCatalog && /^A\d{8}$/.test(id))) {
+      try {
+        const store=useUnifiedCatalog ? catalogDb ??= makeDb() : undefined;
+        const index=store ? await readReadyAptCatalogIndex(store) : null;
+        const key=canonicalSavedCatalogId(index,id);
+        if (index?.directory.some(entry=>entry.id===key) && /^A\d{8}$/.test(key)) {
+          id=key; migratedPrimary=true;
+        } else if(store && index?.directory.some(entry=>entry.id===key)){
+          const history=await readSavedCatalogHistory(store,key);
+          res.setHeader('Cache-Control','public, max-age=120, s-maxage=300');
+          res.json({...history,canonicalId:key,source:'APT_FIRESTORE'});
+          return;
+        }
+        if(catalog && !migratedPrimary){
+          if(index)throw Error('APT_MARKET_CATALOG_ID_UNMIGRATED');
+          res.setHeader('Cache-Control','public, max-age=120, s-maxage=300');
+          res.json(catalog);
+          return;
+        }
+      } catch { res.status(503).json({error:'APT_MARKET_CATALOG_UNAVAILABLE'});return; }
     }
     if (!/^A\d{8}$/.test(id)) { res.status(400).json({ error: 'APT_INVALID_COMPLEX' }); return; }
     let store: Firestore | undefined;
@@ -914,7 +954,15 @@ export function createAptMarketHistoryHandler(makeDb = firestore): RequestHandle
       const complexRef = store.collection('apt_search_seeds_v1').doc(manifest.revision).collection(collection).doc(id);
       const [complexDoc, supplement] = await store.getAll(complexRef, store.collection(marketHistory).doc(id));
       const complex = (complexDoc.data() as Complex | undefined) ?? expandedComplexes.get(id);
-      if (!complex) { res.status(404).json({ error: 'APT_COMPLEX_NOT_FOUND' }); return; }
+      if (!complex) {
+        if(migratedPrimary){
+          const history=await readSavedCatalogHistory(store,id);
+          res.setHeader('Cache-Control','public, max-age=120, s-maxage=300');
+          res.json({...history,canonicalId:id,source:'APT_FIRESTORE'});
+          return;
+        }
+        res.status(404).json({error:'APT_COMPLEX_NOT_FOUND'}); return;
+      }
       if (entirelyRental(complex)) {
         res.json({ rows: [], completeMonths: [], asks: [], historySource: null, officialThrough: null });
         return;

@@ -22,8 +22,8 @@ test('map-only identities link to source-matched transaction history, not the ex
     assert.equal(aptCatalogMarketHistory(known.id)?.rows.length,expected);
   }
   const records=aptCatalogMarketDirectory();
-  assert.equal(records.length,184);
-  assert.equal(records.reduce((n,value)=>n+(aptCatalogMarketHistory(value.id)?.rows.length ?? 0),0),6199);
+  assert.equal(records.length,190);
+  assert.equal(records.reduce((n,value)=>n+(aptCatalogMarketHistory(value.id)?.rows.length ?? 0),0),6306);
   assert.equal(aptCatalogMarketHistory('toString'),undefined);
   assert.match(aptCatalogMarketTierLink('잠원',{name:'반포센트럴자이',homes:757,coordinates:[37.507069,127.001701]}) ?? '',/^catalog-/);
   assert.equal(aptCatalogMarketTierLink('잠원',{name:'반포센트럴자이',homes:758,coordinates:[37.507069,127.001701]}),undefined);
@@ -142,7 +142,7 @@ test('Acro Samsung links to its own two MOLIT trades and retains the OSM attribu
 });
 
 test('verified rights have an internal detail without becoming ordinary sales', () => {
-  for (const [id,n] of [['catalog-a9acbd7896c008a2a0dd54bf',23],['catalog-b322aac0280f35453c4ee2ad',3]] as const) {
+  for (const [id,n] of [['catalog-a9acbd7896c008a2a0dd54bf',23],['catalog-b322aac0280f35453c4ee2ad',3],['catalog-3eb342de667d836b8744596a',7]] as const) {
     const history=aptCatalogMarketHistory(id);
     assert.ok(history?.rightsSource);
     assert.equal(history.rightsRows?.length,n);
@@ -158,7 +158,8 @@ test('Gwangjang Geukdong phase 1 draws the one labeled envelope of its five buil
   const detail=aptCatalogMarketDirectory().find(row=>row.id===id);
   assert.equal(detail?.outlineSource,'building_layout');
   assert.equal(detail?.outline?.length,1);
-  assert.match(aptCatalogMarketHistory(id)?.historyNote ?? '',/공통 필지 경계는 아닙니다/);
+  assert.equal(aptCatalogMarketHistory(id)?.historyNote,undefined);
+  assert.equal(aptCatalogMarketHistory(id)?.hideMarketCoverage,true);
   assert.deepEqual(officialAptTierBoundary('광장',ref)?.outline,detail?.outline);
   assert.equal(aptCatalogMarketHistory(id)?.rows.length,4);
 });
@@ -168,7 +169,6 @@ test('gazette-area references draw separately and never move the complex pin', a
   const rows = aptCatalogMarketDirectory();
   for (const [id, area, name, url] of [
     ['catalog-a9acbd7896c008a2a0dd54bf', '과천', '프레스티어자이', 'https://www.gccity.go.kr/portal/saeol/gosi/view.do?mId=0301040000&notAncmtMgtNo=30285'],
-    ['catalog-b322aac0280f35453c4ee2ad', '왕십리', '라체르보푸르지오써밋', 'https://data.seoul.go.kr/dataList/OA-22712/F/1/datasetView.do'],
   ]) {
     const row = rows.find(x => x.id === id)!;
     assert.equal(row.outlineSource, 'project_area');
@@ -191,8 +191,10 @@ test('Gwangjang Geukdong phases share the legal lot but not their buildings or r
   assert.notDeepEqual(one.coordinates, two.coordinates);
   assert.equal(two.id, 'catalog-73d677522b97604ecfefe7f8');
   assert.equal(two.homes, 896);
-  assert.equal(two.outlineSource, 'building_footprints');
-  assert.equal(two.outline?.length, 11);
+  assert.equal(two.outlineSource, 'building_layout');
+  assert.equal(two.outline?.length, 1);
+  assert.equal(aptCatalogMarketHistory(two.id)?.historyNote, undefined);
+  assert.equal(aptCatalogMarketHistory(two.id)?.hideMarketCoverage, true);
   assert.ok(two.outline?.every(shape => !one.outline?.some(other => JSON.stringify(other) === JSON.stringify(shape))));
   const history1 = aptCatalogMarketHistory(one.id)?.rows ?? [];
   const history2 = aptCatalogMarketHistory(two.id)?.rows ?? [];
@@ -200,4 +202,33 @@ test('Gwangjang Geukdong phases share the legal lot but not their buildings or r
   assert.equal(history2.length, 15);
   assert.deepEqual(history2[0], ['2026-11-10',84.55,227000,1]);
   assert.ok(history2.every(trade => !history1.some(other => trade.join('|') === other.join('|'))));
+});
+
+test('Seohyeon Hyoja Hyundai and Seongdong Xi link to their own market details', async () => {
+  const {aptOutlineLabelPoint,outlineAttribution}=await import('../housing/aptComplexOutline');
+  const catalog=aptCatalogMarketDirectory();
+  const hyo=catalog.find(row=>row.id==='catalog-1e919067ebbcf599f1e6c236')!;
+  assert.equal(aptCatalogMarketTierLink('서현',hyo),hyo.id);
+  assert.equal(hyo.homes,710);
+  assert.equal(aptCatalogMarketHistory(hyo.id)?.rows.length,13);
+  const xi=catalog.find(row=>row.id==='catalog-3eb342de667d836b8744596a')!;
+  assert.equal(aptCatalogMarketTierLink('답십리',xi),xi.id);
+  assert.equal(aptVerifiedRightsProjectLink('답십리',{...xi,tradeKind:2}),'https://xi.co.kr/cgr/view?cmsMenuSeq=19318');
+  assert.equal(xi.outlineSource,'housing_plan');
+  assert.equal(aptOutlineLabelPoint(xi.outline,xi.outlineSource),undefined);
+  assert.match(outlineAttribution(xi.outlineSource,xi.outlineReference).label,/확정 지적 경계 아님/);
+});
+
+
+test('Lacerbo renders the sales-plan reference without using it to move the pin or claim a legal boundary', async () => {
+  const {aptOutlineLabelPoint,outlineAttribution}=await import('../housing/aptComplexOutline');
+  const id='catalog-b322aac0280f35453c4ee2ad';
+  const ref=aptCatalogMarketDirectory().find(r=>r.id===id)!;
+  assert.equal(ref.outlineSource,'sales_plan');
+  assert.equal(ref.outline?.length,1);
+  assert.deepEqual(ref.coordinates,[37.5576522,127.037622]);
+  assert.equal(aptOutlineLabelPoint(ref.outline,ref.outlineSource),undefined);
+  assert.match(outlineAttribution(ref.outlineSource,ref.outlineReference).label,/청약·조합 배치도.*확정 지적 경계 아님/);
+  assert.deepEqual(officialAptTierBoundary('왕십리',ref)?.outline,ref.outline);
+  assert.match(aptCatalogMarketHistory(id)?.recruitmentNotice ?? '',/\.pdf$/);
 });

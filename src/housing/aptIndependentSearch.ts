@@ -738,7 +738,7 @@ export function createAptLivingPriceHandler(makeDb = firestore): RequestHandler 
               reviewedAptTierReferenceOutline(row.name,item) ?? verifiedAptBatchReferenceBoundary(row.name,item.name,item.coordinates) ??
               officialReference;
             const marketId = item.id ? undefined : aptCatalogMarketTierLink(row.name,item);
-            const projectReference = item.id || marketId ? undefined : aptVerifiedRightsProjectLink(row.name,item);
+            const projectReference = item.id ? undefined : aptVerifiedRightsProjectLink(row.name,item);
             return {...item,...geometry,...(marketId ? {marketId} : {}),...(projectReference ? {projectReference} : {})};
           });
           return {...row, rankedComparisons, anchor: aptRepresentativeMedian(rankedComparisons) ?? row.anchor};

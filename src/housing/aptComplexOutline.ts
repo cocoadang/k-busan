@@ -1,6 +1,9 @@
 export const aptCadastralSource = 'https://www.vworld.kr/dtmk/dtmk_ntads_s002.do?svcCde=NA&dsId=23';
 
-export type AptOutlineSource = 'vworld' | 'gov24' | 'osm' | 'plan' | 'building_layout' | 'building_footprints' | 'project_area';
+export type AptOutlineSource = 'vworld' | 'gov24' | 'osm' | 'plan' | 'building_layout' | 'building_footprints' | 'project_area' | 'housing_plan' | 'sales_plan';
+
+export const isAptReferenceOutline = (source?: AptOutlineSource) =>
+  source === 'project_area' || source === 'housing_plan' || source === 'sales_plan';
 
 export const aptProjectAreaColor = '#b45309';
 
@@ -8,6 +11,8 @@ export function outlineAttribution(source?: AptOutlineSource, reference?: string
   if (source === 'gov24') return { href: 'https://www.gov.kr/mw/AA020InfoCappView.do?CappBizCD=13100000028', label: '단지 경계 · 정부24 경계점좌표등록부' };
   if (source === 'vworld') return { href: aptCadastralSource, label: '단지 경계 · 국토교통부 브이월드' };
   if (source === 'project_area' && reference) return { href: reference, label: '정비구역 참고선 · 단지 대지 아님' };
+  if (source === 'housing_plan' && reference) return { href: reference, label: '고시 도면 기준 단지 외곽 참고선 · 확정 지적 경계 아님 © OpenStreetMap' };
+  if (source === 'sales_plan' && reference) return { href: reference, label: '청약·조합 배치도 기준 단지 외곽 참고선 · 확정 지적 경계 아님 © OpenStreetMap' };
   if (source === 'plan' && reference) return { href: reference, label: '공동주택 획지 · 고시 도면 기준 추정' };
   if (source === 'building_footprints') return { href: 'https://www.openstreetmap.org/copyright', label: '건물 윤곽 · 대지 경계 아님 © OpenStreetMap' };
   const label = source === 'building_layout' ? '동 배치 외곽 참고선 · 대지 경계 아님 © OpenStreetMap' : '단지 경계 © OpenStreetMap';
@@ -19,7 +24,7 @@ export type AptOutline = Coordinate[][][];
 // Display only: center the marker in the largest footprint, never in a
 // courtyard, on a shared border, or between disjoint parts of a complex.
 export function aptOutlineLabelPoint(outline?: AptOutline, source?: AptOutlineSource): Coordinate | undefined {
-  if (source === 'project_area' || !outline?.length) return undefined;
+  if (isAptReferenceOutline(source) || !outline?.length) return undefined;
   const ringMoment = (ring: Coordinate[]) => {
     const [y0, x0] = ring[0];
     let twice = 0, mx = 0, my = 0;

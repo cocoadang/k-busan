@@ -311,5 +311,6 @@
   "5fc7a28ac90568131a24033f":{"station":["고촌 1번 출구",578.2,"8236652806","boundary",null],"school":["고촌초등학교",23.0,"way/472473748","boundary",null]},
   "5fd7e743d9dcfcc654e640c7":{"station":["가장 가까운 철도역 출구",1011.5,"3404965398","boundary",null],"school":["문산초등학교",226.7,"way/888342036","boundary",null]},
   "5fd8182e3a26e459662fade6":{"station":["가장 가까운 철도역 출구",344.0,"5882162375","boundary",null],"school":["안말초등학교",61.5,"way/436081905","boundary",null]},
-  "5fe962e76dbb679c5bc4b33f":{"station":["역곡 2번 출구",181.2,"3406758690","boundary",null]}
+  "5fe962e76dbb679c5bc4b33f":{"station":["역곡 2번 출구",181.2,"3406758690","boundary",null]},
+  "5b4e315cba8b509e5a442095":{"station":["양천향교 4번 출구",608.0,"3396415929","boundary",null],"school":["서울탑산초등학교",308.9,"way/469357638","boundary",null]}
 }

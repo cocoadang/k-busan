@@ -1,16 +1,18 @@
 import type { AptLocationGrade } from './aptLocationScores';
 
-type Access = [name: string, meters: number, osmReference: string, basis: 'walk' | 'boundary' | 'boundary-touch', quality: number | null];
+type Access = [name: string, meters: number, osmReference: string, basis: 'walk' | 'boundary' | 'boundary-touch', quality: number | null, routeReference?: string];
 export type AptHexAccess = { station?: Access; school?: Access };
 
 export function hexAccessGrade(axis: 'station' | 'school', access?: Access): AptLocationGrade | undefined {
   if (!access) return undefined;
-  const [name, meters, reference, basis, quality] = access;
+  const [name, meters, reference, basis, quality, routeReference] = access;
   if (!name || !Number.isFinite(meters) || meters < 0 ||
     !(axis === 'station' ? /^\d+$/ : /^(way|relation)\/\d+$/).test(reference) ||
     !(basis === 'walk' ? quality === 0 || quality === 1 :
       quality === null && (basis === 'boundary' || basis === 'boundary-touch' && axis === 'school' && meters === 0))) return undefined;
-  const source = 'https://www.openstreetmap.org/' + (axis === 'station' ? 'node/' : '') + reference;
+  // Only a reviewed public Kakao pedestrian result can supplement the existing OSM provenance.
+  const kakao = basis === 'walk' && /^https:\/\/map\.kakao\.com\/\?map_type=TYPE_MAP&target=walk&rt=[\d%,]+&/.test(routeReference ?? '');
+  const source = kakao ? routeReference! : 'https://www.openstreetmap.org/' + (axis === 'station' ? 'node/' : '') + reference;
   if (basis === 'boundary-touch') return {
     grade: 5,
     score: 10,
@@ -23,11 +25,12 @@ export function hexAccessGrade(axis: 'station' | 'school', access?: Access): Apt
   const thresholds = axis === 'school' ? [200, 350, 500, 750] : [300, 500, 750, 1000];
   return {
     grade: 1 + thresholds.filter(limit => meters <= limit).length,
-    label: name + ' · ' + route + ' · © OpenStreetMap contributors',
+    label: name + ' · ' + (kakao ? '카카오 도보 경로 · ' : '') + route + ' · © OpenStreetMap contributors',
     source,
     distanceBasis: basis,
     ...(axis === 'school' && { pending: '차도 횡단 미확인' }),
     ...(basis === 'boundary' && { summary: '단지 경계 기준 최단 직선거리입니다. 실제 보행거리와 다를 수 있습니다.' }),
+    ...(kakao && {summary: '단지 경계에 연결된 보행로에서 출구까지 카카오맵으로 확인했습니다. 단지 내 동별 거리와는 다릅니다.'}),
   };
 }
 

@@ -308,5 +308,9 @@
   "6fe0f9ef83fff9e1d2882e98":{"station":["영등포구청 3번 출구",131.1,"3403318815","boundary",null],"school":["서울당중초등학교",359.8,"way/276919690","boundary",null]},
   "6fe5cb617e8e200395c283cd":{"station":["가장 가까운 철도역 출구",2271.0,"8292600239","boundary",null],"school":["봉담초등학교",852.1,"way/468415980","boundary",null]},
   "6ff2784602de379cd1198e8a":{"station":["마곡나루 1번 출구",232.5,"3396415921","boundary",null]},
-  "6ff489b1acd1a8ccf4402ee0":{"station":["성균관대 1번 출구",764.1,"3405090833","boundary",null],"school":["천천초등학교",19.5,"way/300165784","boundary",null]}
+  "6ff489b1acd1a8ccf4402ee0":{"station":["성균관대 1번 출구",764.1,"3405090833","boundary",null],"school":["천천초등학교",19.5,"way/300165784","boundary",null]},
+  "60bc4aa5ea7ed4a7fb16b492":{"station":["금천구청 1번 출구",1730.5,"5021627752","boundary",null]},
+  "62625648029dee8baeba2842":{"station":["덕계 2번 출구",2258.8,"1696961671","boundary",null],"school":["옥정초등학교",200.4,"way/647426823","boundary",null]},
+  "68c56f015425b525771f1e1f":{"station":["용두 5번 출구",53.5,"3404936955","boundary",null],"school":["서울용두초등학교",500.9,"way/416556424","boundary",null]},
+  "6b57f6f1184be027ee6d9a0a":{"station":["개화산 2번 출구",200.2,"3403547103","boundary",null],"school":["서울개화초등학교",105.2,"way/465482020","boundary",null]}
 }

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Search, X } from 'lucide-react';
 import { loadAptKakaoMaps } from './AptKakaoMap';
-import { aptOutlineLabelPoint, aptProjectAreaColor, loadAptComplexOutline, outlineAttribution, type AptOutline, type AptOutlineSource } from '../../../src/housing/aptComplexOutline';
+import { aptOutlineLabelPoint, isAptReferenceOutline, aptProjectAreaColor, loadAptComplexOutline, outlineAttribution, type AptOutline, type AptOutlineSource } from '../../../src/housing/aptComplexOutline';
 import {
   aptLivingPriceColor, aptLivingMinimumHouseholds, aptLivingPriceText, aptRepresentativeBandText, aptLivingRankText, type AptLivingPriceResult,
 } from '../../../src/housing/aptLivingPriceMap';
@@ -170,7 +170,7 @@ function PriceMap({ rows, highestScore, selection, onSelect, onFocus, onMapClick
           button.setAttribute('aria-label',`대표 단지 ${index+1}위 ${item.name}`);
           const overlay = new sdk.CustomOverlay({position,content:button,clickable:true,zIndex:20});
           overlay.setMap(map);
-          const pin:Representative = {position,overlay,button,shapes:[],pointer:false,keyboard:false,boundaryHover:false,index,interim:item.outlineSource === 'project_area'};
+          const pin:Representative = {position,overlay,button,shapes:[],pointer:false,keyboard:false,boundaryHover:false,index,interim:isAptReferenceOutline(item.outlineSource)};
           representatives.push(pin);
           emphasize(pin);
           button.addEventListener('pointerenter',()=>{pin.pointer=true; emphasize(pin);});
@@ -331,7 +331,7 @@ export function AptTierRepresentativeList({ rows, price, active }: { rows: Row['
         <span className="min-w-0 break-words font-medium text-slate-900">
           {(s.id ?? s.marketId) ? <a className="text-blue-800 underline" href={`/?view=map&complex=${encodeURIComponent((s.id ?? s.marketId)!)}`}>{s.name}</a> : s.name}
           <span className="ms-1.5 inline-block font-normal text-slate-600">{s.homes ? s.homes.toLocaleString('ko-KR')+'세대, ' : ''}59㎡ 환산</span>
-          {!(s.id ?? s.marketId) && s.projectReference && <a className="ms-1.5 whitespace-nowrap text-blue-800 underline" href={s.projectReference} target="_blank" rel="noopener noreferrer">사업정보</a>}
+          {s.projectReference && <a className="ms-1.5 whitespace-nowrap text-blue-800 underline" href={s.projectReference} target="_blank" rel="noopener noreferrer">사업정보</a>}
         </span>
         <strong className={tierPriceClass + " self-start"} data-tier-price="complex">{aptLivingPriceText(s.price)}</strong>
       </li>)}

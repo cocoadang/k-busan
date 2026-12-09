@@ -336,5 +336,9 @@
   "efc6d73576ad40a0a3efa177":{"station":["암사역사공원 1번 출구",8.5,"12121814693","boundary",null]},
   "efda086bd7913a8f1701c8dd":{"station":["가장 가까운 철도역 출구",1755.3,"3406775038","boundary",null],"school":["교동초등학교",716.4,"way/1316565259","boundary",null]},
   "efe953085a45acc0a4fcfdd9":{"station":["개롱 1번 출구",803.4,"3401436940","boundary",null],"school":["서울거여초등학교",151.6,"way/418716722","boundary",null]},
-  "effe5d0ca4da8fa303a046e1":{"station":["송탄 3번 출구",738.3,"3406450090","boundary",null],"school":["지장초등학교",114.3,"way/395056971","boundary",null]}
+  "effe5d0ca4da8fa303a046e1":{"station":["송탄 3번 출구",738.3,"3406450090","boundary",null],"school":["지장초등학교",114.3,"way/395056971","boundary",null]},
+  "e3e0354c5593ef781fd6b818":{"station":["철도역 1번 출구",1068.8,"3405014082","boundary",null],"school":["서울상지초등학교",28.6,"way/690402596","boundary",null]},
+  "e47c95bce3449012f9c26e3f":{"station":["장지 1번 출구",633.9,"3401171623","boundary",null],"school":["서울문현초등학교",27.5,"way/1020177506","boundary",null]},
+  "e6dc63e51296ca9bb4bda369":{"station":["월드컵경기장 3번 출구",738.1,"3401440793","boundary",null],"school":["서울상암초등학교",251.1,"way/690426994","boundary",null]},
+  "ee1d3c05ce5fe7d08196cc6a":{"station":["오목교 8번 출구",209.1,"3403358378","boundary",null]}
 }

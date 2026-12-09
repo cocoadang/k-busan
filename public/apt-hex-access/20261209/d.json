@@ -333,5 +333,6 @@
   "dfd9f63fd36978a285ba7909":{"station":["가장 가까운 철도역 출구",826.1,"5695856134","boundary",null]},
   "dfe097fe6f7f064436e61f26":{"station":["오남 3번 출구",1404.0,"8787897979","boundary",null]},
   "dfe784369b7870d6f6594287":{"station":["남위례 1번 출구",1950,"9350289883","walk",1]},
-  "dff26b1009bb70c593983e5f":{"station":["철산 2번 출구",246.9,"3401275590","boundary",null],"school":["광명광덕초등학교",0.0,"way/579229627","boundary",null]}
+  "dff26b1009bb70c593983e5f":{"station":["철산 2번 출구",246.9,"3401275590","boundary",null],"school":["광명광덕초등학교",0.0,"way/579229627","boundary",null]},
+  "dd5acb7bb6348feeb3949f9e":{"station":["교대 4번 출구",235.9,"3403630049","boundary",null]}
 }

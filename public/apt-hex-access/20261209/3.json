@@ -321,5 +321,8 @@
   "3fcb0592e837c06bdbe49590":{"station":["오산 2번 출구",744.9,"3406380363","boundary",null]},
   "3fcc6da13b932c692e143181":{"station":["오산대 1번 출구",347.9,"3406380361","boundary",null],"school":["세미초등학교",55.9,"way/885071143","boundary",null]},
   "3fd44138316e60bd615b969b":{"station":["가장 가까운 철도역 출구",2022.8,"8233523245","boundary",null],"school":["광남초등학교",178.0,"way/484566345","boundary",null]},
-  "3feec4ff1c6dac4defd082a4":{"station":["가장 가까운 철도역 출구",1299,"3404973468","walk",1],"school":["황룡초등학교",0.5,"way/909656420","boundary",null]}
+  "3feec4ff1c6dac4defd082a4":{"station":["가장 가까운 철도역 출구",1299,"3404973468","walk",1],"school":["황룡초등학교",0.5,"way/909656420","boundary",null]},
+  "30ee52ce25bb395c968ae179":{"station":["광운대 2번 출구",886.6,"3404991215","boundary",null],"school":["서울월계초등학교",20.5,"way/649380288","boundary",null]},
+  "3217aac475f9f7797fe8ced7":{"station":["삼송 5번 출구",1875.9,"3403538187","boundary",null],"school":["신원초등학교",104.2,"way/548083118","boundary",null]},
+  "337c4209698d978926721f10":{"station":["철도역 출구",385.6,"13409816613","boundary",null],"school":["서울휘경초등학교",705.9,"way/416588068","boundary",null]}
 }

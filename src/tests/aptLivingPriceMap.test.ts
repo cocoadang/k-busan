@@ -721,7 +721,7 @@ test('moves Prestige Xi to Ahyeon only and removes the reviewed Ahyeon and Bukah
   });
   const get=(area:string)=>rows.find(r=>r.name===area)!.rankedComparisons;
   assert.deepEqual(get('아현').map(c=>c.id),['A10024347']);
-  assert.deepEqual(get('북아현').map(c=>c.id),['kept-bukahyeon']);
+  assert.deepEqual(get('북아현').map(c=>c.id ?? c.name),['kept-bukahyeon','신촌푸르지오']);
   assert.ok(!get('마포').some(c=>c.id==='A10024347'));
   const river=get('마포').find(c=>c.name==='e편한세상마포리버파크');
   assert.deepEqual([river?.price,river?.homes,river?.coordinates],[236079,547,[37.541663869,126.943227994]]);
@@ -968,4 +968,26 @@ test('East Pangyo keeps its two existing representatives and selects the three r
   assert.equal(top.length,5);
   assert.deepEqual(new Set(top.map(x=>x.name)),new Set(['판교푸르지오그랑블','봇들마을7단지','백현마을2단지','봇들마을8단지','봇들마을9단지']));
   assert.ok(Math.abs(top.reduce((sum,r)=>sum+r.weight,0)-1)<1e-9);
+});
+
+test('owner-reviewed representatives replace only the specified complexes and honor archived receipts', () => {
+  const directory=[
+    {...make('A10022525','강동구','길동'),homes:1299},
+    {...make('A15003002','영등포구','영등포동'),homes:2462},
+    {...make('A15728009','강서구','내발산동'),homes:2198},
+    {...make('A15721007','강서구','마곡동'),homes:1004},
+  ];
+  const { rows } = aptLivingPriceRows({
+    directory, prices: Object.fromEntries(directory.map(c => [c.id,trades(59,275000,1)])),
+    months: aptLivingPriceMonths(Date.parse('2026-12-09T08:00:00Z')),
+    minimumHouseholds:400,householdWeight:true,priceBasis:'highest-unit-price',
+  });
+  const tests = [['명일','삼익맨션',768,139405],['북아현','신촌푸르지오',940,181295],
+    ['신길','신길파크자이',641,168234],['정자','더샵 분당파크리버',506,164361],
+    ['마곡','마곡엠밸리7단지',1004,137863]] as const;
+  for(const [area,name,homes,price] of tests) {
+    const actual=rows.find(r=>r.name===area)?.rankedComparisons.find(r=>r.name===name || (area==='마곡' && r.id==='A15721007'));
+    assert.equal(actual?.homes,homes,area);
+    assert.equal(actual?.price,price,area);
+  }
 });

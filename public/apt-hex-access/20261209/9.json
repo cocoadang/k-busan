@@ -305,5 +305,6 @@
   "9fa3991c55614f0679e2e3f8":{"station":["동탄 4번 출구",1368.4,"13830663000","boundary",null],"school":["동탄초등학교",412.5,"way/470149258","boundary",null]},
   "9fcb37c389db44c1e9742c5f":{"station":["가장 가까운 철도역 출구",1219.7,"3406752241","boundary",null],"school":["청곡초등학교",583,"way/710593305","walk",1]},
   "9fd7126ba12950fe4fcb0a5c":{"station":["병점 3번 출구",945.1,"3405090873","boundary",null]},
-  "9feb007581acb90bb85dca26":{"station":["가장 가까운 철도역 출구",167.5,"3408217525","boundary",null],"school":["서울개일초등학교",307.8,"way/370328182","boundary",null]}
+  "9feb007581acb90bb85dca26":{"station":["가장 가까운 철도역 출구",167.5,"3408217525","boundary",null],"school":["서울개일초등학교",307.8,"way/370328182","boundary",null]},
+  "9ec142425bd2cbfffb8ee6dd":{"station":["철도역 9번 출구",504.2,"3401440802","boundary",null],"school":["서울상암초등학교",10.0,"way/690426994","boundary",null]}
 }

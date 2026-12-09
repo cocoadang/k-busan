@@ -699,6 +699,33 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
             and verified_point_index["source"].startswith("https://data.seoul.go.kr/")
             and verified_point_index["gyeonggiSource"] == "https://www.data.go.kr/data/15045882/fileData.do",
             "Verified point-only map inventory overlaps existing listings")
+    owner_tier_changes = {
+        "서현": ("효자촌(현대)", None, "catalog-1e919067ebbcf599f1e6c236"),
+        "명일": ("삼익맨션", "강동헤리티지자이", "catalog-d8e2509bda8bbb42f085de41"),
+        "북아현": ("신촌푸르지오", None, "catalog-369cafb253a99731a0156f53"),
+        "신길": ("신길파크자이", "영등포푸르지오", "catalog-80de6b2cca05dba7cdc30af2"),
+        "정자": ("더샵 분당파크리버", "미켈란쉐르빌", "catalog-4f99483ac50b7beee7799446"),
+        "마곡": ("마곡엠밸리7단지", "우장산힐스테이트", "A15721007"),
+        "답십리": ("성동자이리버뷰 (청계리버뷰자이)", None, "catalog-3eb342de667d836b8744596a"),
+    }
+    for area, (name, removed, apt_id) in owner_tier_changes.items():
+        ranking = tier_rows[area]["rankedComparisons"]
+        matches = [q for q in ranking if q["name"] == name]
+        require(len(matches) == 1 and (matches[0].get("id") or matches[0].get("marketId")) == apt_id
+                and all(q["name"] != removed for q in ranking), f"Requested Apt tier edit missing or duplicated: {area}")
+    xi = next(q for q in tier_rows["답십리"]["rankedComparisons"] if q.get("marketId") == "catalog-3eb342de667d836b8744596a")
+    require(xi.get("projectReference") == "https://xi.co.kr/cgr/view?cmsMenuSeq=19318"
+            and xi.get("outline") and xi.get("outlineSource") == "housing_plan", "Seongdong Xi reference or site-plan outline missing")
+    lacerbo = by_catalog["catalog-b322aac0280f35453c4ee2ad"]
+    lacerbo_rights = json.loads(read(origin, "/api/apt/market-history?complex=catalog-b322aac0280f35453c4ee2ad"))
+    require(lacerbo.get("outlineSource") == "sales_plan" and len(lacerbo.get("outline", [])) == 1
+            and "cleanup.seoul.go.kr/" in lacerbo.get("outlineReference", "")
+            and lacerbo_rights.get("recruitmentNotice", "").endswith(".pdf"),
+            "Lacerbo must show its sales-plan reference and both source links")
+    point_boundary_records = verified_point_index.get("boundaryEvidence", {})
+    require(len(point_boundary_records) == 23
+            and point_boundary_records.keys() == {apt_id for apt_id, p in points.items() if len(p) >= 7 and p[6]},
+            "Verified catalog boundary cohort differs")
     point_fact_shards = {}
     for apt_id, point in points.items():
         name, lat, lon, rental = point[:4]
@@ -754,13 +781,16 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     require(phases[0]["address"] == phases[1]["address"]
             and phases[0]["coordinates"] != phases[1]["coordinates"]
             and [p.get("homes") for p in phases] == [448, 896]
-            and [p.get("outlineSource") for p in phases] == ["building_layout", "building_footprints"]
-            and [len(p.get("outline", [])) for p in phases] == [1, 11]
+            and [p.get("outlineSource") for p in phases] == ["building_layout", "building_layout"]
+            and [len(p.get("outline", [])) for p in phases] == [1, 1]
             and len(review_data[phase_ids[0]]["phaseBuildingFootprints"]) == 5
+            and len(review_data[phase_ids[1]]["phaseBuildingFootprints"]) == 11
+            and review_data[phase_ids[1]]["phaseOutlineSource"]["phase1EnvelopeOverlapSqm"] == 0
             and review_data[phase_ids[0]]["phaseOutlineSource"]["phase2BuildingOverlapSqm"] == 0,
             "Gwangjang Geukdong phases must be distinct building groups, not separate inferred land parcels")
-    phase_history = [json.loads(read(origin, f"/api/apt/market-history?complex={phase_id}")).get("rows", [])
-                     for phase_id in phase_ids]
+    phase_metadata = [json.loads(read(origin, f"/api/apt/market-history?complex={phase_id}")) for phase_id in phase_ids]
+    require(all(meta.get("hideMarketCoverage") and not meta.get("historyNote") for meta in phase_metadata), "Gwangjang Geukdong detail must omit descriptive market footnotes")
+    phase_history = [meta.get("rows", []) for meta in phase_metadata]
     require([len(rows) for rows in phase_history] == [4, 15]
             and not ({tuple(row) for row in phase_history[0]} & {tuple(row) for row in phase_history[1]}),
             "Gwangjang Geukdong independently reported sales were lost or duplicated")

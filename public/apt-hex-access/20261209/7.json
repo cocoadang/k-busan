@@ -324,5 +324,8 @@
   "7fbf8c1c5d9e6a89af54dab3":{"station":["금천구청 1번 출구",907.2,"5021627752","boundary",null],"school":["구름산초등학교",31.8,"way/469378519","boundary",null]},
   "7fde87a3567e1209b5743f82":{"station":["덕계 2번 출구",3281.5,"1696961671","boundary",null],"school":["만송초등학교",133.3,"way/469396423","boundary",null]},
   "7ff06adb4acd7308015f0cba":{"school":["가납초등학교",578.9,"way/695902002","boundary",null]},
-  "7ffcc75a7ba4319d9de7c45a":{"station":["청명역 4번 출구",1350.3,"3406709322","boundary",null]}
+  "7ffcc75a7ba4319d9de7c45a":{"station":["청명역 4번 출구",1350.3,"3406709322","boundary",null]},
+  "704b9a0b716abfaa82055895":{"station":["연신내 7번 출구",567.9,"3401440831","boundary",null],"school":["서울갈현초등학교",267.8,"way/461466229","boundary",null]},
+  "748edb0c8a7f2b12c23d170d":{"station":["신정네거리 1번 출구",810.1,"3403611853","boundary",null]},
+  "766d898070924370b40e235a":{"station":["신정네거리 1번 출구",994,"3403611853","walk",1,"https://map.kakao.com/?map_type=TYPE_MAP&target=walk&rt=465983%2C1116420%2C467548%2C1116627&rt1=%EC%8B%A0%EB%8F%84%EC%8B%A0%EC%9B%941%EC%B0%A8%20%EB%B3%B4%ED%96%89%EB%A1%9C&rt2=%EC%8B%A0%EC%A0%95%EB%84%A4%EA%B1%B0%EB%A6%AC%EC%97%AD%201%EB%B2%88%20%EC%B6%9C%EA%B5%AC&rtIds=%2C&rtTypes=%2C"],"school":["서울신남초등학교",161.4,"way/465786476","boundary",null]}
 }

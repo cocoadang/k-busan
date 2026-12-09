@@ -5,7 +5,7 @@ import { excludeUnusuallyLowSales, type Sale } from '../../../src/housing/aptBud
 import type { AptMarketRight } from '../../../src/housing/aptOfficialTierMarket';
 
 type Ask = { area: number; price: number; checkedOn: string; registeredOn: string; url: string };
-type History = { rows: Sale[]; completeMonths: string[]; asks: Ask[]; historySource: string | null; officialThrough: string | null; officialSince?: string; historyNote?: string; rightsRows?: AptMarketRight[]; rightsSource?: string; layoutSource?: string; layoutLabel?: string };
+type History = { rows: Sale[]; completeMonths: string[]; asks: Ask[]; historySource: string | null; officialThrough: string | null; officialSince?: string; historyNote?: string; rightsRows?: AptMarketRight[]; rightsSource?: string; layoutSource?: string; layoutLabel?: string; recruitmentNotice?: string; hideMarketCoverage?: boolean };
 
 function median(values: number[]) {
   const sorted = [...values].sort((a, b) => a - b);
@@ -91,6 +91,7 @@ export default function AptMarketPrices({ id, preferredArea, marketOnly }: { id:
         </li>)}
     </ul>
     {history.rightsRows.length > 8 && <button type="button" onClick={()=>setExpanded(value=>!value)} className="mt-2 text-xs font-semibold text-blue-800">{expanded ? '접기' : '거래 ' + history.rightsRows.length + '건 모두 보기'}</button>}
+    {history.recruitmentNotice && <a className="mt-2 block text-xs text-blue-800 underline" href={history.recruitmentNotice} target="_blank" rel="noreferrer">입주자모집공고</a>}
     {history.layoutSource && <a className="mt-2 block text-xs text-blue-800 underline" href={history.layoutSource} target="_blank" rel="noreferrer">{history.layoutLabel ?? '공식 단지배치도'}</a>}
     {history.rightsSource && <a className="mt-2 block text-xs text-blue-800 underline" href={history.rightsSource} target="_blank" rel="noreferrer">공식 사업정보</a>}
   </section>;
@@ -129,7 +130,7 @@ export default function AptMarketPrices({ id, preferredArea, marketOnly }: { id:
           className="rounded border border-slate-200 px-2 py-1 text-xs aria-pressed:bg-blue-50 aria-pressed:text-blue-800">{value/12}년</button>)}
       </div>
     </div>
-    {history?.officialSince && <p className="mt-2 text-xs text-slate-600">국토부 일반 매매 · {history.officialSince}~{history.officialThrough}</p>}
+    {history?.officialSince && !history.hideMarketCoverage && <p className="mt-2 text-xs text-slate-600">국토부 일반 매매 · {history.officialSince}~{history.officialThrough}</p>}
     {error && <p role="status" className="mt-2 text-xs text-amber-800">실거래 이력을 불러오지 못했습니다.</p>}
     {!error && !history && <p role="status" className="mt-2 text-xs text-slate-600">실거래 이력을 불러오는 중입니다.</p>}
     {history?.historyNote && <p className="mt-1 text-xs text-slate-600">{history.historyNote}</p>}

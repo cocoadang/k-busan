@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import { X } from 'lucide-react';
 import { AptKakaoMap, loadAptKakaoMaps } from './AptKakaoMap';
-import { aptOutlineLabelPoint, aptProjectAreaColor, outlineAttribution, loadAptComplexOutline, type AptOutline, type AptOutlineSource } from '../../../src/housing/aptComplexOutline';
+import { aptOutlineLabelPoint, isAptReferenceOutline, aptProjectAreaColor, outlineAttribution, loadAptComplexOutline, type AptOutline, type AptOutlineSource } from '../../../src/housing/aptComplexOutline';
 import { aptCatalogLocationGrades, fetchAptCatalogFacts, type AptCatalogFacts } from '../../../src/housing/aptCatalogFacts';
 import { applyAptHexAccess, fetchCatalogAptHexAccess, type AptHexAccess } from '../../../src/housing/aptHexAccess';
 import { scoreAptLocation } from '../../../src/housing/aptLocationScores';
@@ -180,7 +180,7 @@ function ComplexMap({ complexes, selected, onSelect, peaks }: {
     let outline: L.Polygon | undefined;
     function showOutline(polygons: Awaited<ReturnType<typeof loadAptComplexOutline>>) {
       if (!polygons.length || controller.signal.aborted || map.current !== instance) return;
-      const interim = selected?.outlineSource === 'project_area';
+      const interim = isAptReferenceOutline(selected?.outlineSource);
       outline = L.polygon(polygons, { color: interim ? aptProjectAreaColor : '#1d4ed8', weight: 3, ...(interim ? { dashArray: '6 4' } : {}), fillOpacity: interim ? 0.04 : 0.10, interactive: false }).addTo(instance);
       const middle=aptOutlineLabelPoint(polygons, selected?.outlineSource);
       const dot=markers.current.get(selectedId);
@@ -390,7 +390,7 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
       ? {coordinates:shape[2],outline:shape[4],...(shape[4].length ? {outlineSource:shape[5] ?? 'vworld' as const} : {}),
         ...(shape[6] ? {details:{rentalShare:100}} : {})}
       : officialPoint
-        ? {coordinates:[officialPoint[1],officialPoint[2]],outline:[],...(officialPoint[3] ? {details:{rentalShare:100}} : {})}
+        ? {coordinates:[officialPoint[1],officialPoint[2]],outline:officialPoint[6] ?? [],...(officialPoint[6]?.length ? {outlineSource:'vworld' as const} : {}),...(officialPoint[3] ? {details:{rentalShare:100}} : {})}
         : selectedParcel?.[1] ? {coordinates:selectedParcel[1]} : supplementalMapData ? {coordinates:supplementalMapData[0]} : {}),
   } : undefined, [selectedId, facts, shape, supplementalMapData, selectedParcel, officialPoint]);
   const selected = useMemo(() => liveSelection && shape?.[0]===liveSelection.id && !liveSelection.outline

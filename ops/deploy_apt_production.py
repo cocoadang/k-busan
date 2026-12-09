@@ -12,7 +12,7 @@ import time
 from pathlib import Path
 from statistics import median
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlsplit
+from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, urlopen
 
 from official_egress import validate_official_egress
@@ -131,6 +131,11 @@ def read(origin, path):
 
 
 def frontend_entry(origin, page="/"):
+    # The candidate tag is reused across releases. Each workflow needs fresh
+    # HTML for root, tier and redevelopment views before comparing bundles.
+    release = "-".join(os.environ.get(key, "") for key in ("GITHUB_SHA", "GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT"))
+    if release.strip("-"):
+        page += ("&" if "?" in page else "?") + urlencode({"apt_deploy_probe": release})
     html = read(origin, page).decode()
     entry = re.search(r'<script[^>]+src="(/assets/[a-zA-Z0-9_.-]+\.js)"', html)
     require('<div id="root">' in html and entry, "Apt entry bundle was not found")

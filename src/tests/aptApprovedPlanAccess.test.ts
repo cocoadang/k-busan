@@ -21,3 +21,15 @@ test('approved apartment plan distances remain distinct from an actual route or 
   assert.equal(original[1], already[1]);
   assert.equal(original[5], already[5]);
 });
+
+test('Prestier scores only its identified development plan and keeps the unverified-crossing cap',()=>{
+  const id='catalog-a9acbd7896c008a2a0dd54bf';
+  const grades:AptLocationGrade[]=Array.from({length:6},()=>({grade:null}));
+  assert.equal(applyAptApprovedPlanAccess(grades,id,'project_area'),grades);
+  const applied=applyAptApprovedPlanAccess(grades,id,'sales_plan');
+  assert.match(applied[1].label!,/정부과천청사역.*170m/);
+  assert.equal(applied[1].score,9);
+  assert.match(applied[5].label!,/문원초등학교.*80m/);
+  assert.equal(applied[5].score,8);
+  assert.equal(applied[5].crossings,undefined);
+});

@@ -165,21 +165,21 @@ test('Gwangjang Geukdong phase 1 draws the one labeled envelope of its five buil
   assert.equal(aptCatalogMarketHistory(id)?.rows.length,4);
 });
 
-test('gazette-area references draw separately and never move the complex pin', async () => {
+test('Prestier excludes the redevelopment perimeter and uses the sale-plan reference without shifting the pin', async () => {
   const { aptOutlineLabelPoint, outlineAttribution } = await import('../housing/aptComplexOutline');
   const rows = aptCatalogMarketDirectory();
   for (const [id, area, name, url] of [
-    ['catalog-a9acbd7896c008a2a0dd54bf', '과천', '프레스티어자이', 'https://www.gccity.go.kr/portal/saeol/gosi/view.do?mId=0301040000&notAncmtMgtNo=30285'],
+    ['catalog-a9acbd7896c008a2a0dd54bf', '과천', '프레스티어자이', 'https://xi.co.kr/prestier-xi/view?cmsMenuSeq=24330'],
   ]) {
     const row = rows.find(x => x.id === id)!;
-    assert.equal(row.outlineSource, 'project_area');
+    assert.equal(row.outlineSource, 'sales_plan');
     assert.equal(row.outlineReference, url);
-    assert.equal(outlineAttribution(row.outlineSource, row.outlineReference).label, '정비구역 참고선 · 단지 대지 아님');
+    assert.match(outlineAttribution(row.outlineSource, row.outlineReference).label, /배치도 기준 단지 외곽 참고선/);
     assert.equal(aptOutlineLabelPoint(row.outline, row.outlineSource), undefined);
     assert.ok(aptOutlineLabelPoint(row.outline));
     assert.deepEqual(officialAptTierBoundary(area, row)?.outline, row.outline);
     assert.equal(row.name, name);
-    assert.match(aptCatalogMarketHistory(id)?.historyNote ?? '', /확정 대지 경계 아님/);
+    assert.match(aptCatalogMarketHistory(id)?.historyNote ?? '', /확정 지적 경계는 아닙니다/);
   }
 });
 

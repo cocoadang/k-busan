@@ -12,7 +12,7 @@ import time
 from pathlib import Path
 from statistics import median
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlsplit
+from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, urlopen
 
 from official_egress import validate_official_egress
@@ -131,6 +131,11 @@ def read(origin, path):
 
 
 def frontend_entry(origin, page="/"):
+    # The candidate tag is reused across releases. Each workflow needs fresh
+    # HTML for root, tier and redevelopment views before comparing bundles.
+    release = "-".join(os.environ.get(key, "") for key in ("GITHUB_SHA", "GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT"))
+    if release.strip("-"):
+        page += ("&" if "?" in page else "?") + urlencode({"apt_deploy_probe": release})
     html = read(origin, page).decode()
     entry = re.search(r'<script[^>]+src="(/assets/[a-zA-Z0-9_.-]+\.js)"', html)
     require('<div id="root">' in html and entry, "Apt entry bundle was not found")
@@ -260,6 +265,10 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
         ("A10044002", "A10044001", 1870, 336),
         ("A10045404", "A10045402", 2282, 684),
         ("A10027920", "A10027969", 1702, 333),
+        ("A13003202", "A13075403", 1542, 432),
+        ("A13187305", "A13176902", 1650, 335),
+        ("A13201208", "A13275302", 2450, 734),
+        ("A15303002", "A15303202", 2336, 564),
     )
     for sale_id, rental_id, total, rental in mixed_pairs:
         require(sale_id in by_id and rental_id not in by_id and by_id[sale_id]["homes"] == total

@@ -9,6 +9,10 @@ export const aptMixedTenure = {
   A10044002: { rentalId:'A10044001', saleHomes:1534, rentalHomes:336 },
   A10045404: { rentalId:'A10045402', saleHomes:1598, rentalHomes:684 },
   A10027920: { rentalId:'A10027969', saleHomes:1369, rentalHomes:333 },
+  A13003202: { rentalId:'A13075403', saleHomes:1110, rentalHomes:432 },
+  A13187305: { rentalId:'A13176902', saleHomes:1315, rentalHomes:335 },
+  A13201208: { rentalId:'A13275302', saleHomes:1716, rentalHomes:734 },
+  A15303002: { rentalId:'A15303202', saleHomes:1772, rentalHomes:564 },
 } as const;
 const groups: Readonly<Partial<Record<string, typeof aptMixedTenure[keyof typeof aptMixedTenure]>>> = aptMixedTenure;
 const rentalToSale = new Map<string,string>(Object.entries(groups).map(([id, group]) => [group!.rentalId, id]));

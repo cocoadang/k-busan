@@ -22,3 +22,15 @@ test('renders five ordered representative complexes with no internal scrolling',
   assert.doesNotMatch(renderToStaticMarkup(createElement(AptTierRepresentativeList,{rows,price:null})), /\(59㎡ 환산/);
   assert.doesNotMatch(html,/overflow-auto|max-h-/);
 });
+
+test('first supply prices have their own label and do not become a tier observation',()=>{
+  const html=renderToStaticMarkup(createElement(AptTierRepresentativeList,{rows:[],price:null,unpriced:[{
+    name:'더샵 분당티에르원', homes:873, price:null, sales:0, source:'https://example.com',
+    projectReference:'https://example.com', moveIn:'2027년 10월', parcel:'정자동 88', rightsCheckedThrough:'2026-12-07',
+    marketId:'catalog-reference', supply:{notice:'https://example.com',bands:[[66,191000,197400]]}
+  }]}));
+  assert.match(html,/최초 분양가/);
+  assert.match(html,/거래 미확인/);
+  assert.match(html,/19\.1억 ~ 19\.74억/);
+  assert.doesNotMatch(html,/data-tier-price/);
+});

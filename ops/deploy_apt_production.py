@@ -717,14 +717,30 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     require(len(tiereone) == 1 and tiereone[0].get("name") == "더샵 분당티에르원"
             and tiereone[0].get("homes") == 873 and tiereone[0].get("price", -1) is None
             and tiereone[0].get("parcel") == "정자동 88"
+            and tiereone[0].get("outlineSource") == "sales_plan"
+            and tiereone[0].get("outline")
+            and tiereone[0].get("supply", {}).get("bands") == [[66,191000,197400],[74,223000,231800],[84,243000,268400]]
             and tiereone[0].get("projectReference", "").startswith("https://www.khba.or.kr/")
             and all(q["name"] not in {"더샵 분당파크리버", "미켈란쉐르빌", "더샵 분당티에르원"}
                     for q in tier_rows["정자"]["rankedComparisons"])
             and by_catalog.get("catalog-4f99483ac50b7beee7799446", {}).get("name") == "더샵 분당파크리버",
             "Tiere One must replace Park River only on Jeongja's representative list without an inferred price")
+    tiereone_history = json.loads(read(origin, "/api/apt/market-history?complex=catalog-28d332097b302b33ffd531077"))
+    require(tiereone_history.get("rows") == [] and not tiereone_history.get("rightsRows")
+            and tiereone_history["noticeSupply"] == tiereone[0]["supply"],
+            "Tiere One original supply must remain separate from transactions")
     xi = next(q for q in tier_rows["답십리"]["rankedComparisons"] if q.get("marketId") == "catalog-3eb342de667d836b8744596a")
-    require(xi.get("projectReference") == "https://xi.co.kr/cgr/view?cmsMenuSeq=19318"
-            and xi.get("outline") and xi.get("outlineSource") == "housing_plan", "Seongdong Xi reference or site-plan outline missing")
+    require(not xi.get("projectReference") and xi.get("outline") and xi.get("outlineSource") == "housing_plan",
+            "Seongdong Xi business link was not removed or site-plan outline is missing")
+    suji = tier_rows["수지"]["rankedComparisons"]
+    require(len(suji) == 5 and any(t.get("marketId") == "catalog-b63fede45de22b7d91445a74"
+                    or t.get("id") == "A10025555" for t in suji)
+            and not any("동천센트럴자이" in t["name"] for t in suji),
+            "Suji owner replacement must retain five eligible representatives")
+    daewon = next(t for t in tier_rows["미금"]["rankedComparisons"] if t["name"] == "금곡청솔마을대원")
+    require(daewon.get("marketId") == "catalog-eb90c76bb06d03403a07e642"
+            and daewon.get("outlineSource") == "osm" and daewon.get("outline"),
+            "Cheongsol Daewon tier card was not linked to its verified market record")
     lacerbo = by_catalog["catalog-b322aac0280f35453c4ee2ad"]
     lacerbo_rights = json.loads(read(origin, "/api/apt/market-history?complex=catalog-b322aac0280f35453c4ee2ad"))
     require(lacerbo.get("outlineSource") == "sales_plan" and len(lacerbo.get("outline", [])) == 1
@@ -838,7 +854,8 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
             "Historical relative flow missing verified timeline or same-window anchor")
     current_month = datetime.now(timezone(timedelta(hours=9))).strftime("%Y-%m")
     for project_id, scheduled_month in {"catalog-3eb342de667d836b8744596a": "2027-02",
-                                        "catalog-a9acbd7896c008a2a0dd54bf": "2027-10"}.items():
+                                        "catalog-a9acbd7896c008a2a0dd54bf": "2027-10",
+                                        "catalog-28d332097b302b33ffd531077": "2027-10"}.items():
         project = by_catalog[project_id]
         if current_month < scheduled_month and project.get("approvalDate") is None:
             require(project["grades"][3].get("score") == 10,
@@ -917,7 +934,7 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
         active_refs = [row for row in region.get("rankedComparisons", [])
                        if row["name"] == review["name"] and row["homes"] == review["homes"]]
         for row in active_refs:
-            require(row.get("marketId") == ref_id
+            require((row.get("marketId") == ref_id or (ref_id == "catalog-b63fede45de22b7d91445a74" and row.get("id") == "A10025555"))
                     and row.get("outline") == by_catalog[ref_id].get("outline") == review.get("outline"),
                     f"Verified representative did not link to its own market record: {ref_id}")
     project_sources = json.loads((Path(__file__).resolve().parents[1] / "src/housing/aptRightsProjectRefs.json").read_text(encoding="utf-8"))

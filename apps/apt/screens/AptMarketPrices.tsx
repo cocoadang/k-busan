@@ -2,10 +2,10 @@ import { useEffect, useState } from 'react';
 import { formatPrice } from './ApartmentBudgetSearch';
 import { excludeUnusuallyLowSales, type Sale } from '../../../src/housing/aptBudgetSales';
 
-import type { AptMarketRight } from '../../../src/housing/aptOfficialTierMarket';
+import type { AptMarketRight, AptNoticeSupply } from '../../../src/housing/aptOfficialTierMarket';
 
 type Ask = { area: number; price: number; checkedOn: string; registeredOn: string; url: string };
-type History = { rows: Sale[]; completeMonths: string[]; asks: Ask[]; historySource: string | null; officialThrough: string | null; officialSince?: string; historyNote?: string; rightsRows?: AptMarketRight[]; rightsSource?: string; layoutSource?: string; layoutLabel?: string; recruitmentNotice?: string; hideMarketCoverage?: boolean };
+type History = { rows: Sale[]; completeMonths: string[]; asks: Ask[]; historySource: string | null; officialThrough: string | null; officialSince?: string; historyNote?: string; noticeSupply?: AptNoticeSupply; rightsRows?: AptMarketRight[]; rightsSource?: string; layoutSource?: string; layoutLabel?: string; recruitmentNotice?: string; hideMarketCoverage?: boolean };
 
 function median(values: number[]) {
   const sorted = [...values].sort((a, b) => a - b);
@@ -79,6 +79,17 @@ export default function AptMarketPrices({ id, preferredArea, marketOnly }: { id:
   const olderAsks = matchingAsks.filter(row => row.checkedOn < cutoff);
   const actual = filtered.length ? median(filtered.slice(0, 3).map(row => row[2])) : null;
   const gap = actual && listings.length ? 100 * (median(listings.map(row => row.price)) / actual - 1) : null;
+
+  if (history?.noticeSupply && !history.rows.length) return <section aria-label="최초 분양가" className="mt-4 border-t border-slate-200 pt-3">
+    <h3 className="text-sm font-bold">최초 분양가</h3>
+    <p className="mt-1 text-xs text-slate-600">실거래 미확인 · 현재 시세와 별도</p>
+    <ul className="mt-2 divide-y divide-slate-100 text-xs tabular-nums">
+      {history.noticeSupply.bands.map(([area,min,max])=><li key={area} className="flex justify-between gap-2 py-1.5">
+        <span>{area}㎡형</span><strong>{formatPrice(min)} ~ {formatPrice(max)}</strong>
+      </li>)}
+    </ul>
+    <a className="mt-2 inline-block text-xs text-blue-800 underline" href={history.noticeSupply.notice} target="_blank" rel="noreferrer">공식 모집공고</a>
+  </section>;
 
   if (history?.rightsRows?.length && !history.rows.length) return <section aria-label="분양권·입주권 실거래" className="mt-4 border-t border-slate-200 pt-3">
     <h3 className="text-sm font-bold">분양권·입주권 실거래</h3>

@@ -127,7 +127,7 @@ function PriceMap({ rows, highestScore, selection, onSelect, onFocus, onMapClick
         const request = new AbortController();
         outlineRequest = request;
         const signal = AbortSignal.any([request.signal,AbortSignal.timeout(10_000)]);
-        const drawOutline = (polygons: AptOutline, item: Row['rankedComparisons'][number], pin: Representative, stored: boolean) => {
+        const drawOutline = (polygons: AptOutline, item: {outlineSource?:AptOutlineSource;outlineReference?:string}, pin: Representative, stored: boolean) => {
           if (request.signal.aborted || !polygons.length) return;
           let drawn = false;
           for (const polygon of polygons) {
@@ -159,7 +159,8 @@ function PriceMap({ rows, highestScore, selection, onSelect, onFocus, onMapClick
           onFocus(name,pin.index);
         };
         const row = rows.find(x=>x.name===name);
-        row?.rankedComparisons.forEach((item,index)=>{
+        const mapped = row ? [...row.rankedComparisons,...(row.unpricedRepresentatives ?? [])] : [];
+        mapped.forEach((item,index)=>{
           if (!item.coordinates) return;
           const position = new sdk.LatLng(...(aptOutlineLabelPoint(item.outline, item.outlineSource) ?? item.coordinates));
           const button = document.createElement('button');
@@ -335,13 +336,18 @@ export function AptTierRepresentativeList({ rows, unpriced = [], price, active }
         </span>
         <strong className={tierPriceClass + " self-start"} data-tier-price="complex">{aptLivingPriceText(s.price)}</strong>
       </li>)}
-      {unpriced.map((item,index)=><li key={item.name} className="grid min-w-0 grid-cols-[1.25rem_minmax(0,1fr)_auto] gap-x-2 px-2 py-1.5 text-xs">
+      {unpriced.map((item,index)=><li key={item.name} className={`grid min-w-0 grid-cols-[1.25rem_minmax(0,1fr)_auto] gap-x-2 px-2 py-1.5 text-xs ${active===rows.length+index ? 'bg-blue-50' : ''}`}>
         <span aria-hidden="true" className="pt-px text-center font-semibold tabular-nums text-slate-500">{rows.length+index+1}</span>
         <span className="min-w-0 break-words font-medium text-slate-900">
-          <a className="text-blue-800 underline" href={item.projectReference} target="_blank" rel="noopener noreferrer">{item.name}</a>
+          {item.marketId ? <a className="text-blue-800 underline" href={'/?view=map&complex='+encodeURIComponent(item.marketId)}>{item.name}</a>
+           : <a className="text-blue-800 underline" href={item.projectReference} target="_blank" rel="noopener noreferrer">{item.name}</a>}
           <span className="ms-1.5 inline-block font-normal text-slate-600">{item.homes.toLocaleString('ko-KR')}세대 · {item.moveIn} 입주 예정</span>
         </span>
         <strong className={tierPriceClass + " self-start"} title={'국토부 분양권·입주권 확인 범위: '+item.rightsCheckedThrough+'까지. 급지 가격 산정에서는 제외했습니다.'}>거래 미확인</strong>
+        {item.supply && <div className="col-start-2 col-span-2 grid gap-0.5 pt-1 text-[11px] tabular-nums text-slate-600">
+          <a className="justify-self-start text-blue-800 underline" href={item.supply.notice} target="_blank" rel="noopener noreferrer">최초 분양가</a>
+          {item.supply.bands.map(([area,min,max])=><div key={area} className="flex justify-between gap-1"><span>{area}㎡형</span><span>{aptLivingPriceText(min)} ~ {aptLivingPriceText(max)}</span></div>)}
+        </div>}
       </li>)}
     </ol>
   </section>;

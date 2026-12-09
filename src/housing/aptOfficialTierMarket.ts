@@ -32,6 +32,10 @@ import { aptCatalogLocationGrades } from './aptCatalogFacts';
 import { reviewedAptNearEightGrade } from './aptSchoolProximity';
 import { mixedTenureHouseholds } from './aptMixedTenure';
 import mixedMap from './apt-map-outlines/market-mixed-tenure-dec09.json';
+import pointMarket from './aptPointMarketHistory.20261209.json';
+
+type PointMarket = {rows:Sale[];officialSince:string;officialThrough:string};
+const pointMarketArchive = pointMarket as unknown as Readonly<Partial<Record<string, PointMarket>>>;
 
 type Point=[number,number];
 export type AptMarketRight = [date:string,area:number,price:number,floor:number,kind:'분양권'|'입주권'];
@@ -97,7 +101,13 @@ export function aptCatalogMarketDirectory() {
 }
 export function aptCatalogMarketHistory(id:string) {
   const item=Object.hasOwn(table,id) ? table[id] : undefined;
-  if(!item)return undefined;
+  if(!item) {
+    const saved = Object.hasOwn(pointMarketArchive,id) ? pointMarketArchive[id] : undefined;
+    if (!saved) return undefined;
+    return {rows:saved.rows,officialSince:saved.officialSince,officialThrough:saved.officialThrough,
+      completeMonths:[],asks:[],historySource:'https://rt.molit.go.kr/pt/xls/xls.do',
+      historyNote:'국토부 실거래 공개자료를 단지 주소와 신고명으로 대조한 내역입니다.'};
+  }
   return {rows:item.rows,officialSince:item.officialSince,officialThrough:item.officialThrough,
     completeMonths:[],asks:[],historySource:'https://rt.molit.go.kr/pt/xls/xls.do',
     ...(item.historyNote ? {historyNote:item.historyNote} : {}),
@@ -106,7 +116,7 @@ export function aptCatalogMarketHistory(id:string) {
 
 // Use the same saved, verified transactions as the catalog detail endpoint.
 export const aptCatalogSavedMarketRows: Readonly<Record<string, Sale[]>> = Object.fromEntries(
-  Object.entries(table).flatMap(([id, item]) => item ? [[id, item.rows] as const] : []),
+  [...Object.entries(table),...Object.entries(pointMarketArchive)].flatMap(([id, item]) => item ? [[id, item.rows] as const] : []),
 );
 
 /** The southern old component is the adjacent 힐스테이트녹번's verified cadastral footprint. */

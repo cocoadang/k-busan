@@ -10,7 +10,7 @@ export function outlineAttribution(source?: AptOutlineSource, reference?: string
   if (source === 'project_area' && reference) return { href: reference, label: '정비구역 참고선 · 단지 대지 아님' };
   if (source === 'plan' && reference) return { href: reference, label: '공동주택 획지 · 고시 도면 기준 추정' };
   if (source === 'building_footprints') return { href: 'https://www.openstreetmap.org/copyright', label: '건물 윤곽 · 대지 경계 아님 © OpenStreetMap' };
-  const label = source === 'building_layout' ? '동 배치 외곽 추정 © OpenStreetMap' : '단지 경계 © OpenStreetMap';
+  const label = source === 'building_layout' ? '동 배치 외곽 참고선 · 대지 경계 아님 © OpenStreetMap' : '단지 경계 © OpenStreetMap';
   return { href: 'https://www.openstreetmap.org/copyright', label };
 }
 

@@ -63,3 +63,32 @@ test('keeps direct trades in history but removes them and cancellations from tie
   assert.deepEqual(reconcileTierSales(id,'시험구','시험동','202611',[...result.sales[id],stale],
     result.direct[id],result.cancelled[id]),[['2026-11-02',59.95,100000,8]]);
 });
+
+test('exact MOLIT ownership aliases resolve only on their verified legal lot and supplied road',()=>{
+  const common={dealYear:'2026',dealMonth:'10',dealDay:'10',excluUseAr:'84.8000',dealAmount:'58,500',floor:'10'};
+  const fixtures=[
+    {
+      complex:{id:'A42270608',name:'소새울역중흥S클래스',lawd:'41194',dong:'소사본동',parcel:'411-1',address:'경기도 부천시 소사구 소사동로72번길 32'},
+      row:{aptNm:'소새울역중흥에스클래스',sggCd:'41194',umdNm:'소사본동',jibun:'411-1',roadNm:'소사동로72번길',roadNmBonbun:'00032',roadNmBubun:'00000'},
+    },
+    {
+      complex:{id:'A42375506',name:'광명하안주공6단지',lawd:'41210',dong:'하안동',parcel:'296-0',address:'경기도 광명시 금당로 11'},
+      row:{aptNm:'주공6',sggCd:'41210',umdNm:'하안동',jibun:'296',roadNm:'금당로',roadNmBonbun:'00011',roadNmBubun:'00000'},
+    },
+  ];
+  for(const {complex:c,row} of fixtures) {
+    const input={...common,...row};
+    const light={...input,roadNm:'',roadNmBonbun:'',roadNmBubun:''};
+    const expected:[string,number,number,number]=['2026-10-10',84.8,58500,10];
+    assert.deepEqual(projectSales([input,light],[c],'202610').sales[c.id],[expected,expected]);
+    for(const mutation of [
+      {jibun:'999'}, {jibun:''}, {umdNm:'다른동'}, {aptNm:'다른아파트'}, {sggCd:'99999'}, {roadNmBonbun:'99999'},
+    ]) assert.equal(projectSales([{...input,...mutation}],[c],'202610').sales[c.id],undefined);
+    assert.equal(projectSales([input],[{...c,parcel:'999'}],'202610').sales[c.id],undefined);
+    const cancelled=projectSales([{...input,cdealDay:'20261126'}],[c],'202610');
+    assert.equal(cancelled.sales[c.id],undefined);
+    assert.deepEqual(cancelled.cancelled[c.id],[expected.join('|')]);
+    const report={lawd:c.lawd,month:'202610',salesJson:'{}',cancelledJson:JSON.stringify(cancelled.cancelled),fetchedAt:'',unresolved:[]};
+    assert.deepEqual(projectAptHistoryMonth(c.id,c.parcel,'202610',[expected],report).rows,[]);
+  }
+});

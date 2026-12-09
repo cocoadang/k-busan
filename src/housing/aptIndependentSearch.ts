@@ -291,6 +291,12 @@ const molitNames: Record<string, string> = {
   A42703002: '래미안슈르',
 };
 
+// MOLIT CSV aliases verified against the exact legal lot and road building number.
+const parcelBoundMolitNames: Readonly<Partial<Record<string,{name:string;lawd:string;dong:string;parcel:string;road:string}>>> = {
+  A42270608: {name:'소새울역중흥에스클래스', lawd:'41194', dong:'소사본동', parcel:'411-1', road:'소사동로72번길/32-0'},
+  A42375506: {name:'주공6', lawd:'41210', dong:'하안동', parcel:'296-0', road:'금당로/11-0'},
+};
+
 // Independently verified from the official name, neighborhood and matching reported trades.
 const verifiedMolitSequences: Readonly<Partial<Record<string, string[]>>> = {
   'A10023076': ['11380-11600'],
@@ -366,10 +372,20 @@ export function projectSales(rows: Record<string, string>[], complexes: TradeCom
     const name = normalized(row.aptNm);
     const sequence = String(row.aptSeq ?? '').trim();
     const verified = bySequence.get(sequence);
-    const named = (complex: TradeComplex) => normalized(complex.name) === name ||
-      (Object.hasOwn(molitNames, complex.id) && normalized(molitNames[complex.id]) === name);
-    const parcelMatches = candidates.filter(named);
     const road = tradeRoadKey(row.roadNm, row.roadNmBonbun, row.roadNmBubun);
+    const named = (complex: TradeComplex) => {
+      const guarded=parcelBoundMolitNames[complex.id];
+      if (guarded) {
+        const district=String(row.sggCd ?? '').trim();
+        return (normalized(guarded.name)===name || normalized(complex.name)===name) &&
+          complex.lawd===guarded.lawd && (!district || district===guarded.lawd) &&
+          normalized(complex.dong)===normalized(guarded.dong) && normalized(row.umdNm)===normalized(guarded.dong) &&
+          parcelKey(complex.parcel)===guarded.parcel && parcel===guarded.parcel && (!road || road===guarded.road);
+      }
+      return normalized(complex.name)===name ||
+        (Object.hasOwn(molitNames,complex.id) && normalized(molitNames[complex.id])===name);
+    };
+    const parcelMatches = candidates.filter(named);
     const roadMatches = (byRoad.get(road) ?? []).filter(complex =>
       normalized(complex.dong) === normalized(row.umdNm) && named(complex));
     const matches = verified

@@ -315,22 +315,19 @@ function PriceMap({ rows, highestScore, selection, onSelect, onFocus, onMapClick
     </div>}
   </div>;
 }
-export function AptTierRepresentativeList({ rows, active }: { rows: Row['rankedComparisons']; active?: number }) {
+export function AptTierRepresentativeList({ rows, price, active }: { rows: Row['rankedComparisons']; price: number | null; active?: number }) {
   if (!rows.length) return null;
   return <section aria-label="급지 대표 단지" className="mt-2">
-    <h4 className="text-sm font-semibold text-slate-900">대표 단지 {rows.length}곳</h4>
+    <h4 className="pr-9 text-sm font-semibold text-slate-900 lg:pr-0">대표 단지 {rows.length}곳{price !== null && <span className="ms-1.5 whitespace-nowrap font-normal text-slate-600">(59㎡ 환산 {aptLivingPriceText(price)})</span>}</h4>
     <ol aria-label="급지 산정에 사용한 단지와 면적" className="mt-1 divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white">
       {rows.map((s,index)=><li key={s.id ?? s.name} className={`grid min-w-0 grid-cols-[1.25rem_minmax(0,1fr)_auto] gap-x-2 px-2 py-1.5 text-xs ${active===index ? "bg-blue-50" : ""}`}>
         <span aria-hidden="true" className="pt-px text-center font-semibold tabular-nums text-slate-500">{index+1}</span>
         <span className="min-w-0 break-words font-medium text-slate-900">
           {(s.id ?? s.marketId) ? <a className="text-blue-800 underline" href={`/?view=map&complex=${encodeURIComponent((s.id ?? s.marketId)!)}`}>{s.name}</a> : s.name}
+          <span className="ms-1.5 inline-block font-normal text-slate-600">{s.homes ? s.homes.toLocaleString('ko-KR')+'세대, ' : ''}59㎡ 환산</span>
           {!(s.id ?? s.marketId) && s.projectReference && <a className="ms-1.5 whitespace-nowrap text-blue-800 underline" href={s.projectReference} target="_blank" rel="noopener noreferrer">사업정보</a>}
         </span>
         <strong className="self-start whitespace-nowrap text-right tabular-nums">{aptLivingPriceText(s.price)}</strong>
-        <span className="col-span-2 col-start-2 break-words text-slate-600">
-          {s.tradeKind===1 ? '입주권' : s.tradeKind===2 ? '분양권' : '매매'} · {aptRepresentativeBandText(s.representativeArea)}
-          {s.homes ? ' · '+s.homes.toLocaleString('ko-KR')+'세대' : ''}{s.weight!==undefined ? ' ('+Math.round(s.weight*100)+'%)' : ''}
-        </span>
       </li>)}
     </ol>
   </section>;
@@ -398,7 +395,7 @@ export default function AptLivingPriceMap() {
       <aside id="apt-tier-sidebar" ref={sidebar} aria-label="생활권 패널" tabIndex={0} className={`row-start-2 z-20 max-h-[min(76svh,calc(100dvh-var(--main-nav-space)-4rem))] min-h-0 min-w-0 touch-pan-y flex-col overflow-y-auto overscroll-contain rounded-t-2xl border border-slate-200 bg-white p-2.5 pb-3 shadow-md lg:absolute lg:inset-y-3 lg:left-3 lg:right-auto lg:flex lg:max-h-none lg:w-[min(24rem,36vw)] lg:space-y-2 lg:overflow-hidden lg:rounded-xl lg:p-3 ${mobileSearch || detail ? 'flex' : 'hidden'}`}>
         {detail && <section ref={detailPanel} aria-label={detail.name + " 대표 단지"} className={`relative shrink-0 rounded-lg bg-slate-50 px-2.5 pb-2 pt-2 lg:block lg:max-h-[52dvh] lg:overflow-y-auto lg:overscroll-contain lg:p-2 ${mobileSearch ? 'hidden' : 'block'}`}>
           <button type="button" onClick={dismissDetail} aria-label="급지 상세 닫기" className="absolute right-2 top-1 grid size-10 place-items-center rounded-full text-slate-700 lg:hidden"><X aria-hidden="true" className="size-5"/></button>
-          <AptTierRepresentativeList rows={detail.rankedComparisons} active={focused?.area===detail.name ? focused.index : undefined}/>
+          <AptTierRepresentativeList rows={detail.rankedComparisons} price={detail.price} active={focused?.area===detail.name ? focused.index : undefined}/>
           {!!reviewedTargets.length && <section aria-label="용산역 주상복합 비교 단지" className="mt-2 border-t border-slate-200 pt-2">
             <h4 className="text-xs font-semibold">용산역 주상복합 {reviewedTargets.length}곳</h4>
             <ul className="mt-1 grid grid-cols-1 gap-x-3 gap-y-1 text-xs sm:grid-cols-2 lg:grid-cols-1">
@@ -417,7 +414,6 @@ export default function AptLivingPriceMap() {
             return <li key={row.name}><button type="button" aria-pressed={selected===row.name} onClick={()=>select(row.name,true)} className="flex w-full justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-slate-50 aria-pressed:bg-blue-50">
               <span className="min-w-0">
                 <strong className="block truncate">{row.name}{row.reviewedTargets?.length ? " · 용산역" : ""}<small className="ml-1 font-normal text-slate-500">{row.district}</small></strong>
-                <small className="block text-slate-600">{aptLivingPriceText(row.price)}{row.price!==null ? ' (59㎡ 환산)' : ''} · {row.complexCount}곳·{row.deals}건</small>
               </span>
               <span className="shrink-0 self-center whitespace-nowrap rounded px-1.5 py-1 text-xs font-semibold tabular-nums" style={{color:band.fg,backgroundColor:band.bg}}>{aptLivingRankText(row.score)}</span>
             </button></li>;

@@ -225,8 +225,8 @@ function ComplexMap({ complexes, selected, onSelect, peaks }: {
   </div>;
 }
 
-function MarketDetails({ complex, preferredArea, facts, catalogOnly, catalogMarketAvailable, catalogMarketState, terrain, pointSchool, school, assignedSchool, access, verifiedParcel }: {
-  complex: Complex; preferredArea: number | null; facts?: AptCatalogFacts; catalogOnly?: boolean; catalogMarketAvailable?: boolean; catalogMarketState?: 'loading' | 'unavailable' | 'ready'; terrain?: AptLocationGrade; school?: AptCatalogMapExtras[1]; assignedSchool?: string; pointSchool?: string; access?: AptHexAccess; verifiedParcel?: CorrectedAptParcel;
+function MarketDetails({ complex, preferredArea, facts, catalogOnly, catalogMarketAvailable, catalogMarketState, terrain, pointSchool, school, assignedSchool, plannedMoveIn, access, verifiedParcel }: {
+  complex: Complex; preferredArea: number | null; facts?: AptCatalogFacts; catalogOnly?: boolean; catalogMarketAvailable?: boolean; catalogMarketState?: 'loading' | 'unavailable' | 'ready'; terrain?: AptLocationGrade; school?: AptCatalogMapExtras[1]; assignedSchool?: string | null; plannedMoveIn?: AptCatalogMapExtras[3]; pointSchool?: string; access?: AptHexAccess; verifiedParcel?: CorrectedAptParcel;
 }) {
   const groupName = aptComplexGroup(complex.id);
   const name = aptDisplayName(complex);
@@ -248,6 +248,7 @@ function MarketDetails({ complex, preferredArea, facts, catalogOnly, catalogMark
     {!catalogOnly && !usablePoint(complex) && <p className="mt-1 text-xs text-slate-600">지도 위치 확인 중</p>}
     {(!complex.marketOnly || mixed) && <ApartmentFacts complex={complex} />}
     <LocationRadar grades={displayGrades} />
+    {plannedMoveIn && !complex.approvalDate && <p className="mt-1 text-xs text-slate-600"><a className="underline" href={plannedMoveIn[1]}>{plannedMoveIn[0]} 입주 예정</a> · 사용승인 전</p>}
     {assignedSchool && displayGrades[5]?.grade === null && !schoolGrade && <p className="mt-1 text-xs text-slate-600">배정 초등학교: {assignedSchool} <span>· 통학로 미확인</span></p>}
     {!assignedSchool && pointSchool && displayGrades[5]?.grade === null && !schoolGrade && <p className="mt-1 text-xs text-slate-600">통학구역 참고: {pointSchool} · 배정·통학로 미확인</p>}
     {schoolGrade && !access?.school && displayGrades[5]?.schoolProximity !== 'near-eight-reviewed' && <details className="mt-1 text-xs text-slate-600">
@@ -383,7 +384,7 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
       ? {coordinates:shape[2],outline:shape[4],...(shape[4].length ? {outlineSource:shape[5] ?? 'vworld' as const} : {}),
         ...(shape[6] ? {details:{rentalShare:100}} : {})}
       : officialPoint
-        ? {coordinates:[officialPoint[1],officialPoint[2]],outline:officialPoint[6] ?? [],...(officialPoint[6]?.length ? {outlineSource:'vworld' as const} : {}),...(officialPoint[3] ? {details:{rentalShare:100}} : {})}
+        ? {coordinates:[officialPoint[1],officialPoint[2]],outline:officialPoint[6] ?? [],...(officialPoint[6]?.length ? {outlineSource:officialPoint[7] ?? 'vworld' as const} : {}),...(officialPoint[3] ? {details:{rentalShare:100}} : {})}
         : selectedParcel?.[1] ? {coordinates:selectedParcel[1]} : supplementalMapData ? {coordinates:supplementalMapData[0]} : {}),
   } : undefined, [selectedId, facts, shape, supplementalMapData, selectedParcel, officialPoint]);
   const selected = useMemo(() => liveSelection && shape?.[0]===liveSelection.id && !liveSelection.outline
@@ -409,7 +410,7 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
         <div className="pointer-events-none sticky top-0 z-10 flex h-0 justify-end pr-2">
           <button type="button" aria-label="아파트 상세 닫기" onClick={clearSelection} className="pointer-events-auto mt-2 grid size-10 place-items-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm"><X aria-hidden="true" className="size-5"/></button>
         </div>
-        <MarketDetails complex={selected} preferredArea={preferredArea} facts={facts} catalogOnly={!liveSelection} catalogMarketAvailable={officialPoint?.[4] === true || (mapExtras?.id === selectedId && mapExtras?.verifiedMarket === true)} school={supplementalMapData?.[1]} assignedSchool={supplementalMapData?.[2]} pointSchool={officialPoint?.[5] ?? undefined} access={mapExtras?.id === selectedId ? mapExtras?.access : undefined} verifiedParcel={selectedParcel} terrain={terrainResult?.id === selectedId ? terrainResult?.grade : undefined} catalogMarketState={extraLoading ? 'loading' : extraFailed ? 'unavailable' : 'ready'} />
+        <MarketDetails complex={selected} preferredArea={preferredArea} facts={facts} catalogOnly={!liveSelection} catalogMarketAvailable={officialPoint?.[4] === true || (mapExtras?.id === selectedId && mapExtras?.verifiedMarket === true)} school={supplementalMapData?.[1]} assignedSchool={supplementalMapData?.[2]} plannedMoveIn={supplementalMapData?.[3]} pointSchool={officialPoint?.[5] ?? undefined} access={mapExtras?.id === selectedId ? mapExtras?.access : undefined} verifiedParcel={selectedParcel} terrain={terrainResult?.id === selectedId ? terrainResult?.grade : undefined} catalogMarketState={extraLoading ? 'loading' : extraFailed ? 'unavailable' : 'ready'} />
       </aside>}
     </div>}
   </div>;

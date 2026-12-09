@@ -983,11 +983,26 @@ test('owner-reviewed representatives replace only the specified complexes and ho
     minimumHouseholds:400,householdWeight:true,priceBasis:'highest-unit-price',
   });
   const tests = [['명일','삼익맨션',768,139405],['북아현','신촌푸르지오',940,181295],
-    ['신길','신길파크자이',641,168234],['정자','더샵 분당파크리버',506,164361],
+    ['신길','신길파크자이',641,168234],
     ['마곡','마곡엠밸리7단지',1004,137863]] as const;
   for(const [area,name,homes,price] of tests) {
     const actual=rows.find(r=>r.name===area)?.rankedComparisons.find(r=>r.name===name || (area==='마곡' && r.id==='A15721007'));
     assert.equal(actual?.homes,homes,area);
     assert.equal(actual?.price,price,area);
   }
+});
+
+test('Jeongja replaces Park River with Tiere One without treating an unverified price as zero or adding a filler', () => {
+  const directory=Array.from({length:5},(_,i)=>({...make('jeongja-'+i,'성남시 분당구','정자동'),homes:800,
+    name:'정자 검증 '+i, coordinates:[37.365,127.109] as [number,number]}));
+  const r=aptLivingPriceRows({
+    directory,prices:Object.fromEntries(directory.map(c=>[c.id,trades(59,200000,1)])),
+    months:aptLivingPriceMonths(Date.parse('2026-12-09T08:00:00Z')),
+    minimumHouseholds:400,householdWeight:true,priceBasis:'highest-unit-price',
+  }).rows.find(row=>row.name==='정자')!;
+  assert.equal(r.rankedComparisons.length,4);
+  assert.ok(!r.rankedComparisons.some(row=>row.name==='더샵 분당파크리버' || row.name==='더샵 분당티에르원'));
+  assert.deepEqual(r.unpricedRepresentatives?.map(c=>[c.name,c.homes,c.price,c.sales]),[['더샵 분당티에르원',873,null,0]]);
+  assert.equal(r.price,200000);
+  assert.equal(r.rankedComparisons.reduce((sum,row)=>sum+(row.weight??0),0),1);
 });

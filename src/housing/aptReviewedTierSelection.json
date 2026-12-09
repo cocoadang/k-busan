@@ -1077,7 +1077,7 @@
   "selection": {
     "명일": {"exclude": ["large:A10022525"], "include": [["reference:d8e2509bda8bbb42f085de41", "large:A13407002"]]},
     "신길": {"exclude": ["large:A15003002"], "include": [["reference:80de6b2cca05dba7cdc30af2", "large:A10024470"]]},
-    "정자": {"exclude": ["reference:8a2d16f8fe58c368e2c4f7b1"], "include": [["reference:4f99483ac50b7beee7799446"]]},
+    "정자": {"exclude": ["reference:8a2d16f8fe58c368e2c4f7b1", "reference:4f99483ac50b7beee7799446"], "unpricedRepresentatives": [{"name":"더샵 분당티에르원","homes":873,"price":null,"sales":0,"projectReference":"https://www.khba.or.kr/user/isale/isaleInfo.do?busiResuSeq=48&memSeq=1999-0913","moveIn":"2027년 10월","parcel":"정자동 88","source":"https://snvision.seongnam.go.kr/15629","rightsCheckedThrough":"2026-12-07"}]},
     "마곡": {"exclude": ["large:A15728009"], "include": [["large:A15721007"]]},
     "동판교": {"only":["reference:6800c6411adb9fd660b89612","reference:6b0809c8ae538c753b357205","reference:464a0da1df25049941072417","large:A46374604","reference:042492df51741fe6c0e7e863","large:A46340008","reference:a3ba7b12c25d82260c2642ca","large:A46340004"]},
     "대치": {

@@ -74,6 +74,15 @@ function fetchVacantAxisFill() {
     .catch(() => { vacantAxisFill = undefined; return {} as Record<string, AptHexAccess>; });
   return vacantAxisFill;
 }
+let reviewedParcels: Promise<Record<string, AptHexAccess>> | undefined;
+function fetchReviewedParcels() {
+  reviewedParcels ??= fetch('/apt-hex-access/20261209/parcel-reviewed-fill.json', { signal: AbortSignal.timeout(8000) })
+    .then(response => {
+      if (!response.ok) throw Error('APT_HEX_PARCEL_REVIEW_UNAVAILABLE');
+      return response.json() as Promise<Record<string, AptHexAccess>>;
+    }).catch(() => { reviewedParcels = undefined; return {} as Record<string, AptHexAccess>; });
+  return reviewedParcels;
+}
 export function fetchCatalogAptHexAccess(id: string): Promise<AptHexAccess | undefined> {
   const token = /^catalog-([a-f0-9]{24})$/.exec(id)?.[1];
   if (!token) return Promise.resolve(undefined);
@@ -87,10 +96,11 @@ export function fetchCatalogAptHexAccess(id: string): Promise<AptHexAccess | und
       }).catch(error => { cached.delete(key); throw error; });
     cached.set(key, shard);
   }
-  return Promise.all([shard, fetchVacantAxisFill()]).then(([rows, fills]) => {
+  return Promise.all([shard, fetchVacantAxisFill(), fetchReviewedParcels()]).then(([rows, fills, parcels]) => {
     const original = rows[token];
     const fill = fills[token];
     // A supplement can never replace a documented route or a prior review.
-    return original && fill ? { ...fill, ...original } : original ?? fill;
+    const parcel = parcels[token];
+    return original || fill || parcel ? { ...parcel, ...fill, ...original } : undefined;
   });
 }

@@ -1,24 +1,28 @@
-export type FlowPeriod = {label:string;start:string;end:string};
-export type FlowArea = {district:string;total:number;sample:[id:string,name:string,homes:number][];points:[won10kPerM2:number,sales:number][]};
-export type TierFlow = {version:1;periods:FlowPeriod[];anchor:string;areas:Record<string,FlowArea>;sources:{seoul:string;molit:string}};
-export const tierFlowAsset = '/apt-tier-flow-v1.json';
+export type FlowPeriod = {label:string;start:string;end:string;coverage?:string};
+export type FlowPoint = [won10kPerM2:number,sales:number];
+export type FlowArea = {district:string;total:number;sample:[id:string,name:string,homes:number][];points:(FlowPoint|null)[];coordinates?:[lat:number,lng:number]};
+export type TierFlow = {version:2;periods:FlowPeriod[];anchor:string;areas:Record<string,FlowArea>;sources:{seoul:string;molit:string;historicalSeoul?:string}};
+export const tierFlowAsset = '/apt-tier-flow-v2.json';
 
-export function flowRelative(value:number, base:number) {
-  return base>0 && value>0 ? value/base*100 : null;
+export function flowPointAt(area:FlowArea|undefined,index:number) {
+  const point=area?.points[index];
+  return point && Number.isFinite(point[0]) && point[0]>0 ? point : null;
 }
-export function flowChange(series:FlowArea, anchor:FlowArea, from:number, through:number) {
-  const first = flowRelative(series.points[from]?.[0],anchor.points[from]?.[0]);
-  const last = flowRelative(series.points[through]?.[0],anchor.points[through]?.[0]);
+
+export function flowRelative(value:number|undefined, base:number|undefined) {
+  return value!==undefined && base!==undefined && Number.isFinite(value) && Number.isFinite(base) && base>0 && value>0 ? value/base*100 : null;
+}
+export function flowChange(series:FlowArea, anchor:FlowArea|undefined, from:number, through:number) {
+  const first = flowRelative(flowPointAt(series,from)?.[0],flowPointAt(anchor,from)?.[0]);
+  const last = flowRelative(flowPointAt(series,through)?.[0],flowPointAt(anchor,through)?.[0]);
   return first!==null && last!==null ? last-first : null;
 }
 
 export function flowRanking(data:TierFlow,index:number) {
-  const base = data.areas[data.anchor]?.points[index]?.[0];
+  const base = flowPointAt(data.areas[data.anchor],index)?.[0];
   const sorted = Object.entries(data.areas).flatMap(([name,area])=>{
-    const point=area.points[index];
-    if (!point || !base) return [];
-    const relative=flowRelative(point[0],base);
-    return relative===null ? [] : [{name,area,price:point[0],sales:point[1],relative}];
+    const point=flowPointAt(area,index);
+    return point ? [{name,area,price:point[0],sales:point[1],relative:flowRelative(point[0],base)}] : [];
   }).sort((a,b)=>b.price-a.price||a.name.localeCompare(b.name,'ko'));
   let rank = 1;
   return sorted.map((row,i)=>{

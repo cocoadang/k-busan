@@ -1,7 +1,7 @@
 import { scoreAptLocation, type AptLocationGrade } from './aptLocationScores';
 
 type CatalogSchool = [school: string, meters: number, reference: string];
-export type AptCatalogMapExtras = [point: [number, number], school: CatalogSchool | null, assignedSchool?: string];
+export type AptCatalogMapExtras = [point: [number, number], school: CatalogSchool | null, assignedSchool?: string | null, plannedMoveIn?: [month:string,reference:string]];
 const cache = new Map<string, Promise<Record<string,AptCatalogMapExtras>>>();
 export function fetchAptCatalogMapExtras(id: string): Promise<AptCatalogMapExtras | undefined> {
   const token = /^catalog-([a-f0-9]{24})$/.exec(id)?.[1];

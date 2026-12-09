@@ -512,7 +512,7 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
             and all((row["price"] is not None) == (row["complexCount"] > 0 and not row["missingHouseholds"])
                     and sum(item["sales"] for item in row["samples"]) + row["referenceDeals"] == row["deals"]
                     and row["complexCount"] == len(row["samples"]) + row["referenceComplexes"]
-                    and row["complexCount"] == min(5, row["candidateComplexes"])
+                    and row["complexCount"] == min(5-len(row.get("unpricedRepresentatives", [])), row["candidateComplexes"])
                     and (not row["complexCount"] or abs(sum(c["weight"] for c in row["rankedComparisons"]) - 1) < 1e-8)
                     and len(row["rankedComparisons"]) == row["complexCount"]
                     and row["assessment"]["counts"]["eligible"] == row["candidateComplexes"]
@@ -704,7 +704,6 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
         "명일": ("삼익맨션", "강동헤리티지자이", "catalog-d8e2509bda8bbb42f085de41"),
         "북아현": ("신촌푸르지오", None, "catalog-369cafb253a99731a0156f53"),
         "신길": ("신길파크자이", "영등포푸르지오", "catalog-80de6b2cca05dba7cdc30af2"),
-        "정자": ("더샵 분당파크리버", "미켈란쉐르빌", "catalog-4f99483ac50b7beee7799446"),
         "마곡": ("마곡엠밸리7단지", "우장산힐스테이트", "A15721007"),
         "답십리": ("성동자이리버뷰 (청계리버뷰자이)", None, "catalog-3eb342de667d836b8744596a"),
     }
@@ -713,6 +712,15 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
         matches = [q for q in ranking if q["name"] == name]
         require(len(matches) == 1 and (matches[0].get("id") or matches[0].get("marketId")) == apt_id
                 and all(q["name"] != removed for q in ranking), f"Requested Apt tier edit missing or duplicated: {area}")
+    tiereone = tier_rows["정자"].get("unpricedRepresentatives", [])
+    require(len(tiereone) == 1 and tiereone[0].get("name") == "더샵 분당티에르원"
+            and tiereone[0].get("homes") == 873 and tiereone[0].get("price", -1) is None
+            and tiereone[0].get("parcel") == "정자동 88"
+            and tiereone[0].get("projectReference", "").startswith("https://www.khba.or.kr/")
+            and all(q["name"] not in {"더샵 분당파크리버", "미켈란쉐르빌", "더샵 분당티에르원"}
+                    for q in tier_rows["정자"]["rankedComparisons"])
+            and by_catalog.get("catalog-4f99483ac50b7beee7799446", {}).get("name") == "더샵 분당파크리버",
+            "Tiere One must replace Park River only on Jeongja's representative list without an inferred price")
     xi = next(q for q in tier_rows["답십리"]["rankedComparisons"] if q.get("marketId") == "catalog-3eb342de667d836b8744596a")
     require(xi.get("projectReference") == "https://xi.co.kr/cgr/view?cmsMenuSeq=19318"
             and xi.get("outline") and xi.get("outlineSource") == "housing_plan", "Seongdong Xi reference or site-plan outline missing")
@@ -723,7 +731,7 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
             and lacerbo_rights.get("recruitmentNotice", "").endswith(".pdf"),
             "Lacerbo must show its sales-plan reference and both source links")
     point_boundary_records = verified_point_index.get("boundaryEvidence", {})
-    require(len(point_boundary_records) == 23
+    require(len(point_boundary_records) == 25
             and point_boundary_records.keys() == {apt_id for apt_id, p in points.items() if len(p) >= 7 and p[6]},
             "Verified catalog boundary cohort differs")
     point_fact_shards = {}
@@ -801,6 +809,35 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
             require(summary["peaks"].get(backfill_id) == {
                 "price": price, "area": area, "date": date, "older": date < summary["since"]},
                 f"Apt bulk history and map price disagree: {backfill_id}")
+
+    for area, catalog_id, rings, trades in (
+        ("북아현", "catalog-369cafb253a99731a0156f53", [32, 24], 25),
+        ("신길", "catalog-80de6b2cca05dba7cdc30af2", [63], 18),
+    ):
+        cadastre = by_catalog[catalog_id]
+        match = next(q for q in tier_rows[area]["rankedComparisons"] if q.get("marketId") == catalog_id)
+        history = json.loads(read(origin, f"/api/apt/market-history?complex={catalog_id}"))
+        require(cadastre["outlineSource"] == match["outlineSource"] == "seoul_kras"
+                and "kras.seoul.go.kr/" in cadastre["outlineReference"]
+                and cadastre["outline"] == match["outline"]
+                and cadastre["coordinates"] == match["coordinates"]
+                and [len(r[0]) for r in cadastre["outline"]] == rings
+                and len(history["rows"]) == trades,
+                f"Official cadastral geometry or existing trade history mismatch: {catalog_id}")
+    for apt_id in ("A43575706", "A42385503"):
+        history = json.loads(read(origin, f"/api/apt/market-history?complex={apt_id}"))
+        peak = summary["peaks"].get(apt_id)
+        require(peak is not None and len(history["rows"]) > 0
+                and any(row[:3] == [peak["date"], peak["area"], peak["price"]] for row in history["rows"]),
+                f"Verified registry alias is not connected to its map price: {apt_id}")
+    flow = json.loads(read(origin, "/apt-tier-flow-v2.json"))
+    require(not flow["areas"]["정자"]["points"] and len(flow["periods"]) == 19 and flow["periods"][0]["label"] == "2022-06" and flow["periods"][-1]["label"] == "2026-11",
+            "The historical flow must not retain the former Jeongja representative set")
+    reviewed_access = json.loads(read(origin, "/apt-hex-access/20261209/parcel-reviewed-fill.json"))
+    require(all(axis[3] in {"boundary", "walk", "boundary-touch"}
+                for entry in reviewed_access.values() for axis in entry.values())
+            and "station" in reviewed_access["1a761e89c623f117b123922d"],
+            "Apt cadastral access supplement incomplete")
 
     require(set(review_data).issubset(catalog_ids), "Reviewed market entries are missing from the public directory")
     # Shared legal parcel: require two distinct market pins, building groups and saved histories.

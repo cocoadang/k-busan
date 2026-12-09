@@ -42,7 +42,7 @@ function reviewedTierReference(area: string, item: Match) {
   const ref = reviewedLinks.get(area + '|' + item.name);
   return ref && item.homes === ref.homes && near(item.coordinates, ref.tierAnchor as Point) ? ref.id : undefined;
 }
-export function officialAptTierBoundary(area:string, item:Match) {
+export function officialAptTierBoundary(area:string, item:Match): {outline?:AptOutline; outlineSource:AptOutlineSource; coordinates?:Point; outlineReference?:string} | undefined {
   const verifiedId = reviewedTierReference(area,item);
   if (verifiedId) {
     const ref=table[verifiedId]!;

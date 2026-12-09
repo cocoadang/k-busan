@@ -312,11 +312,26 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
                 and road["streetView"].startswith("https://www.google.com/maps/")
                 and road["aerial"].startswith("https://server.arcgisonline.com/"),
                 f"Road imagery does not match the measured school gap for {apt_id}")
+    reviewed_eight = json.loads((Path(__file__).resolve().parents[1] /
+                                 "src/housing/aptSchoolNearEightEvidence.20261209.json").read_text(encoding="utf-8"))
+    require(len(reviewed_eight) == 15 and sum(row["assigned"] for row in reviewed_eight.values()) == 12
+            and not (reviewed_eight.keys() & school_roads.keys()),
+            "Unexpected scope of the fifteen user-approved school proximity cases")
+    for apt_id, entry in reviewed_eight.items():
+        old = school_neighbours.get(apt_id)
+        require(5 < entry["metres"] <= 8 and entry["aerial"].startswith("https://server.arcgisonline.com/")
+                and (old is None or old == [entry["name"],entry["metres"],entry["campus"],"near"]),
+                f"Invalid or mismatched aerial evidence for {apt_id}")
+        if apt_id in by_id:
+            grade = by_id[apt_id]["grades"][5]
+            require(grade.get("schoolProximity") == "near-eight-reviewed" and grade.get("score") == 10
+                    and grade.get("source") == entry["aerial"] and grade.get("crossings") is None,
+                    f"User-approved school score missing for {apt_id}")
     for apt_id, (name, distance, ref, kind) in school_neighbours.items():
         require(kind == "touch" and distance == 0 or kind == "near-five" and 0 < distance <= 5
                 or kind == "near" and 5 < distance < 10,
                 f"School geometry evidence has invalid distance for {apt_id}")
-        if apt_id in by_id:
+        if apt_id in by_id and apt_id not in reviewed_eight:
             grade = by_id[apt_id]["grades"][5]
             road = school_roads.get(apt_id)
             expected_kind = "near-five-road" if road else kind
@@ -653,6 +668,13 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
         require(not (set(reviewed) & set(review_data)), "Duplicate reviewed Apt market IDs")
         review_data.update(reviewed)
     by_catalog = {row["id"]: row for row in catalog_ref["directory"]}
+    for apt_id, review in reviewed_eight.items():
+        if apt_id in by_catalog:
+            grade = by_catalog[apt_id]["grades"][5]
+            require(grade.get("score") == 10 and grade.get("schoolProximity") == "near-eight-reviewed"
+                    and grade.get("source") == review["aerial"],
+                    f"Approved school score missing from the catalog directory for {apt_id}")
+
     require(set(review_data).issubset(catalog_ids), "Reviewed market entries are missing from the public directory")
     # Shared legal parcel: require two distinct market pins, building groups and saved histories.
     phase_ids = ("catalog-9b2bf36db8e440d8e5c7de23", "catalog-73d677522b97604ecfefe7f8")

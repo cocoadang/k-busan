@@ -1,6 +1,6 @@
 import { calculateRecentMarketPeaks, recentMarketPeakWindow, recentMarketPeakDays } from './aptRecentMarketPeaks';
 import indeogwonTheFirstSales from './aptIndeogwonTheFirstSales.json';
-import { aptCatalogOrdinarySaleRows, aptCatalogMarketHistory, aptCatalogMarketTierLink, cleanKnownAptOutlineOverlap, officialAptTierBoundary } from './aptOfficialTierMarket';
+import { aptCatalogMarketHistory, aptCatalogMarketTierLink, cleanKnownAptOutlineOverlap, officialAptTierBoundary } from './aptOfficialTierMarket';
 import { verifiedAptBatchBoundary, verifiedAptBatchReferenceBoundary } from './aptBatchMapBoundaries';
 import { addAptGtxA } from './aptGtxA';
 import type { AptTransitNetwork } from './aptTransitRouting';
@@ -851,11 +851,10 @@ export function createAptRecentMarketPeaksHandler(makeDb = firestore, clock = Da
         const collected=[...collectedSalesByDistrictMonth(batch.docs).values()];
         const copies=[...savedSalesByMonth(archive).values(),...collected];
         const {peaks,latestObservedContractDate}=calculateRecentMarketPeaks([
-          aptCatalogOrdinarySaleRows(),{[indeogwonTheFirstSales.id]:indeogwonTheFirstSales.rows as Sale[]},
           ...copies.map(copy=>copy.sales),
         ],copies.map(copy=>copy.cancelled),window);
         const latestApiSyncAt=collected.reduce((latest,report)=>report.fetchedAt>latest?report.fetchedAt:latest,'') || null;
-        return {since:window.since,through:window.through,days:recentMarketPeakDays,latestApiSyncAt,latestObservedContractDate,peaks};
+        return {since:window.since,through:window.through,days:recentMarketPeakDays,basis:'prefer-59-then-84-then-unit-price',latestApiSyncAt,latestObservedContractDate,peaks};
       })();
       cache={date:window.through,until:now+5*60_000,result};
       void result.catch(()=>{if(cache?.result===result)cache=undefined;});

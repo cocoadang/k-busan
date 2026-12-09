@@ -14,6 +14,20 @@ export function recentMarketPeakWindow(now = Date.now()) {
   return {since,through,months:[...months].sort()};
 }
 
+// Official exclusive-area values commonly include decimals (e.g., 59.96㎡).
+export function recentMarketPeakPriority(area:number) {
+  return area>=59 && area<60 ? 2 : area>=84 && area<85 ? 1 : 0;
+}
+
+function preferred(candidate:RecentMarketPeak,current:RecentMarketPeak) {
+  const family=recentMarketPeakPriority(candidate.area), old=recentMarketPeakPriority(current.area);
+  if(family!==old)return family>old;
+  // 59/84: use the largest actual contract amount. Other types: compare ₩/㎡.
+  const diff=family ? candidate.price-current.price : candidate.price*current.area-current.price*candidate.area;
+  return diff>0 || (diff===0 && (candidate.price>current.price || (candidate.price===current.price &&
+    (candidate.date>current.date || (candidate.date===current.date && candidate.area>current.area)))));
+}
+
 export function calculateRecentMarketPeaks(
   sources: ReadonlyArray<Readonly<Record<string, Sale[]>>>,
   cancellations: ReadonlyArray<Readonly<Record<string, string[]>>>,
@@ -35,8 +49,8 @@ export function calculateRecentMarketPeaks(
         !Number.isSafeInteger(price) || price<=0 || cancelled.get(id)?.has(row.join('|'))) continue;
       if(latestObservedContractDate===null || date>latestObservedContractDate)latestObservedContractDate=date;
       const current=peaks[id];
-      if(!current || price>current.price || (price===current.price && (date>current.date || (date===current.date && area>current.area))))
-        peaks[id]={price,area,date};
+      const candidate={price,area,date};
+      if(!current || preferred(candidate,current))peaks[id]=candidate;
     }
   }
   return {peaks,latestObservedContractDate};

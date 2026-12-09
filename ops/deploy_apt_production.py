@@ -283,15 +283,17 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     school_neighbours = json.loads((Path(__file__).resolve().parents[1] /
                                     "src/housing/aptSchoolProximity.20261209.json").read_text(encoding="utf-8"))
     require(school_neighbours.get("A42375506", [None, None, None, None])[3] == "touch"
+            and school_neighbours.get("A13407104", [None, None, None, None])[3] == "near-five"
             and all(school_neighbours.get(cid, [None, None, None, None])[3] == "near"
                     for cid in ("catalog-51de9347cd89b7f7a9abac5f", "catalog-1fce91a4b4fb97bb306a93a9")),
             "Verified Gwangmyeong and Pyeongchon school boundary cases are missing")
     for apt_id, (name, distance, ref, kind) in school_neighbours.items():
-        require(kind == "touch" and distance == 0 or kind == "near" and 0 < distance < 10,
+        require(kind == "touch" and distance == 0 or kind == "near-five" and 0 < distance <= 5
+                or kind == "near" and 5 < distance < 10,
                 f"School geometry evidence has invalid distance for {apt_id}")
         if apt_id in by_id:
             grade = by_id[apt_id]["grades"][5]
-            require(grade.get("schoolProximity") == kind and grade.get("score") == (10 if kind == "touch" else 9)
+            require(grade.get("schoolProximity") == kind and grade.get("score") == (9 if kind == "near" else 10)
                     and grade.get("source") == "https://www.openstreetmap.org/" + ref
                     and name in grade.get("label", "") and grade.get("crossings") is None,
                     f"School boundary priority did not apply to {apt_id}")

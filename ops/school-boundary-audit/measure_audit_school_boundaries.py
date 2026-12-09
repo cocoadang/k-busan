@@ -78,7 +78,19 @@ for key,r in stock.items():
     sid,(ident,school)=campuses[int(i)]
     shared=geom.boundary.intersection(school.boundary).length
     if shared>0:touching.append((shared,sid,ident))
-   if touching:
+   nearby=[]
+   if not touching:
+    for i in campus_index.query(geom,predicate='dwithin',distance=5):
+     sid,(ident,school)=campuses[int(i)]
+     nearby.append((geom.distance(school),sid,ident))
+   closest=min(nearby,default=None)
+   if closest and 0<closest[0]<=5:
+    metres,sid,ident=closest
+    status='gap_lte5'
+    result[key]={'schoolId':sid,'schoolName':school_names[sid],'boundaryDistanceM':metres,
+      'schoolBoundarySource':'https://www.openstreetmap.org/'+ident,'aptBoundarySource':r.get('source'),
+      'status':status,'sharedBoundaryM':0,'overlapSqM':0,'name':r['name'],'group':group}
+   elif touching:
     shared,sid,ident=max(touching)
     status='contact'
     result[key]={'schoolId':sid,'schoolName':school_names[sid],'boundaryDistanceM':0,
@@ -92,7 +104,7 @@ for key,r in stock.items():
     meters=geom.distance(school); shared=geom.boundary.intersection(school.boundary).length
     overlap=geom.intersection(school).area if meters<=0 else 0
     if overlap>0:status='overlap_review'
-    elif 0<meters<10:status='gap_lt10'
+    elif 5<meters<10:status='gap_lt10'
     elif meters>0:status='gap_ge10'
     else:status='zero_ambiguous'
     result[key]={'schoolId':record['schoolId'],'schoolName':record['schoolName'],'boundaryDistanceM':meters,
@@ -106,7 +118,7 @@ parent=args.output_dir
 parent.mkdir(parents=True, exist_ok=True)
 (parent/'operating-and-catalog-measured.json').write_text(fmt({'metrics':metrics,'results':result,'omitted':omitted}))
 (parent/'score-overrides-review.json').write_text(fmt({k:r for k,r in result.items() if r['status'] in {'contact','gap_lt10','overlap_review','point_contact_review'}}))
-overrides={k:[v['schoolName'],v['boundaryDistanceM'],v['schoolBoundarySource'].split('openstreetmap.org/')[1],'touch' if v['status']=='contact' else 'near']
- for k,v in sorted(result.items()) if v['status'] in ('contact','gap_lt10')}
+overrides={k:[v['schoolName'],v['boundaryDistanceM'],v['schoolBoundarySource'].split('openstreetmap.org/')[1],'touch' if v['status']=='contact' else 'near-five' if v['status']=='gap_lte5' else 'near']
+ for k,v in sorted(result.items()) if v['status'] in ('contact','gap_lte5','gap_lt10')}
 (parent/'threshold-score-overrides-dec09.json').write_text('{\n'+',\n'.join('  '+json.dumps(k)+': '+json.dumps(row,ensure_ascii=False) for k,row in overrides.items())+'\n}\n')
 print(json.dumps(metrics,ensure_ascii=False,indent=2),flush=True)

@@ -31,3 +31,14 @@ test('an adjacent school earns 10 even without an established unique assignment'
   assert.equal(g.distanceBasis,'boundary-touch');
   assert.match(g.summary ?? '',/배정 학교나 통학로 확인과는 별개/);
 });
+
+test('a positive gap up to and including exactly five metres earns ten points without claiming contact',()=>{
+  const close=schoolProximityGrade(['서울고명초등학교',5,'way/381967100','near-five']);
+  assert.equal(close?.score,10);
+  assert.equal(close?.distanceBasis,'boundary');
+  assert.equal(scoreAptLocation([...grades.slice(0,5),close!],0,null)[5].score,10);
+  assert.equal(schoolProximityGrade(['초',5.00001,'way/123','near-five']),undefined);
+  assert.equal(schoolProximityGrade(['초',5,'way/123','near']),undefined);
+  assert.equal(schoolProximityGrade(['초',0,'way/123','near-five']),undefined);
+  assert.equal(applyAptSchoolProximity(grades,'A13407104')[5].score,10);
+});

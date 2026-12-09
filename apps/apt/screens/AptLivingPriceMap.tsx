@@ -160,6 +160,7 @@ function PriceMap({ rows, highestScore, selected, onSelect, onFocus, onMapClick 
         const row = rows.find(x=>x.name===selectedName.current);
         if (representatives.length > 1 || vertices.length) {
           const region = new sdk.LatLngBounds();
+          if (row?.anchor) region.extend(new sdk.LatLng(...row.anchor));
           representatives.forEach(item=>region.extend(item.position));
           vertices.forEach(vertex=>region.extend(vertex));
           // On mobile the sheet has its own layout row. Fit within the actual
@@ -181,20 +182,53 @@ function PriceMap({ rows, highestScore, selected, onSelect, onFocus, onMapClick 
         const ordered = [...markers].sort((a,b)=>
           Number(b.row.name===selectedName.current)-Number(a.row.name===selectedName.current) ||
           Number(b.row.price!==null)-Number(a.row.price!==null) || b.row.deals-a.row.deals);
+        const repPoints = representatives.map(pin=>projection.containerPointFromCoords(pin.position));
+        const width = element!.clientWidth;
+        const height = element!.clientHeight;
+        const minX = width >= 1024 ? leftPadding(8) : 8;
         for (const item of ordered) {
           const xy = projection.containerPointFromCoords(item.position);
-          const nearPin = representatives.some(pin=>{
-            const p=projection.containerPointFromCoords(pin.position);
-            return Math.abs(p.x-xy.x)<44 && Math.abs(p.y-xy.y)<32;
-          });
           const chosen = item.row.name===selectedName.current;
-          const show = xy.x >= 8 && xy.y >= 8 && xy.x <= element!.clientWidth-8 && xy.y <= element!.clientHeight-8 &&
-            !nearPin && (chosen || !occupied.some(p=>Math.abs(p.x-xy.x)<62 && Math.abs(p.y-xy.y)<36));
+          const inView = xy.x >= 0 && xy.y >= 0 && xy.x <= width && xy.y <= height;
+          const nearPin = repPoints.some(p=>Math.abs(p.x-xy.x)<44 && Math.abs(p.y-xy.y)<32);
+          const show = inView && (chosen || (
+            xy.x >= 8 && xy.y >= 8 && xy.x <= width-8 && xy.y <= height-8 &&
+            !nearPin && !occupied.some(p=>Math.abs(p.x-xy.x)<62 && Math.abs(p.y-xy.y)<36)
+          ));
           item.button.setAttribute('aria-pressed',String(chosen));
-          if (show) occupied.push(xy);
+          item.overlay.setZIndex(chosen ? 30 : 5);
           if (show !== item.shown) {
             item.overlay.setMap(show ? map : null);
             item.shown = show;
+          }
+          if (show && chosen) {
+            // Keep the median coordinates; move only the label away from the numbered pins.
+            const halfW = item.button.offsetWidth / 2;
+            const halfH = item.button.offsetHeight / 2;
+            const stepX = halfW + 22;
+            const stepY = halfH + 22;
+            const left = Math.min(minX + halfW, width / 2 + (minX-8)/2);
+            const right = Math.max(left, width-8-halfW);
+            const top = Math.min(8 + halfH, height/2);
+            const bottom = Math.max(top, height-8-halfH);
+            const clamp = (x:number,y:number) => ({x:Math.min(right,Math.max(left,x)),y:Math.min(bottom,Math.max(top,y))});
+            const candidates = [clamp(xy.x,xy.y)];
+            for (let ring=1; ring<=3; ring++) {
+              for (const [x,y] of [[0,-1],[1,0],[-1,0],[0,1],[1,-1],[-1,-1],[1,1],[-1,1]]) {
+                candidates.push(clamp(xy.x+x*ring*stepX,xy.y+y*ring*stepY));
+              }
+            }
+            // The mobile search button occupies the upper-right corner above the map.
+            const clearSearch = (p:{x:number;y:number}) => width >= 1024 || p.x + halfW < width-60 || p.y - halfH > 60;
+            const point = candidates.find(c=>clearSearch(c) && !repPoints.some(p=>Math.abs(p.x-c.x)<stepX && Math.abs(p.y-c.y)<stepY))
+              ?? candidates.find(clearSearch) ?? candidates[0];
+            const dx = Math.round(point.x-xy.x);
+            const dy = Math.round(point.y-xy.y);
+            item.button.style.translate = `${dx}px ${dy}px`;
+            occupied.push(point);
+          } else {
+            item.button.style.translate = '';
+            if (show) occupied.push(xy);
           }
         }
       }

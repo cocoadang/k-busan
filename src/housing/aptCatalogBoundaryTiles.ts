@@ -5,8 +5,24 @@ export const catalogBoundaryStep = .1;
 export const catalogBoundaryCoverage = '/apt-catalog-outlines/20261208/index.json';
 export type CatalogBounds = [south: number, west: number, north: number, east: number];
 export type CatalogBoundary = [
-  key: string, name: string, point: [number, number], bounds: CatalogBounds, outline: AptOutline, source?: AptOutlineSource,
+  key: string, name: string, point: [number, number], bounds: CatalogBounds, outline: AptOutline, source?: AptOutlineSource, pointOnlyRental?: boolean,
 ];
+export type CatalogVerifiedPoint = [name:string, lat:number, lng:number, rental:boolean];
+type PointInventory = {source:string; points:Record<string,CatalogVerifiedPoint>};
+let pointInventory: Promise<PointInventory> | undefined;
+export const aptVerifiedPointPath = '/apt-catalog-points/20261209.json';
+function readVerifiedCatalogPoints(): Promise<PointInventory> {
+  pointInventory ??= fetch(aptVerifiedPointPath,{signal:AbortSignal.timeout(7000)}).then(r=>{
+    if(!r.ok) throw Error('APT_VERIFIED_POINTS_UNAVAILABLE');
+    return r.json() as Promise<PointInventory>;
+  }).catch(err=>{pointInventory=undefined;throw err;});
+  return pointInventory;
+}
+export async function catalogVerifiedPoint(id:string): Promise<CatalogVerifiedPoint|undefined> {
+  if (!/^catalog-[a-f0-9]{24}$/.test(id)) return;
+  return (await readVerifiedCatalogPoints()).points[id];
+}
+
 export type CorrectedAptParcel = [legalAddress:string, verifiedPoint:[number,number] | null];
 type Tile = [pack: number,start: number,length: number];
 type Index = { count: number; tiles: Record<string,Tile>; extra?: Record<string,Tile>; precision?: Record<string,Tile>; renumbered?: Record<string,Tile>; officialCoordinates?: Record<string,Tile>; correctedParcels?: Record<string,CorrectedAptParcel>; withdrawn?: string[]; aliases?: Record<string,string>; aliasPoints?: Record<string,[number,number]> };
@@ -92,4 +108,22 @@ export async function catalogBoundaryRecordForSelection(id: string, [lat,lng]: [
   const view: CatalogBounds = [lat-.004,lng-.004,lat+.004,lng+.004];
   const rows = await catalogBoundaries(view).catch(() => []);
   return rows.find(row => row[0] === id);
+}
+
+
+/** Marker inventory is broader than the boundary inventory; never invent outlines for points. */
+export async function aptCatalogMapMarkers(bounds:CatalogBounds): Promise<CatalogBoundary[]> {
+  if (!catalogBoundaryTileIds(bounds).length) return [];
+  const [boundaries,inventory]=await Promise.all([
+    catalogBoundaries(bounds).catch(()=>[]),readVerifiedCatalogPoints().catch(()=>undefined),
+  ]);
+  const ids=new Set(boundaries.map(row=>row[0]));
+  const [south,west,north,east]=bounds;
+  const points:CatalogBoundary[]=[];
+  const verified:Record<string,CatalogVerifiedPoint> = inventory?.points ?? {};
+  for(const [id,[name,lat,lng,rental]] of Object.entries(verified)) {
+    if(ids.has(id) || lat<south || lat>north || lng<west || lng>east) continue;
+    points.push([id,name,[lat,lng],[lat,lng,lat,lng],[],undefined,rental]);
+  }
+  return [...boundaries,...points];
 }

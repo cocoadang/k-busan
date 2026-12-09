@@ -11,7 +11,7 @@ import { applyAptHexAccess, fetchCatalogAptHexAccess, type AptHexAccess } from '
 import { scoreAptLocation } from '../../../src/housing/aptLocationScores';
 import { aptCatalogSchoolBoundaryGrade, fetchAptCatalogMapExtras, type AptCatalogMapExtras } from '../../../src/housing/aptCatalogMapDetails';
 import { applyAptSchoolProximity } from '../../../src/housing/aptSchoolProximity';
-import { catalogBoundaries, catalogBoundaryRecordForSelection, canonicalAptMapId, canonicalAptMapPoints, verifiedAptParcelCorrections,type CorrectedAptParcel, type CatalogBoundary } from '../../../src/housing/aptCatalogBoundaryTiles';
+import { aptCatalogMapMarkers, catalogVerifiedPoint, catalogBoundaryRecordForSelection, canonicalAptMapId, canonicalAptMapPoints, verifiedAptParcelCorrections,type CorrectedAptParcel, type CatalogBoundary, type CatalogVerifiedPoint } from '../../../src/housing/aptCatalogBoundaryTiles';
 import { type AptLocationGrade } from '../../../src/housing/aptLocationScores';
 import { aptComplexGroup, aptDisplayName } from '../../../src/housing/aptComplexNames';
 import { mixedTenureOwnershipId, mixedTenureHouseholds } from '../../../src/housing/aptMixedTenure';
@@ -93,6 +93,7 @@ function ComplexMap({ complexes, selected, onSelect, peaks }: {
     }
     const supplementalMarkers=L.layerGroup().addTo(instance);
     const resetSupplemental = () => {
+      for (const id of supplementalPins.current.keys()) rentalMarkers.delete(id);
       supplementalMarkers.clearLayers();
       supplementalPins.current.clear();
     };
@@ -123,13 +124,14 @@ function ComplexMap({ complexes, selected, onSelect, peaks }: {
       const sequence=++catalogSequence;
       if (instance.getZoom()<13) { resetSupplemental(); return; }
       const bounds=instance.getBounds();
-      void catalogBoundaries([bounds.getSouth(),bounds.getWest(),bounds.getNorth(),bounds.getEast()]).then(rows=>{
+      void aptCatalogMapMarkers([bounds.getSouth(),bounds.getWest(),bounds.getNorth(),bounds.getEast()]).then(rows=>{
         if (sequence!==catalogSequence) return;
         for(const id of supplementalPins.current.keys())rendered.delete(id);
         resetSupplemental();
         for (const shape of rows) {
           const [id,name,coordinates]=shape;
           if (items.has(id)) continue;
+          if (shape[6]) rentalMarkers.set(id,'임대단지');
           const label=document.createElement('span');
           label.textContent=name;
           const marker=L.marker(coordinates, {icon:supplementalMarkerStyle(selection.current?.id===id),title:name,keyboard:true})
@@ -248,6 +250,7 @@ function MarketDetails({ complex, preferredArea, facts, catalogOnly, catalogMark
     <p className="mt-1 text-sm text-slate-600">{complex.address || complex.district + ' ' + complex.dong}{complex.livingArea && <> · {complex.livingArea} 생활권</>}</p>
     {rental && <span className="mt-2 inline-block rounded bg-teal-50 px-2 py-0.5 text-xs font-semibold text-teal-900">{rental}</span>}
     {!complex.marketOnly && groupName && <p className="mt-1 text-xs text-slate-600">세대수는 {complex.name} 통합 관리 기준입니다.</p>}
+    {catalogOnly && complex.outline?.length === 0 && <p className="mt-1 text-xs text-slate-600">단지 경계 미확인</p>}
     {verifiedParcel?.[1] === null && <p className="mt-1 text-xs text-slate-600">새 지번의 단지 경계 미확인</p>}
     {!catalogOnly && !usablePoint(complex) && <p className="mt-1 text-xs text-slate-600">지도 위치 확인 중</p>}
     {(!complex.marketOnly || mixed) && <ApartmentFacts complex={complex} />}
@@ -366,14 +369,15 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
     }).catch(() => { if (current) setCatalogResult({ id: selectedId, error: true }); });
     return () => { current = false; };
   }, [selectedId]);
-  const [mapExtras,setMapExtras] = useState<{id:string;extras?:AptCatalogMapExtras;access?:AptHexAccess}>();
+  const [mapExtras,setMapExtras] = useState<{id:string;extras?:AptCatalogMapExtras;access?:AptHexAccess;point?:CatalogVerifiedPoint}>();
   useEffect(() => {
     if (!selectedId?.startsWith('catalog-')) return;
     let active=true;
-    void Promise.all([fetchAptCatalogMapExtras(selectedId).catch(()=>undefined), fetchCatalogAptHexAccess(selectedId).catch(()=>undefined)])
-      .then(([extras,access])=>{if(active)setMapExtras({id:selectedId,extras,access});});
+    void Promise.all([fetchAptCatalogMapExtras(selectedId).catch(()=>undefined), fetchCatalogAptHexAccess(selectedId).catch(()=>undefined), catalogVerifiedPoint(selectedId).catch(()=>undefined)])
+      .then(([extras,access,point])=>{if(active)setMapExtras({id:selectedId,extras,access,point});});
     return ()=>{active=false;};
   },[selectedId]);
+  const officialPoint = mapExtras?.id===selectedId ? mapExtras?.point : undefined;
   const supplementalMapData = mapExtras?.id===selectedId ? mapExtras?.extras : undefined;
   const match = catalogResult?.id === selectedId ? catalogResult : undefined;
   const facts = match?.facts;
@@ -381,8 +385,13 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
   const catalogSelection = useMemo<Complex | undefined>(() => selectedId && facts ? {
     id:selectedId, name:facts[0], address:selectedParcel?.[0] ?? facts[1], region:facts[2], district:facts[3],
     dong:facts[4], homes:facts[5] ?? 0, approvalDate:facts[6], marketOnly:true, grades:[],
-    ...(shape?.[0] === selectedId ? {coordinates:shape[2],outline:shape[4],outlineSource:shape[5] ?? 'vworld'} : selectedParcel?.[1] ? {coordinates:selectedParcel[1]} : supplementalMapData ? {coordinates:supplementalMapData[0]} : {}),
-  } : undefined, [selectedId, facts, shape, supplementalMapData, selectedParcel]);
+    ...(shape?.[0] === selectedId
+      ? {coordinates:shape[2],outline:shape[4],...(shape[4].length ? {outlineSource:shape[5] ?? 'vworld' as const} : {}),
+        ...(shape[6] ? {details:{rentalShare:100}} : {})}
+      : officialPoint
+        ? {coordinates:[officialPoint[1],officialPoint[2]],outline:[],...(officialPoint[3] ? {details:{rentalShare:100}} : {})}
+        : selectedParcel?.[1] ? {coordinates:selectedParcel[1]} : supplementalMapData ? {coordinates:supplementalMapData[0]} : {}),
+  } : undefined, [selectedId, facts, shape, supplementalMapData, selectedParcel, officialPoint]);
   const selected = useMemo(() => liveSelection && shape?.[0]===liveSelection.id && !liveSelection.outline
     ? {...liveSelection,coordinates:shape[2],outline:shape[4],outlineSource:shape[5] ?? 'vworld'}
     : liveSelection ?? catalogSelection,[liveSelection,shape,catalogSelection]);

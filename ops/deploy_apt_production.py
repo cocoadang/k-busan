@@ -680,6 +680,23 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
         require(not (set(reviewed) & set(review_data)), "Duplicate reviewed Apt market IDs")
         review_data.update(reviewed)
     by_catalog = {row["id"]: row for row in catalog_ref["directory"]}
+    verified_point_index = json.loads(read(origin, "/apt-catalog-points/20261209.json"))
+    points = verified_point_index["points"]
+    require(len(points) == 176 and sum(row[3] for row in points.values()) == 13
+            and not (points.keys() & (by_id.keys() | by_catalog.keys()))
+            and verified_point_index["source"].startswith("https://data.seoul.go.kr/")
+            and verified_point_index["gyeonggiSource"] == "https://www.data.go.kr/data/15045882/fileData.do",
+            "Verified point-only map inventory overlaps existing listings")
+    point_fact_shards = {}
+    for apt_id, (name, lat, lon, rental) in points.items():
+        require(re.fullmatch(r"catalog-[a-f0-9]{24}", apt_id) and name
+                and 36.8 <= lat <= 38.4 and 126.3 <= lon <= 128.0 and isinstance(rental, bool),
+                f"Invalid point-only map record {apt_id}")
+        token = apt_id.removeprefix("catalog-")
+        shard = token[0]
+        if shard not in point_fact_shards:
+            point_fact_shards[shard] = json.loads(read(origin, f"/apt-catalog-facts/20261208/{shard}.json"))
+        require(token in point_fact_shards[shard], f"Point-only listing has no detail record {apt_id}")
     mixed_map_only = (
         ("A13302001", "A13388001", 1332, 510),
         ("A13373301", "A13373302", 1148, 211),

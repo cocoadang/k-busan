@@ -774,6 +774,34 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
                     and grade.get("crossings") is None,
                     f"Approved school score missing from the catalog directory for {apt_id}")
 
+    access_fill = json.loads(read(origin, "/apt-hex-access/20261209/vacant-axis-fill.json"))
+    require(len(access_fill) == 389
+            and sum("school" in item for item in access_fill.values()) == 386
+            and sum("station" in item for item in access_fill.values()) == 6
+            and all(axis[3] == "boundary" for item in access_fill.values() for axis in item.values()),
+            "Apt verified vacant access-axis supplement is missing or not distance-only")
+    survey_fill = json.loads(read(origin, "/apt-catalog-terrain/seoul-survey-dec09-supplement.json"))
+    require(len(survey_fill) == 14,
+            "Apt verified terrain supplement is incomplete")
+    market_backfill = json.loads(read(origin, "/apt-catalog-market-backfill/20261209.json"))
+    require(len(market_backfill) == len(set(market_backfill)) == 2020,
+            "Apt bulk transaction listing availability is incomplete")
+    for backfill_id, since, through, count in (
+        ("catalog-00ff4bab962da46c16dc5337", "2025-12-01", "2026-11-30", 6),
+        ("catalog-00080d078e26b98582d9b82b", "2024-12-08", "2026-12-07", 21),
+    ):
+        history = json.loads(read(origin, f"/api/apt/market-history?complex={backfill_id}"))
+        require(backfill_id in market_backfill and history.get("officialSince") == since
+                and history.get("officialThrough") == through and len(history.get("rows", [])) == count,
+                f"Apt bulk transaction history not published: {backfill_id}")
+        rows = [row for row in history["rows"] if summary["fallbackSince"] <= row[0] <= summary["through"]]
+        if rows:
+            date, area, price, _ = max(rows, key=lambda row: (
+                row[0] >= summary["since"], row[2] / row[1], row[0], row[2]))
+            require(summary["peaks"].get(backfill_id) == {
+                "price": price, "area": area, "date": date, "older": date < summary["since"]},
+                f"Apt bulk history and map price disagree: {backfill_id}")
+
     require(set(review_data).issubset(catalog_ids), "Reviewed market entries are missing from the public directory")
     # Shared legal parcel: require two distinct market pins, building groups and saved histories.
     phase_ids = ("catalog-9b2bf36db8e440d8e5c7de23", "catalog-73d677522b97604ecfefe7f8")

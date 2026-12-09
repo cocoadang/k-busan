@@ -64,6 +64,16 @@ export function applyAptHexAccess(grades: AptLocationGrade[], raw?: AptHexAccess
 }
 
 const cached = new Map<string, Promise<Record<string, AptHexAccess>>>();
+let vacantAxisFill: Promise<Record<string, AptHexAccess>> | undefined;
+function fetchVacantAxisFill() {
+  vacantAxisFill ??= fetch('/apt-hex-access/20261209/vacant-axis-fill.json', { signal: AbortSignal.timeout(8000) })
+    .then(response => {
+      if (!response.ok) throw Error('APT_HEX_VACANT_AXIS_FILL_UNAVAILABLE');
+      return response.json() as Promise<Record<string, AptHexAccess>>;
+    })
+    .catch(() => { vacantAxisFill = undefined; return {} as Record<string, AptHexAccess>; });
+  return vacantAxisFill;
+}
 export function fetchCatalogAptHexAccess(id: string): Promise<AptHexAccess | undefined> {
   const token = /^catalog-([a-f0-9]{24})$/.exec(id)?.[1];
   if (!token) return Promise.resolve(undefined);
@@ -77,5 +87,10 @@ export function fetchCatalogAptHexAccess(id: string): Promise<AptHexAccess | und
       }).catch(error => { cached.delete(key); throw error; });
     cached.set(key, shard);
   }
-  return shard.then(rows => rows[token]);
+  return Promise.all([shard, fetchVacantAxisFill()]).then(([rows, fills]) => {
+    const original = rows[token];
+    const fill = fills[token];
+    // A supplement can never replace a documented route or a prior review.
+    return original && fill ? { ...fill, ...original } : original ?? fill;
+  });
 }

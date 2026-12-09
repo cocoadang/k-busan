@@ -1,16 +1,16 @@
 import { aptRecentMarketPin, aptRecentMarketPinText, aptMarketStart, aptMarketStartZoom } from './aptRecentMarketPin';
 import { recentMarketPeakBasis, type RecentMarketPeak, type RecentMarketPeaks } from '../../../src/housing/aptRecentMarketPeaks';
-import { fetchAptMapTerrain, useSupplementalAptTerrain } from '../../../src/housing/aptCatalogTerrain';
+import { fetchAptMapTerrain } from '../../../src/housing/aptCatalogTerrain';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import { X } from 'lucide-react';
 import { AptKakaoMap, loadAptKakaoMaps } from './AptKakaoMap';
 import { aptOutlineLabelPoint, isAptReferenceOutline, aptProjectAreaColor, outlineAttribution, loadAptComplexOutline, type AptOutline, type AptOutlineSource } from '../../../src/housing/aptComplexOutline';
-import { aptCatalogLocationGrades, fetchAptCatalogFacts, type AptCatalogFacts } from '../../../src/housing/aptCatalogFacts';
-import { applyAptHexAccess, fetchCatalogAptHexAccess, type AptHexAccess } from '../../../src/housing/aptHexAccess';
-import { scoreAptLocation } from '../../../src/housing/aptLocationScores';
+import { fetchAptCatalogFacts, type AptCatalogFacts } from '../../../src/housing/aptCatalogFacts';
+import { fetchCatalogAptHexAccess, type AptHexAccess } from '../../../src/housing/aptHexAccess';
+import { aptMapRadar } from '../../../src/housing/aptMapRadar';
+import { hasVerifiedAptMarketBackfill } from '../../../src/housing/aptMarketBackfillAvailability';
 import { aptCatalogSchoolBoundaryGrade, fetchAptCatalogMapExtras, type AptCatalogMapExtras } from '../../../src/housing/aptCatalogMapDetails';
-import { applyAptSchoolProximity } from '../../../src/housing/aptSchoolProximity';
 import { aptCatalogMapMarkers, catalogVerifiedPoint, catalogBoundaryRecordForSelection, canonicalAptMapId, canonicalAptMapPoints, verifiedAptParcelCorrections,type CorrectedAptParcel, type CatalogBoundary, type CatalogVerifiedPoint } from '../../../src/housing/aptCatalogBoundaryTiles';
 import { type AptLocationGrade } from '../../../src/housing/aptLocationScores';
 import { aptComplexGroup, aptDisplayName } from '../../../src/housing/aptComplexNames';
@@ -233,15 +233,8 @@ function MarketDetails({ complex, preferredArea, facts, catalogOnly, catalogMark
   const rental = aptRentalMapLabel(complex);
   const kstYear = Number(new Intl.DateTimeFormat('en', { year:'numeric',timeZone:'Asia/Seoul' }).format(new Date()));
   const mixed = mixedTenureHouseholds(complex.id);
-  const catalogGrades = complex.marketOnly ? aptCatalogLocationGrades(facts?.[5] ?? (mixed ? mixed.homes : null), facts?.[6] ?? (mixed ? complex.approvalDate : null) ?? null, kstYear, facts?.[0] ?? complex.name) : null;
-  const grades = catalogGrades ?? complex.grades;
   const schoolGrade = school && complex.marketOnly ? aptCatalogSchoolBoundaryGrade(school) : undefined;
-  const allGrades = grades.map((grade,index) => index===5 && schoolGrade ? schoolGrade :
-    index===4 ? useSupplementalAptTerrain(grade, terrain) : grade);
-  const inferred = catalogGrades && access ? applyAptHexAccess(allGrades, access) : allGrades;
-  const withAccess = catalogGrades ? applyAptSchoolProximity(inferred,complex.id) : inferred;
-  const displayGrades = withAccess === allGrades ? allGrades : scoreAptLocation(withAccess, complex.homes, null)
-    .map((grade, index) => index === 1 || index === 5 ? grade : allGrades[index]);
+  const displayGrades = aptMapRadar(complex, kstYear, { facts, terrain, school, access });
   return <article className="rounded-xl border border-slate-200 bg-white p-4" aria-labelledby="market-complex">
     <h2 id="market-complex" className="flex items-baseline gap-2 pr-10 text-lg font-bold">
       <span className="min-w-0 truncate" title={name}>{name}</span>
@@ -370,12 +363,12 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
     }).catch(() => { if (current) setCatalogResult({ id: selectedId, error: true }); });
     return () => { current = false; };
   }, [selectedId]);
-  const [mapExtras,setMapExtras] = useState<{id:string;extras?:AptCatalogMapExtras;access?:AptHexAccess;point?:CatalogVerifiedPoint}>();
+  const [mapExtras,setMapExtras] = useState<{id:string;extras?:AptCatalogMapExtras;access?:AptHexAccess;point?:CatalogVerifiedPoint;verifiedMarket?:boolean}>();
   useEffect(() => {
     if (!selectedId?.startsWith('catalog-')) return;
     let active=true;
-    void Promise.all([fetchAptCatalogMapExtras(selectedId).catch(()=>undefined), fetchCatalogAptHexAccess(selectedId).catch(()=>undefined), catalogVerifiedPoint(selectedId).catch(()=>undefined)])
-      .then(([extras,access,point])=>{if(active)setMapExtras({id:selectedId,extras,access,point});});
+    void Promise.all([fetchAptCatalogMapExtras(selectedId).catch(()=>undefined), fetchCatalogAptHexAccess(selectedId).catch(()=>undefined), catalogVerifiedPoint(selectedId).catch(()=>undefined), hasVerifiedAptMarketBackfill(selectedId).catch(()=>false)])
+      .then(([extras,access,point,verifiedMarket])=>{if(active)setMapExtras({id:selectedId,extras,access,point,verifiedMarket});});
     return ()=>{active=false;};
   },[selectedId]);
   const officialPoint = mapExtras?.id===selectedId ? mapExtras?.point : undefined;
@@ -416,7 +409,7 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
         <div className="pointer-events-none sticky top-0 z-10 flex h-0 justify-end pr-2">
           <button type="button" aria-label="아파트 상세 닫기" onClick={clearSelection} className="pointer-events-auto mt-2 grid size-10 place-items-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm"><X aria-hidden="true" className="size-5"/></button>
         </div>
-        <MarketDetails complex={selected} preferredArea={preferredArea} facts={facts} catalogOnly={!liveSelection} catalogMarketAvailable={officialPoint?.[4] === true} school={supplementalMapData?.[1]} assignedSchool={supplementalMapData?.[2]} pointSchool={officialPoint?.[5] ?? undefined} access={mapExtras?.id === selectedId ? mapExtras?.access : undefined} verifiedParcel={selectedParcel} terrain={terrainResult?.id === selectedId ? terrainResult?.grade : undefined} catalogMarketState={extraLoading ? 'loading' : extraFailed ? 'unavailable' : 'ready'} />
+        <MarketDetails complex={selected} preferredArea={preferredArea} facts={facts} catalogOnly={!liveSelection} catalogMarketAvailable={officialPoint?.[4] === true || (mapExtras?.id === selectedId && mapExtras?.verifiedMarket === true)} school={supplementalMapData?.[1]} assignedSchool={supplementalMapData?.[2]} pointSchool={officialPoint?.[5] ?? undefined} access={mapExtras?.id === selectedId ? mapExtras?.access : undefined} verifiedParcel={selectedParcel} terrain={terrainResult?.id === selectedId ? terrainResult?.grade : undefined} catalogMarketState={extraLoading ? 'loading' : extraFailed ? 'unavailable' : 'ready'} />
       </aside>}
     </div>}
   </div>;

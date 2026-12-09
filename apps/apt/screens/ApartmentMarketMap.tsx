@@ -28,7 +28,7 @@ function usablePoint(complex: Complex): complex is Complex & { coordinates: [num
 const floorPlanNames = new Set(floorPlanCatalog.apartments.map(apartment => apartment.name));
 
 const supplementalMarkerStyle = (active: boolean, peak?:RecentMarketPeak, supplemental = true, name?:string) => L.divIcon({
-  ...(name ? {className:active?'rounded-md ring-2 ring-blue-700':'',html:aptRecentMarketPin(name,peak),iconSize:peak?.older?[60,44]:peak?[48,32]:[76,32],iconAnchor:peak?.older?[30,22]:peak?[24,16]:[38,16]} : {
+  ...(name ? {className:active?'rounded-md ring-2 ring-blue-700':'',html:aptRecentMarketPin(name,peak),iconSize:peak?[48,32]:[76,32],iconAnchor:peak?[24,16]:[38,16]} : {
 
   className: '',
   html: active

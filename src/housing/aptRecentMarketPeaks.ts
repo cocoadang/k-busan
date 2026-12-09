@@ -4,7 +4,7 @@ export type RecentMarketPeak = { price: number; area: number; date: string; olde
 export type RecentMarketPeaks = Readonly<Record<string, RecentMarketPeak>>;
 export const recentMarketPeakDays = 90;
 export const recentMarketPeakFallbackDays = 365;
-export const recentMarketPeakBasis = 'gross-90d-fallback-365d-v2';
+export const recentMarketPeakBasis = 'sqm-90d-fallback-365d-v3';
 const day = 86_400_000;
 const iso = (time:number) => new Date(time).toISOString().slice(0,10);
 
@@ -21,8 +21,10 @@ export function recentMarketPeakWindow(now = Date.now()) {
 
 function preferred(candidate:RecentMarketPeak,current:RecentMarketPeak) {
   if(candidate.older!==current.older)return !candidate.older;
-  return candidate.price>current.price || (candidate.price===current.price &&
-    (candidate.date>current.date || (candidate.date===current.date && candidate.area>current.area)));
+  // Compare the reported unit prices without rounding either unit area.
+  const candidateRate=candidate.price/candidate.area, currentRate=current.price/current.area;
+  return candidateRate>currentRate || (candidateRate===currentRate &&
+    (candidate.date>current.date || (candidate.date===current.date && candidate.price>current.price)));
 }
 
 export function calculateRecentMarketPeaks(

@@ -322,20 +322,27 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     reviewed_eight = json.loads((Path(__file__).resolve().parents[1] /
                                  "src/housing/aptSchoolNearEightEvidence.20261209.json").read_text(encoding="utf-8"))
     mapped_footway = {apt_id: row for apt_id, row in reviewed_eight.items() if row.get("footway")}
-    require(len(reviewed_eight) == 28 and sum(row["assigned"] for row in reviewed_eight.values()) == 24
+    naver_coverage = {apt_id: row for apt_id, row in reviewed_eight.items() if row.get("naver")}
+    require(len(reviewed_eight) == 43 and sum(row["assigned"] for row in reviewed_eight.values()) == 37
+            and len(naver_coverage) == 15 and sum(row["assigned"] for row in naver_coverage.values()) == 13
+            and sum(row["mappedRoad"] for row in naver_coverage.values()) == 2
+            and not (mapped_footway.keys() & naver_coverage.keys())
             and len(mapped_footway) == 13 and sum(row["assigned"] for row in mapped_footway.values()) == 12
             and not (reviewed_eight.keys() & school_roads.keys()),
-            "Unexpected scope of the fifteen aerial and thirteen mapped-footway school proximity cases")
+            "Unexpected scope of the aerial, mapped-footway and NAVER coverage school proximity cases")
     for apt_id, reviewed in reviewed_eight.items():
         old = school_neighbours.get(apt_id)
-        require(5 < reviewed["metres"] <= 8 and reviewed["aerial"].startswith("https://server.arcgisonline.com/")
+        require(5 < reviewed["metres"] <= 8 and (reviewed["aerial"].startswith("https://server.arcgisonline.com/")
+                    or reviewed.get("naver") and reviewed["aerial"].startswith("https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/"))
                 and (not reviewed.get("footway") or re.fullmatch(r"https://www\.openstreetmap\.org/way/\d+", reviewed["footway"]))
+                and (not reviewed.get("naver") or reviewed["naver"] ==
+                     "https://navermaps.github.io/maps.js.ncp/docs/tutorial-1-Layers.html")
                 and (old is None or old == [reviewed["name"],reviewed["metres"],reviewed["campus"],"near"]),
                 f"Invalid or mismatched school evidence for {apt_id}")
         if apt_id in by_id:
             grade = by_id[apt_id]["grades"][5]
             require(grade.get("schoolProximity") == "near-eight-reviewed" and grade.get("score") == 10
-                    and grade.get("source") == (reviewed.get("footway") or reviewed["aerial"]) and grade.get("crossings") is None,
+                    and grade.get("source") == (reviewed.get("naver") or reviewed.get("footway") or reviewed["aerial"]) and grade.get("crossings") is None,
                     f"User-approved school score missing for {apt_id}")
     for apt_id, (name, distance, ref, kind) in school_neighbours.items():
         require(kind == "touch" and distance == 0 or kind == "near-five" and 0 < distance <= 5
@@ -719,7 +726,7 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
                 f"Verified mixed-tenure catalog listing missing or duplicated: {owner}")
     # The map can also resolve catalog-only selections directly from its static facts shards.
     facts_shards = {}
-    for apt_id in mapped_footway.keys() - (by_id.keys() | by_catalog.keys()):
+    for apt_id in (mapped_footway.keys() | naver_coverage.keys()) - (by_id.keys() | by_catalog.keys()):
         require(re.fullmatch(r"catalog-[a-f0-9]{24}", apt_id), f"Missing mapped-footway complex {apt_id}")
         token = apt_id.removeprefix("catalog-")
         shard = token[0]
@@ -730,7 +737,7 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
         if apt_id in by_catalog:
             grade = by_catalog[apt_id]["grades"][5]
             require(grade.get("score") == 10 and grade.get("schoolProximity") == "near-eight-reviewed"
-                    and grade.get("source") == (review.get("footway") or review["aerial"])
+                    and grade.get("source") == (review.get("naver") or review.get("footway") or review["aerial"])
                     and grade.get("crossings") is None,
                     f"Approved school score missing from the catalog directory for {apt_id}")
 

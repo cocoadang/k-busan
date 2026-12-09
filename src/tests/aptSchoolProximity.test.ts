@@ -58,13 +58,17 @@ test('only a road confirmed at the exact measured school gap reduces five metres
   assert.equal(schoolProximityGrade(['초',0,'way/123','touch'],road)?.score,10);
 });
 
-test('the fifteen imagery cases and thirteen user-approved footway cases get 10 with distinct evidence', ()=>{
-  const entries=Object.entries(eight) as Array<[string,{metres:number;assigned:boolean;aerial:string;footway?:string}]>;
+test('user-approved imagery, footway and Naver coverage cases get 10 with distinct evidence', ()=>{
+  const entries=Object.entries(eight) as Array<[string,{metres:number;assigned:boolean;aerial:string;footway?:string;naver?:string;mappedRoad?:boolean}]>;
   const onMap=entries.filter(([,e])=>e.footway);
-  assert.equal(entries.length,28);
+  const naver=entries.filter(([,e])=>e.naver);
+  assert.equal(entries.length,43);
+  assert.equal(naver.length,15);
+  assert.equal(naver.filter(([,e])=>e.assigned).length,13);
+  assert.equal(naver.filter(([,e])=>e.mappedRoad).length,2);
   assert.equal(onMap.length,13);
   assert.equal(onMap.filter(([,e])=>e.assigned).length,12);
-  assert.equal(entries.filter(([,e])=>!e.footway && e.assigned).length,12);
+  assert.equal(entries.filter(([,e])=>!e.footway && !e.naver && e.assigned).length,12);
   for (const [id,e] of entries) {
     assert.ok(e.metres>5 && e.metres<=8);
     const g=scoreAptLocation(applyAptSchoolProximity(grades,id),0,null)[5];
@@ -72,12 +76,14 @@ test('the fifteen imagery cases and thirteen user-approved footway cases get 10 
     assert.equal(g.schoolProximity,'near-eight-reviewed');
     assert.equal(g.distanceBasis,'boundary');
     assert.equal(g.crossings,undefined);
-    assert.match(g.label ?? '',e.footway ? /초품아.*차도 미확인.*우선 반영/ : /초품아.*항공사진 기준/);
-    assert.equal(g.source,e.footway ?? e.aerial);
-    if (e.footway) assert.doesNotMatch(g.summary ?? '',/차도가 보이지 않습니다/);
+    assert.match(g.label ?? '',e.naver ? /네이버 거리뷰 표시 없음.*우선 반영/ : e.footway ? /초품아.*차도 미확인.*우선 반영/ : /초품아.*항공사진 기준/);
+    assert.equal(g.source,e.naver ?? e.footway ?? e.aerial);
+    if (e.footway || e.naver) assert.doesNotMatch(g.summary ?? '',/차도가 보이지 않습니다/);
+    if (e.naver) assert.match(g.summary ?? '',/차도가 없다는 뜻은 아니며/);
+    if (e.mappedRoad) assert.match(g.summary ?? '',/지도상 차도 표기는 있으나/);
     if (!e.assigned) assert.match(g.summary ?? '',/배정 여부는 미확인/);
   }
-  for (const id of ['A10020302','A42385302','unverified']) {
+  for (const id of ['A10023279','A42385302','unverified']) {
     assert.equal(reviewedAptNearEightGrade(id),undefined);
     assert.notEqual(applyAptSchoolProximity(grades,id)[5].score,10);
   }

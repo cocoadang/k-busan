@@ -866,6 +866,11 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
         require(river_access[1].get("score") == 10 and river_access[5].get("score") == 3
                 and river_access[1].get("distanceBasis") == river_access[5].get("distanceBasis") == "boundary",
                 "Approved housing-plan reference distances missing")
+    prestier = by_catalog["catalog-a9acbd7896c008a2a0dd54bf"]
+    if prestier.get("outlineSource") == "sales_plan":
+        require(prestier["grades"][1].get("score") is not None and prestier["grades"][5].get("score") is not None
+                and prestier["grades"][1].get("distanceBasis") == prestier["grades"][5].get("distanceBasis") == "boundary",
+                "Prestier approved site-plan distance and route distinction missing")
     reviewed_access = json.loads(read(origin, "/apt-hex-access/20261209/parcel-reviewed-fill.json"))
     require(all(axis[3] in {"boundary", "walk", "boundary-touch"}
                 for entry in reviewed_access.values() for axis in entry.values())

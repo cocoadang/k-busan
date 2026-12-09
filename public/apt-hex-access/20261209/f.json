@@ -299,5 +299,6 @@
   "ffcf2e26ff15722b59fd4865":{"station":["어룡 2번 출구",1146,"3408392946","walk",1],"school":["민락초등학교",2.5,"way/469079133","boundary",null]},
   "ffcf42f4075d446f2f09ec3a":{"station":["오이도 1번 출구",1153.5,"3403277122","boundary",null],"school":["서해초등학교",34.3,"way/493374773","boundary",null]},
   "ffd2d610104420db9f2c6411":{"station":["대화 5번 출구",75.7,"3403538130","boundary",null],"school":["장성초등학교",62.5,"way/499636137","boundary",null]},
-  "ffe98bdec5a18498d6b4470f":{"station":["가양 4번 출구",2034.3,"3396415933","boundary",null],"school":["덕은한강초등학교",227.4,"way/1106792322","boundary",null]}
+  "ffe98bdec5a18498d6b4470f":{"station":["가양 4번 출구",2034.3,"3396415933","boundary",null],"school":["덕은한강초등학교",227.4,"way/1106792322","boundary",null]},
+  "fd885273faf1eecbfe63011d":{"station":["답십리 1번 출구",733,"3402983945","walk",1,"https://map.kakao.com/?map_type=TYPE_MAP&target=walk&rt=511959%2C1131514%2C511419%2C1130088&rt1=%EB%8B%B5%EC%8B%AD%EB%A6%AC%EB%8C%80%EC%9A%B0%20%EB%B3%B4%ED%96%89%EB%A1%9C&rt2=%EB%8B%B5%EC%8B%AD%EB%A6%AC%EC%97%AD%201%EB%B2%88%20%EC%B6%9C%EA%B5%AC&rtIds=%2C&rtTypes=%2C"],"school":["서울전농초등학교",19.7,"way/416573912","boundary",null]}
 }

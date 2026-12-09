@@ -291,5 +291,6 @@
   "8facaf9103ab93f2eab1af57":{"station":["중계 1번 출구",25.6,"3401391018","boundary",null]},
   "8fc6107dce6a8f9ce348493b":{"station":["명일 1번 출구",405.4,"3401477826","boundary",null]},
   "8fd18b8d821818222eedf7aa":{"station":["구리 6번 출구",1605,"12121815009","walk",1],"school":["수택초등학교",781,"way/471525343","walk",1]},
-  "8ff62d854e5acf625110d35d":{"station":["장자호수공원 5번 출구",541.3,"12121815003","boundary",null],"school":["토평초등학교",0.6,"way/471527472","boundary",null]}
+  "8ff62d854e5acf625110d35d":{"station":["장자호수공원 5번 출구",541.3,"12121815003","boundary",null],"school":["토평초등학교",0.6,"way/471527472","boundary",null]},
+  "82fd593bc8cfadba5a77c1c3":{"station":["독산 3번 출구",33.4,"8211893622","boundary",null]}
 }

@@ -322,5 +322,8 @@
   "afe18d1e8bf267bd7f6bc925":{"station":["구일 1번 출구",408.1,"3406758684","boundary",null]},
   "afea009e1068c2b4424d3ee6":{"station":["월계 3번 출구",218.7,"3404991214","boundary",null],"school":["서울연지초등학교",348.9,"way/781267880","boundary",null]},
   "afeb0ebaa4530deae978e66d":{"station":["성균관대 2번 출구",343.6,"3405090834","boundary",null],"school":["천일초등학교",227.4,"way/549096176","boundary",null]},
-  "affeefb5eb2e62df0a0de7e8":{"station":["성균관대 1번 출구",2358.7,"3405090833","boundary",null],"school":["수일초등학교",395.2,"way/469494748","boundary",null]}
+  "affeefb5eb2e62df0a0de7e8":{"station":["성균관대 1번 출구",2358.7,"3405090833","boundary",null],"school":["수일초등학교",395.2,"way/469494748","boundary",null]},
+  "a27065402e22d6f66f17b897":{"station":["독산 1번 출구",443.3,"3404991300","boundary",null],"school":["서울두산초등학교",248.2,"way/407459009","boundary",null]},
+  "a32ce4da6ad769f73dee70dd":{"station":["역촌 4번 출구",155.4,"3401440816","boundary",null],"school":["서울녹번초등학교",192.1,"way/462684579","boundary",null]},
+  "af6f269ab4c3ec131f4ef75e":{"station":["철도역 1번 출구",1043.4,"3405014082","boundary",null],"school":["서울상지초등학교",100.0,"way/690402596","boundary",null]}
 }

@@ -699,6 +699,27 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
             and verified_point_index["source"].startswith("https://data.seoul.go.kr/")
             and verified_point_index["gyeonggiSource"] == "https://www.data.go.kr/data/15045882/fileData.do",
             "Verified point-only map inventory overlaps existing listings")
+    owner_tier_changes = {
+        "서현": ("효자촌(현대)", None, "catalog-1e919067ebbcf599f1e6c236"),
+        "명일": ("삼익맨션", "강동헤리티지자이", "catalog-d8e2509bda8bbb42f085de41"),
+        "북아현": ("신촌푸르지오", None, "catalog-369cafb253a99731a0156f53"),
+        "신길": ("신길파크자이", "영등포푸르지오", "catalog-80de6b2cca05dba7cdc30af2"),
+        "정자": ("더샵 분당파크리버", "미켈란쉐르빌", "catalog-4f99483ac50b7beee7799446"),
+        "마곡": ("마곡엠밸리7단지", "우장산힐스테이트", "A15721007"),
+        "답십리": ("성동자이리버뷰 (청계리버뷰자이)", None, "catalog-3eb342de667d836b8744596a"),
+    }
+    for area, (name, removed, apt_id) in owner_tier_changes.items():
+        ranking = tier_rows[area]["rankedComparisons"]
+        matches = [q for q in ranking if q["name"] == name]
+        require(len(matches) == 1 and (matches[0].get("id") or matches[0].get("marketId")) == apt_id
+                and all(q["name"] != removed for q in ranking), f"Requested Apt tier edit missing or duplicated: {area}")
+    xi = next(q for q in tier_rows["답십리"]["rankedComparisons"] if q.get("marketId") == "catalog-3eb342de667d836b8744596a")
+    require(xi.get("projectReference") == "https://xi.co.kr/cgr/view?cmsMenuSeq=19318"
+            and xi.get("outline") and xi.get("outlineSource") == "housing_plan", "Seongdong Xi reference or site-plan outline missing")
+    point_boundary_records = verified_point_index.get("boundaryEvidence", {})
+    require(len(point_boundary_records) == 23
+            and point_boundary_records.keys() == {apt_id for apt_id, p in points.items() if len(p) >= 7 and p[6]},
+            "Verified catalog boundary cohort differs")
     point_fact_shards = {}
     for apt_id, point in points.items():
         name, lat, lon, rental = point[:4]

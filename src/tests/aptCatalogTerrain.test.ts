@@ -15,7 +15,10 @@ test('official terrain observations fill missing grades without overriding exist
 
 test('published terrain observations have unique and valid complex identifiers', () => {
   const observations = JSON.parse(readFileSync('public/apt-catalog-terrain/seoul-survey-v1.json', 'utf8'));
-  assert.equal(Object.entries(observations).length, 988);
+  const { points } = JSON.parse(readFileSync('public/apt-catalog-points/20261209.json', 'utf8'));
+  const keys = Object.keys(observations);
+  assert.equal(keys.filter(id => Object.hasOwn(points, id)).length, 77);
+  assert.equal(keys.filter(id => !Object.hasOwn(points, id)).length, 988);
   for (const [id, data] of Object.entries(observations)) {
     assert.match(id, /^(?:catalog-[a-f0-9]{24}|A\d{8})$/);
     assert.ok(aptCatalogTerrainGrade(data), id);

@@ -22,8 +22,8 @@ test('map-only identities link to source-matched transaction history, not the ex
     assert.equal(aptCatalogMarketHistory(known.id)?.rows.length,expected);
   }
   const records=aptCatalogMarketDirectory();
-  assert.equal(records.length,160);
-  assert.equal(records.reduce((n,value)=>n+(aptCatalogMarketHistory(value.id)?.rows.length ?? 0),0),5813);
+  assert.equal(records.length,169);
+  assert.equal(records.reduce((n,value)=>n+(aptCatalogMarketHistory(value.id)?.rows.length ?? 0),0),5871);
   assert.equal(aptCatalogMarketHistory('toString'),undefined);
   assert.match(aptCatalogMarketTierLink('잠원',{name:'반포센트럴자이',homes:757,coordinates:[37.507069,127.001701]}) ?? '',/^catalog-/);
   assert.equal(aptCatalogMarketTierLink('잠원',{name:'반포센트럴자이',homes:758,coordinates:[37.507069,127.001701]}),undefined);
@@ -109,7 +109,7 @@ test('bulk repaired tier references stay unique and open the same stored market 
   for (const [id, row] of Object.entries({...saved,...followup})) {
     const ref = {name:row.name,homes:row.homes,coordinates: row.tierAnchor as [number,number]};
     assert.equal(aptCatalogMarketTierLink(row.tierArea,ref),id);
-    assert.ok(officialAptTierBoundary(row.tierArea,ref)?.outline.length);
+    assert.equal(Boolean(officialAptTierBoundary(row.tierArea,ref)?.outline?.length), "outline" in row);
     const rows = aptCatalogMarketHistory(id)?.rows ?? [];
     assert.equal(rows.length,row.rows.length);
     assert.equal(new Set(rows.map(r=>r.join('|'))).size,rows.length);
@@ -139,4 +139,14 @@ test('Acro Samsung links to its own two MOLIT trades and retains the OSM attribu
   assert.equal(record.outlineSource,'osm');
   assert.equal(shape?.outlineSource,'osm');
   assert.deepEqual(aptCatalogMarketHistory(id)?.rows,[['2026-08-21',104.9,530000,3],['2026-05-07',104.94,590000,5]]);
+});
+
+test('verified rights have an internal detail without becoming ordinary sales', () => {
+  for (const [id,n] of [['catalog-a9acbd7896c008a2a0dd54bf',23],['catalog-b322aac0280f35453c4ee2ad',3]] as const) {
+    const history=aptCatalogMarketHistory(id);
+    assert.ok(history?.rightsSource);
+    assert.equal(history.rightsRows?.length,n);
+    assert.deepEqual(history.rows,[]);
+    assert.ok(history.rightsRows?.every(row=>row[4]==='입주권' || row[4]==='분양권'));
+  }
 });

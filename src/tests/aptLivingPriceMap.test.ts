@@ -957,3 +957,15 @@ test('tier center follows verified public representative coordinates, including 
   assert.deepEqual(aptRepresentativeMedian([{coordinates:[37.55,127.1]},{},{coordinates:[37.57,127.2]}]),[37.56,127.15]);
   assert.equal(aptRepresentativeMedian([{}]),undefined);
 });
+
+test('East Pangyo keeps its two existing representatives and selects the three requested replacements', () => {
+  const monthWindow=Array.from({length:12},(_, i)=>{const d=new Date(Date.UTC(2025,11+i));return d.toISOString().slice(0,7).replace('-','');});
+  const { rows }=aptLivingPriceRows({directory:[],prices:{},months:monthWindow,priceBasis:'highest-unit-price',
+    minimumHouseholds:400,householdWeight:true,
+    referenceHouseholds:expansionComparables.homes,representativeLocations:expansionComparables.coordinates as unknown as Record<string,[number,number]>,
+    verifiedSupplement:expansionComparables.rows as unknown as AptTierVerifiedRow[]});
+  const top=rows.find(r=>r.name==='동판교')?.rankedComparisons ?? [];
+  assert.equal(top.length,5);
+  assert.deepEqual(new Set(top.map(x=>x.name)),new Set(['판교푸르지오그랑블','봇들마을7단지','백현마을2단지','봇들마을8단지','봇들마을9단지']));
+  assert.ok(Math.abs(top.reduce((sum,r)=>sum+r.weight,0)-1)<1e-9);
+});

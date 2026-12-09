@@ -24,6 +24,7 @@ import m16 from './apt-map-outlines/market-official-dec08-17.json';
 import m17 from './apt-map-outlines/market-official-dec08-18.json';
 import type { AptOutline } from './aptComplexOutline';
 import type { Sale } from './aptBudgetSales';
+import { aptCatalogLocationGrades } from './aptCatalogFacts';
 
 type Point=[number,number];
 type Match={name:string; coordinates?: Point; homes?:number};
@@ -42,10 +43,12 @@ export function aptCatalogMarketTierLink(area:string,item:Match) {
   return found && item.homes===found.homes && near(item.coordinates,found.coordinates) ? found.id : undefined;
 }
 export function aptCatalogMarketDirectory() {
+  const year = new Date(Date.now() + 9 * 3_600_000).getUTCFullYear();
   return Object.entries(table).flatMap(([id,value])=>value ? [{
     id,name:value.name,address:value.address,homes:value.homes,coordinates:value.coordinates,
     approvalDate:value.approvalDate,outline:value.outline,outlineSource:'vworld' as const,marketOnly:true,
-    grades:[],district:'',dong:'',region:'',
+    grades:aptCatalogLocationGrades(value.homes, value.approvalDate ?? null, year, value.name),
+    district:'',dong:'',region:'',
   }] : []);
 }
 export function aptCatalogMarketHistory(id:string) {

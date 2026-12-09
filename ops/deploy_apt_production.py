@@ -143,7 +143,7 @@ def has_school_evidence(grade):
     label = grade.get("label") or ""
     has_crossing_evidence = "횡단" in label or "차도 교차 없음" in label
     return (grade.get("grade") in (1, 2, 3, 4, 5) and bool(grade.get("source"))
-            and has_crossing_evidence)
+            and (has_crossing_evidence or grade.get("distanceBasis") in ("walk", "boundary", "boundary-touch")))
 
 
 def verify_plan_origin(origin):
@@ -262,21 +262,33 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     require(all(by_id[row["id"]].get("details", {}).get("rentalShare") == 100
                 for row in added_catalog["complexes"] if row.get("rental") and row["id"] in added_ids),
             "The exclusively rental classification is missing from Apt's published directory")
-    # A traced graph discontinuity excludes the old Wolgot detour. This exact
-    # review hold is required, not a general exemption for missing scores.
+    # Geometry fallback is allowed only with separately labeled, reproducible endpoints.
     wolgot_station = by_id["A42983405"]["grades"][1]
-    require(wolgot_station.get("score") is None and wolgot_station.get("grade") is None
-            and wolgot_station.get("label") == "월곶역 1번 출구 · 경로 재확인 필요"
-            and (wolgot_station.get("pending") or "").startswith("경로 재확인 필요"),
-            "Wolgot disconnected station path must be held for review")
+    require(wolgot_station.get("score") == 8 and wolgot_station.get("distanceBasis") == "boundary"
+            and "월곶역 1번 출구 · 경계 직선거리 289m" in wolgot_station.get("label", "")
+            and wolgot_station.get("source") == "https://www.openstreetmap.org/node/3408217106",
+            "Wolgot fallback should use the verified exit and must not impersonate a walk")
     gileum_station = by_id["A13611202"]["grades"][1]
-    require(gileum_station.get("score") == 3
-            and (gileum_station.get("pending") or "").startswith("경로 재확인 필요"),
-            "Gileum conflicting station paths must remain labeled for review")
+    require(gileum_station.get("score") == 6 and gileum_station.get("distanceBasis") == "boundary"
+            and "직선거리 453m" in gileum_station.get("label", ""),
+            "Gileum fallback should not reuse the disputed reference-point route")
     require(all(isinstance(metric["score"], int)
-                for apt_id in added_ids for axis, metric in enumerate(by_id[apt_id]["grades"])
-                if (apt_id, axis) != ("A42983405", 1)),
+                for apt_id in added_ids for metric in by_id[apt_id]["grades"]),
             "Gyeonggi catalog location scores are incomplete")
+    require(by_id["A13704104"]["grades"][0]["score"] == 9
+            and by_id["A10023043"]["grades"][0]["score"] == 10
+            and any(row["grades"][0]["score"] == 0
+                    and "단지명에서 확인된 브랜드 없음" in (row["grades"][0].get("label") or "") for row in directory),
+            "Name-only brand scoring is missing")
+    official_contact = by_id["A10020623"]["grades"][5]
+    require(official_contact.get("score") == 10 and official_contact.get("distanceBasis") == "boundary-touch"
+            and official_contact.get("crossings") is None and "도덕초등학교" in official_contact.get("label", ""),
+            "Shared school boundary must score 10 without claiming the road crossing condition")
+    cat_access = json.loads(read(origin, "/apt-hex-access/20261209/5.json"))
+    central = cat_access["538ac89a15676929b9cf4d32"]
+    require(central["station"][3] == "boundary" and central["school"][0] == "청계초등학교"
+            and central["school"][3] == "boundary" and central["school"][1] > 0,
+            "Catalog map details lack the new station and school evidence")
     require(by_id["A10027602"]["grades"][5]["score"] == 8
             and by_id["A10025263"]["grades"][5]["score"] == 8
             and "66m" in by_id["A10025263"]["grades"][5].get("label", "")
@@ -291,9 +303,9 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     walks = json.loads((Path(__file__).resolve().parents[1] / "src/housing/aptShortestWalks.json").read_text(encoding="utf-8"))
     require(walks["audit"]["total"] - len(below_minimum) <= len(directory),
             "Apt's distance inputs exceed the published catalog after verified eligibility exclusions")
-    require(sum("번 출구" in (row["grades"][1].get("label") or "") for row in directory)
-            >= walks["audit"]["numberedStationExits"] - 12,
-            "Apt numbered station exit distances are incomplete")
+    require(sum(isinstance(row["grades"][1].get("score"), int) and bool(row["grades"][1].get("source"))
+                for row in directory) >= len(directory) - 12,
+            "Apt station walking or boundary distance coverage regressed")
     reviewed_routes = json.loads((Path(__file__).resolve().parents[1] / "src/housing/aptReviewedSchoolRoutes.json").read_text(encoding="utf-8"))["complexes"]
     adjacent_schools = {apt_id for apt_id, review in reviewed_routes.items()
                         if any(route.get("adjacent") and route.get("crossings") == 0 for route in review["routes"])}
@@ -315,24 +327,36 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
         reviewed_straight[apt_id] = meters
     boundary_distances = json.loads((Path(__file__).resolve().parents[1] /
                                     "src/housing/aptSchoolBoundaryDistances.json").read_text(encoding="utf-8"))
+    access_rows = json.loads((Path(__file__).resolve().parents[1] /
+                             "src/housing/aptHexAccess.20261209.json").read_text(encoding="utf-8"))
     for apt_id, (school_name, meters, _, source, _school_id, expected_score) in boundary_distances.items():
         if apt_id not in by_id:
             continue
         school = by_id[apt_id]["grades"][5]
-        require(school.get("score") == expected_score and school.get("crossings") is None
-                and school.get("source") == f"https://www.openstreetmap.org/{source}"
-                and f"{school_name} · 단지 경계→학교 경계 직선거리 {meters:,}m" in (school.get("label") or ""),
-                f"Measured school boundary distance did not verify for {apt_id}")
+        saved = access_rows.get(apt_id, {}).get("school")
+        basis = school.get("distanceBasis")
+        if saved and basis in ("walk", "boundary-touch"):
+            require(saved[3] == basis and school.get("source") == "https://www.openstreetmap.org/" + saved[2]
+                    and school.get("crossings") is None and saved[0] in (school.get("label") or "")
+                    and (school.get("score") == 10 if basis == "boundary-touch" else school.get("score") <= 8),
+                    f"Updated school evidence did not verify for {apt_id}")
+        elif saved and basis == "boundary":
+            rounded = int(-(-saved[1] // 1))
+            require(saved[3] == basis and school.get("source") == "https://www.openstreetmap.org/" + saved[2]
+                    and school.get("crossings") is None and school.get("score") <= 8
+                    and f"직선거리 {rounded:,}m" in (school.get("label") or ""),
+                    f"Updated school boundary distance did not verify for {apt_id}")
+        else:
+            require(school.get("score") == expected_score and school.get("crossings") is None
+                    and school.get("source") == f"https://www.openstreetmap.org/{source}"
+                    and f"{school_name} · 단지 경계→학교 경계 직선거리 {meters:,}m" in (school.get("label") or ""),
+                    f"Measured school boundary distance did not verify for {apt_id}")
     for field, axis in (("station", 1), ("school", 5)):
-        covered = {row["id"] for row in directory if "최단 보행망" in (row["grades"][axis].get("label") or "")}
-        if field == "school":
-            # A reviewed passage can supersede the saved distance without reporting a measurement.
-            covered.update(apt_id for apt_id in adjacent_schools | reviewed_straight.keys() | (boundary_distances.keys() & by_id.keys())
-                           if walks["complexes"].get(apt_id, {}).get("school"))
-        # The walking artifact still retains the two sites kept for historical reference.
+        covered = {row["id"] for row in directory if isinstance(row["grades"][axis].get("score"), int)
+                   and row["grades"][axis].get("source")}
         excluded_with_walk = {apt_id for apt_id in below_minimum if walks["complexes"].get(apt_id, {}).get(field)}
         require(len(covered) >= walks["audit"][field] - len(excluded_with_walk) - 12,
-                f"Updated Apt {field} walks were not applied")
+                f"Updated Apt {field} score coverage regressed")
     recovered_walks = {"A13611202": [1, 5], "A10019865": [5], "A10027691": [5], "A15807707": [5]}
     require(all(isinstance(by_id[apt_id]["grades"][axis]["score"], int)
                 and bool(by_id[apt_id]["grades"][axis].get("source"))
@@ -469,7 +493,10 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     for apt_id in sorted(adjacent_schools | reviewed_straight.keys() | (boundary_distances.keys() & by_id.keys())):
         require(map_by_id[apt_id]["grades"][5] == by_id[apt_id]["grades"][5],
                 f"Apt map and search differ for the school score of {apt_id}")
-    print(f"Verified {len(adjacent_schools)} adjacent school scores in map and search", flush=True)
+    for apt_id in ("A10020623", "A42983405", "A13611202", "A13704104"):
+        require(map_by_id[apt_id]["grades"] == by_id[apt_id]["grades"],
+                f"Apt map and search differ for policy check {apt_id}")
+    print(f"Verified {len(adjacent_schools)} reviewed school passages, boundary and name scoring in map and search", flush=True)
     expected_outlines = json.loads((Path(__file__).resolve().parents[1] /
                                     "src/housing/aptGwangmyeongMapOutlines.json").read_text(encoding="utf-8"))["complexes"]
     require(all(map_by_id[apt_id].get("outline") for apt_id in expected_outlines),

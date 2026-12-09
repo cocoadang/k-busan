@@ -39,6 +39,7 @@ export function aptSchoolBoundaryGrade(current: AptLocationGrade, id: string): A
     grade,
     label: `${name} · 단지 경계→학교 경계 직선거리 ${distance.toLocaleString('ko-KR')}m · 횡단 미확인 · © OpenStreetMap contributors`,
     source: `https://www.openstreetmap.org/${campus}`,
+    distanceBasis: "boundary",
     pending: '통학로 차도 횡단 횟수·차로 수 확인 필요',
   };
 }

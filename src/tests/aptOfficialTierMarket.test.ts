@@ -47,3 +47,8 @@ test('Indeogwon The First uses its official MOLIT alias by verified lot, not the
   const result = projectSales([row,{...row,aptNm:'인덕원퍼스비엘',jibun:'661'}],[complex],'202611');
   assert.deepEqual(result.sales[complex.id],[['2026-11-28',84.92,118000,3]]);
 });
+
+import { aptBrandNameGrade } from '../housing/aptBrandNameGrade';
+test('market-only API directory exposes the same name-only brand score', () => {
+  for (const row of aptCatalogMarketDirectory()) assert.deepEqual(row.grades[0], aptBrandNameGrade(row.name));
+});

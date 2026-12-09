@@ -180,6 +180,11 @@ const verifiedSameLivingAreas: Readonly<Record<string,string>> = {
   '왕십리행당':'왕십리','용강생활권':'마포','이문휘경':'이문','천호성내':'천호','청량리':'청량리',
 };
 
+type UnpricedTierRepresentative = {
+  name:string; homes:number; price:null; sales:0; projectReference:string; moveIn:string; parcel:string; source:string; rightsCheckedThrough:string;
+};
+type ReviewedTierSelectionRule = {exclude?:string[];only?:string[];include?:string[][];unpricedRepresentatives?:UnpricedTierRepresentative[]};
+
 type ExactComparison = {
   name:string; tier:string; district:string; dong:string; homes:number;
   kaptId?:string; referenceId:string; coordinates?:[number,number]; canonicalRights?:boolean; canonicalOrdinary?:boolean;
@@ -388,7 +393,7 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
     const members = memberGroups.get(place.name) ?? [];
     const verifiedWiryeMonths=new Set(wiryeVerified.archiveMonths);
     const useWiryeArchive=place.name==='위례' && (supplementGroups.get(place.name)?.length ?? 0)>0;
-    const selectionRules: Record<string,{exclude?:string[];only?:string[];include?:string[][]}> = {...reviewedTiers.selection,...uiwangReview.selection,...indeogwon.selection,...bisan.selection,평촌:pyeongchon.selection};
+    const selectionRules: Record<string,ReviewedTierSelectionRule> = {...reviewedTiers.selection as Record<string,ReviewedTierSelectionRule>,...uiwangReview.selection,...indeogwon.selection,...bisan.selection,평촌:pyeongchon.selection};
     const reviewedSelection = feed.priceBasis==='highest-unit-price' &&
       (feed.minimumHouseholds ?? 0)>=aptLivingMinimumHouseholds ? (selectionRules[place.name] ?? (seoulRefresh.exactComparisons.some(complex=>complex.tier===place.name) ? {} : undefined)) : undefined;
     const scopedExact = reviewedSelection ? exactComparisonArchive.complexes.filter(complex=>complex.tier===place.name) : [];
@@ -560,12 +565,14 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
     // Include reviewed comparable complexes, if eligible, then fill any remaining
     // slots by the same price order. One entry at most for each physical ID group.
     const preferredGroups=reviewedSelection?.include ?? [];
+    const unpricedRepresentatives=reviewedSelection?.unpricedRepresentatives ?? [];
+    const pricedLimit=aptLivingRepresentativeLimit-unpricedRepresentatives.length;
     const preferred=preferredGroups.flatMap(keys=>{
       const found=allCandidates.find(entry=>keys.includes(entry.key));
       return found ? [found] : [];
-    }).slice(0,aptLivingRepresentativeLimit);
+    }).slice(0,pricedLimit);
     const other=allCandidates.filter(entry=>!preferredGroups.some(keys=>keys.includes(entry.key)));
-    const selectedKeys=new Set([...preferred,...other.slice(0,aptLivingRepresentativeLimit-preferred.length)].map(entry=>entry.key));
+    const selectedKeys=new Set([...preferred,...other.slice(0,pricedLimit-preferred.length)].map(entry=>entry.key));
     const top=allCandidates.filter(entry=>selectedKeys.has(entry.key));
     const complexCount=top.length;
     const deals=top.reduce((n,row)=>n+row.sales,0);
@@ -615,7 +622,7 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
         representativeArea:check?.representativeArea ?? match?.band, status:check?.status ?? (minimumHouseholds>0 ? "excluded_by_households" as const : undefined),
         price:match ? Math.round(unit(match)) : null};
     }) : undefined;
-    return {...place,...chosen,anchor,includedDongs,eligibleComplexes:members.length,candidateComplexes:allCandidates.length,reviewedTargets,excludedBySize,
+    return {...place,...chosen,...(unpricedRepresentatives.length ? {unpricedRepresentatives} : {}),anchor,includedDongs,eligibleComplexes:members.length,candidateComplexes:allCandidates.length,reviewedTargets,excludedBySize,
       assessment:stock || highest ? {counts:coverageByReason,sampleExamples} : undefined,
       estimated,missingHouseholds,missingReferencePeaks:highest ? missingReferencePeaks : undefined,coverage:{standard,alternate,mixed:basis==='mixed' ? coverageFor(top) : null}};
 

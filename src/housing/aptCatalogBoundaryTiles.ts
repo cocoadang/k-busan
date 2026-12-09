@@ -7,7 +7,7 @@ export type CatalogBounds = [south: number, west: number, north: number, east: n
 export type CatalogBoundary = [
   key: string, name: string, point: [number, number], bounds: CatalogBounds, outline: AptOutline, source?: AptOutlineSource, pointOnlyRental?: boolean,
 ];
-export type CatalogVerifiedPoint = [name:string, lat:number, lng:number, rental:boolean, hasMarketHistory?:boolean, pointSchool?:string|null, verifiedOutline?:AptOutline];
+export type CatalogVerifiedPoint = [name:string, lat:number, lng:number, rental:boolean, hasMarketHistory?:boolean, pointSchool?:string|null, verifiedOutline?:AptOutline, verifiedOutlineSource?:AptOutlineSource];
 type PointInventory = {source:string; points:Record<string,CatalogVerifiedPoint>};
 let pointInventory: Promise<PointInventory> | undefined;
 export const aptVerifiedPointPath = '/apt-catalog-points/20261209.json';
@@ -121,9 +121,9 @@ export async function aptCatalogMapMarkers(bounds:CatalogBounds): Promise<Catalo
   const [south,west,north,east]=bounds;
   const points:CatalogBoundary[]=[];
   const verified:Record<string,CatalogVerifiedPoint> = inventory?.points ?? {};
-  for(const [id,[name,lat,lng,rental,,,outline]] of Object.entries(verified)) {
+  for(const [id,[name,lat,lng,rental,,,outline,outlineSource]] of Object.entries(verified)) {
     if(ids.has(id) || lat<south || lat>north || lng<west || lng>east) continue;
-    points.push([id,name,[lat,lng],[lat,lng,lat,lng],outline ?? [],outline?.length ? 'vworld' : undefined,rental]);
+    points.push([id,name,[lat,lng],[lat,lng,lat,lng],outline ?? [],outline?.length ? outlineSource ?? 'vworld' : undefined,rental]);
   }
   return [...boundaries,...points];
 }

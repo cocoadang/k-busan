@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { applyAptSchoolProximity, schoolProximityGrade } from '../housing/aptSchoolProximity';
+import { scoreAptLocation, type AptLocationGrade } from '../housing/aptLocationScores';
+const grades:AptLocationGrade[]=Array.from({length:6},()=>({grade:null}));
+
+test('only confirmed shared boundaries and strictly positive gaps under 10m change the score',()=>{
+  const source='way/123';
+  const good=schoolProximityGrade(['배정초등학교',0,source,'touch']);
+  const close=schoolProximityGrade(['배정초등학교',9.998,source,'near']);
+  assert.equal(good?.score,10);
+  assert.equal(good?.crossings,undefined);
+  assert.equal(close?.score,9);
+  assert.match(close?.label ?? '',/10m 미만/);
+  assert.equal(scoreAptLocation([...grades.slice(0,5),close!],0,null)[5].score,9);
+  for (const value of [0,-1,10,10.01,NaN]) assert.equal(schoolProximityGrade(['배정초등학교',value,source,'near']),undefined);
+  assert.equal(schoolProximityGrade(['배정초등학교',.001,source,'touch']),undefined);
+  assert.equal(schoolProximityGrade(['배정초등학교',0,'node/123','touch']),undefined);
+  assert.strictEqual(applyAptSchoolProximity(grades,'unverified'),grades);
+});
+
+test('Gwangmyeong boundary and both Pyeongchon gaps apply to their exact ids',()=>{
+  for (const [id,score] of [['A42375506',10],['catalog-51de9347cd89b7f7a9abac5f',9],['catalog-1fce91a4b4fb97bb306a93a9',9]] as const) {
+    assert.equal(scoreAptLocation(applyAptSchoolProximity(grades,id),0,null)[5].score,score);
+  }
+});

@@ -280,6 +280,21 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
             and any(row["grades"][0]["score"] == 0
                     and "단지명에서 확인된 브랜드 없음" in (row["grades"][0].get("label") or "") for row in directory),
             "Name-only brand scoring is missing")
+    school_neighbours = json.loads((Path(__file__).resolve().parents[1] /
+                                    "src/housing/aptSchoolProximity.20261209.json").read_text(encoding="utf-8"))
+    require(school_neighbours.get("A42375506", [None, None, None, None])[3] == "touch"
+            and all(school_neighbours.get(cid, [None, None, None, None])[3] == "near"
+                    for cid in ("catalog-51de9347cd89b7f7a9abac5f", "catalog-1fce91a4b4fb97bb306a93a9")),
+            "Verified Gwangmyeong and Pyeongchon school boundary cases are missing")
+    for apt_id, (name, distance, ref, kind) in school_neighbours.items():
+        require(kind == "touch" and distance == 0 or kind == "near" and 0 < distance < 10,
+                f"School geometry evidence has invalid distance for {apt_id}")
+        if apt_id in by_id:
+            grade = by_id[apt_id]["grades"][5]
+            require(grade.get("schoolProximity") == kind and grade.get("score") == (10 if kind == "touch" else 9)
+                    and grade.get("source") == "https://www.openstreetmap.org/" + ref
+                    and name in grade.get("label", "") and grade.get("crossings") is None,
+                    f"School boundary priority did not apply to {apt_id}")
     official_contact = by_id["A10020623"]["grades"][5]
     require(official_contact.get("score") == 10 and official_contact.get("distanceBasis") == "boundary-touch"
             and official_contact.get("crossings") is None and "도덕초등학교" in official_contact.get("label", ""),
@@ -293,14 +308,18 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     require(central["station"][3] == "boundary" and central["school"][0] == "청계초등학교"
             and central["school"][3] == "boundary" and central["school"][1] > 0,
             "Catalog map details lack the new station and school evidence")
-    require(by_id["A10027602"]["grades"][5]["score"] == 8
-            and by_id["A10025263"]["grades"][5]["score"] == 8
-            and "66m" in by_id["A10025263"]["grades"][5].get("label", "")
-            and by_id["A10024433"]["grades"][5]["score"] == 9
-            and by_id["A10024433"]["grades"][5].get("crossings") == 1
-            and "197m" in by_id["A10024433"]["grades"][5].get("label", ""),
-            "Reviewed school route scores are missing")
+    for apt_id, expected, distance, crossing in (("A10027602", 8, None, None),
+                                                  ("A10025263", 8, 66, None),
+                                                  ("A10024433", 9, 197, 1)):
+        if apt_id in school_neighbours:
+            continue
+        grade = by_id[apt_id]["grades"][5]
+        require(grade["score"] == expected and (distance is None or f"{distance}m" in grade.get("label", ""))
+                and (crossing is None or grade.get("crossings") == crossing),
+                f"Reviewed school route scores are missing for {apt_id}")
     for apt_id, meters in (("A13876113", 74), ("A10027359", 91), ("A10022811", 94)):
+        if apt_id in school_neighbours:
+            continue
         school = by_id[apt_id]["grades"][5]
         require(school.get("score") == 9 and school.get("crossings") == 1
                 and f"{meters}m" in (school.get("label") or ""), f"Reviewed school crossing is missing for {apt_id}")
@@ -315,6 +334,8 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
                         if any(route.get("adjacent") and route.get("crossings") == 0 for route in review["routes"])}
     require({"A10024479", "A10027920"}.issubset(adjacent_schools), "Expected adjacent school evidence is missing")
     for apt_id in sorted(adjacent_schools):
+        if apt_id in school_neighbours:
+            continue
         school = by_id[apt_id]["grades"][5]
         require(school.get("score") == 10 and school.get("crossings") == 0
                 and school.get("adjacentSchool") is True
@@ -322,6 +343,8 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
                 f"Verified adjacent school crossing score is missing for {apt_id}")
     reviewed_straight = {}
     for apt_id, meters in (("A15681503", 40), ("A15180705", 189)):
+        if apt_id in school_neighbours:
+            continue
         school = by_id[apt_id]["grades"][5]
         require(any(route.get("distanceKind") == "straight" and route.get("meters") == meters
                     for route in reviewed_routes[apt_id]["routes"])
@@ -334,7 +357,7 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     access_rows = json.loads((Path(__file__).resolve().parents[1] /
                              "src/housing/aptHexAccess.20261209.json").read_text(encoding="utf-8"))
     for apt_id, (school_name, meters, _, source, _school_id, expected_score) in boundary_distances.items():
-        if apt_id not in by_id:
+        if apt_id not in by_id or apt_id in school_neighbours:
             continue
         school = by_id[apt_id]["grades"][5]
         saved = access_rows.get(apt_id, {}).get("school")
@@ -614,7 +637,8 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
         active_refs = [row for row in region.get("rankedComparisons", [])
                        if row["name"] == review["name"] and row["homes"] == review["homes"]]
         for row in active_refs:
-            require(row.get("marketId") == ref_id and row.get("outline") == by_catalog[ref_id]["outline"],
+            require(row.get("marketId") == ref_id
+                    and row.get("outline") == by_catalog[ref_id].get("outline") == review.get("outline"),
                     f"Verified representative did not link to its own market record: {ref_id}")
     project_sources = json.loads((Path(__file__).resolve().parents[1] / "src/housing/aptRightsProjectRefs.json").read_text(encoding="utf-8"))
     for key, project in project_sources.items():

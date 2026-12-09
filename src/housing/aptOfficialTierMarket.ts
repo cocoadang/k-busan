@@ -34,6 +34,7 @@ import { reviewedAptNearEightGrade } from './aptSchoolProximity';
 import { mixedTenureHouseholds } from './aptMixedTenure';
 import mixedMap from './apt-map-outlines/market-mixed-tenure-dec09.json';
 import pointMarket from './aptPointMarketHistory.20261209.json';
+import { aptCatalogMarketBackfill } from './aptMarketBackfill';
 
 type PointMarket = {rows:Sale[];officialSince:string;officialThrough:string};
 const pointMarketArchive = pointMarket as unknown as Readonly<Partial<Record<string, PointMarket>>>;
@@ -103,7 +104,8 @@ export function aptCatalogMarketDirectory() {
 export function aptCatalogMarketHistory(id:string) {
   const item=Object.hasOwn(table,id) ? table[id] : undefined;
   if(!item) {
-    const saved = Object.hasOwn(pointMarketArchive,id) ? pointMarketArchive[id] : undefined;
+    const saved = Object.hasOwn(pointMarketArchive,id) ? pointMarketArchive[id] :
+      Object.hasOwn(aptCatalogMarketBackfill,id) ? aptCatalogMarketBackfill[id] : undefined;
     if (!saved) return undefined;
     return {rows:saved.rows,officialSince:saved.officialSince,officialThrough:saved.officialThrough,
       completeMonths:[],asks:[],historySource:'https://rt.molit.go.kr/pt/xls/xls.do',

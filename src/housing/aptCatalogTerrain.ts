@@ -2,7 +2,7 @@ import { scoreAptLocation, type AptLocationGrade } from './aptLocationScores';
 
 type Survey = [reliefMeters: number, observations: number];
 const dataSource = 'https://data.seoul.go.kr/dataList/OA-22241/F/1/datasetView.do';
-let surveys: Promise<Record<string, Survey>> | undefined;
+const surveys = new Map<string, Promise<Record<string, Survey>>>();
 
 /** Official surrounding terrain samples are not an observed walking slope. */
 export function aptCatalogTerrainGrade(raw: unknown): AptLocationGrade | undefined {
@@ -15,15 +15,27 @@ export function aptCatalogTerrainGrade(raw: unknown): AptLocationGrade | undefin
   return scoreAptLocation(metrics, 0, null)[4];
 }
 
+function surveyAsset(file: string) {
+  let pending = surveys.get(file);
+  if (!pending) {
+    pending = fetch('/apt-catalog-terrain/' + file, {signal: AbortSignal.timeout(8_000)})
+      .then(response => {
+        if (!response.ok) throw Error('APT_TERRAIN_UNAVAILABLE');
+        return response.json() as Promise<Record<string, Survey>>;
+      }).catch((error: unknown) => {surveys.delete(file); throw error;});
+    surveys.set(file, pending);
+  }
+  return pending;
+}
+
 export async function fetchAptMapTerrain(id: string): Promise<AptLocationGrade | undefined> {
   if (!/^(?:catalog-[a-f0-9]{24}|A\d{8})$/.test(id)) return undefined;
-  surveys ??= fetch('/apt-catalog-terrain/seoul-survey-v1.json', {signal: AbortSignal.timeout(8_000)})
-    .then(response => {
-      if (!response.ok) throw Error('APT_TERRAIN_UNAVAILABLE');
-      return response.json() as Promise<Record<string, Survey>>;
-    }).catch((error: unknown) => {surveys = undefined; throw error;});
-  const data = await surveys;
-  return aptCatalogTerrainGrade(data[id]);
+  const [legacy, additions] = await Promise.allSettled([
+    surveyAsset('seoul-survey-v1.json'),
+    surveyAsset('seoul-survey-dec09-supplement.json'),
+  ]);
+  return (legacy.status === 'fulfilled' ? aptCatalogTerrainGrade(legacy.value[id]) : undefined)
+    ?? (additions.status === 'fulfilled' ? aptCatalogTerrainGrade(additions.value[id]) : undefined);
 }
 
 export function useSupplementalAptTerrain(existing: AptLocationGrade, supplemental?: AptLocationGrade): AptLocationGrade {

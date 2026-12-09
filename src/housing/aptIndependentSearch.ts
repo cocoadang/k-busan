@@ -1,5 +1,6 @@
 import { calculateRecentMarketPeaks, recentMarketPeakWindow, recentMarketPeakDays, recentMarketPeakFallbackDays, recentMarketPeakBasis } from './aptRecentMarketPeaks';
 import indeogwonTheFirstSales from './aptIndeogwonTheFirstSales.json';
+import { aptMarketBackfillSales, aptOperatingMarketBackfill } from './aptMarketBackfill';
 import { aptCatalogMarketHistory, aptCatalogSavedMarketRows, aptCatalogMarketTierLink, aptVerifiedRightsProjectLink, cleanKnownAptOutlineOverlap, officialAptTierBoundary } from './aptOfficialTierMarket';
 import { verifiedAptBatchBoundary, verifiedAptBatchReferenceBoundary } from './aptBatchMapBoundaries';
 import { addAptGtxA } from './aptGtxA';
@@ -851,9 +852,15 @@ export function createAptRecentMarketPeaksHandler(makeDb = firestore, clock = Da
             }
           }
         }
-        const {peaks,latestObservedContractDate}=calculateRecentMarketPeaks([
+        const cancellations=copies.map(copy=>copy.cancelled);
+        const live=calculateRecentMarketPeaks([
           ...copies.map(copy=>copy.sales), aptCatalogSavedMarketRows,
-        ],copies.map(copy=>copy.cancelled),window,survivingCancelledKeys);
+        ],cancellations,window,survivingCancelledKeys);
+        // Frozen exports fill missing entries; they never replace an existing live peak.
+        const supplemental=calculateRecentMarketPeaks([aptMarketBackfillSales],cancellations,window,survivingCancelledKeys);
+        const peaks={...supplemental.peaks,...live.peaks};
+        const latestObservedContractDate=[live.latestObservedContractDate,supplemental.latestObservedContractDate]
+          .sort((a,b)=>(b ?? '').localeCompare(a ?? ''))[0];
         const latestApiSyncAt=collected.reduce((latest,report)=>report.fetchedAt>latest?report.fetchedAt:latest,'') || null;
         return {since:window.since,through:window.through,days:recentMarketPeakDays,fallbackSince:window.fallbackSince,fallbackDays:recentMarketPeakFallbackDays,basis:recentMarketPeakBasis,latestApiSyncAt,latestObservedContractDate,peaks};
       })();
@@ -902,8 +909,10 @@ export function createAptMarketHistoryHandler(makeDb = firestore): RequestHandle
       const additional = JSON.parse(supplement.get('salesJson') ?? '[]') as Sale[];
       const cancelled = new Set<string>(supplement.get('cancelledKeys') ?? []);
       const archive = id === indeogwonTheFirstSales.id ? indeogwonTheFirstSales : undefined;
+      const backfill = Object.hasOwn(aptOperatingMarketBackfill,id) ? aptOperatingMarketBackfill[id] : undefined;
       const archivedRows = (archive?.rows ?? []) as Sale[];
-      const fallback = [...saved, ...archivedRows].filter(row => !cancelled.has(row.join('|'))).concat(additional);
+      const fallback = [...saved, ...archivedRows, ...(backfill?.rows ?? [])]
+        .filter(row => !cancelled.has(row.join('|'))).concat(additional);
       const rows = new Map<string, Sale>();
       const completeMonths: string[] = [];
       for (const [index, month] of months.entries()) {
@@ -913,9 +922,12 @@ export function createAptMarketHistoryHandler(makeDb = firestore): RequestHandle
       }
       const asks = JSON.parse(supplement.get('asksJson') ?? '[]');
       res.setHeader('Cache-Control', 'public, max-age=120, s-maxage=300');
-      res.json({ rows: [...rows.values()], completeMonths, asks, historySource: supplement.get('historySource') ?? archive?.source ?? null,
-        officialThrough: supplement.get('officialTo') ?? archive?.officialThrough ?? null,
-        ...(archive ? {officialSince:archive.officialSince} : {}) });
+      const verifiedThrough = supplement.get('officialTo') ?? archive?.officialThrough ?? null;
+      const publishedBackfill = backfill && backfill.rows.some(row => rows.has(row.join('|'))) ? backfill : undefined;
+      res.json({ rows: [...rows.values()], completeMonths, asks, historySource: supplement.get('historySource') ?? archive?.source ??
+        (publishedBackfill ? 'https://rt.molit.go.kr/pt/xls/xls.do' : null),
+        officialThrough: verifiedThrough ?? publishedBackfill?.officialThrough ?? null,
+        ...(archive || publishedBackfill ? {officialSince:archive?.officialSince ?? publishedBackfill?.officialSince} : {}) });
     } catch {
       res.status(503).json({ error: 'APT_MARKET_HISTORY_UNAVAILABLE' });
     } finally {

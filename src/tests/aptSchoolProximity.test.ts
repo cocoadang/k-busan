@@ -62,9 +62,9 @@ test('user-approved imagery, footway and Naver coverage cases get 10 with distin
   const entries=Object.entries(eight) as Array<[string,{metres:number;assigned:boolean;aerial:string;footway?:string;naver?:string;mappedRoad?:boolean}]>;
   const onMap=entries.filter(([,e])=>e.footway);
   const naver=entries.filter(([,e])=>e.naver);
-  assert.equal(entries.length,43);
-  assert.equal(naver.length,15);
-  assert.equal(naver.filter(([,e])=>e.assigned).length,13);
+  assert.equal(entries.length,40);
+  assert.equal(naver.length,12);
+  assert.equal(naver.filter(([,e])=>e.assigned).length,10);
   assert.equal(naver.filter(([,e])=>e.mappedRoad).length,2);
   assert.equal(onMap.length,13);
   assert.equal(onMap.filter(([,e])=>e.assigned).length,12);
@@ -86,5 +86,12 @@ test('user-approved imagery, footway and Naver coverage cases get 10 with distin
   for (const id of ['A10023279','A42385302','unverified']) {
     assert.equal(reviewedAptNearEightGrade(id),undefined);
     assert.notEqual(applyAptSchoolProximity(grades,id)[5].score,10);
+  }
+});
+
+test('the three roads confirmed by the owner keep 9 even without NAVER coverage',()=>{
+  for (const id of ["catalog-267e97f396e368dac6b92d00","A15879502","A12104007"]) {
+    assert.equal(reviewedAptNearEightGrade(id),undefined);
+    assert.equal(scoreAptLocation(applyAptSchoolProximity(grades,id),0,null)[5].score,9,id);
   }
 });

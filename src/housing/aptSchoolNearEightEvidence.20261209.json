@@ -226,24 +226,6 @@
     "naver": "https://navermaps.github.io/maps.js.ncp/docs/tutorial-1-Layers.html",
     "mappedRoad": false
   },
-  "A12104007": {
-    "name": "서울마포초등학교",
-    "metres": 5.510092222792581,
-    "campus": "way/464180556",
-    "assigned": true,
-    "aerial": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=14131960.523383096%2C4514248.190290704%2C14132056.523383096%2C4514344.190290704&bboxSR=3857&imageSR=3857&size=320%2C320&format=jpg&f=image",
-    "naver": "https://navermaps.github.io/maps.js.ncp/docs/tutorial-1-Layers.html",
-    "mappedRoad": false
-  },
-  "A15879502": {
-    "name": "서울신은초등학교",
-    "metres": 5.884051681813284,
-    "campus": "way/252231431",
-    "assigned": true,
-    "aerial": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=14118748.476272395%2C4510962.095168589%2C14118844.476272395%2C4511058.095168589&bboxSR=3857&imageSR=3857&size=320%2C320&format=jpg&f=image",
-    "naver": "https://navermaps.github.io/maps.js.ncp/docs/tutorial-1-Layers.html",
-    "mappedRoad": false
-  },
   "A42084708": {
     "name": "부광초등학교",
     "metres": 5.846671586547581,
@@ -259,15 +241,6 @@
     "campus": "way/477055625",
     "assigned": true,
     "aerial": "https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/102050/223492",
-    "naver": "https://navermaps.github.io/maps.js.ncp/docs/tutorial-1-Layers.html",
-    "mappedRoad": false
-  },
-  "catalog-267e97f396e368dac6b92d00": {
-    "name": "서울백운초등학교",
-    "metres": 7.251464358020355,
-    "campus": "way/469631763",
-    "assigned": true,
-    "aerial": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=14138979.979056403%2C4530526.57187367%2C14139075.979056403%2C4530622.57187367&bboxSR=3857&imageSR=3857&size=320%2C320&format=jpg&f=image",
     "naver": "https://navermaps.github.io/maps.js.ncp/docs/tutorial-1-Layers.html",
     "mappedRoad": false
   },

@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react';
 import { formatPrice } from './ApartmentBudgetSearch';
 import { excludeUnusuallyLowSales, type Sale } from '../../../src/housing/aptBudgetSales';
 
+import type { AptMarketRight } from '../../../src/housing/aptOfficialTierMarket';
+
 type Ask = { area: number; price: number; checkedOn: string; registeredOn: string; url: string };
-type History = { rows: Sale[]; completeMonths: string[]; asks: Ask[]; historySource: string | null; officialThrough: string | null; officialSince?: string; historyNote?: string };
+type History = { rows: Sale[]; completeMonths: string[]; asks: Ask[]; historySource: string | null; officialThrough: string | null; officialSince?: string; historyNote?: string; rightsRows?: AptMarketRight[]; rightsSource?: string };
 
 function median(values: number[]) {
   const sorted = [...values].sort((a, b) => a - b);
@@ -77,6 +79,20 @@ export default function AptMarketPrices({ id, preferredArea, marketOnly }: { id:
   const olderAsks = matchingAsks.filter(row => row.checkedOn < cutoff);
   const actual = filtered.length ? median(filtered.slice(0, 3).map(row => row[2])) : null;
   const gap = actual && listings.length ? 100 * (median(listings.map(row => row.price)) / actual - 1) : null;
+
+  if (history?.rightsRows?.length && !history.rows.length) return <section aria-label="분양권·입주권 실거래" className="mt-4 border-t border-slate-200 pt-3">
+    <h3 className="text-sm font-bold">분양권·입주권 실거래</h3>
+    <p className="mt-1 text-xs text-slate-600">국토부 신고 자료 · {history.officialThrough}까지</p>
+    {history.historyNote && <p className="mt-1 text-xs text-slate-600">{history.historyNote}</p>}
+    <ul className="mt-2 divide-y divide-slate-100 text-xs">
+      {history.rightsRows.slice(0, expanded ? history.rightsRows.length : 8).map(([date,area,price,floor,kind])=>
+        <li key={[date,area,price,floor,kind].join('|')} className="flex flex-wrap justify-between gap-x-2 py-1.5 tabular-nums">
+          <span><time dateTime={date}>{date}</time> · {kind} · {area}㎡ · {floor}층</span><strong>{formatPrice(price)}</strong>
+        </li>)}
+    </ul>
+    {history.rightsRows.length > 8 && <button type="button" onClick={()=>setExpanded(value=>!value)} className="mt-2 text-xs font-semibold text-blue-800">{expanded ? '접기' : '거래 ' + history.rightsRows.length + '건 모두 보기'}</button>}
+    {history.rightsSource && <a className="mt-2 block text-xs text-blue-800 underline" href={history.rightsSource} target="_blank" rel="noreferrer">공식 사업정보</a>}
+  </section>;
 
   return <section aria-label="평형별 매매 시세" className="mt-4 border-t border-slate-200 pt-3">
     <div className="flex flex-wrap items-center justify-between gap-2">

@@ -18,7 +18,8 @@ export function schoolProximityGrade(evidence: Evidence | undefined): AptLocatio
     schoolProximity: touching ? 'touch' : 'near',
     label: `${name} · ${touching ? '단지 경계와 맞닿음' : '경계 직선거리 ' + (metres < 0.01 ? '0.01m 미만' : Number(distance) >= 10 ? '10m 미만' : distance + 'm')} · © OpenStreetMap contributors`,
     source: 'https://www.openstreetmap.org/' + campus,
-    summary: '배정된 초등학교 경계 기준입니다. 실제 통학로나 차도 횡단 여부와는 별개입니다.',
+    summary: touching ? '한 곳 이상의 초등학교 경계와 맞닿습니다. 배정 학교나 통학로 확인과는 별개입니다.'
+      : '배정된 초등학교 경계 기준입니다. 실제 통학로나 차도 횡단 여부와는 별개입니다.',
   };
 }
 

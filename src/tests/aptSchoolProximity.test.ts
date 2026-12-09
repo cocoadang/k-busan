@@ -24,3 +24,10 @@ test('Gwangmyeong boundary and both Pyeongchon gaps apply to their exact ids',()
     assert.equal(scoreAptLocation(applyAptSchoolProximity(grades,id),0,null)[5].score,score);
   }
 });
+
+test('an adjacent school earns 10 even without an established unique assignment',()=>{
+  const g=applyAptSchoolProximity(grades,'A10021122')[5];
+  assert.equal(g.score,10);
+  assert.equal(g.distanceBasis,'boundary-touch');
+  assert.match(g.summary ?? '',/배정 학교나 통학로 확인과는 별개/);
+});

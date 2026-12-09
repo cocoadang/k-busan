@@ -4,6 +4,7 @@ from pyproj import Transformer
 from shapely.geometry import MultiPolygon, Point, Polygon
 from shapely.ops import transform
 from shapely import from_wkb
+from shapely.strtree import STRtree
 p=argparse.ArgumentParser(description='Audit projected elementary school-to-complex polygon gaps using verified assignments.')
 p.add_argument('stock_json', type=pathlib.Path)
 p.add_argument('assigned_json', type=pathlib.Path)
@@ -50,6 +51,15 @@ for sid,pp in points.items():
  ident,g=hits[0]
  matches[sid]=(ident,transform(local,g))
 print('campuses',len(matches),unmatched,flush=True)
+campuses = list(matches.items())
+campus_index = STRtree([entry[1][1] for entry in campuses])
+school_names = {}
+with zipfile.ZipFile(P) as z, z.open(z.namelist()[0]) as f, io.TextIOWrapper(f,encoding='utf-8-sig') as stream:
+ for row in csv.DictReader(stream):
+  sid = row['학교ID'].strip()
+  if sid in matches and row['학교급구분'].strip() == '초등학교':
+   school_names[sid] = row['학교명'].strip()
+
 za=json.loads(args.assigned_json.read_text())['assigned']
 stock=json.loads(args.stock_json.read_text())
 result={}; omitted={}; by=collections.defaultdict(collections.Counter)
@@ -58,23 +68,36 @@ for key,r in stock.items():
  group='operating' if r.get('operating') else 'catalog'
  record=za.get(key)
  if not r.get('outline'):status='no_apt_geometry'
- elif record is None:status='unverified_unique_assignment'
- elif record['schoolId'] not in matches:status='unverified_school_geometry'
  else:
   try:
    complex=MultiPolygon([Polygon([(lon,lat) for lat,lon in rings[0]], [[(lon,lat) for lat,lon in ring] for ring in rings[1:]]) for rings in r['outline']])
    if complex.is_empty or not complex.is_valid: raise ValueError('invalid outline')
    geom=transform(local,complex)
-   ident,school=matches[record['schoolId']]
-   meters=geom.distance(school); shared=geom.boundary.intersection(school.boundary).length
-   overlap=geom.intersection(school).area if meters<=0 else 0
-   if geom.touches(school) and shared>0:status='contact'
-   elif geom.touches(school):status='point_contact_review'
-   elif overlap>0:status='overlap_review'
-   elif 0<meters<10:status='gap_lt10'
-   elif meters>0:status='gap_ge10'
-   else:status='zero_ambiguous'
-   result[key]={'schoolId':record['schoolId'],'schoolName':record['schoolName'],'boundaryDistanceM':meters,'schoolBoundarySource':'https://www.openstreetmap.org/'+ident,'aptBoundarySource':r.get('source'),'status':status,'sharedBoundaryM':shared,'overlapSqM':overlap,'name':r['name'],'group':group}
+   touching=[]
+   for i in campus_index.query(geom,predicate='touches'):
+    sid,(ident,school)=campuses[int(i)]
+    shared=geom.boundary.intersection(school.boundary).length
+    if shared>0:touching.append((shared,sid,ident))
+   if touching:
+    shared,sid,ident=max(touching)
+    status='contact'
+    result[key]={'schoolId':sid,'schoolName':school_names[sid],'boundaryDistanceM':0,
+      'schoolBoundarySource':'https://www.openstreetmap.org/'+ident,'aptBoundarySource':r.get('source'),
+      'status':status,'sharedBoundaryM':shared,'overlapSqM':0,'name':r['name'],'group':group,
+      'touchingSchools':sorted(school_names[hit[1]] for hit in touching)}
+   elif record is None:status='unverified_unique_assignment'
+   elif record['schoolId'] not in matches:status='unverified_school_geometry'
+   else:
+    ident,school=matches[record['schoolId']]
+    meters=geom.distance(school); shared=geom.boundary.intersection(school.boundary).length
+    overlap=geom.intersection(school).area if meters<=0 else 0
+    if overlap>0:status='overlap_review'
+    elif 0<meters<10:status='gap_lt10'
+    elif meters>0:status='gap_ge10'
+    else:status='zero_ambiguous'
+    result[key]={'schoolId':record['schoolId'],'schoolName':record['schoolName'],'boundaryDistanceM':meters,
+      'schoolBoundarySource':'https://www.openstreetmap.org/'+ident,'aptBoundarySource':r.get('source'),
+      'status':status,'sharedBoundaryM':shared,'overlapSqM':overlap,'name':r['name'],'group':group}
   except (TypeError,ValueError):status='invalid_apt_geometry'
  if key not in result:omitted[key]={'name':r['name'],'group':group,'reason':status}
  by[group][status]+=1

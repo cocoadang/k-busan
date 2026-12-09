@@ -27,12 +27,13 @@ records=repo/'src/housing/apt-map-outlines'
 for file in sorted(records.glob('market-*.json')):
  for id,r in json.loads(file.read_text()).items():
   canonical=index['aliases'].get(id,id)
+  outline = r.get('outline') if r.get('outlineSource','vworld') not in {'plan','building_layout','building_footprints'} else None
   if canonical in by:
    by[canonical]['marketOnly']=True
-   if r.get('outline') and by[canonical].get('outline')!=r['outline']:
-    by[canonical].update(outline=r['outline'],source=r.get('outlineSource','vworld'),coordinates=r['coordinates'])
+   if outline and by[canonical].get('outline')!=outline:
+    by[canonical].update(outline=outline,source=r.get('outlineSource','vworld'),coordinates=r['coordinates'])
    continue
-  by[canonical]=dict(name=r['name'], coordinates=r['coordinates'], outline=r.get('outline'),source=r.get('outlineSource','vworld'),marketOnly=True,original=id)
+  by[canonical]=dict(name=r['name'], coordinates=r['coordinates'], outline=outline,source=r.get('outlineSource','vworld'),marketOnly=True,original=id)
 print('with market',len(by),flush=True)
 rows=json.loads(args.directory_json.read_text())['directory']
 for r in rows:

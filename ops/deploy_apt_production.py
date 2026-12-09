@@ -700,7 +700,8 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
             and verified_point_index["gyeonggiSource"] == "https://www.data.go.kr/data/15045882/fileData.do",
             "Verified point-only map inventory overlaps existing listings")
     point_fact_shards = {}
-    for apt_id, (name, lat, lon, rental) in points.items():
+    for apt_id, point in points.items():
+        name, lat, lon, rental = point[:4]
         require(re.fullmatch(r"catalog-[a-f0-9]{24}", apt_id) and name
                 and 36.8 <= lat <= 38.4 and 126.3 <= lon <= 128.0 and isinstance(rental, bool),
                 f"Invalid point-only map record {apt_id}")
@@ -753,8 +754,10 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     require(phases[0]["address"] == phases[1]["address"]
             and phases[0]["coordinates"] != phases[1]["coordinates"]
             and [p.get("homes") for p in phases] == [448, 896]
-            and all(p.get("outlineSource") == "building_footprints" for p in phases)
-            and [len(p.get("outline", [])) for p in phases] == [5, 11],
+            and [p.get("outlineSource") for p in phases] == ["building_layout", "building_footprints"]
+            and [len(p.get("outline", [])) for p in phases] == [1, 11]
+            and len(review_data[phase_ids[0]]["phaseBuildingFootprints"]) == 5
+            and review_data[phase_ids[0]]["phaseOutlineSource"]["phase2BuildingOverlapSqm"] == 0,
             "Gwangjang Geukdong phases must be distinct building groups, not separate inferred land parcels")
     phase_history = [json.loads(read(origin, f"/api/apt/market-history?complex={phase_id}")).get("rows", [])
                      for phase_id in phase_ids]
@@ -770,6 +773,25 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     require(not (mixed_map_records.keys() & pin_source_data.keys()), "Duplicate mixed-tenure market IDs")
     pin_source_data.update(mixed_map_records)
     require(set(pin_source_data) == catalog_ids, "Apt catalog pin audit does not cover every saved market entry")
+    point_records = json.loads((Path(__file__).resolve().parents[1] /
+                                "src/housing/aptPointMarketHistory.20261209.json").read_text(encoding="utf-8"))
+    require(not (point_records.keys() & pin_source_data.keys())
+            and point_records.keys() == {apt_id for apt_id, row in points.items() if len(row) > 4 and row[4]}
+            and len(point_records) == 88 and sum(len(record["rows"]) for record in point_records.values()) == 1687
+            and all(not points[apt_id][3] and bool(record["rows"]) for apt_id,record in point_records.items()),
+            "Map-only point archive identities are incomplete, duplicated, or rental")
+    # A point-only listing can carry verified market history without an invented outline.
+    require(sum(len(row) > 5 and isinstance(row[5], str) for row in points.values()) == 167,
+            "Point-only school-zone reference inventory is incomplete")
+    point_terrain = json.loads(read(origin, "/apt-catalog-terrain/seoul-survey-v1.json"))
+    require(len(points.keys() & point_terrain.keys()) == 77,
+            "Point-only official terrain coverage differs from reviewed sources")
+    for region in ("서울", "경기"):
+        prefix = "2025-12-01" if region == "서울" else "2024-12-08"
+        ref = next(apt_id for apt_id, record in point_records.items() if record["officialSince"] == prefix)
+        data = json.loads(read(origin, f"/api/apt/market-history?complex={ref}"))
+        require(data.get("rows") == point_records[ref]["rows"], f"Published point market history differs: {ref}")
+    pin_source_data.update(point_records)
     for ref_id, saved_market in pin_source_data.items():
         rows = [row for row in saved_market["rows"] if summary["fallbackSince"] <= row[0] <= summary["through"]]
         actual_peak = summary["peaks"].get(ref_id)

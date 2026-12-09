@@ -253,14 +253,15 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
                 for row in directory for metric in row["grades"]),
             "Apt location scores must be in the 0–10 range or missing")
     by_id = {row["id"]: row for row in directory}
-    for sale_id, rental_id, total, rental in (
+    mixed_pairs = (
         ("A13307204", "A13377902", 3404, 1005),
         ("A10045302", "A10045301", 5150, 2034),
         ("A14272304", "A14272311", 5327, 1497),
         ("A10044002", "A10044001", 1870, 336),
         ("A10045404", "A10045402", 2282, 684),
         ("A10027920", "A10027969", 1702, 333),
-    ):
+    )
+    for sale_id, rental_id, total, rental in mixed_pairs:
         require(sale_id in by_id and rental_id not in by_id and by_id[sale_id]["homes"] == total
                 and abs(by_id[sale_id].get("details", {}).get("rentalShare", -1)-100*rental/total)<1e-8,
                 f"Verified mixed-tenure total or duplicate rental marker is wrong for {sale_id}")
@@ -355,7 +356,9 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
         require(school.get("score") == 9 and school.get("crossings") == 1
                 and f"{meters}m" in (school.get("label") or ""), f"Reviewed school crossing is missing for {apt_id}")
     walks = json.loads((Path(__file__).resolve().parents[1] / "src/housing/aptShortestWalks.json").read_text(encoding="utf-8"))
-    require(walks["audit"]["total"] - len(below_minimum) <= len(directory),
+    merged_walk_aliases = {rental_id for sale_id, rental_id, _, _ in mixed_pairs
+                           if sale_id in by_id and rental_id in walks["complexes"] and rental_id not in by_id}
+    require(walks["audit"]["total"] - len(below_minimum) - len(merged_walk_aliases) <= len(directory),
             "Apt's distance inputs exceed the published catalog after verified eligibility exclusions")
     require(sum(isinstance(row["grades"][1].get("score"), int) and bool(row["grades"][1].get("source"))
                 for row in directory) >= len(directory) - 12,

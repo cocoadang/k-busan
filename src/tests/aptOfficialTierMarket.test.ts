@@ -22,8 +22,8 @@ test('map-only identities link to source-matched transaction history, not the ex
     assert.equal(aptCatalogMarketHistory(known.id)?.rows.length,expected);
   }
   const records=aptCatalogMarketDirectory();
-  assert.equal(records.length,159);
-  assert.equal(records.reduce((n,value)=>n+(aptCatalogMarketHistory(value.id)?.rows.length ?? 0),0),5811);
+  assert.equal(records.length,160);
+  assert.equal(records.reduce((n,value)=>n+(aptCatalogMarketHistory(value.id)?.rows.length ?? 0),0),5813);
   assert.equal(aptCatalogMarketHistory('toString'),undefined);
   assert.match(aptCatalogMarketTierLink('잠원',{name:'반포센트럴자이',homes:757,coordinates:[37.507069,127.001701]}) ?? '',/^catalog-/);
   assert.equal(aptCatalogMarketTierLink('잠원',{name:'반포센트럴자이',homes:758,coordinates:[37.507069,127.001701]}),undefined);
@@ -126,4 +126,17 @@ test('rights-only entries get verified project links and cannot appear as ordina
     assert.equal(aptVerifiedRightsProjectLink(area,{name,homes:entry.homes,tradeKind:0}),undefined);
     assert.equal(aptVerifiedRightsProjectLink(area,{name,homes:entry.homes+1,tradeKind:entry.tradeKind}),undefined);
   }
+});
+
+test('Acro Samsung links to its own two MOLIT trades and retains the OSM attribution', () => {
+  const id='catalog-f62fb402d90fbeb653c2c356';
+  const ref={name:'아크로삼성',homes:419,coordinates:[37.5199747,127.0596517] as [number,number]};
+  assert.equal(aptCatalogMarketTierLink('청담',ref),id);
+  const record=aptCatalogMarketDirectory().find(row=>row.id===id);
+  const shape=officialAptTierBoundary('청담',ref);
+  assert.ok(record?.outline?.length);
+  assert.deepEqual(shape?.outline,record.outline);
+  assert.equal(record.outlineSource,'osm');
+  assert.equal(shape?.outlineSource,'osm');
+  assert.deepEqual(aptCatalogMarketHistory(id)?.rows,[['2026-08-21',104.9,530000,3],['2026-05-07',104.94,590000,5]]);
 });

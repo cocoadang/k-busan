@@ -14,7 +14,9 @@ test('renders five ordered representative complexes with no internal scrolling',
   assert.match(html,/대표 단지 5곳/);
   assert.equal((html.match(/<li\b/g) ?? []).length,5);
   assert.match(html,/예시단지5/);
-  assert.match(html,/\(59㎡ 환산 25\.01억\)/);
+  assert.match(html,/data-tier-price="summary"[^>]*><span[^>]*>\(59㎡ 환산 <\/span>25\.01억<span/);
+  assert.equal((html.match(/data-tier-price="complex"/g) ?? []).length,5);
+  assert.match(html,/text-right[^>]*data-tier-price="summary"/);
   assert.match(html,/1,000세대, 59㎡ 환산/);
   assert.doesNotMatch(html,/입주권|매매|59~60㎡|20%/);
   assert.doesNotMatch(renderToStaticMarkup(createElement(AptTierRepresentativeList,{rows,price:null})), /\(59㎡ 환산/);

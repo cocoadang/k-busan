@@ -226,7 +226,10 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
             "Apt transit network is missing or incomplete")
     search = json.loads(read(origin, "/api/apt/search"))
     # Two original Seoul entries contain fewer than 1,000 verified residential households.
-    expected = {"서울": 420, "과천": 5, "분당": 37, "구성남": 22, "하남": 22}
+    # Exactly three previously published Seoul rental management records are
+    # now represented by their verified combined developments. Check those
+    # three disappear and all six corrected total/share pairs below.
+    expected = {"서울": 420 - 3, "과천": 5, "분당": 37, "구성남": 22, "하남": 22}
     directory = search.get("directory", [])
     require(search.get("source") == "APT_FIRESTORE" and len(directory) >= sum(expected.values()),
             "Apt Firestore directory is missing")

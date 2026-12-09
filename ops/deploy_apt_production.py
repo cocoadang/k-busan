@@ -862,11 +862,11 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
             and all(flow["areas"][zone]["points"][-1] for zone in
                     ("방배","둔촌","방이","수내","오리","의왕시청","고촌","인천터미널역","인천가좌역","검암역")),
             "Historical relative flow missing verified timeline or same-window anchor")
-    survey = json.loads(read(origin, "/apt-legacy-price-index-v2.json"))["surveys"]
+    survey = json.loads(read(origin, "/apt-legacy-price-index-v3.json"))["surveys"]
     require(len(survey) == 3 and survey[0]["key"] == "reb-apartment"
             and survey[0]["dates"][0] == "2003-11" and survey[0]["dates"][-1] == "2005-12"
             and survey[1]["key"] == "bis-all-dwellings"
-            and survey[1]["dates"][0] == "1986-01" and survey[1]["dates"][-1] == "2005-10"
+            and survey[1]["dates"][0] == "1986-01" and survey[1]["dates"][-1] >= "2026-04"
             and survey[2]["key"] == "seoul-apt-survey" and len(survey[2]["dates"]) == 24
             and survey[2]["dates"][0] == "2000-01" and survey[2]["dates"][-1] == "2005-10"
             and survey[2]["series"][0]["name"] == "서울 전체" and survey[2]["series"][0]["values"][-1] == 192.515

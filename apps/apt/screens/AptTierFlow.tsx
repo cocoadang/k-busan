@@ -77,7 +77,7 @@ function TierFlowBody({data}:{data:TierFlow}) {
   const selectedRange=data.periods[focus];
   const unavailable=Object.keys(data.areas).filter(k=>flowRelative(flowPointAt(data.areas[k],focus)?.[0],flowPointAt(data.areas[data.anchor],focus)?.[0])===null);
   const query=filter.trim().replace(/\s+/g,'');
-  const match=(n:string)=>!query || (n+data.areas[n].district).replace(/\s+/g,'').includes(query);
+  const match=(n:string)=>!query || (n+data.areas[n].district+(data.areas[n].region ?? '')).replace(/\s+/g,'').includes(query);
   const displayed=series.filter(r=>match(r.name));
   const add=(name:string)=>{
     if (!name || picks.includes(name)) return;
@@ -151,8 +151,8 @@ function TierFlowBody({data}:{data:TierFlow}) {
     </section>
     <details className="rounded-xl border border-slate-200 bg-white p-3 text-xs leading-5 text-slate-600">
       <summary className="cursor-pointer font-semibold text-slate-800">산정 기준과 출처</summary>
-      <p className="mt-1">시점마다 기존 생활권 기준을 적용합니다. 최근 6개월(기준월 포함)의 전용 59㎡ 이상 일반매매에서 단지별 최고 ㎡당 거래가를 구하고, 400세대 이상 상위 5곳까지 세대수로 가중평균합니다. 취소·확인된 직거래·분양권·입주권은 제외합니다.</p>
-      <p>2021년 10월 이전 서울 원본에는 직거래·중개거래 구분이 공개되지 않아 거래유형 미공개 건도 포함합니다. 지역·단지·기준 시점별 자료가 없으면 빈칸으로 둡니다.</p>
+      <p className="mt-1">현재 확인된 생활권으로 각 시점을 비교합니다. 최근 6개월(기준월 포함)의 전용 59㎡ 이상 일반매매에서 단지별 최고 ㎡당 거래가를 구하고, 400세대 이상 상위 5곳까지 세대수로 가중평균합니다. 취소·확인된 직거래·분양권·입주권은 제외합니다.</p>
+      <p>2021년 10월 이전에는 공개 원본에 직거래·중개거래 구분이 없는 거래도 포함합니다. 지역·단지·기준 시점별 자료가 없으면 빈칸으로 둡니다.</p>
       <p>상대지수는 매 기준월의 {data.anchor}를 100으로 놓고 계산합니다. 격차 변화는 첫 구간 대비 상대지수 차이입니다. 비교 대상이 다른 시점끼리는 순위 변화를 계산하지 않습니다. 순위는 이 화면의 비교 가능 생활권 기준이며, 당시 공식 급지나 현재 급지표와는 다를 수 있습니다.</p>
       <p><a className="underline" href={data.sources.molit}>국토부 실거래가</a> · <a className="underline" href={data.sources.seoul}>서울시 실거래 공개자료</a>{data.sources.historicalSeoul && <> · <a className="underline" href={data.sources.historicalSeoul}>서울부동산정보광장 과거 거래</a></>}</p>
     </details>

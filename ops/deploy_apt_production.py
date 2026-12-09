@@ -423,7 +423,8 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     access_rows = json.loads((Path(__file__).resolve().parents[1] /
                              "src/housing/aptHexAccess.20261209.json").read_text(encoding="utf-8"))
     for apt_id, (school_name, meters, _, source, _school_id, expected_score) in boundary_distances.items():
-        if apt_id not in by_id or apt_id in school_neighbours:
+        # Approved overrides were independently verified above; do not require the superseded raw distance here.
+        if apt_id not in by_id or apt_id in school_neighbours or apt_id in reviewed_eight:
             continue
         school = by_id[apt_id]["grades"][5]
         saved = access_rows.get(apt_id, {}).get("school")
@@ -588,7 +589,8 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     map_by_id = {row["id"]: row for row in map_directory["directory"]}
     require(all(row.get("livingArea") == living_areas.get(row["id"]) for row in map_directory["directory"]),
             "Verified Seoul living areas differ between the map and search")
-    for apt_id in sorted(adjacent_schools | reviewed_straight.keys() | (boundary_distances.keys() & by_id.keys())):
+    checked_boundaries = (boundary_distances.keys() | reviewed_eight.keys()) & by_id.keys()
+    for apt_id in sorted(adjacent_schools | reviewed_straight.keys() | checked_boundaries):
         require(map_by_id[apt_id]["grades"][5] == by_id[apt_id]["grades"][5],
                 f"Apt map and search differ for the school score of {apt_id}")
     for apt_id in ("A10020623", "A42370301", "A42983405", "A13611202", "A13704104"):

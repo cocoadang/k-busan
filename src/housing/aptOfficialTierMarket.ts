@@ -119,6 +119,16 @@ export function officialAptUnpricedPlan(id:string|undefined,name:string) {
   if (!item || item.name!==name || item.approvalDate || item.rows.length || item.outlineSource!=='sales_plan' || !item.outline?.length) return undefined;
   return {coordinates:item.coordinates,outline:item.outline,outlineSource:item.outlineSource,outlineReference:item.outlineReference,supply:item.noticeSupply};
 }
+function completeReviewedArchive(id:string,item:{rows:Sale[]}) {
+  const saved=Object.hasOwn(aptCatalogMarketBackfill,id) ? aptCatalogMarketBackfill[id] : undefined;
+  if (!saved || !item.rows.length || saved.rows.length<=item.rows.length) return undefined;
+  const known=new Set(saved.rows.map(row=>row.join('|')));
+  // Attaching a confirmed outline / tier link must not shorten a previously
+  // published history. Use the older complete-span archive only if it contains
+  // every matching recent sale, so no newest verification gets discarded.
+  return item.rows.every(row=>known.has(row.join('|'))) ? saved : undefined;
+}
+
 export function aptCatalogMarketHistory(id:string) {
   const item=Object.hasOwn(table,id) ? table[id] : undefined;
   if(!item) {
@@ -129,7 +139,8 @@ export function aptCatalogMarketHistory(id:string) {
       completeMonths:[],asks:[],historySource:'https://rt.molit.go.kr/pt/xls/xls.do',
       historyNote:'국토부 실거래 공개자료를 단지 주소와 신고명으로 대조한 내역입니다.'};
   }
-  return {rows:item.rows,officialSince:item.officialSince,officialThrough:item.officialThrough,
+  const complete=completeReviewedArchive(id,item);
+  return {rows:complete?.rows ?? item.rows,officialSince:complete?.officialSince ?? item.officialSince,officialThrough:complete?.officialThrough ?? item.officialThrough,
     completeMonths:[],asks:[],historySource:'https://rt.molit.go.kr/pt/xls/xls.do',
     ...(item.noticeSupply ? {noticeSupply:item.noticeSupply} : {}),
     ...(item.historyNote ? {historyNote:item.historyNote} : {}),
@@ -139,7 +150,7 @@ export function aptCatalogMarketHistory(id:string) {
 
 // Use the same saved, verified transactions as the catalog detail endpoint.
 export const aptCatalogSavedMarketRows: Readonly<Record<string, Sale[]>> = Object.fromEntries(
-  [...Object.entries(table),...Object.entries(pointMarketArchive)].flatMap(([id, item]) => item ? [[id, item.rows] as const] : []),
+  [...Object.entries(table),...Object.entries(pointMarketArchive)].flatMap(([id, item]) => item ? [[id, completeReviewedArchive(id,item)?.rows ?? item.rows] as const] : []),
 );
 
 /** The southern old component is the adjacent 힐스테이트녹번's verified cadastral footprint. */

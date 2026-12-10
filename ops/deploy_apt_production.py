@@ -688,11 +688,32 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     # same market record; no inferred aliases or rights-to-sale substitution.
     review_dir = Path(__file__).resolve().parents[1] / "src/housing/apt-map-outlines"
     review_data = {}
-    for source in sorted(review_dir.glob("market-reviewed-dec09*.json")):
+    for source in sorted(review_dir.glob("market-reviewed-*.json")):
         reviewed = json.loads(source.read_text(encoding="utf-8"))
         require(not (set(reviewed) & set(review_data)), "Duplicate reviewed Apt market IDs")
         review_data.update(reviewed)
     by_catalog = {row["id"]: row for row in catalog_ref["directory"]}
+    new_owner_groups = {
+        "수내": ({"catalog-f7b5c9ec64a3b81a954c0996", "catalog-aa59aef395c56404a4c6eb7c", "catalog-76e820cfd14d0dc5a1a9d79e"}, {"A46377908"}),
+        "오리": ({"catalog-b459d74bbad049433d2758a8", "catalog-64d083b9f93d4a4bf9ed690b"}, set()),
+        "신동탄": ({"catalog-4c54b49cebb37f483fe1cceb"}, {"A10026888"}),
+        "광교": ({"A10025483"}, {"catalog-af3d65ad283614a90250bf81"}),
+    }
+    for area, (included, excluded) in new_owner_groups.items():
+        ids = {row.get("id") or row.get("marketId") for row in tier_rows[area]["rankedComparisons"]}
+        require(included <= ids and not (ids & excluded), f"December 10 representative changes failed: {area}")
+    for area, apt_id, source in (
+        ("자양", "A10023099", "vworld"),
+        ("청량리", "A10020081", "sales_plan"),
+        ("장위", "catalog-ac34d79510a8d843bcd11809", "sales_plan"),
+        ("신동탄", "A10028055", "osm"),
+        ("신동탄", "A10027830", "osm"),
+    ):
+        row = next(x for x in tier_rows[area]["rankedComparisons"] if (x.get("id") or x.get("marketId")) == apt_id)
+        record = by_id.get(apt_id) or by_catalog[apt_id]
+        require(row.get("outlineSource") == source and bool(row.get("outline"))
+                and row["outline"] == record.get("outline") and not row.get("projectReference"),
+                f"December 10 detail link or outline did not verify: {apt_id}")
     verified_point_index = json.loads(read(origin, "/apt-catalog-points/20261209.json"))
     points = verified_point_index["points"]
     require(len(points) == 176 and sum(row[3] for row in points.values()) == 13

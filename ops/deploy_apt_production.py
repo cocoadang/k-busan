@@ -900,6 +900,15 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
                 ("둔촌", "과천", "백석", "부천시청역", "송도센트럴파크", "주안역", "시민공원역", "석바위시장역"))
             and filled["periods"][0].get("anchorMissing") and filled["areas"]["압구정"]["points"][1][0] == 100,
             "Same-window verified Flow fills or benchmark are missing")
+    rights_path = "/apt-flow-poreon-rights-20261210.json"
+    rights_bytes = read(origin, rights_path)
+    require(rights_bytes == (Path(__file__).resolve().parents[1] / "public" / rights_path[1:]).read_bytes(),
+            "Verified Poreon rights overlay missing")
+    rights = json.loads(rights_bytes)
+    require(rights["area"] == "둔촌" and rights["sample"][0] == "A10021122"
+            and rights["periods"]["2022-03"]["kind"] == rights["periods"]["2026-03"]["kind"] == "입주권"
+            and "2020-06" not in rights["periods"] and "2026-06" not in rights["periods"],
+            "Poreon rights must show only in verified same-period ordinary gaps")
     current_month = datetime.now(timezone(timedelta(hours=9))).strftime("%Y-%m")
     for project_id, scheduled_month in {"catalog-3eb342de667d836b8744596a": "2027-02",
                                         "catalog-a9acbd7896c008a2a0dd54bf": "2027-10",

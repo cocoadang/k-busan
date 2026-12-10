@@ -1,0 +1,31 @@
+[
+  {
+    "id": "reb-28177120095494",
+    "name": "주안더월드스테이트(101~111·124~132동)",
+    "homes": 1696,
+    "district": "미추홀구",
+    "dong": "주안동",
+    "address": "인천광역시 미추홀구 주안동 1614",
+    "legalAddress": "인천광역시 미추홀구 주안동 1614",
+    "roadAddress": "경원대로 884",
+    "coordinates": [
+      37.4614881,
+      126.690023
+    ],
+    "approvalDate": "2008-05-28",
+    "registrationSource": "https://www.data.go.kr/data/15106861/fileData.do",
+    "phaseSource": "https://www.data.go.kr/data/15106866/fileData.do",
+    "locationSource": "https://www.incheon.go.kr/mf/MFCivilEvct/searchListEvctPopup?rowNum=339",
+    "registeredNames": [
+      "월드스테이트(101~111,124~132)"
+    ],
+    "matchKeys": [
+      [
+        "인천광역시 미추홀구 주안동 1614",
+        "월드스테이트(101~111,124~132)",
+        "2008",
+        "경원대로 884"
+      ]
+    ]
+  }
+]

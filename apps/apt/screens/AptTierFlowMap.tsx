@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { type TierFlow } from '../../../src/housing/aptTierFlow';
-import { flowMapLocations, flowMapMarker, flowIndexBands, missingFlowBand } from '../../../src/housing/aptTierFlowMapBands';
+import { flowMapLocations, flowMapMarker, flowIndexBands } from '../../../src/housing/aptTierFlowMapBands';
 
 const attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>';
 const initialSize:[number,number]=[22,22];
@@ -12,6 +12,7 @@ export default function AptTierFlowMap({data,focus}:{
 }) {
   const host=useRef<HTMLDivElement>(null);
   const [selected,setSelected]=useState<string|null>(null);
+  const layer=useRef<L.LayerGroup|null>(null);
   const markerNodes=useRef(new Map<string,{marker:L.Marker;dot:HTMLSpanElement;tooltip:HTMLSpanElement}>());
   const locations=useMemo(()=>flowMapLocations(data),[data]);
   const period=data.periods[focus];
@@ -23,6 +24,8 @@ export default function AptTierFlowMap({data,focus}:{
   useEffect(()=>{
     if (!host.current || locations.length===0) return;
     const map=L.map(host.current,{scrollWheelZoom:true,boxZoom:true,dragging:true,touchZoom:true,zoomControl:false,minZoom:7,maxZoom:18});
+    const markers=L.layerGroup().addTo(map);
+    layer.current=markers;
     const records=markerNodes.current;
     const surface=host.current;
     let zoomDrag:{id:number;y:number;zoom:number;at:L.Point;captured:boolean} | null=null;
@@ -64,26 +67,26 @@ export default function AptTierFlowMap({data,focus}:{
     map.fitBounds(L.latLngBounds(locations.map(p=>p.coordinates)),{padding:[25,25],maxZoom:12});
     for (const {name,coordinates} of locations) {
       const dot=document.createElement('span');
-      dot.className='block rounded-full border-[1.5px] border-slate-800 bg-slate-400 shadow-sm';
+      dot.className='block rounded-full border-[1.5px] border-slate-800 shadow-sm';
       dot.setAttribute('aria-hidden','true');
       const tooltip=document.createElement('span');
       tooltip.textContent=name;
       const marker=L.marker(coordinates,{
         icon:L.divIcon({className:'apt-flow-map-marker',html:dot,iconSize:initialSize,iconAnchor:[11,11]}),
         keyboard:true,riseOnHover:true,
-      }).addTo(map);
+      });
       marker.bindTooltip(tooltip,{direction:'top',offset:[0,-11]});
       marker.on('click',()=>setSelected(prev=>prev===name?null:name));
-      const el=marker.getElement();
-      if (el) {
+      marker.on('add',()=>{
+        const el=marker.getElement();
+        if (!el) return;
         el.dataset.flowArea=name;
         el.style.display='grid';
         el.style.placeItems='center';
-        el.setAttribute('aria-label',name);
         el.addEventListener('keydown',event=>{
           if (event.key===' ') {event.preventDefault();marker.fire('click');}
         });
-      }
+      });
       records.set(name,{marker,dot,tooltip});
     }
     const sizeDots=()=>{
@@ -104,20 +107,28 @@ export default function AptTierFlowMap({data,focus}:{
       window.removeEventListener('pointercancel',stopZoom);
       surface.removeEventListener('contextmenu',contextMenu);
       resize?.disconnect();
+      layer.current=null;
       records.clear();
       map.remove();
     };
   },[locations]);
 
   useEffect(()=>{
+    const markers=layer.current;
+    if (!markers) return;
     for (const [name,{marker,dot,tooltip}] of markerNodes.current) {
       const {band,label}=flowMapMarker(data,name,focus);
+      if (band.id==='missing') {
+        if (markers.hasLayer(marker)) markers.removeLayer(marker);
+        continue;
+      }
+      if (!markers.hasLayer(marker)) markers.addLayer(marker);
       const isSelected=selected===name;
       dot.style.backgroundColor=band.color;
       dot.style.outline=isSelected?'3px solid #0f172a':'';
       dot.style.outlineOffset=isSelected?'2px':'';
       tooltip.textContent=label;
-      marker.setZIndexOffset(isSelected?2_000:band.id==='missing'?-1_000:0);
+      marker.setZIndexOffset(isSelected?2_000:0);
       const el=marker.getElement();
       if (el) {
         el.dataset.indexBand=band.id;
@@ -125,7 +136,8 @@ export default function AptTierFlowMap({data,focus}:{
         el.setAttribute('aria-pressed',String(isSelected));
       }
     }
-  },[data,focus,selected]);
+    if (selectedData?.band.id==='missing') setSelected(null);
+  },[data,focus,selected,selectedData?.band.id]);
 
   return <section aria-labelledby="flow-index-map" className="space-y-2 rounded-2xl border border-slate-200 bg-white p-3 sm:px-5 sm:py-3">
     <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
@@ -136,16 +148,15 @@ export default function AptTierFlowMap({data,focus}:{
         {period.tradeMethodUnknown&&<span className="ms-1.5">거래유형 미공개 포함</span>}
       </p>
     </div>
-    {period.anchorMissing&&<p className="text-xs text-slate-600">{data.anchor} 기준 거래가 없어 이 시점의 상대지수를 산정할 수 없습니다.</p>}
     {locations.length>0 ? <div ref={host} role="region" aria-label="생활권 실거래 상대지수 지도" className="isolate h-[clamp(16rem,calc(100dvh-17rem),52rem)] w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-100"/> :
       <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-600">지도로 표시할 생활권 좌표가 아직 없습니다.</p>}
     <div aria-label="상대지수 범례" className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] leading-tight text-slate-700">
       <span className="font-bold">{data.anchor}=100</span>
-      {[...flowIndexBands,missingFlowBand].map(b=><span key={b.id} className="inline-flex items-center gap-1 whitespace-nowrap">
+      {flowIndexBands.map(b=><span key={b.id} className="inline-flex items-center gap-1 whitespace-nowrap">
         <span aria-hidden="true" className="size-3 rounded-full border border-slate-700" style={{backgroundColor:b.color}}/>{b.label}</span>)}
       <a className="whitespace-nowrap underline underline-offset-2" href={data.sources.molit}>국토부 실거래</a>
     </div>
-    {selected && selectedData&&<div className="flex flex-wrap items-center gap-x-2 rounded-lg bg-slate-50 px-3 py-2 text-sm" aria-live="polite">
+    {selected && selectedData && selectedData.band.id!=='missing'&&<div className="flex flex-wrap items-center gap-x-2 rounded-lg bg-slate-50 px-3 py-2 text-sm" aria-live="polite">
       <strong>{selected}</strong><span className="tabular-nums text-slate-700">{selectedData.indexText}</span>
       {fallbackName&&<span className="text-xs text-slate-500">{fallbackName} · 최고 ㎡당 실거래 기준</span>}
     </div>}

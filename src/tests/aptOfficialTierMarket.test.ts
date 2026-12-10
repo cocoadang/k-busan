@@ -325,6 +325,19 @@ test('December 10 map and tier links share one validated outline and source for 
       assert.ok(ring.length>=4);
       assert.deepEqual(ring[0],ring.at(-1));
     }
-    if (area==='장위') assert.equal(boundary.outline.length,2);
+    if (source==='sales_plan') {
+      assert.ok(boundary.outlineReference?.startsWith('https://cleanup.seoul.go.kr/'));
+      // Area checks catch a return to the earlier enlarged construction perimeter.
+      const areaM2=boundary.outline.reduce((total, rings)=>total+rings.reduce((sum, ring, j)=>{
+        const twice=ring.reduce((a,[y,x],i)=>{
+          const [y2,x2]=ring[(i+1)%ring.length];
+          return a+(x-lng)*(y2-lat)-(x2-lng)*(y-lat);
+        },0);
+        return sum+(j?-1:1)*Math.abs(twice)*111195**2*Math.cos(lat*Math.PI/180)/2;
+      },0),0);
+      const target=area==='장위'?60948.6:26166;
+      assert.equal(boundary.outline.length,area==='장위'?2:1);
+      assert.ok(Math.abs(areaM2-target)/target<.035, `Unexpected plan boundary area ${areaM2}`);
+    }
   }
 });

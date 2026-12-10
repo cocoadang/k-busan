@@ -22,8 +22,8 @@ test('map-only identities link to source-matched transaction history, not the ex
     assert.equal(aptCatalogMarketHistory(known.id)?.rows.length,expected);
   }
   const records=aptCatalogMarketDirectory();
-  assert.equal(records.length,203);
-  assert.equal(records.reduce((n,value)=>n+(aptCatalogMarketHistory(value.id)?.rows.length ?? 0),0),6573);
+  assert.equal(records.length,205);
+  assert.equal(records.reduce((n,value)=>n+(aptCatalogMarketHistory(value.id)?.rows.length ?? 0),0),6592);
   assert.equal(aptCatalogMarketHistory('toString'),undefined);
   assert.match(aptCatalogMarketTierLink('잠원',{name:'반포센트럴자이',homes:757,coordinates:[37.507069,127.001701]}) ?? '',/^catalog-/);
   assert.equal(aptCatalogMarketTierLink('잠원',{name:'반포센트럴자이',homes:758,coordinates:[37.507069,127.001701]}),undefined);
@@ -339,5 +339,25 @@ test('December 10 map and tier links share one validated outline and source for 
       assert.equal(boundary.outline.length,area==='장위'?2:1);
       assert.ok(Math.abs(areaM2-target)/target<.035, `Unexpected plan boundary area ${areaM2}`);
     }
+  }
+});
+
+test('West Pangyo market links use the exact Sanun cadastral outlines and saved sale rows', () => {
+  const directory=aptCatalogMarketDirectory();
+  for(const [id,homes,count,peak] of [
+    ['catalog-ce233c5cd74b93996561fa71',266,14,['2026-06-20',59.93,173700,5]],
+    ['catalog-5bf75a94dc94fc8ea5adffc6',257,5,['2026-04-18',59.941,168000,16]],
+  ] as const) {
+    const row=directory.find(r=>r.id===id);
+    assert.ok(row);
+    assert.equal(row.homes,homes);
+    assert.equal(aptCatalogMarketTierLink('서판교',row),id);
+    const boundary=officialAptTierBoundary('서판교',row);
+    assert.equal(boundary?.outlineSource,'vworld');
+    assert.ok(boundary?.outline?.length);
+    assert.deepEqual(boundary.outline,row.outline);
+    const history=aptCatalogMarketHistory(id);
+    assert.equal(history?.rows.length,count);
+    assert.ok(history?.rows.some(sale=>JSON.stringify(sale)===JSON.stringify(peak)));
   }
 });

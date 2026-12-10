@@ -694,6 +694,7 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
         review_data.update(reviewed)
     by_catalog = {row["id"]: row for row in catalog_ref["directory"]}
     new_owner_groups = {
+        "서판교": ({"catalog-ce233c5cd74b93996561fa71", "catalog-5bf75a94dc94fc8ea5adffc6", "catalog-ed78c49d69c46d7835adb94c", "A46341003"}, {"A46379108", "catalog-1038496135c545adcf57f729"}),
         "수내": ({"catalog-f7b5c9ec64a3b81a954c0996", "catalog-aa59aef395c56404a4c6eb7c", "catalog-76e820cfd14d0dc5a1a9d79e"}, {"A46377908"}),
         "오리": ({"catalog-b459d74bbad049433d2758a8", "catalog-64d083b9f93d4a4bf9ed690b"}, set()),
         "신동탄": ({"catalog-4c54b49cebb37f483fe1cceb", "catalog-9e4f36d61c3ae69716f8dfd8"}, {"A10026888", "catalog-eb4e71791459f42194d2d62e"}),
@@ -706,6 +707,8 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
         ("자양", "A10023099", "vworld"),
         ("청량리", "A10020081", "sales_plan"),
         ("장위", "catalog-ac34d79510a8d843bcd11809", "sales_plan"),
+        ("서판교", "catalog-ce233c5cd74b93996561fa71", "vworld"),
+        ("서판교", "catalog-5bf75a94dc94fc8ea5adffc6", "vworld"),
         ("수내", "catalog-f7b5c9ec64a3b81a954c0996", "osm"),
         ("수내", "catalog-aa59aef395c56404a4c6eb7c", "osm"),
         ("수내", "catalog-76e820cfd14d0dc5a1a9d79e", "osm"),

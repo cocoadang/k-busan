@@ -16,6 +16,9 @@ export default function AptTierFlowMap({data,focus}:{
   const locations=useMemo(()=>flowMapLocations(data),[data]);
   const period=data.periods[focus];
   const selectedData=selected ? flowMapMarker(data,selected,focus) : null;
+  const selectedArea=selected ? data.areas[selected] : undefined;
+  const fallbackName=selectedArea?.fallbackPeriods?.includes(focus)
+    ? selectedArea.periodSamples?.[focus]?.[0]?.[1] : undefined;
 
   useEffect(()=>{
     if (!host.current || locations.length===0) return;
@@ -144,6 +147,7 @@ export default function AptTierFlowMap({data,focus}:{
     </div>
     {selected && selectedData&&<div className="flex flex-wrap items-center gap-x-2 rounded-lg bg-slate-50 px-3 py-2 text-sm" aria-live="polite">
       <strong>{selected}</strong><span className="tabular-nums text-slate-700">{selectedData.indexText}</span>
+      {fallbackName&&<span className="text-xs text-slate-500">{fallbackName} · 최고 ㎡당 실거래 기준</span>}
     </div>}
   </section>;
 }

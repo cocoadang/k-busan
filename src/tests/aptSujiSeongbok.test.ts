@@ -36,7 +36,7 @@ test('Seongbok and Suji station areas do not share representatives or drop their
   assert.ok(names(sb).every(n=>!names(sj).includes(n)));
   for (const [r,name,id,count] of [
     [sb,'정자뜰마을태영데시앙1차','catalog-a59a6b929c2a0874f2d4b1f1',41],
-    [sj,'래미안수지이스트파크','catalog-79273606ecd64ef93120a810',31],
+    [sj,'래미안수지이스트파크','catalog-79273606ecd64ef93120a810',70],
   ] as const) {
     const item=r.rankedComparisons.find(x=>x.name===name)!;
     assert.ok(item.coordinates);

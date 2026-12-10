@@ -488,7 +488,7 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
         ("서판교", "catalog-5bf75a94dc94fc8ea5adffc6", 257),
     }
     require(tier_map["revision"] == search["revision"] and tier_map["source"] == "APT_FIRESTORE"
-            and len(tier_map["months"]) == 12 and len(tier_rows) == len(tier_map["rows"]) == 105
+            and len(tier_map["months"]) == 12 and len(tier_rows) == len(tier_map["rows"]) == 107
             and {"동판교", "서판교", "성복", "수지", "광교", "고등", "구동탄", "신동탄", "우면", "독산"}.issubset(tier_rows)
             and tier_rows.get("반포", {}).get("price")
             and tier_rows.get("장위", {}).get("price") and tier_rows.get("광운대", {}).get("price")
@@ -542,7 +542,8 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
                 "The confirmed December gap-fill tiers must have prices in their verified window")
     if tier_map["months"][0] <= "202512" and tier_map["months"][-1] >= "202611":
         expected_local_tiers = {
-            "호계": {"래미안에버하임", "의왕상록", "모락산현대", "의왕더샵캐슬", "의왕센트라인데시앙"},
+            "오전": {"호계e편한세상", "호계2차현대홈타운", "모락산현대", "의왕더샵캐슬", "의왕센트라인데시앙"},
+            "호계": {"평촌어바인퍼스트", "평촌 센텀퍼스트", "평촌더샵아이파크아파트"},
             "의왕시청": {"e편한세상고천파크루체", "의왕시청역 SK VIEW IPARK",
                          "의왕시청역 풍경채어바니티", "고천지구 대방디에트르센트럴"},
             "평촌": {"아크로베스티뉴", "향촌현대5차", "평촌트리지아", "귀인마을현대홈타운", "향촌현대4차"},
@@ -739,6 +740,13 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
             and len(json.loads(read(origin, "/api/apt/market-history?complex=catalog-29e0f60d524ffece8a6c1605")).get("rows", [])) == 67,
             "Doksan 14 must link to its already-verified market record")
     for zone, expected in (
+        ("방화", {"catalog-3f0ba9c357f994860440a34d": (1, "vworld")}),
+        ("수지", {"catalog-626a2b64642e86b230f8154a": (1, "vworld"), "catalog-5c58251d0b616cf9aba0c1c4": (1, "vworld")}),
+        ("의왕시청", {"catalog-b7bc088606950ebad1723836": (1, "osm"),
+                     "catalog-01f47fe26e43f2e28c37f820": (1, "osm"), "catalog-e370fd4fe9e7459fa1fbafe8": (1, "osm"),
+                     "catalog-2cd284bfdb2e5ddac15ab4d4": (1, "sales_plan")}),
+        ("태전", {"catalog-6fa2c9f252a42b4d67ceef76": (1, "osm")}),
+        ("오전", {"catalog-31448007f48ea9fe5117f36a": (1, "osm"), "catalog-0b52061cbb81b106e7e3ab27": (1, "sales_plan")}),
         ("홍제", {"catalog-bf79f5cd4a124e9781120899": (1, "vworld")}),
         ("광운대", {"catalog-598ce860ac986c697efa8996": (1, "sales_plan")}),
         ("평촌", {"A10022268": (3, "osm")}),
@@ -754,6 +762,35 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
             require(canonical and len(entry.get("outline", [])) == count and entry.get("outlineSource") == source
                     and entry["outline"] == canonical.get("outline"),
                     f"Reviewed outline or linked complex missing: {zone} / {key}")
+    ssangyong = next(r for r in tier_rows["태전"]["rankedComparisons"] if r.get("marketId") == "catalog-5b693594d444e85b51194bf1")
+    require(ssangyong.get("outlineSource") == "building_footprints" and len(ssangyong.get("outline", [])) in (5, 6)
+            and ssangyong["outline"] == by_catalog[ssangyong["marketId"]]["outline"],
+            "Taejeon Ssangyong 3 must show only verified phase-three building outlines")
+    city_hall_sk = json.loads(read(origin, "/api/apt/market-history?complex=catalog-2cd284bfdb2e5ddac15ab4d4"))
+    require(not city_hall_sk.get("rows") and len(city_hall_sk.get("rightsRows", [])) == 3
+            and all(row[-1] == "입주권" for row in city_hall_sk["rightsRows"]),
+            "Uiwang City Hall SK must keep three observed occupancy rights separate")
+    naeson_ids = {
+        "A43708008": (2, "vworld"), "A43770703": (4, "vworld"),
+        "A10020620": (1, "sales_plan"), "catalog-b242d3948e965726e6287b16": (1, "vworld"),
+    }
+    naeson = {r.get("id") or r.get("marketId"): r for r in tier_rows["내손"]["rankedComparisons"]}
+    nearby = {r.get("id") or r.get("marketId") for r in tier_rows["인덕원"]["rankedComparisons"]}
+    require(set(naeson) == set(naeson_ids) and not (nearby & naeson.keys()), "Naeson must have four distinct requested representatives")
+    for key, (part_count, source) in naeson_ids.items():
+        require(len(naeson[key].get("outline", [])) == part_count and naeson[key].get("outlineSource") == source,
+                f"Naeson outline did not verify for {key}")
+    naeson_sk = json.loads(read(origin, "/api/apt/market-history?complex=A10020620"))
+    require(len(naeson_sk.get("rightsRows", [])) == 14 and naeson["A10020620"]["tradeKind"] in (1, 2)
+            and sum(row[-1] == "입주권" for row in naeson_sk["rightsRows"]) == 10,
+            "Naeson Xi SK VIEW rights history was not verified")
+    for zone, ids in {
+        "오전": {"A43183405", "A43176406"},
+        "호계": {"A10023559", "A10022907", "A10025336"},
+    }.items():
+        reps = {r.get("id"): r for r in tier_rows[zone]["rankedComparisons"]}
+        require(ids <= reps.keys() and all(reps[k].get("outline") and k in map_by_id for k in ids),
+                f"Apt {zone} canonical representative links or boundaries are missing")
     gmc = next(x for x in tier_rows["광명"]["rankedComparisons"] if x.get("id") == "A10020377")
     winner = next(x for x in tier_rows["염창"]["rankedComparisons"] if x.get("id") == "A15805303")
     gmc_history = json.loads(read(origin, "/api/apt/market-history?complex=A10020377"))

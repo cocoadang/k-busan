@@ -1,3 +1,5 @@
+import naesonOutlines from './apt-map-outlines/canonical-naeson-dec10.json';
+import naesonComparisons from './aptTierNaesonReview.json';
 import ownerComparisons from './aptTierGyeonggiOwnerDec10.json';
 import type { AptMarketRight } from './aptOfficialTierMarket';
 import { calculateRecentMarketPeaks, recentMarketPeakWindow, recentMarketPeakDays, recentMarketPeakFallbackDays, recentMarketPeakBasis } from './aptRecentMarketPeaks';
@@ -68,7 +70,7 @@ type CadastralOutline = {
   outline: number[][][][]; address?: string; coordinates?: number[];
   outlineSource?: AptOutlineSource; reference?: string; replaceExisting?: boolean;
 };
-const cadastralOutlines = cadastral.complexes as Readonly<Partial<Record<string, CadastralOutline>>>;
+const cadastralOutlines = {...cadastral.complexes,...naesonOutlines} as Readonly<Partial<Record<string, CadastralOutline>>>;
 const verifiedLayouts: Readonly<Partial<Record<string, { types: AptUnitType[] }>>> = reviewedUnitTypes;
 const targets = new Set(['서울', '과천', '분당', '구성남', '하남']);
 const catalogRows = directory.complexes.filter(([id, region, , , , , homes]) =>
@@ -531,7 +533,8 @@ function publicMapOutline(complex: Pick<Complex, 'id' | 'outlineJson'>) {
   const parcel = reviewedOutline(complex);
   if (parcel) return {
     outline: parcel.outline, outlineSource: parcel.outlineSource ?? 'vworld',
-    ...(parcel.outlineSource === 'plan' && parcel.reference ? { outlineReference: parcel.reference } : {}),
+    ...(Object.hasOwn(naesonOutlines,complex.id) && parcel.coordinates ? { coordinates: parcel.coordinates as [number,number] } : {}),
+    ...(parcel.reference && (parcel.outlineSource === 'plan' || parcel.outlineSource === 'sales_plan') ? { outlineReference: parcel.reference } : {}),
   };
   if (complex.outlineJson) return { outline: cleanKnownAptOutlineOverlap(complex.id, JSON.parse(complex.outlineJson)) };
   return reviewedAptMapOutline(complex.id) ?? verifiedAptBatchBoundary(complex.id);
@@ -926,12 +929,28 @@ export function createAptMarketHistoryHandler(makeDb = firestore): RequestHandle
         if (result.complete) completeMonths.push(month);
         for (const deal of result.rows) rows.set(deal.join('|'), deal);
       }
+      // Central Xi has two independently reported phases on the same lot;
+      // the older active alias supplies only phase 2. Keep matching ordinary
+      // rows from both verified phases, while later recorded cancellations win.
+      const reviewedOrdinary = naesonComparisons.complexes.find(entry=>entry.kaptId===id && 'canonicalOrdinary' in entry && entry.canonicalOrdinary);
+      const reviewedCancelled = new Set(cancelled);
+      if (reviewedOrdinary) for (const report of reports) {
+        const archive = report.data() as Month | undefined;
+        const removed=(JSON.parse(archive?.cancelledJson ?? '{}') as Record<string,string[]>)[id] ?? [];
+        for (const key of removed) reviewedCancelled.add(key);
+      }
+      for (const [d,a,p,f,kind] of reviewedOrdinary?.rows ?? []) {
+        if (kind!==0) continue;
+        const deal:Sale=[String(d),Number(a),Number(p),Number(f)];
+        const key=deal.join('|');
+        if (!reviewedCancelled.has(key) && !rows.has(key)) rows.set(key,deal);
+      }
       const asks = JSON.parse(supplement.get('asksJson') ?? '[]');
       res.setHeader('Cache-Control', 'public, max-age=120, s-maxage=300');
       const verifiedThrough = supplement.get('officialTo') ?? archive?.officialThrough ?? null;
       const publishedBackfill = backfill && backfill.rows.some(row => rows.has(row.join('|'))) ? backfill : undefined;
       // Owner-reviewed rights remain separate from the sale history and price chart.
-      const reviewedRights = ownerComparisons.complexes.find(entry=>entry.kaptId===id && 'canonicalRights' in entry && entry.canonicalRights);
+      const reviewedRights = [...ownerComparisons.complexes,...naesonComparisons.complexes].find(entry=>entry.kaptId===id && 'canonicalRights' in entry && entry.canonicalRights);
       const rightsRows = (reviewedRights?.rows ?? []).flatMap<AptMarketRight>(([d,a,p,f,kind])=>
         kind===1 || kind===2 ? [[String(d),Number(a),Number(p),Number(f),kind===1 ? '입주권' : '분양권']] : [])
         .sort((a,b)=>b[0].localeCompare(a[0]));

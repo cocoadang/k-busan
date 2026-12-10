@@ -359,7 +359,7 @@ export default function AptLivingPriceMap() {
   const [attempt,setAttempt] = useState(0);
   const [selection,setSelection] = useState<MapSelection>(()=>{
     const area = new URLSearchParams(window.location.search).get('area');
-    return {name:area==='올림픽훼밀리타운' ? '가락시장' : area==='의왕' ? '호계' : area,navigate:Boolean(area)};
+    return {name:area==='올림픽훼밀리타운' ? '가락시장' : area==='의왕' ? '오전' : area,navigate:Boolean(area)};
   });
   const selected = selection.name;
   const [mobileSearch,setMobileSearch] = useState(false);

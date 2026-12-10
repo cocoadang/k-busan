@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Search, X } from 'lucide-react';
 import { loadAptKakaoMaps } from './AptKakaoMap';
-import { aptOutlineLabelPoint, isAptReferenceOutline, aptProjectAreaColor, loadAptComplexOutline, outlineAttribution, type AptOutline, type AptOutlineSource } from '../../../src/housing/aptComplexOutline';
+import { aptOutlineLabelPoint, isAptReferenceOutline, loadAptComplexOutline, outlineAttribution, type AptOutline, type AptOutlineSource } from '../../../src/housing/aptComplexOutline';
 import {
   aptLivingPriceColor, aptLivingMinimumHouseholds, aptLivingPriceText, aptRepresentativeBandText, aptLivingRankText, type AptLivingPriceResult,
 } from '../../../src/housing/aptLivingPriceMap';
@@ -88,7 +88,8 @@ function PriceMap({ rows, highestScore, selection, onSelect, onFocus, onMapClick
       let shownArea: string | null = null;
       const paleOutline = {strokeColor:'#60a5fa',strokeWeight:2,fillColor:'#93c5fd',fillOpacity:0.10};
       const activeOutline = {strokeColor:'#1d4ed8',strokeWeight:3,fillColor:'#2563eb',fillOpacity:0.22};
-      const referenceOutline = {strokeColor:aptProjectAreaColor,strokeWeight:2,fillColor:aptProjectAreaColor,fillOpacity:0.04,strokeStyle:'shortdash' as const};
+      // Reference boundaries share the residential palette; the dash still signals source precision.
+      const referenceStyle = {strokeStyle:'shortdash' as const};
       type Outline = InstanceType<Maps['Polygon']> & {setOptions(options:typeof paleOutline):void};
       type Representative = {
         position:InstanceType<Maps['LatLng']>; overlay:InstanceType<Maps['CustomOverlay']>; button:HTMLButtonElement;
@@ -100,7 +101,8 @@ function PriceMap({ rows, highestScore, selection, onSelect, onFocus, onMapClick
         const highlighted = pressed===pin.index || pin.pointer || pin.keyboard || pin.boundaryHover;
         pin.button.dataset.highlighted = String(highlighted);
         pin.button.setAttribute('aria-pressed',String(pressed===pin.index));
-        pin.shapes.forEach(shape=>shape.setOptions(pin.interim ? {...referenceOutline,strokeWeight:highlighted?3:2} : highlighted ? activeOutline : paleOutline));
+        const style = highlighted ? activeOutline : paleOutline;
+        pin.shapes.forEach(shape=>shape.setOptions(pin.interim ? {...style,...referenceStyle} : style));
       };
       let outlineRequest: AbortController | undefined;
       type Position = InstanceType<Maps['LatLng']>;
@@ -133,7 +135,7 @@ function PriceMap({ rows, highestScore, selection, onSelect, onFocus, onMapClick
           for (const polygon of polygons) {
             if (!polygon.length || polygon.some(ring=>ring.length<4 || ring.some(([lat,lng])=>!Number.isFinite(lat) || !Number.isFinite(lng)))) continue;
             const path = polygon.map(ring=>ring.map(point=>new sdk.LatLng(...point)));
-            const shape = new sdk.Polygon({path,...(pin.interim ? referenceOutline : paleOutline)}) as Outline;
+            const shape = new sdk.Polygon({path,...paleOutline,...(pin.interim ? referenceStyle : {})}) as Outline;
             pin.shapes.push(shape);
             sdk.event.addListener(shape,'mouseover',()=>{pin.boundaryHover=true; emphasize(pin);});
             sdk.event.addListener(shape,'mouseout',()=>{pin.boundaryHover=false; emphasize(pin);});

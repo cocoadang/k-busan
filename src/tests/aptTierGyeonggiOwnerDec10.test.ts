@@ -85,3 +85,21 @@ test('West Pangyo replaces only Sanun 13 and 14, allowing the two requested comp
   assert.equal(byName.get('산운마을10단지(대광로제비앙)')?.price,165363);
   assert.equal(west.excludedBySize.belowMinimum,1);
 });
+
+test('owner moves Winner to Yeomchang and replaces only Haemoro with Central IPark rights in Gwangmyeong',()=>{
+  const directory:AptTierComplex[]=[
+    {id:'A42376401',name:'광명해모로이연',district:'광명시',dong:'광명동',homes:1267},
+    {id:'A10020377',name:'광명센트럴아이파크',district:'광명시',dong:'광명동',homes:1957},
+    {id:'A15805303',name:'목동롯데캐슬위너',district:'양천구',dong:'목동',homes:1067},
+  ];
+  const {rows,recommendationTiers}=aptLivingPriceRows({
+    directory, prices:{A42376401:[['2026-11-01',84,850000,5]]},
+    months:['202512',...Array.from({length:11},(_,i)=>'2026'+String(i+1).padStart(2,'0'))],
+    priceBasis:'highest-unit-price',minimumHouseholds:400,householdWeight:true,
+  });
+  const representatives=(name:string)=>rows.find(r=>r.name===name)?.rankedComparisons;
+  const gwangmyeong=representatives('광명');
+  assert.deepEqual(gwangmyeong?.map(x=>[x.id,x.price,x.tradeKind]),[['A10020377',127874,1]]);
+  assert.deepEqual(representatives('염창')?.map(x=>[x.id,x.price,x.tradeKind]),[['A15805303',133778,0]]);
+  assert.equal(recommendationTiers.A15805303?.name,'염창');
+});

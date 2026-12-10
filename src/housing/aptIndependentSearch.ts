@@ -1,3 +1,5 @@
+import ownerComparisons from './aptTierGyeonggiOwnerDec10.json';
+import type { AptMarketRight } from './aptOfficialTierMarket';
 import { calculateRecentMarketPeaks, recentMarketPeakWindow, recentMarketPeakDays, recentMarketPeakFallbackDays, recentMarketPeakBasis } from './aptRecentMarketPeaks';
 import indeogwonTheFirstSales from './aptIndeogwonTheFirstSales.json';
 import { aptMarketBackfillSales, aptOperatingMarketBackfill } from './aptMarketBackfill';
@@ -928,10 +930,17 @@ export function createAptMarketHistoryHandler(makeDb = firestore): RequestHandle
       res.setHeader('Cache-Control', 'public, max-age=120, s-maxage=300');
       const verifiedThrough = supplement.get('officialTo') ?? archive?.officialThrough ?? null;
       const publishedBackfill = backfill && backfill.rows.some(row => rows.has(row.join('|'))) ? backfill : undefined;
+      // Owner-reviewed rights remain separate from the sale history and price chart.
+      const reviewedRights = ownerComparisons.complexes.find(entry=>entry.kaptId===id && 'canonicalRights' in entry && entry.canonicalRights);
+      const rightsRows = (reviewedRights?.rows ?? []).flatMap<AptMarketRight>(([d,a,p,f,kind])=>
+        kind===1 || kind===2 ? [[String(d),Number(a),Number(p),Number(f),kind===1 ? '입주권' : '분양권']] : [])
+        .sort((a,b)=>b[0].localeCompare(a[0]));
+
       res.json({ rows: [...rows.values()], completeMonths, asks, historySource: supplement.get('historySource') ?? archive?.source ??
         (publishedBackfill ? 'https://rt.molit.go.kr/pt/xls/xls.do' : null),
         officialThrough: verifiedThrough ?? publishedBackfill?.officialThrough ?? null,
-        ...(archive || publishedBackfill ? {officialSince:archive?.officialSince ?? publishedBackfill?.officialSince} : {}) });
+        ...(archive || publishedBackfill ? {officialSince:archive?.officialSince ?? publishedBackfill?.officialSince} : {}),
+        ...(rightsRows.length ? {rightsRows, rightsOfficialThrough:'2026-11-30'} : {}) });
     } catch {
       res.status(503).json({ error: 'APT_MARKET_HISTORY_UNAVAILABLE' });
     } finally {

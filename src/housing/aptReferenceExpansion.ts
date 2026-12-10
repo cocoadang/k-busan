@@ -27,7 +27,8 @@ export const aptReferenceExpansion = [
   ['정자','성남시 분당구', [['성남시 분당구',['정자동']]]],
   ['미금','성남시 분당구', [['성남시 분당구',['금곡동']]]],
   ['오리','성남시 분당구', [['성남시 분당구',['구미동']]]],
-  ['수지','용인시 수지구', [['용인시 수지구',['풍덕천동','동천동','신봉동','성복동','상현동']]]],
+  ['성복','용인시 수지구', [['용인시 수지구',['동천동','신봉동','성복동','상현동']]]],
+  ['수지','용인시 수지구', [['용인시 수지구',['풍덕천동']]]],
   ['죽전','용인시 수지구', [['용인시 수지구',['죽전동']]]],
   ['광교','수원·용인', [['수원시 영통구',['이의동','하동']]]],
   ['영통','수원시 영통구', [['수원시 영통구',['영통동','망포동']]]],
@@ -58,5 +59,12 @@ export function aptExpansionLivingArea(district:string, dong:string, name?:strin
     (district==='수원시 영통구' && dong==='원천동') ||
     (district==='용인시 수지구' && dong==='상현동')
   )) return '광교';
+  // The two neighboring Shinbundang stations are distinct living areas:
+  // https://cppr.koti.re.kr/site/stnDetail?railwyId=RID241201000003&stnId=ST000024
+  // https://cppr.koti.re.kr/site/stnDetail?railwyId=RID241201000003&stnId=ST000023
+  // These verified southwest complexes sit by 성복역 despite the 풍덕천동 address.
+  // Along with e편한세상 수지, the two 태영데시앙 sites are parcels 1183 and 1186.
+  if (district==='용인시 수지구' && dong==='풍덕천동' &&
+      /^(?:e편한세상수지|이편한세상수지|정자뜰마을태영데시앙[12]차|수지태영데시앙1차|태영데시앙2차)(?:아파트)?$/i.test(name?.replace(/\s+/g,'') ?? '')) return '성복';
   return areaByAddress.get(district+'/'+dong);
 }

@@ -1,3 +1,4 @@
+import anyangReview from './apt-map-outlines/osm-anyang-dec10.json';
 import gwangmyeong from './aptGwangmyeongMapOutlines.json';
 import osm01 from './apt-map-outlines/osm-01.json';
 import osm02 from './apt-map-outlines/osm-02.json';
@@ -19,7 +20,7 @@ type Entry = { outline: number[][][][]; references: string[] };
 const reviewed: Readonly<Partial<Record<string, Entry>>> = {
   ...osm01, ...osm02, ...osm03, ...osm04, ...osm05, ...osm06, ...osm07, ...osm08,
   ...gwangmyeong.complexes, ...yonginBora,
-  ...gyeonggiReview1, ...gyeonggiReview2, ...gyeonggiReview3, ...gyeonggiReview4, ...gyeonggiReview5,
+  ...gyeonggiReview1, ...gyeonggiReview2, ...gyeonggiReview3, ...gyeonggiReview4, ...gyeonggiReview5, ...anyangReview,
 };
 
 // Published residential boundaries. They are not legal cadastral lines and

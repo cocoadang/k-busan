@@ -5,7 +5,7 @@ import { excludeUnusuallyLowSales, type Sale } from '../../../src/housing/aptBud
 import type { AptMarketRight, AptNoticeSupply } from '../../../src/housing/aptOfficialTierMarket';
 
 type Ask = { area: number; price: number; checkedOn: string; registeredOn: string; url: string };
-type History = { rows: Sale[]; completeMonths: string[]; asks: Ask[]; historySource: string | null; officialThrough: string | null; officialSince?: string; historyNote?: string; noticeSupply?: AptNoticeSupply; rightsRows?: AptMarketRight[]; rightsSource?: string; layoutSource?: string; layoutLabel?: string; recruitmentNotice?: string; hideMarketCoverage?: boolean };
+type History = { rows: Sale[]; completeMonths: string[]; asks: Ask[]; historySource: string | null; officialThrough: string | null; officialSince?: string; historyNote?: string; noticeSupply?: AptNoticeSupply; rightsRows?: AptMarketRight[]; rightsOfficialThrough?: string; layoutSource?: string; layoutLabel?: string; recruitmentNotice?: string; hideMarketCoverage?: boolean };
 
 function median(values: number[]) {
   const sorted = [...values].sort((a, b) => a - b);
@@ -55,7 +55,9 @@ export default function AptMarketPrices({ id, preferredArea, marketOnly }: { id:
   const [period, setPeriod] = useState(12);
   const [selected, setSelected] = useState<number | null>(null);
   const [expanded, setExpanded] = useState(false);
+  const [expandedRights, setExpandedRights] = useState(false);
   useEffect(() => {
+    setExpandedRights(false);
     const request = new AbortController();
     fetch('/api/apt/market-history?complex=' + encodeURIComponent(id), { signal: AbortSignal.any([request.signal, AbortSignal.timeout(12000)]) })
       .then(response => { if (!response.ok) throw Error('MARKET_HISTORY'); return response.json(); })
@@ -91,21 +93,21 @@ export default function AptMarketPrices({ id, preferredArea, marketOnly }: { id:
     <a className="mt-2 inline-block text-xs text-blue-800 underline" href={history.noticeSupply.notice} target="_blank" rel="noreferrer">공식 모집공고</a>
   </section>;
 
-  if (history?.rightsRows?.length && !history.rows.length) return <section aria-label="분양권·입주권 실거래" className="mt-4 border-t border-slate-200 pt-3">
+  const rightsPanel = history?.rightsRows?.length ? <section aria-label="분양권·입주권 실거래" className="mt-4 border-t border-slate-200 pt-3">
     <h3 className="text-sm font-bold">분양권·입주권 실거래</h3>
-    <p className="mt-1 text-xs text-slate-600">국토부 신고 자료 · {history.officialThrough}까지</p>
-    {history.historyNote && <p className="mt-1 text-xs text-slate-600">{history.historyNote}</p>}
+    <p className="mt-1 text-xs text-slate-600">국토부 신고 자료 · {history.rightsOfficialThrough ?? history.officialThrough}까지</p>
+    {!history.rows.length && history.historyNote && <p className="mt-1 text-xs text-slate-600">{history.historyNote}</p>}
     <ul className="mt-2 divide-y divide-slate-100 text-xs">
-      {history.rightsRows.slice(0, expanded ? history.rightsRows.length : 8).map(([date,area,price,floor,kind])=>
+      {history.rightsRows.slice(0, expandedRights ? history.rightsRows.length : 8).map(([date,area,price,floor,kind])=>
         <li key={[date,area,price,floor,kind].join('|')} className="flex flex-wrap justify-between gap-x-2 py-1.5 tabular-nums">
           <span><time dateTime={date}>{date}</time> · {kind} · {area}㎡ · {floor}층</span><strong>{formatPrice(price)}</strong>
         </li>)}
     </ul>
-    {history.rightsRows.length > 8 && <button type="button" onClick={()=>setExpanded(value=>!value)} className="mt-2 text-xs font-semibold text-blue-800">{expanded ? '접기' : '거래 ' + history.rightsRows.length + '건 모두 보기'}</button>}
+    {history.rightsRows.length > 8 && <button type="button" onClick={()=>setExpandedRights(value=>!value)} className="mt-2 text-xs font-semibold text-blue-800">{expandedRights ? '접기' : '거래 ' + history.rightsRows.length + '건 모두 보기'}</button>}
     {history.recruitmentNotice && <a className="mt-2 block text-xs text-blue-800 underline" href={history.recruitmentNotice} target="_blank" rel="noreferrer">입주자모집공고</a>}
     {history.layoutSource && <a className="mt-2 block text-xs text-blue-800 underline" href={history.layoutSource} target="_blank" rel="noreferrer">{history.layoutLabel ?? '공식 단지배치도'}</a>}
-    {history.rightsSource && <a className="mt-2 block text-xs text-blue-800 underline" href={history.rightsSource} target="_blank" rel="noreferrer">공식 사업정보</a>}
-  </section>;
+  </section> : null;
+  if (rightsPanel && history && !history.rows.length) return rightsPanel;
 
   return <section aria-label="평형별 매매 시세" className="mt-4 border-t border-slate-200 pt-3">
     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -155,5 +157,6 @@ export default function AptMarketPrices({ id, preferredArea, marketOnly }: { id:
     </ul> : history && <p className="mt-2 text-sm text-slate-600">선택한 기간에 저장된 거래가 없습니다.</p>}
     {filtered.length > 8 && <button type="button" onClick={() => setExpanded(!expanded)} className="mt-2 text-xs font-semibold text-blue-800">{expanded ? '접기' : '거래 ' + filtered.length + '건 모두 보기'}</button>}
     {history?.historySource && !history.officialThrough && <p className="mt-2 text-xs text-slate-600"><a href={history.historySource} target="_blank" rel="noreferrer" className="underline">추가 거래 확인 출처</a></p>}
+    {rightsPanel}
   </section>;
 }

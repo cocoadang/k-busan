@@ -12,7 +12,6 @@ type Row = Omit<BaseRow, 'rankedComparisons'> & {
   rankedComparisons: Array<BaseRow['rankedComparisons'][number] & {
     outline?: AptOutline;
     marketId?: string;
-    projectReference?: string;
     outlineSource?: AptOutlineSource;
     outlineReference?: string;
   }>;
@@ -334,7 +333,6 @@ export function AptTierRepresentativeList({ rows, unpriced = [], price, active }
         <span className="min-w-0 break-words font-medium text-slate-900">
           {(s.id ?? s.marketId) ? <a className="text-blue-800 underline" href={`/?view=map&complex=${encodeURIComponent((s.id ?? s.marketId)!)}`}>{s.name}</a> : s.name}
           <span className="ms-1.5 inline-block font-normal text-slate-600">{s.homes ? s.homes.toLocaleString('ko-KR')+'세대, ' : ''}59㎡ 환산</span>
-          {s.projectReference && <a className="ms-1.5 whitespace-nowrap text-blue-800 underline" href={s.projectReference} target="_blank" rel="noopener noreferrer">사업정보</a>}
         </span>
         <strong className={tierPriceClass + " self-start"} data-tier-price="complex">{aptLivingPriceText(s.price)}</strong>
       </li>)}
@@ -342,7 +340,7 @@ export function AptTierRepresentativeList({ rows, unpriced = [], price, active }
         <span aria-hidden="true" className="pt-px text-center font-semibold tabular-nums text-slate-500">{rows.length+index+1}</span>
         <span className="min-w-0 break-words font-medium text-slate-900">
           {item.marketId ? <a className="text-blue-800 underline" href={'/?view=map&complex='+encodeURIComponent(item.marketId)}>{item.name}</a>
-           : <a className="text-blue-800 underline" href={item.projectReference} target="_blank" rel="noopener noreferrer">{item.name}</a>}
+           : item.name}
           <span className="ms-1.5 inline-block font-normal text-slate-600">{item.homes.toLocaleString('ko-KR')}세대 · {item.moveIn} 입주 예정</span>
         </span>
         <strong className={tierPriceClass + " self-start"} title={'국토부 분양권·입주권 확인 범위: '+item.rightsCheckedThrough+'까지. 급지 가격 산정에서는 제외했습니다.'}>거래 미확인</strong>

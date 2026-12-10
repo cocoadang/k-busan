@@ -14,7 +14,7 @@ const zone=(prefix:string,district:string,dong:string)=>[0,1,2,3,4].map(i=>make(
 const month=['202611'];
 
 test('keeps the reference area identities and the rank anchor',()=>{
-  assert.equal(new Set(aptReferenceLivingPlaces.map(x=>x.name)).size,104);
+  assert.equal(new Set(aptReferenceLivingPlaces.map(x=>x.name)).size,105);
   const keys=aptReferenceLivingPlaces.flatMap(p=>p.dongs.map(d=>p.district+'/'+d));
   assert.equal(new Set(keys).size,keys.length);
   const directory=[make('a','송파구','잠실동'),make('b','송파구','신천동')];
@@ -901,7 +901,10 @@ test('new comparison areas keep the nearby established areas distinct',()=>{
   assert.equal(aptLivingAssignment(point('f','화성시 동탄구','청계동'),{}),'신동탄');
   assert.equal(aptLivingAssignment(point('g','화성시 동탄구','반송동'),{}),'구동탄');
   assert.equal(aptLivingAssignment({...point('h','용인시 수지구','상현동'),name:'광교자이 더 클래스'},{}),'광교');
-  assert.equal(aptLivingAssignment({...point('i','용인시 수지구','상현동'),name:'상현엘지자이'},{}),'수지');
+  assert.equal(aptLivingAssignment({...point('i','용인시 수지구','상현동'),name:'상현엘지자이'},{}),'성복');
+  assert.equal(aptLivingAssignment({...point('j','용인시 수지구','풍덕천동'),name:'e편한세상 수지아파트'},{}),'성복');
+  assert.equal(aptLivingAssignment({...point('k','용인시 수지구','풍덕천동'),name:'수지파크푸르지오'},{}),'수지');
+  assert.equal(aptLivingAssignment({...point('l','용인시 수지구','풍덕천동'),name:'정자뜰마을태영데시앙1차'},{}),'성복');
 });
 
 

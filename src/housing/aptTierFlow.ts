@@ -1,8 +1,8 @@
 export type FlowPeriod = {label:string;start:string;end:string;months:number;anchorMissing?:boolean;observedSales?:number;coverage?:string;tradeMethodUnknown?:boolean};
 export type FlowPoint = [relativeIndex:number,sales:number];
-export type FlowArea = {district:string;region?:'서울'|'경기'|'인천';total:number;sample:[id:string,name:string,homes:number][];points:(FlowPoint|null)[];periodSamples?:([id:string,name:string,homes:number][]|null)[];coordinates?:[lat:number,lng:number]};
+export type FlowArea = {district:string;region?:'서울'|'경기'|'인천';total:number;sample:[id:string,name:string,homes:number][];points:(FlowPoint|null)[];periodSamples?:([id:string,name:string,homes:number][]|null)[];fallbackPeriods?:number[];coordinates?:[lat:number,lng:number]};
 export type TierFlow = {version:5;periods:FlowPeriod[];anchor:string;areas:Record<string,FlowArea>;sources:{seoul:string;molit:string;historicalSeoul?:string}};
-export const tierFlowAsset = '/apt-tier-flow-v5.json';
+export const tierFlowAsset = '/apt-tier-flow-filled-v5.json';
 
 type PackedFlow = Omit<TierFlow,'areas'> & {
   representatives: FlowArea['sample'];

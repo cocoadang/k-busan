@@ -351,6 +351,62 @@ for i, keys in matches.items():
  ranked=[(km(point,z['anchor']),z['name'],z['radiusKm']) for z in new_zones if scope_ok(z,i,region)]
  eligible_zones=[(distance,n) for distance,n,radius in ranked if distance<=radius]
  if eligible_zones:assignment[i]=min(eligible_zones)[1]
+# Supplement only missing periods from independently evidenced identities. These rows never
+# compete with the existing regular samples, even if they have more than 400 households.
+fallback_matches={};fallback_meta={};fallback_below={}
+fallback_links=H/'fallback-exact-links.json'
+for row in load(fallback_links) if fallback_links.is_file() else []:
+ i=row['id'];h=int(row['homes']);accepted=set()
+ if i in fallback_meta or i in fallback_below or not row.get('registrationSource') or not row.get('locationSource'):
+  raise ValueError('Unverified or duplicate fallback identity: '+i)
+ if len(row['coordinates'])!=2 or not land(row['legalAddress']) or h<=0:
+  raise ValueError('Incomplete fallback metadata: '+i)
+ if row.get('legacyPredecessor') and not (row.get('fixedArea') and row.get('predecessorSource')):
+  raise ValueError('Historical predecessor requires independently evidenced living area: '+i)
+ for address,reported,year,expected_road in row['matchKeys']:
+  k=(land(address),name(reported),str(year));expected=road(expected_road)
+  if k[0] is None or not k[1] or not re.fullmatch(r'\d{4}',k[2]):
+   raise ValueError('Bad fallback match key: '+i)
+  if data.get(k) and (not expected or not (venues[k]-{''}) or expected in venues[k]):
+   accepted.add(k)
+ if not accepted:continue
+ if h<400:
+  fallback_below[i]=(row,accepted);continue
+ fallback_matches[i]=tuple(sorted(accepted));fallback_meta[i]=row
+ if row.get('inheritSelector'):primary_selector_by_member[i]=row['inheritSelector']
+# Prevent supplemental IDs from resurrecting otherwise excluded records or overlapping other zones.
+prior_owner=defaultdict(set)
+for owner,keys in matches.items():
+ for key in keys:prior_owner[key].add(owner)
+fallback_owners=Counter(key for keys in fallback_matches.values() for key in keys)
+located_fallback=[{**v,'comparisonId':i} for i,v in fallback_meta.items()]
+fallback_assignment=json.loads(subprocess.run(['node','--import','tsx',str(R/'ops/apt_flow_membership.ts')],cwd=R,check=True,text=True,input=json.dumps({'official':primary,'eligible':located_fallback,'fixed':{}},ensure_ascii=False),capture_output=True).stdout) if located_fallback else {}
+fallback_by=defaultdict(list)
+for i,keys in fallback_matches.items():
+ v=fallback_meta[i];regions={geo(q[0][0]) for q in keys}
+ if len(regions)!=1:continue
+ region=next(iter(regions))
+ if any(fallback_owners[q]!=1 for q in keys):continue
+ # Match the same independently bounded existing area (if any), then nearest valid expanded anchor.
+ k=v.get('fixedArea') or fallback_assignment.get(i)
+ if k not in existing_area_names and not v.get('fixedArea'):
+  ctx=' '.join(v[k] for k in ('address','district','dong'))
+  valid=[(km(v['coordinates'],z['anchor']),z['name'],z['radiusKm']) for z in new_zones if
+   z['region']==region and any(all(t in ctx for t in x.split()) for x in z['scopeAliases'])]
+  possible=[(dist,zn) for dist,zn,radius in valid if dist<=radius]
+  k=min(possible)[1] if possible else None
+ if k not in areas:continue
+ linked=set().union(*(prior_owner[q] for q in keys))
+ if any(assignment.get(old)!=k or not rule_ok(old,k) for old in linked):continue
+ if not rule_ok(i,k):continue
+ fallback_by[k].append((i,region))
+monthly_fallback={}
+for i,keys in fallback_matches.items():
+ sums=defaultdict(lambda:[0,0])
+ for key in keys:
+  for dd,a,p,floor in data[key]:
+   mm=dd[:7];s=sums[mm];s[0]=max(s[0],p/a);s[1]+=1
+ monthly_fallback[i]=sums
 samples_by=defaultdict(list)
 for i,k in assignment.items():
  if k in areas and rule_ok(i,k):
@@ -381,6 +437,7 @@ def window(y,m):
  return {'label':needed[-1],'start':start,'end':end,'months':months_in_window,'coverage':'·'.join(covered) or '자료 없음','tradeMethodUnknown':any((r,x) in modes_without_method for r in covered for x in needed)},covered
 result={k:{'district':v['district'],'coordinates':v.get('anchor'),'region':v.get('region'),'total':len(samples_by[k]),'sample':[],'points':[],'periodSamples':[]} for k,v in areas.items()}
 manifest=[]
+filled=[]
 monthly={}
 for i,keys in matches.items():
  sums=defaultdict(lambda:[0,0])
@@ -405,6 +462,21 @@ for y,m in periods:
   if top:
    price=round(sum(p*h for p,h,n,i,label in top)/sum(h for p,h,n,i,label in top))
    picked[k]=([price,sum(n for p,h,n,i,label in top)],[[i,label,h] for p,h,n,i,label in top])
+ candidate_fills=[]
+ for k,area in result.items():
+  if k in picked:continue
+  candidates=[]
+  for i,region in fallback_by[k]:
+   if region not in coverage:continue
+   sub=[(p,n) for mm,(p,n) in monthly_fallback[i].items() if start<=mm<=end]
+   if not sub:continue
+   candidates.append((max(p for p,n in sub),i,sum(n for p,n in sub)))
+  if candidates:
+   peak,i,sales=sorted(candidates,key=lambda v:(-v[0],v[1]))[0]
+   d=fallback_meta[i]
+   picked[k]=([peak,sales],[[i,d['name'],d['homes']]])
+   candidate_fills.append((t['label'],k,i,peak,sales))
+ if '압구정' in picked:filled.extend(candidate_fills)
  # Show early source coverage even when the benchmark cannot price that period.
  # Publish no relative scores (including for the anchor) instead of falling forward.
  if '압구정' not in picked:
@@ -425,10 +497,10 @@ for k,area in result.items():
  last=next((sample for sample in reversed(area['periodSamples']) if sample), None)
  if last:
   from statistics import median
-  xy=[metadata[i]['coordinates'] for i,_,_ in last if metadata[i].get('coordinates')]
+  xy=[(metadata.get(i) or fallback_meta[i])['coordinates'] for i,_,_ in last if (metadata.get(i) or fallback_meta[i]).get('coordinates')]
   if xy:area['coordinates']=[round(median(p[axis] for p in xy),7) for axis in (0,1)]
 pool=[];pooled={}
-for k,a in result.items():
+for next_area,a in result.items():
  if not any(a['points']):a['points']=[];a['periodSamples']=[]
  a.pop('sample',None)
  indices=[]
@@ -441,5 +513,7 @@ for k,a in result.items():
    row.append(pooled[key])
   indices.append(row)
  a['sampleIndices']=indices
+ labels={m for m,k,_,_,_ in filled if k==next_area}
+ if labels:a['fallbackPeriods']=[j for j,p in enumerate(manifest) if p['label'] in labels]
 write(args.out,{'version':5,'representatives':pool,'periods':manifest,'anchor':'압구정','areas':result,'sources':{'seoul':'https://data.seoul.go.kr/dataList/OA-21275/S/1/datasetView.do','molit':'https://rt.molit.go.kr/pt/xls/xls.do','historicalSeoul':'https://land.seoul.go.kr/land/rtms/transactionInfo.do'}})
-write(args.audit,{'archiveAudit':archive_audit,'matchedComplexes':len(matches),'assigned':sum(len(a) for a in samples_by.values()),'heldAmbiguous':unclear,'duplicateClaimsHeld':len(skip),'sourceMonthRows':{str(k):v for k,v in months.items()},'periodCoverage':[[p['label'],p['coverage'],sum(bool(a['points'] and a['points'][j]) for a in result.values())] for j,p in enumerate(manifest)]})
+write(args.audit,{'archiveAudit':archive_audit,'matchedComplexes':len(matches),'fallbackFills':filled,'fallbackHeldBelow400':sorted(fallback_below),'fallbackMatched':len(fallback_matches),'assigned':sum(len(a) for a in samples_by.values()),'heldAmbiguous':unclear,'duplicateClaimsHeld':len(skip),'sourceMonthRows':{str(k):v for k,v in months.items()},'periodCoverage':[[p['label'],p['coverage'],sum(bool(a['points'] and a['points'][j]) for a in result.values())] for j,p in enumerate(manifest)]})

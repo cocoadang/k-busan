@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
-import {flowChange,fullWindowStart,flowPointAt,flowRanking,flowRelative,tierFlowAsset,unpackTierFlow} from '../housing/aptTierFlow';
+import {flowChange,fullWindowStart,flowPointAt,flowRanking,flowRelative,tierFlowAsset,poreonRightsAsset,unpackTierFlow,withPoreonFlowRights} from '../housing/aptTierFlow';
 
 const data=unpackTierFlow(JSON.parse(readFileSync('public'+tierFlowAsset,'utf8')));
 const last=data.periods.length-1;
@@ -119,4 +119,26 @@ test('extra older housing matches do not replace previously published index valu
   assert.deepEqual(area.periodSamples?.[june2014]?.map(([id,,households])=>[id,households]),[['reb-28177120095494',1696]]);
   assert.equal(flowPointAt(data.areas['가락'],june2014),null);
   assert.ok(flowPointAt(data.areas['가락'],last));
+});
+
+
+test('official Poreon rights fill the same ordinary gap without changing other indices or labels',()=>{
+  const raw=JSON.parse(readFileSync('public'+poreonRightsAsset,'utf8'));
+  const enriched=withPoreonFlowRights(data,raw);
+  const i=(label:string)=>data.periods.findIndex(p=>p.label===label);
+  const prior=data.areas['둔촌'], dun=enriched.areas['둔촌'];
+  assert.equal(enriched.areas.압구정,data.areas.압구정);
+  assert.equal(enriched.areas['고덕'],data.areas['고덕']);
+  for(const month of ['2020-06','2021-12','2022-12']){
+    assert.equal(flowPointAt(dun,i(month)),null);
+  }
+  for(const month of ['2022-03','2025-12','2026-03']){
+    assert.equal(dun.rightPeriods?.[i(month)],'입주권');
+    assert.equal(dun.periodSamples?.[i(month)]?.[0]?.[0],'A10021122');
+    assert.ok(flowPointAt(dun,i(month)));
+  }
+  assert.deepEqual(dun.points[i('2026-06')],prior.points[i('2026-06')]);
+  assert.equal(dun.rightPeriods?.[i('2026-06')],undefined);
+  const misdated={...raw,periods:{'2022-03':{...raw.periods['2022-03'],start:'2022-01-01'}}};
+  assert.equal(withPoreonFlowRights(data,misdated),data);
 });

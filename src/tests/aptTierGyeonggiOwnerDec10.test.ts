@@ -52,3 +52,35 @@ test('missing Sunae and Dongtan outlines are shared by exact links on tier and m
     assert.equal(boundary?.outlineSource,source);
   }
 });
+
+
+test('West Pangyo replaces only Sanun 13 and 14, allowing the two requested complexes below 400 households',()=>{
+  const directory:AptTierComplex[]=[
+    {id:'A46341003',name:'판교원한림풀에버9단지',district:'성남시 분당구',dong:'운중동',homes:1045,coordinates:[37.389256,127.094884]},
+    {id:'A46379108',name:'산운마을13단지',district:'성남시 분당구',dong:'운중동',homes:1396},
+    {id:'unselected-small',name:'산운마을 미선정 단지',district:'성남시 분당구',dong:'운중동',homes:360},
+  ];
+  const priceRows:[string,number,number,number][]=[['2026-11-01',84,250000,5]];
+  const {rows}=aptLivingPriceRows({
+    directory,prices:Object.fromEntries(directory.map(c=>[c.id,priceRows])),
+    months:['202512',...Array.from({length:11},(_,i)=>'2026'+String(i+1).padStart(2,'0'))],
+    priceBasis:'highest-unit-price',minimumHouseholds:400,householdWeight:true,
+    referenceHouseholds:{ed78c49d69c46d7835adb94c:504,'1038496135c545adcf57f729':492},
+    verifiedSupplement:[
+      ['성남시 분당구','운중동','reference:ed78c49d69c46d7835adb94c','산운마을11단지판교포레라움아파트','202611',59,0,1,163506],
+      ['성남시 분당구','운중동','reference:1038496135c545adcf57f729','산운마을14단지경남아너스빌아파트','202611',59,0,1,220000],
+    ],
+  });
+  const west=rows.find(r=>r.name==='서판교');
+  assert.ok(west);
+  const byName=new Map(west.rankedComparisons.map(r=>[r.name,r]));
+  assert.deepEqual([...byName.keys()].sort(),[
+    '산운마을10단지(대광로제비앙)','산운마을11단지판교포레라움아파트',
+    '산운마을9단지(대방노블랜드)','판교원한림풀에버9단지',
+  ]);
+  assert.equal(byName.get('산운마을9단지(대방노블랜드)')?.homes,266);
+  assert.equal(byName.get('산운마을10단지(대광로제비앙)')?.homes,257);
+  assert.equal(byName.get('산운마을9단지(대방노블랜드)')?.price,171005);
+  assert.equal(byName.get('산운마을10단지(대광로제비앙)')?.price,165363);
+  assert.equal(west.excludedBySize.belowMinimum,1);
+});

@@ -1,3 +1,4 @@
+import naesonReview from './aptTierNaesonReview.json';
 import type { AptOutline, AptOutlineSource } from './aptComplexOutline';
 import { aptExpansionLivingArea, aptReferenceExpansion, isAptReferenceExpansion } from './aptReferenceExpansion';
 import yongsanTargets from './aptYongsanReviewedTargets.json';
@@ -196,7 +197,7 @@ type ExactComparison = {
 };
 const exactComparisonArchive = {
   ...reviewedTiers.exactComparisons,
-  complexes: [...reviewedTiers.exactComparisons.complexes, ...seoulRefresh.exactComparisons, ...uiwangReview.complexes,...pyeongchon.complexes,...indeogwon.complexes,...bisan.complexes,...gyeonggiOwnerDec10.complexes],
+  complexes: [...reviewedTiers.exactComparisons.complexes, ...seoulRefresh.exactComparisons, ...uiwangReview.complexes,...naesonReview.complexes,...pyeongchon.complexes,...indeogwon.complexes,...bisan.complexes,...gyeonggiOwnerDec10.complexes],
 } as unknown as {
   start:string; end:string; complexes:readonly ExactComparison[];
 };
@@ -397,7 +398,7 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
     const members = memberGroups.get(place.name) ?? [];
     const verifiedWiryeMonths=new Set(wiryeVerified.archiveMonths);
     const useWiryeArchive=place.name==='위례' && (supplementGroups.get(place.name)?.length ?? 0)>0;
-    const selectionRules: Record<string,ReviewedTierSelectionRule> = {...reviewedTiers.selection as Record<string,ReviewedTierSelectionRule>,...uiwangReview.selection,...indeogwon.selection,...bisan.selection,평촌:pyeongchon.selection,...gyeonggiOwnerDec10.selection};
+    const selectionRules: Record<string,ReviewedTierSelectionRule> = {...reviewedTiers.selection as Record<string,ReviewedTierSelectionRule>,...uiwangReview.selection,...naesonReview.selection,...indeogwon.selection,...bisan.selection,평촌:pyeongchon.selection,...gyeonggiOwnerDec10.selection};
     const reviewedSelection = feed.priceBasis==='highest-unit-price' &&
       (feed.minimumHouseholds ?? 0)>=aptLivingMinimumHouseholds ? (selectionRules[place.name] ?? (seoulRefresh.exactComparisons.some(complex=>complex.tier===place.name) ? {} : undefined)) : undefined;
     const scopedExact = reviewedSelection ? exactComparisonArchive.complexes.filter(complex=>complex.tier===place.name) : [];

@@ -14,7 +14,7 @@ const zone=(prefix:string,district:string,dong:string)=>[0,1,2,3,4].map(i=>make(
 const month=['202611'];
 
 test('keeps the reference area identities and the rank anchor',()=>{
-  assert.equal(new Set(aptReferenceLivingPlaces.map(x=>x.name)).size,105);
+  assert.equal(new Set(aptReferenceLivingPlaces.map(x=>x.name)).size,107);
   const keys=aptReferenceLivingPlaces.flatMap(p=>p.dongs.map(d=>p.district+'/'+d));
   assert.equal(new Set(keys).size,keys.length);
   const directory=[make('a','송파구','잠실동'),make('b','송파구','신천동')];
@@ -920,21 +920,32 @@ test('the verified price archive gives Godeung distinct eligible smaller complex
   assert.ok(godeung.rankedComparisons.every(row=>!row.id && row.representativeArea.minimum>=59));
 });
 
-test('publishes separate Hogye and Uiwang city hall reps with verified prices and plotted points', async ()=>{
+test('separates Ojeon and Hogye without moving unrelated Pyeongchon apartments', async ()=>{
   const {default: locations}=await import('../housing/aptTierRepresentativeLocations.json');
+  const {default: review}=await import('../housing/aptTierUiwangReview.json');
   const modern={id:'A43777024',name:'모락산현대',district:'의왕시',dong:'오전동',homes:1614,coordinates:[37.3616823,126.9691789] as [number,number]};
+  const canonical=review.complexes.flatMap(entry=>('kaptId' in entry && entry.kaptId
+    && entry.canonicalOrdinary && ['오전','호계'].includes(entry.tier)) ? [{
+      id:entry.kaptId,name:entry.name,district:entry.district,dong:entry.dong,
+      homes:entry.homes,coordinates:entry.coordinates as [number,number],
+    }] : []);
   const months=aptLivingPriceMonths(Date.UTC(2026,11,8));
-  const {rows}=aptLivingPriceRows({directory:[modern], prices:{[modern.id]:trades(79,73000)},
+  const {rows}=aptLivingPriceRows({directory:[modern,...canonical], prices:{[modern.id]:trades(79,73000)},
     months,priceBasis:'highest-unit-price',minimumHouseholds:400,householdWeight:true,
     verifiedSupplement:expansionComparables.rows as unknown as AptTierVerifiedRow[],
     referenceHouseholds:expansionComparables.homes,representativeLocations:locations.coordinates});
   assert.ok(!rows.some(r=>r.name==='의왕'));
+  const ojeon=rows.find(r=>r.name==='오전')!;
   const hogye=rows.find(r=>r.name==='호계')!;
   const hall=rows.find(r=>r.name==='의왕시청')!;
-  assert.deepEqual(new Set(hogye.rankedComparisons.map(r=>r.name)),new Set(['래미안에버하임','의왕상록','모락산현대','의왕더샵캐슬','의왕센트라인데시앙']));
+  assert.deepEqual(new Set(ojeon.rankedComparisons.map(r=>r.name)),new Set(['호계e편한세상','호계2차현대홈타운','모락산현대','의왕더샵캐슬','의왕센트라인데시앙']));
+  assert.deepEqual(hogye.rankedComparisons.map(r=>[r.id,r.price]),[['A10022907',126289],['A10025336',112376],['A10023559',111022]]);
+  for (const [id,price] of [['A43183405',63057],['A43176406',73778]]) assert.equal(ojeon.rankedComparisons.find(r=>r.id===id)?.price,price);
+  assert.equal(aptLivingAssignment({...make('A00000001','안양시 동안구','호계동'),name:'다른 아파트'},{}),'평촌');
+  assert.ok(!rows.find(r=>r.name==='평촌')?.rankedComparisons.some(c=>c.id && canonical.some(x=>x.id===c.id)));
   assert.deepEqual(new Set(hall.rankedComparisons.map(r=>r.name)),new Set(['e편한세상고천파크루체','의왕시청역 SK VIEW IPARK','의왕시청역 풍경채어바니티','고천지구 대방디에트르센트럴']));
   assert.equal(hall.rankedComparisons.find(r=>r.name==='의왕시청역 SK VIEW IPARK')?.tradeKind,1);
-  assert.ok([...hogye.rankedComparisons,...hall.rankedComparisons].every(r=>r.coordinates?.length===2 && r.price>0));
+  assert.ok([...ojeon.rankedComparisons,...hogye.rankedComparisons,...hall.rankedComparisons].every(r=>r.coordinates?.length===2 && r.price>0));
   assert.ok(hall.anchor && hall.anchor[0]>37.345 && hall.anchor[0]<37.35);
 });
 

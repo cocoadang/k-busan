@@ -696,7 +696,7 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     new_owner_groups = {
         "수내": ({"catalog-f7b5c9ec64a3b81a954c0996", "catalog-aa59aef395c56404a4c6eb7c", "catalog-76e820cfd14d0dc5a1a9d79e"}, {"A46377908"}),
         "오리": ({"catalog-b459d74bbad049433d2758a8", "catalog-64d083b9f93d4a4bf9ed690b"}, set()),
-        "신동탄": ({"catalog-4c54b49cebb37f483fe1cceb"}, {"A10026888"}),
+        "신동탄": ({"catalog-4c54b49cebb37f483fe1cceb", "catalog-9e4f36d61c3ae69716f8dfd8"}, {"A10026888", "catalog-eb4e71791459f42194d2d62e"}),
         "광교": ({"A10025483"}, {"catalog-af3d65ad283614a90250bf81"}),
     }
     for area, (included, excluded) in new_owner_groups.items():
@@ -706,6 +706,11 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
         ("자양", "A10023099", "vworld"),
         ("청량리", "A10020081", "sales_plan"),
         ("장위", "catalog-ac34d79510a8d843bcd11809", "sales_plan"),
+        ("수내", "catalog-f7b5c9ec64a3b81a954c0996", "osm"),
+        ("수내", "catalog-aa59aef395c56404a4c6eb7c", "osm"),
+        ("수내", "catalog-76e820cfd14d0dc5a1a9d79e", "osm"),
+        ("신동탄", "catalog-4c54b49cebb37f483fe1cceb", "osm"),
+        ("신동탄", "catalog-9e4f36d61c3ae69716f8dfd8", "vworld"),
         ("신동탄", "A10028055", "osm"),
         ("신동탄", "A10027830", "osm"),
     ):

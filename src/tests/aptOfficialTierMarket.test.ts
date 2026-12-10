@@ -22,8 +22,8 @@ test('map-only identities link to source-matched transaction history, not the ex
     assert.equal(aptCatalogMarketHistory(known.id)?.rows.length,expected);
   }
   const records=aptCatalogMarketDirectory();
-  assert.equal(records.length,193);
-  assert.equal(records.reduce((n,value)=>n+(aptCatalogMarketHistory(value.id)?.rows.length ?? 0),0),6343);
+  assert.equal(records.length,202);
+  assert.equal(records.reduce((n,value)=>n+(aptCatalogMarketHistory(value.id)?.rows.length ?? 0),0),6519);
   assert.equal(aptCatalogMarketHistory('toString'),undefined);
   assert.match(aptCatalogMarketTierLink('잠원',{name:'반포센트럴자이',homes:757,coordinates:[37.507069,127.001701]}) ?? '',/^catalog-/);
   assert.equal(aptCatalogMarketTierLink('잠원',{name:'반포센트럴자이',homes:758,coordinates:[37.507069,127.001701]}),undefined);
@@ -119,7 +119,9 @@ test('bulk repaired tier references stay unique and open the same stored market 
 
 test('rights-only entries get verified project links and cannot appear as ordinary transactions', async () => {
   const { default: refs } = await import('../housing/aptRightsProjectRefs.json');
-  assert.equal(Object.keys(refs).length,11);
+  assert.equal(Object.keys(refs).length,9);
+  assert.equal(aptVerifiedRightsProjectLink('청량리',{name:'청량리롯데캐슬하이루체',homes:761,tradeKind:1}),undefined);
+  assert.equal(aptVerifiedRightsProjectLink('장위',{name:'푸르지오 라디우스 파크',homes:1637,tradeKind:1}),undefined);
   for (const [key,entry] of Object.entries(refs)) {
     const [area,name] = key.split('|');
     assert.equal(aptVerifiedRightsProjectLink(area,{name,homes:entry.homes,tradeKind:entry.tradeKind}),entry.href);
@@ -254,4 +256,75 @@ test('verified Gyeonggi additions link without mixing initial supply with market
   }
   assert.equal(aptCatalogMarketHistory('catalog-3eb342de667d836b8744596a')?.rightsSource,undefined);
   assert.ok(aptCatalogMarketHistory('catalog-3eb342de667d836b8744596a')?.rightsRows?.length);
+});
+
+test('December 10 links resolve to the original complexes, with ordinary and rights sales kept separate',()=>{
+  const rows = aptCatalogMarketDirectory();
+  for (const {id,area,ordinary,rights} of [
+    {id:'A10023099',area:'자양',ordinary:1,rights:0},
+    {id:'A10020081',area:'청량리',ordinary:2,rights:24},
+    {id:'catalog-ac34d79510a8d843bcd11809',area:'장위',ordinary:0,rights:22},
+  ]) {
+    const match = rows.filter(row=>row.id===id);
+    assert.equal(match.length,1);
+    const item=match[0], market=aptCatalogMarketHistory(id);
+    assert.equal(aptCatalogMarketTierLink(area,item),id);
+    assert.equal(market?.rows.length,ordinary);
+    assert.equal(market?.rightsRows?.length ?? 0,rights);
+  }
+});
+
+test('the requested Gyeonggi representatives link individually, including Cheonggu phase 2',()=>{
+  const rows=aptCatalogMarketDirectory();
+  for (const {id,area} of [
+    {id:'catalog-f7b5c9ec64a3b81a954c0996',area:'수내'},
+    {id:'catalog-aa59aef395c56404a4c6eb7c',area:'수내'},
+    {id:'catalog-76e820cfd14d0dc5a1a9d79e',area:'수내'},
+    {id:'catalog-b459d74bbad049433d2758a8',area:'오리'},
+    {id:'catalog-64d083b9f93d4a4bf9ed690b',area:'오리'},
+    {id:'catalog-4c54b49cebb37f483fe1cceb',area:'신동탄'},
+  ]) {
+    const match=rows.filter(row=>row.id===id);
+    assert.equal(match.length,1,id);
+    assert.equal(aptCatalogMarketTierLink(area,match[0]),id);
+    assert.ok(aptCatalogMarketHistory(id)?.rows.length);
+    if (id==='catalog-aa59aef395c56404a4c6eb7c') {
+      assert.equal(match[0].homes,768);
+      assert.match(match[0].address,/내정로 185$/);
+    }
+  }
+});
+
+test('the two established Dongtan map IDs have distinct named residential outlines', async()=>{
+  const {verifiedAptBatchBoundary}=await import('../housing/aptBatchMapBoundaries');
+  for (const [id,way] of [['A10028055','515788296'],['A10027830','469063565']]) {
+    const item=verifiedAptBatchBoundary(id);
+    assert.equal(item?.outlineSource,'osm');
+    assert.equal(item.outlineReference,'https://www.openstreetmap.org/way/'+way);
+    for (const ring of item.outline.flat()) assert.deepEqual(ring[0],ring.at(-1));
+  }
+  assert.equal(aptCatalogMarketDirectory().some(row=>row.id==='A10028055'||row.id==='A10027830'),false);
+});
+
+test('December 10 map and tier links share one validated outline and source for each Seoul site',()=>{
+  const rows=aptCatalogMarketDirectory();
+  const anchors = [
+    ['A10023099','자양','vworld',37.5378925,127.0627946],
+    ['A10020081','청량리','sales_plan',37.5870922,127.0444551],
+    ['catalog-ac34d79510a8d843bcd11809','장위','sales_plan',37.615806,127.058852],
+  ] as const;
+  for (const [id,area,source,lat,lng] of anchors) {
+    const row=rows.find(r=>r.id===id)!;
+    const item={name:row.name,homes:row.homes,coordinates:[lat,lng] as [number,number]};
+    assert.equal(aptCatalogMarketTierLink(area,item),id);
+    const boundary=officialAptTierBoundary(area,item);
+    assert.equal(boundary?.outlineSource,source);
+    assert.ok(boundary.outline?.length);
+    assert.deepEqual(boundary.outline,row.outline);
+    for(const ring of boundary.outline.flat()) {
+      assert.ok(ring.length>=4);
+      assert.deepEqual(ring[0],ring.at(-1));
+    }
+    if (area==='장위') assert.equal(boundary.outline.length,2);
+  }
 });

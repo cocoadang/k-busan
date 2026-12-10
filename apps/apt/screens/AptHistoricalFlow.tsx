@@ -51,7 +51,7 @@ export default function AptHistoricalFlow({surveys,month,compact=false}:{surveys
   if(!active.length)return null;
   return <section aria-labelledby="flow-historical-title" className="space-y-2 rounded-2xl border border-slate-200 bg-white p-3 sm:p-4">
     <h3 id="flow-historical-title" className="text-sm font-bold">{compact?'전국 주택 장기 참고':'과거 상대지수'}</h3>
-    {!compact&&<p className="text-xs leading-5 text-slate-700">공개 단지 실거래가 없어 생활권 지도와 순위는 표시하지 않습니다. 색은 각 자료의 첫 시점 대비 변화이며 지역 간 가격 순위는 아닙니다.</p>}
+    {!compact&&<p className="text-xs leading-5 text-slate-700">색은 각 자료의 첫 시점 대비 변화이며 지역 간 가격 순위는 아닙니다.</p>}
     <div className={compact?'':'grid gap-2 lg:grid-cols-3'}>
       {active.map(s=><div key={s.key} className="min-w-0"><HistoricalSurvey survey={s} month={month} compact={compact}/></div>)}
     </div>

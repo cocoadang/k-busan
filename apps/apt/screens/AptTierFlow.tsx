@@ -3,7 +3,7 @@ import { ChevronDown, Search, TrendingUp } from 'lucide-react';
 import { flowChange, fullWindowStart, flowPointAt, flowRanking, unpackTierFlow, flowRelative, tierFlowAsset, type TierFlow } from '../../../src/housing/aptTierFlow';
 import AptTierFlowMap from './AptTierFlowMap';
 import AptHistoricalFlow from './AptHistoricalFlow';
-import { type FlowSurvey, flowMonthLabel, flowSurveyAsset, unifiedFlowPeriods, unpackFlowSurvey } from '../../../src/housing/aptUnifiedFlow';
+import { type FlowSurvey, flowMonthLabel, flowSurveyAsset, historicalMapIndices, unifiedFlowPeriods, unpackFlowSurvey } from '../../../src/housing/aptUnifiedFlow';
 
 const colors=['#334155','#1d4ed8','#0f766e','#b45309'];
 const whole=new Intl.NumberFormat('ko-KR');
@@ -77,6 +77,7 @@ function TierFlowBody({data,surveys}:{data:TierFlow;surveys:FlowSurvey[]}) {
     ? `${key.slice(0,4)}년 ${Math.ceil(Number(key.slice(5))/3)}분기`:flowMonthLabel(key);
   const oldQuarter=(key:string)=>Number(key.slice(5))%3===0 && (key<'2003-11'||key>'2005-12');
   const currentLabel=label(current.key,historic&&oldQuarter(current.key));
+  const historical=useMemo(()=>historic?{...historicalMapIndices(surveys,current.key),label:currentLabel}:null,[historic,surveys,current.key,currentLabel]);
   const [picks,setPicks]=useState(()=>[data.anchor,'반포','잠실','과천'].filter(k=>hasIndex(data,k)).slice(0,3));
   const [filter,setFilter]=useState('');
   const [chooser,setChooser]=useState('');
@@ -117,8 +118,8 @@ function TierFlowBody({data,surveys}:{data:TierFlow;surveys:FlowSurvey[]}) {
         <button type="button" onClick={()=>setTimeline(periods.length-1)} className="rounded px-0.5 py-1 underline underline-offset-2">최신</button>
       </div>
     </section>
+    <AptTierFlowMap data={data} focus={focus} historical={historical} picks={picks} onAdd={add}/>
     {historic?<AptHistoricalFlow surveys={surveys} month={current.key}/>:<>
-    <AptTierFlowMap data={data} focus={focus} picks={picks} onAdd={add}/>
     <section aria-labelledby="flow-compare" className="space-y-3 rounded-2xl border border-slate-200 bg-white p-3 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 id="flow-compare" className="text-sm font-bold">생활권 비교</h3>

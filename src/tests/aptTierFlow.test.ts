@@ -103,3 +103,20 @@ test('recovered indices use one same-window representative and preserve existing
   assert.equal(data.areas.압구정.points[1]?.[0],100);
   assert.ok(data.periods[0].anchorMissing);
 });
+
+test('extra older housing matches do not replace previously published index values',()=>{
+  const previous=unpackTierFlow(JSON.parse(readFileSync('public/apt-tier-flow-filled-v5.json','utf8')));
+  assert.deepEqual(data.periods,previous.periods);
+  for(const [name,area] of Object.entries(previous.areas)) {
+    for(const [i,point] of area.points.entries()) {
+      if(point) assert.deepEqual(data.areas[name]?.points[i],point,`${name} ${data.periods[i].label}`);
+    }
+  }
+  const june2014=data.periods.findIndex(p=>p.label==='2014-06');
+  const area=data.areas['석바위시장역'];
+  assert.ok(flowPointAt(area,june2014));
+  assert.ok(area.fallbackPeriods?.includes(june2014));
+  assert.deepEqual(area.periodSamples?.[june2014]?.map(([id,,households])=>[id,households]),[['reb-28177120095494',1696]]);
+  assert.equal(flowPointAt(data.areas['가락'],june2014),null);
+  assert.ok(flowPointAt(data.areas['가락'],last));
+});

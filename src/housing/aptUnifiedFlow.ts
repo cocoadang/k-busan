@@ -44,3 +44,23 @@ export const surveyBands=[
 export function surveyBand(value:number|null) {
   return value===null?{id:'missing',color:'#e2e8f0',label:'자료 없음'}:surveyBands.find(b=>value<b.max)!;
 }
+
+export type HistoricalMapIndex={name:string;value:number;survey:FlowSurvey};
+export function historicalMapIndices(surveys:FlowSurvey[],key:string) {
+  const regions:HistoricalMapIndex[]=[];
+  const read=(survey:FlowSurvey|undefined,seriesName:string)=> {
+    if(!survey) return null;
+    const n=survey.series.find(s=>s.name===seriesName)?.values[surveyFocusIndex(survey,key)];
+    return n==null?null:{value:n,survey};
+  };
+  const regional=surveys.find(s=>s.key==='reb-apartment');
+  const seoul=surveys.find(s=>s.key==='seoul-apt-survey');
+  for(const name of ['서울','경기','인천']) {
+    // A shared REB cohort takes precedence when present; do not draw two Seoul
+    // markers or treat the earlier citywide price survey as a REB observation.
+    const point=read(regional,name)??(name==='서울'?read(seoul,'서울 전체'):null);
+    if(point) regions.push({name,...point});
+  }
+  const nationwide=read(surveys.find(s=>s.key==='bis-all-dwellings'),'전국 전체 주택');
+  return {regions,nationwide};
+}

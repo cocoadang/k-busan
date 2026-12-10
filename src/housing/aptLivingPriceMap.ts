@@ -187,7 +187,7 @@ type UnpricedTierRepresentative = {
   marketId?:string; coordinates?:[number,number]; outline?:AptOutline; outlineSource?:AptOutlineSource; outlineReference?:string;
   supply?:{notice:string;bands:readonly (readonly [area:number,min:number,max:number])[]};
 };
-type ReviewedTierSelectionRule = {exclude?:string[];only?:string[];include?:string[][];unpricedRepresentatives?:UnpricedTierRepresentative[]};
+type ReviewedTierSelectionRule = {exclude?:string[];only?:string[];include?:string[][];householdExceptions?:string[];unpricedRepresentatives?:UnpricedTierRepresentative[]};
 
 type ExactComparison = {
   name:string; tier:string; district:string; dong:string; homes:number;
@@ -549,7 +549,8 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
       if (minimumHouseholds>0) {
         const homes=registeredHomes(entry);
         if (homes===undefined) {excludedBySize.unknown++;return [];}
-        if (homes<minimumHouseholds) {excludedBySize.belowMinimum++;return [];}
+        // An owner-selected complex uses its actual household count below the default floor.
+        if (homes<minimumHouseholds && !reviewedSelection?.householdExceptions?.includes(entry.key)) {excludedBySize.belowMinimum++;return [];}
       }
       if (stock || highest) {
         const [category,id]=entry.key.split(':');

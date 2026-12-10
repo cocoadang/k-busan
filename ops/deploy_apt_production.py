@@ -888,6 +888,18 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
             and all(flow["areas"][zone]["points"][-1] for zone in
                     ("방배","둔촌","방이","수내","오리","의왕시청","고촌","인천터미널역","인천가좌역","검암역")),
             "Historical relative flow missing verified timeline or same-window anchor")
+    # Keep the legacy asset available for open tabs and check the active filled asset.
+    filled_asset_path = "/apt-tier-flow-filled-v5.json"
+    expected_filled = (Path(__file__).resolve().parents[1] / "public" / filled_asset_path.removeprefix("/")).read_bytes()
+    actual_filled = read(origin, filled_asset_path)
+    require(actual_filled == expected_filled, "Published relative map does not match the verified filled Flow asset")
+    filled = json.loads(actual_filled)
+    june_2014 = next(i for i, p in enumerate(filled["periods"]) if p["label"] == "2014-06")
+    require(all(june_2014 in filled["areas"][area].get("fallbackPeriods", ())
+                and filled["areas"][area]["points"][june_2014] for area in
+                ("둔촌", "과천", "백석", "부천시청역", "송도센트럴파크", "주안역", "시민공원역"))
+            and filled["periods"][0].get("anchorMissing") and filled["areas"]["압구정"]["points"][1][0] == 100,
+            "Same-window verified Flow fills or benchmark are missing")
     current_month = datetime.now(timezone(timedelta(hours=9))).strftime("%Y-%m")
     for project_id, scheduled_month in {"catalog-3eb342de667d836b8744596a": "2027-02",
                                         "catalog-a9acbd7896c008a2a0dd54bf": "2027-10",

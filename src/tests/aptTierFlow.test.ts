@@ -73,3 +73,33 @@ test('the previously blank gaps have source-backed ordinary-sale observations',(
   assert.ok(phases.length>=2);
   assert.equal(new Set(phases.map(([id])=>id)).size,phases.length);
 });
+
+test('recovered indices use one same-window representative and preserve existing unrelated observations',()=>{
+  const previous=unpackTierFlow(JSON.parse(readFileSync('public/apt-tier-flow-v5.json','utf8')));
+  assert.deepEqual(data.periods.map(p=>p.label),previous.periods.map(p=>p.label));
+  const updatedSelections=new Set(['수내','오리','신동탄','광교']);
+  const seen=new Set<string>();
+  let recovered=0;
+  for (const [name,area] of Object.entries(data.areas)) {
+    for (const i of area.fallbackPeriods ?? []) {
+      assert.ok(!seen.has(name+'/'+i)); seen.add(name+'/'+i);
+      assert.ok(flowPointAt(area,i));
+      assert.equal(area.periodSamples?.[i]?.length,1);
+      assert.ok(!previous.areas[name]?.points[i]);
+    }
+    for (const [i,p] of (previous.areas[name]?.points ?? []).entries()) {
+      if (!p && area.points[i]) recovered++;
+      if (p && !updatedSelections.has(name)) {
+        assert.deepEqual(area.points[i],p,`${name} ${data.periods[i].label}`);
+      }
+    }
+  }
+  assert.ok(recovered>=300);
+  const june2014=data.periods.findIndex(p=>p.label==='2014-06');
+  for (const name of ['둔촌','과천','백석','부천시청역']) {
+    assert.ok(data.areas[name].fallbackPeriods?.includes(june2014),name);
+  }
+  assert.equal(data.periods[1].anchorMissing,undefined);
+  assert.equal(data.areas.압구정.points[1]?.[0],100);
+  assert.ok(data.periods[0].anchorMissing);
+});

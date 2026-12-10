@@ -16,9 +16,10 @@ test('owner-reviewed Gyeonggi representatives use exact trades rather than neigh
     directory,prices:Object.fromEntries(directory.map(c=>[c.id,priceRows])),
     months:['202512',...Array.from({length:11},(_,i)=>'2026'+String(i+1).padStart(2,'0'))],
     priceBasis:'highest-unit-price',minimumHouseholds:400,householdWeight:true,
-    referenceHouseholds:{'af3d65ad283614a90250bf81':958,'eb4e71791459f42194d2d62e':710},
+    referenceHouseholds:{'af3d65ad283614a90250bf81':958,'eb4e71791459f42194d2d62e':710,'8febe5b5eda21ff0a04399de':710},
     verifiedSupplement:[
       ['수원시 영통구','원천동','reference:af3d65ad283614a90250bf81','광교아이파크아파트','202611',84,0,1,900000],
+      ['화성시 동탄구','여울동','reference:8febe5b5eda21ff0a04399de','동탄역 반도유보라 아이비파크7.0 아파트','202611',84,0,1,900000],
       ['화성시 동탄구','청계동','reference:eb4e71791459f42194d2d62e','동탄역 반도유보라 아이비파크7.0 아파트','202611',84,0,1,900000],
     ],
   });

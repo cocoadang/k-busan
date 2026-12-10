@@ -34,3 +34,19 @@ test('first supply prices have their own label and do not become a tier observat
   assert.match(html,/19\.1억 ~ 19\.74억/);
   assert.doesNotMatch(html,/data-tier-price/);
 });
+
+test('keeps internal complex links but does not render external project links or fallback names as external links',()=>{
+  const rows=[{
+    marketId:'catalog-exact',name:'실거래 단지',price:135000,sales:1,homes:800,coordinates:undefined,
+    tradeKind:2 as const,weight:1,representativeArea:{minimum:59,maximum:60},areaSource:'sales' as const,
+    representativeHomes:undefined,projectReference:'https://example.com/project',
+  }];
+  const unpriced=[{
+    name:'거래 미확인 단지',homes:450,price:null,sales:0 as const,source:'https://example.com',
+    projectReference:'https://example.com/unpriced',moveIn:'2028년',parcel:'예시동',rightsCheckedThrough:'2026-12-10',
+  }];
+  const html=renderToStaticMarkup(createElement(AptTierRepresentativeList,{rows,unpriced,price:135000}));
+  assert.match(html,/href="\/\?view=map&amp;complex=catalog-exact"/);
+  assert.match(html,/거래 미확인 단지/);
+  assert.doesNotMatch(html,/사업정보|example\.com/);
+});

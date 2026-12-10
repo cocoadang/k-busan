@@ -488,8 +488,8 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
         ("서판교", "catalog-5bf75a94dc94fc8ea5adffc6", 257),
     }
     require(tier_map["revision"] == search["revision"] and tier_map["source"] == "APT_FIRESTORE"
-            and len(tier_map["months"]) == 12 and len(tier_rows) == len(tier_map["rows"]) == 104
-            and {"동판교", "서판교", "광교", "고등", "구동탄", "신동탄", "우면", "독산"}.issubset(tier_rows)
+            and len(tier_map["months"]) == 12 and len(tier_rows) == len(tier_map["rows"]) == 105
+            and {"동판교", "서판교", "성복", "수지", "광교", "고등", "구동탄", "신동탄", "우면", "독산"}.issubset(tier_rows)
             and tier_rows.get("반포", {}).get("price")
             and tier_rows.get("장위", {}).get("price") and tier_rows.get("광운대", {}).get("price")
             and tier_rows["장위"]["includedDongs"] == ["장위동"]
@@ -701,6 +701,8 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
         review_data.update(reviewed)
     by_catalog = {row["id"]: row for row in catalog_ref["directory"]}
     new_owner_groups = {
+        "광명": ({"A10020377", "A10023536", "A10021702", "A10024531", "A10022961"}, {"A42376401"}),
+        "염창": ({"A15805303"}, set()),
         "서판교": ({"catalog-ce233c5cd74b93996561fa71", "catalog-5bf75a94dc94fc8ea5adffc6", "catalog-ed78c49d69c46d7835adb94c", "A46341003"}, {"A46379108", "catalog-1038496135c545adcf57f729"}),
         "수내": ({"catalog-f7b5c9ec64a3b81a954c0996", "catalog-aa59aef395c56404a4c6eb7c", "catalog-76e820cfd14d0dc5a1a9d79e"}, {"A46377908"}),
         "오리": ({"catalog-b459d74bbad049433d2758a8", "catalog-64d083b9f93d4a4bf9ed690b"}, set()),
@@ -729,6 +731,35 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
         require(row.get("outlineSource") == source and bool(row.get("outline"))
                 and row["outline"] == record.get("outline") and not row.get("projectReference"),
                 f"December 10 detail link or outline did not verify: {apt_id}")
+    seongsan = map_by_id["A12185004"]
+    require(seongsan.get("outlineSource") == "vworld" and len(seongsan.get("outline", [])) == 2,
+            "Seongsan Siyoung needs both confirmed current residential parcels")
+    doksan14 = next(x for x in tier_rows["독산"]["rankedComparisons"] if x.get("name") == "독산주공14단지")
+    require(doksan14.get("marketId") == "catalog-29e0f60d524ffece8a6c1605"
+            and len(json.loads(read(origin, "/api/apt/market-history?complex=catalog-29e0f60d524ffece8a6c1605")).get("rows", [])) == 67,
+            "Doksan 14 must link to its already-verified market record")
+    for zone, expected in (
+        ("홍제", {"catalog-bf79f5cd4a124e9781120899": (1, "vworld")}),
+        ("광운대", {"catalog-598ce860ac986c697efa8996": (1, "sales_plan")}),
+        ("평촌", {"A10022268": (3, "osm")}),
+        ("비산", {"A10022506": (2, "osm"), "catalog-1dc98fa28ce385c20c430641": (2, "sales_plan")}),
+        ("덕은", {k: (1, "osm") for k in (
+            "catalog-e9b625382649c36885d630fa", "catalog-8e4253fc9552b55ff13cfd54",
+            "catalog-46094eaeea15c64f909ff909", "catalog-4b64b9f7fe42bdcb0a33f9a6")}),
+    ):
+        reps = {x.get("id") or x.get("marketId"): x for x in tier_rows[zone]["rankedComparisons"]}
+        for key, (count, source) in expected.items():
+            entry = reps[key]
+            canonical = map_by_id.get(key) or by_catalog.get(key)
+            require(canonical and len(entry.get("outline", [])) == count and entry.get("outlineSource") == source
+                    and entry["outline"] == canonical.get("outline"),
+                    f"Reviewed outline or linked complex missing: {zone} / {key}")
+    gmc = next(x for x in tier_rows["광명"]["rankedComparisons"] if x.get("id") == "A10020377")
+    winner = next(x for x in tier_rows["염창"]["rankedComparisons"] if x.get("id") == "A15805303")
+    gmc_history = json.loads(read(origin, "/api/apt/market-history?complex=A10020377"))
+    require(gmc.get("tradeKind") == 1 and gmc.get("outline") and winner.get("tradeKind") == 0 and winner.get("outline")
+            and ["2026-07-17", 59.9811, 130000, 34, "입주권"] in gmc_history.get("rightsRows", []),
+            "Gwangmyeong Central IPark or Yeomchang Winner trade and outline did not verify")
     verified_point_index = json.loads(read(origin, "/apt-catalog-points/20261209.json"))
     points = verified_point_index["points"]
     require(len(points) == 176 and sum(row[3] for row in points.values()) == 13
@@ -769,10 +800,15 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     require(not xi.get("projectReference") and xi.get("outline") and xi.get("outlineSource") == "housing_plan",
             "Seongdong Xi business link was not removed or site-plan outline is missing")
     suji = tier_rows["수지"]["rankedComparisons"]
-    require(len(suji) == 5 and any(t.get("marketId") == "catalog-b63fede45de22b7d91445a74"
-                    or t.get("id") == "A10025555" for t in suji)
-            and not any("동천센트럴자이" in t["name"] for t in suji),
-            "Suji owner replacement must retain five eligible representatives")
+    seongbok = tier_rows["성복"]["rankedComparisons"]
+    def tier_identity(row):
+        return row.get("id") or row.get("marketId") or row["name"]
+    require(bool(tier_rows["수지"]["price"] and tier_rows["성복"]["price"])
+            and any(tier_identity(t) in {"catalog-b63fede45de22b7d91445a74", "A10025555"} for t in suji)
+            and any(tier_identity(t) == "A10025412" for t in seongbok)
+            and not ({tier_identity(t) for t in suji} & {tier_identity(t) for t in seongbok})
+            and not any("동천센트럴자이" in t["name"] for t in seongbok),
+            "Seongbok and Suji must have distinct eligible representatives")
     daewon = next(t for t in tier_rows["미금"]["rankedComparisons"] if t["name"] == "금곡청솔마을대원")
     require(daewon.get("marketId") == "catalog-eb90c76bb06d03403a07e642"
             and daewon.get("outlineSource") == "osm" and daewon.get("outline"),

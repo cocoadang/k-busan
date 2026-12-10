@@ -65,9 +65,10 @@ test('West Pangyo replaces only Sanun 13 and 14, allowing the two requested comp
     directory,prices:Object.fromEntries(directory.map(c=>[c.id,priceRows])),
     months:['202512',...Array.from({length:11},(_,i)=>'2026'+String(i+1).padStart(2,'0'))],
     priceBasis:'highest-unit-price',minimumHouseholds:400,householdWeight:true,
-    referenceHouseholds:{ed78c49d69c46d7835adb94c:504,'1038496135c545adcf57f729':492},
+    referenceHouseholds:{e1e570a96a0f9b58e81a7183:504,b27f11cc903adbbf0b6837ef:492,'1038496135c545adcf57f729':492},
     verifiedSupplement:[
-      ['성남시 분당구','운중동','reference:ed78c49d69c46d7835adb94c','산운마을11단지판교포레라움아파트','202611',59,0,1,163506],
+      ['성남시 분당구','운중동','reference:e1e570a96a0f9b58e81a7183','산운마을11단지판교포레라움아파트','202611',59,0,1,163506],
+      ['성남시 분당구','운중동','reference:b27f11cc903adbbf0b6837ef','산운마을14단지경남아너스빌아파트','202611',59,0,1,220000],
       ['성남시 분당구','운중동','reference:1038496135c545adcf57f729','산운마을14단지경남아너스빌아파트','202611',59,0,1,220000],
     ],
   });

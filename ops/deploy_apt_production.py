@@ -482,6 +482,11 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     pangyo = {s["name"] for s in tier_rows.get("동판교", {}).get("rankedComparisons", [])}
     require(pangyo == {"판교푸르지오그랑블", "봇들마을7단지", "백현마을2단지", "봇들마을8단지", "봇들마을9단지"},
             "East Pangyo representative replacement failed")
+    # Keep the general 400-home check, allowing only these two requested comparables.
+    reviewed_household_exceptions = {
+        ("서판교", "catalog-ce233c5cd74b93996561fa71", 266),
+        ("서판교", "catalog-5bf75a94dc94fc8ea5adffc6", 257),
+    }
     require(tier_map["revision"] == search["revision"] and tier_map["source"] == "APT_FIRESTORE"
             and len(tier_map["months"]) == 12 and len(tier_rows) == len(tier_map["rows"]) == 104
             and {"동판교", "서판교", "광교", "고등", "구동탄", "신동탄", "우면", "독산"}.issubset(tier_rows)
@@ -518,7 +523,9 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
                     and len(row["rankedComparisons"]) == row["complexCount"]
                     and row["assessment"]["counts"]["eligible"] == row["candidateComplexes"]
                     and row["assessment"]["counts"]["type_unverified"] == 0
-                    and all(c["name"] != "참고 단지" and c["homes"] >= 400 and c["sales"] >= 1 and c.get("tradeKind") in (0, 1, 2)
+                    and all(c["name"] != "참고 단지" and c["sales"] >= 1 and c.get("tradeKind") in (0, 1, 2)
+                            and (c["homes"] >= 400 or
+                                 (row["name"], c.get("marketId"), c["homes"]) in reviewed_household_exceptions)
                             and 59 <= c["representativeArea"]["minimum"] < c["representativeArea"]["maximum"] <= 1000
                             and c["areaSource"] in ("official", "sales") for c in row["rankedComparisons"])
                     and (row["areaBasis"]["minimum"],row["areaBasis"]["maximum"]) == (

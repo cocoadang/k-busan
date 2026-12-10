@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { flowRanking, type TierFlow } from '../housing/aptTierFlow';
-import { flowMapLocations, flowMapMarker, flowIndexBand } from '../housing/aptTierFlowMapBands';
+import { flowMapLocations, flowMapMarker, flowIndexBand, flowChangeMarker, flowChangeBand, formatFlowChange } from '../housing/aptTierFlowMapBands';
 
 const data:TierFlow={version:5,anchor:'기준',periods:[],
   areas:{
@@ -28,4 +28,23 @@ test('missing anchor greys all map markers, including those with sales',()=>{
   assert.deepEqual(flowRanking(data,0).filter(row=>row.relative!==null),[]);
   assert.equal(flowRanking(data,1)[0].relative,100);
   assert.deepEqual(flowMapLocations(data).map(row=>row.name),['기준','비교']);
+});
+
+test('change map compares full windows as index points against each period’s anchor',()=>{
+  const complete:TierFlow={
+    ...data,
+    periods:[6,6,4].map(months=>({months,label:'',start:'',end:''})),
+    areas:{...data.areas,기준:{...data.areas.기준,points:[[3000,1],[2500,2],[2000,2]]}},
+  };
+  assert.equal(flowChangeMarker(complete,'비교',0,1).label,'비교 · +30.0p');
+  assert.equal(flowChangeMarker(complete,'비교',0,1).band.id,'rise-10');
+  assert.equal(flowChangeMarker(complete,'기준',0,1).band.id,'flat');
+  assert.equal(flowChangeMarker({...data,periods:complete.periods},'비교',0,1).band.id,'missing');
+  assert.equal(flowChangeMarker(complete,'비교',0,2).band.id,'missing');
+  assert.equal(flowChangeMarker(complete,'비교',1,1).band.id,'missing');
+  assert.equal(flowChangeMarker(complete,'비교',1,0).band.id,'missing');
+  assert.equal(flowChangeBand(-10).id,'fall-10');
+  assert.equal(flowChangeBand(-2.5).id,'fall');
+  assert.equal(flowChangeBand(0.04).id,'flat');
+  assert.equal(formatFlowChange(-4.6),'−4.6p');
 });

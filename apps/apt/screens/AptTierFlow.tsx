@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ChevronDown, Search, TrendingUp } from 'lucide-react';
 import { flowChange, fullWindowStart, flowPointAt, flowRanking, unpackTierFlow, flowRelative, tierFlowAsset, type TierFlow } from '../../../src/housing/aptTierFlow';
+import { flowComparison, formatFlowChange } from '../../../src/housing/aptTierFlowMapBands';
 import AptTierFlowMap from './AptTierFlowMap';
 
 const colors=['#334155','#1d4ed8','#0f766e','#b45309'];
@@ -67,16 +68,34 @@ function FlowHistory({data,picks,focus,onFocus}:{
 function TierFlowBody({data}:{data:TierFlow}) {
   const periods=data.periods, last=periods.length-1;
   const [focus,setFocus]=useState(last);
+  const firstFull=fullWindowStart(data);
+  const [base,setBase]=useState(firstFull);
+  const [changeMode,setChangeMode]=useState(false);
+  const [playing,setPlaying]=useState(false);
+  const baseline=changeMode&&base<focus?base:firstFull;
   const currentLabel=flowMonthLabel(periods[focus].label);
+  const milestones=useMemo(()=>[...new Set([firstFull,...['2011-06','2016-06','2021-06']
+    .map(label=>periods.findIndex(period=>period.label===label)).filter(i=>i>=0),last])],[periods,firstFull,last]);
+  const frames=useMemo(()=>milestones.filter(i=>!changeMode||i>base),[milestones,changeMode,base]);
+  const goTo=(i:number)=>{setPlaying(false);if(i<=base)setBase(firstFull);setFocus(i);};
+  useEffect(()=>{
+    if (!playing) return;
+    const next=frames.find(i=>i>focus);
+    const timer=window.setTimeout(()=>{if(next===undefined)setPlaying(false);else setFocus(next);},1100);
+    return()=>window.clearTimeout(timer);
+  },[playing,frames,focus]);
+  const movers=useMemo(()=>!changeMode?[]:Object.keys(data.areas).flatMap(name=>{
+    const change=flowComparison(data,name,baseline,focus);
+    return change===null?[]:[{name,change}];
+  }).sort((a,b)=>b.change-a.change||a.name.localeCompare(b.name,'ko')),[data,baseline,focus,changeMode]);
   const [picks,setPicks]=useState(()=>[data.anchor,'반포','잠실','과천'].filter(k=>hasIndex(data,k)).slice(0,3));
   const [filter,setFilter]=useState('');
   const [chooser,setChooser]=useState('');
   const [details,setDetails]=useState<string|null>(null);
   const series=useMemo(()=>flowRanking(data,focus).filter(row=>row.relative!==null),[data,focus]);
-  const firstFull=fullWindowStart(data);
-  const compare=useMemo(()=>flowRanking(data,firstFull).filter(row=>row.relative!==null),[data,firstFull]);
+  const compare=useMemo(()=>flowRanking(data,baseline).filter(row=>row.relative!==null),[data,baseline]);
   const ranks=new Map<string,number>(compare.map(row=>[row.name,row.rank]));
-  const sameRankScope=focus>=firstFull && compare.length===series.length && series.every(row=>ranks.has(row.name));
+  const sameRankScope=focus>=baseline && compare.length===series.length && series.every(row=>ranks.has(row.name));
   const selectedRange=data.periods[focus];
   const unavailable=Object.keys(data.areas).filter(k=>flowRelative(flowPointAt(data.areas[k],focus)?.[0],flowPointAt(data.areas[data.anchor],focus)?.[0])===null);
   const query=filter.trim().replace(/\s+/g,'');
@@ -86,6 +105,10 @@ function TierFlowBody({data}:{data:TierFlow}) {
     if (!name || picks.includes(name)) return;
     setPicks(list=>list.length<4?[...list,name]:list);setChooser('');
   };
+  const extremes=[
+    {label:'상승 상위',color:'text-red-800',rows:movers.filter(row=>row.change>=.05).slice(0,5)},
+    {label:'하락 상위',color:'text-blue-800',rows:movers.filter(row=>row.change<=-.05).slice(-5).reverse()},
+  ];
   return <div className="mx-auto max-w-5xl space-y-3 text-slate-950">
     <header className="flex items-start justify-between gap-3 px-1 py-1">
       <div><p className="text-xs font-semibold text-blue-800">국토교통부 아파트 실거래</p>
@@ -96,19 +119,38 @@ function TierFlowBody({data}:{data:TierFlow}) {
     </header>
     <section aria-label="실거래 타임라인" className="rounded-2xl border border-slate-200 bg-white p-3 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <label htmlFor="flow-time-slider" className="text-sm font-semibold">기준 시점</label>
+        <label htmlFor="flow-time-slider" className="text-sm font-semibold">{changeMode?'비교 시점':'기준 시점'}</label>
         <output htmlFor="flow-time-slider" className="rounded-lg bg-blue-50 px-2.5 py-1 text-sm font-bold tabular-nums text-blue-900">{currentLabel}</output>
       </div>
       <input id="flow-time-slider" type="range" min={0} max={last} step={1} value={focus}
-        onChange={e=>setFocus(Number(e.currentTarget.value))} aria-valuetext={currentLabel}
+        onChange={e=>goTo(Number(e.currentTarget.value))} aria-valuetext={currentLabel}
         className="block h-11 w-full cursor-ew-resize accent-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"/>
-      <div className="flex justify-between gap-1 text-xs tabular-nums text-blue-800">
-        <button type="button" onClick={()=>setFocus(0)} className="rounded px-0.5 py-1 underline underline-offset-2">{flowMonthLabel(periods[0].label)}</button>
-        <button type="button" onClick={()=>setFocus(firstFull)} className="rounded px-0.5 py-1 underline underline-offset-2">첫 6개월</button>
-        <button type="button" onClick={()=>setFocus(last)} className="rounded px-0.5 py-1 underline underline-offset-2">최신</button>
+      <div className="flex flex-wrap items-center gap-1.5 text-xs tabular-nums">
+        {milestones.map(i=><button type="button" key={i} onClick={()=>goTo(i)} aria-label={flowMonthLabel(periods[i].label)} aria-pressed={focus===i}
+          className={'min-h-8 rounded-md px-2 py-1 '+(focus===i?'bg-blue-800 font-bold text-white':'bg-slate-100 font-semibold text-slate-800')}>{periods[i].label.slice(0,4)}</button>)}
+        {frames.length>1&&<button type="button" className="min-h-8 rounded-md px-2 font-semibold text-blue-900 underline underline-offset-2"
+          onClick={()=>{if(playing)setPlaying(false);else {setFocus(frames[0]);setPlaying(true);}}}>{playing?'정지':'시점 재생'}</button>}
+      </div>
+      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-slate-100 pt-3">
+        <div className="inline-flex gap-0.5 rounded-lg bg-slate-100 p-0.5 text-xs font-semibold" role="group" aria-label="지도 보기">
+          {['시점별','변화 지도'].map((label,i)=><button type="button" key={label} aria-pressed={changeMode===Boolean(i)}
+            onClick={()=>{setPlaying(false);setChangeMode(Boolean(i));}} className={'min-h-8 rounded-md px-2.5 '+(changeMode===Boolean(i)?'bg-white text-blue-900 shadow-sm':'text-slate-600')}>{label}</button>)}
+        </div>
+        {changeMode&&<label className="flex items-center gap-1.5 text-xs font-semibold text-slate-700">비교 기준
+          <select value={baseline} disabled={focus<=firstFull} aria-label="변화 지도 비교 기준" onChange={e=>{setPlaying(false);setBase(Number(e.target.value));}} className="min-h-8 rounded-md border border-slate-200 bg-white px-1.5 tabular-nums">
+            {periods.map((period,i)=>period.months===6&&(i<focus||i===firstFull)&&<option key={period.label} value={i}>{period.label}</option>)}
+          </select>
+        </label>}
       </div>
     </section>
-    <AptTierFlowMap data={data} focus={focus} picks={picks} onAdd={add}/>
+    <AptTierFlowMap data={data} focus={focus} baseline={baseline} changeMode={changeMode} picks={picks} onAdd={add}/>
+    {changeMode&&<section aria-label="상대지수 변동 상위" className="grid grid-cols-2 gap-2 rounded-2xl border border-slate-200 bg-white p-3 sm:gap-5 sm:p-5">
+      {extremes.map(({label,color,rows})=><div key={label} className="min-w-0">
+        <h3 className={'mb-1.5 text-sm font-bold '+color}>{label}</h3>
+        {rows.length?<ol className="divide-y divide-slate-100 text-xs sm:text-sm">{rows.map(({name,change})=>
+          <li key={name} className="flex justify-between gap-2 py-1.5"><span className="min-w-0 break-keep">{name}</span><strong className={'shrink-0 tabular-nums '+color}>{formatFlowChange(change)}</strong></li>)}</ol>:<p className="text-xs text-slate-600">해당 생활권 없음</p>}
+      </div>)}
+    </section>}
     <section aria-labelledby="flow-compare" className="space-y-3 rounded-2xl border border-slate-200 bg-white p-3 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 id="flow-compare" className="text-sm font-bold">생활권 비교</h3>
@@ -124,7 +166,7 @@ function TierFlowBody({data}:{data:TierFlow}) {
           </select><ChevronDown className="size-3" aria-hidden="true"/>
         </label>
       </div>
-      <FlowHistory data={data} picks={picks} focus={focus} onFocus={setFocus}/>
+      <FlowHistory data={data} picks={picks} focus={focus} onFocus={goTo}/>
     </section>
     <section aria-labelledby="flow-ranks" className="rounded-2xl border border-slate-200 bg-white p-3 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -142,7 +184,7 @@ function TierFlowBody({data}:{data:TierFlow}) {
         const samples=r.area.periodSamples ? r.area.periodSamples[focus] : r.area.sample;
         const baselineRank=ranks.get(r.name);
         const diff=!sameRankScope||baselineRank===undefined?null:baselineRank-r.rank;
-        const d=focus<firstFull?null:flowChange(r.area,data.areas[data.anchor],firstFull,focus);
+        const d=changeMode?flowComparison(data,r.name,baseline,focus):focus<firstFull?null:flowChange(r.area,data.areas[data.anchor],firstFull,focus);
         return <div key={r.name} className="border-t border-slate-100">
           <button type="button" aria-expanded={details===r.name} onClick={()=>setDetails(k=>k===r.name?null:r.name)}
             className="grid w-full grid-cols-[2rem_minmax(0,1fr)_5.3rem_4.4rem] items-center gap-1 px-1 py-2.5 text-xs tabular-nums hover:bg-slate-50 sm:grid-cols-[2.5rem_minmax(0,1fr)_7rem_6rem] sm:text-sm">
@@ -150,7 +192,7 @@ function TierFlowBody({data}:{data:TierFlow}) {
             <span className="text-right font-bold">{r.relative===null?'자료 없음':decimal.format(r.relative)}</span><span className={'text-right '+(d===null||Math.abs(d)<.05?'text-slate-600':d>0?'text-teal-700':'text-rose-700')}>{delta(d)}{d!==null?'p':''}</span>
           </button>
           {details===r.name&&<div className="rounded-lg bg-slate-50 p-2.5 text-xs leading-5 text-slate-600">
-            <p>{samples?`${samples.length}개 단지 · `:''}{r.sales}건 · {focus<firstFull?'기간이 짧은 참고값':focus===firstFull?'첫 6개월 기준 구간':diff===null?(!sameRankScope?'비교 대상이 달라 순위 변화 미산정':'첫 구간 자료 없음'):diff===0?'순위 유지':Math.abs(diff)+'계단 '+(diff>0?'상승':'하락')}</p>
+            <p>{samples?`${samples.length}개 단지 · `:''}{r.sales}건 · {focus<firstFull?'기간이 짧은 참고값':focus===baseline?'비교 기준 구간':diff===null?(!sameRankScope?'비교 대상이 달라 순위 변화 미산정':'첫 구간 자료 없음'):diff===0?'순위 유지':Math.abs(diff)+'계단 '+(diff>0?'상승':'하락')}</p>
             <p>{samples?.map(x=>x[1]).join(', ')}</p>
             {picks.length<4&&!picks.includes(r.name)&&<button type="button" onClick={()=>add(r.name)} className="font-semibold text-blue-800">그래프에 추가</button>}
           </div>}
@@ -166,7 +208,7 @@ function TierFlowBody({data}:{data:TierFlow}) {
       <p className="mt-1">국토교통부에 신고된 아파트 매매 실거래만 사용합니다.</p>
       <p className="mt-1">현재 확인된 생활권으로 각 시점을 비교합니다. 최근 6개월(기준월 포함)의 전용 59㎡ 이상 일반매매에서 단지별 최고 ㎡당 거래가를 구하고, 400세대 이상 상위 5곳까지 세대수로 가중평균합니다. 취소·확인된 직거래·분양권·입주권은 제외합니다.</p>
       <p>공개 실거래는 2006년 1월부터입니다. 2021년 10월 이전에는 공개 원본에 직거래·중개거래 구분이 없는 거래도 포함합니다. 지역·단지·기준 시점별 자료가 없으면 빈칸으로 둡니다.</p>
-      <p>상대지수는 매 기준월의 {data.anchor}를 100으로 놓고 계산합니다. 2006년 1~5월은 1월부터 해당 월까지의 참고값입니다. 격차 변화는 첫 6개월 구간(2006년 6월) 대비이며, 기간이 짧은 참고값과는 비교하지 않습니다. 비교 대상이 다른 시점끼리는 순위 변화를 계산하지 않습니다. 순위는 이 화면의 비교 가능 생활권 기준이며, 당시 공식 급지나 현재 급지표와는 다를 수 있습니다.</p>
+      <p>상대지수는 매 기준월의 {data.anchor}를 100으로 놓고 계산합니다. 2006년 1~5월은 1월부터 해당 월까지의 참고값입니다. 격차 변화는 기본적으로 첫 6개월 구간(2006년 6월) 대비입니다. 변화 지도에서는 비교 기준을 바꿀 수 있으며, 기간이 짧은 참고값과는 비교하지 않습니다. 비교 대상이 다른 시점끼리는 순위 변화를 계산하지 않습니다. 순위는 이 화면의 비교 가능 생활권 기준이며, 당시 공식 급지나 현재 급지표와는 다를 수 있습니다.</p>
       <p><a className="underline" href={data.sources.molit}>국토부 실거래가</a>{data.sources.historicalSeoul && <> · 서울 일부 과거분은 <a className="underline" href="https://land.seoul.go.kr/land/rtms/rtmsApartment.do">서울시가 연계 공개한 국토부 신고자료</a>입니다.</>}</p>
     </details>
   </div>;

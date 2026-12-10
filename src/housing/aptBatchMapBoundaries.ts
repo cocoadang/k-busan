@@ -1,3 +1,4 @@
+import ownerDongtanDec10 from './apt-map-outlines/market-owner-dec10-dongtan.json';
 import extension1 from './apt-map-outlines/gyeonggi-ledger-extension-01.json';
 import extension2 from './apt-map-outlines/gyeonggi-ledger-extension-02.json';
 import b0 from './apt-map-outlines/verified-20261208-01.json';
@@ -15,7 +16,7 @@ import type { AptOutlineSource } from './aptComplexOutline';
 
 type Boundary = { outline: number[][][][]; outlineSource: AptOutlineSource; outlineReference?: string };
 type Reference = Boundary & { coordinates: number[] };
-const verified = {...extension1,...extension2,...b0,...b1,...b2,...b3,...b4,...b5,...b6,...b7} as Readonly<Partial<Record<string,Boundary>>>;
+const verified = {...extension1,...extension2,...b0,...b1,...b2,...b3,...b4,...b5,...b6,...b7,...ownerDongtanDec10} as Readonly<Partial<Record<string,Boundary>>>;
 const references = {...b8,...b9,...b10} as Readonly<Partial<Record<string,Reference>>>;
 
 export function verifiedAptBatchBoundary(id: string) {

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { flowPointAt, unpackTierFlow, tierFlowAsset, type TierFlow } from '../../../src/housing/aptTierFlow';
+import { flowPointAt, unpackTierFlow, tierFlowAsset, poreonRightsAsset, withPoreonFlowRights, type TierFlow } from '../../../src/housing/aptTierFlow';
 import { flowMapLocations } from '../../../src/housing/aptTierFlowMapBands';
 import AptTierFlowMap from './AptTierFlowMap';
 
@@ -36,10 +36,10 @@ export default function AptTierFlow() {
     const abort=new AbortController();
     const signal=AbortSignal.any([abort.signal,AbortSignal.timeout(12_000)]);
     const get=(path:string)=>fetch(path,{signal}).then(r=>{if(!r.ok) throw Error('APT_TIER_FLOW_UNAVAILABLE');return r.json();});
-    get(tierFlowAsset)
-      .then(raw=>{
+    Promise.all([get(tierFlowAsset),get(poreonRightsAsset).catch(()=>null)])
+      .then(([raw,rights])=>{
         if (abort.signal.aborted) return;
-        const data=unpackTierFlow(raw);
+        const data=withPoreonFlowRights(unpackTierFlow(raw),rights);
         const mapped=flowMapLocations(data).map(({name})=>data.areas[name]);
         const available=data.periods.flatMap((period,i)=>
           !period.anchorMissing && flowPointAt(data.areas[data.anchor],i) && mapped.some(area=>flowPointAt(area,i)) ? [i] : []);

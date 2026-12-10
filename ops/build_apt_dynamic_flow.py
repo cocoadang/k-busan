@@ -437,6 +437,7 @@ def window(y,m):
  return {'label':needed[-1],'start':start,'end':end,'months':months_in_window,'coverage':'·'.join(covered) or '자료 없음','tradeMethodUnknown':any((r,x) in modes_without_method for r in covered for x in needed)},covered
 result={k:{'district':v['district'],'coordinates':v.get('anchor'),'region':v.get('region'),'total':len(samples_by[k]),'sample':[],'points':[],'periodSamples':[]} for k,v in areas.items()}
 manifest=[]
+benchmark_prices={}
 filled=[]
 monthly={}
 for i,keys in matches.items():
@@ -485,6 +486,7 @@ for y,m in periods:
   t['observedSales']=sum(point[1] for point,_ in picked.values())
   picked={}
  manifest.append(t)
+ if '압구정' in picked:benchmark_prices[t['label']]=picked['압구정'][0][0]
  for k,area in result.items():
   point,sample=picked.get(k,(None,None))
   area['points'].append([round(100*point[0]/picked['압구정'][0][0],4),point[1]] if point else None)
@@ -516,4 +518,4 @@ for next_area,a in result.items():
  labels={m for m,k,_,_,_ in filled if k==next_area}
  if labels:a['fallbackPeriods']=[j for j,p in enumerate(manifest) if p['label'] in labels]
 write(args.out,{'version':5,'representatives':pool,'periods':manifest,'anchor':'압구정','areas':result,'sources':{'seoul':'https://data.seoul.go.kr/dataList/OA-21275/S/1/datasetView.do','molit':'https://rt.molit.go.kr/pt/xls/xls.do','historicalSeoul':'https://land.seoul.go.kr/land/rtms/transactionInfo.do'}})
-write(args.audit,{'archiveAudit':archive_audit,'matchedComplexes':len(matches),'fallbackFills':filled,'fallbackHeldBelow400':sorted(fallback_below),'fallbackMatched':len(fallback_matches),'assigned':sum(len(a) for a in samples_by.values()),'heldAmbiguous':unclear,'duplicateClaimsHeld':len(skip),'sourceMonthRows':{str(k):v for k,v in months.items()},'periodCoverage':[[p['label'],p['coverage'],sum(bool(a['points'] and a['points'][j]) for a in result.values())] for j,p in enumerate(manifest)]})
+write(args.audit,{'benchmarkPrices':benchmark_prices,'archiveAudit':archive_audit,'matchedComplexes':len(matches),'fallbackFills':filled,'fallbackHeldBelow400':sorted(fallback_below),'fallbackMatched':len(fallback_matches),'assigned':sum(len(a) for a in samples_by.values()),'heldAmbiguous':unclear,'duplicateClaimsHeld':len(skip),'sourceMonthRows':{str(k):v for k,v in months.items()},'periodCoverage':[[p['label'],p['coverage'],sum(bool(a['points'] and a['points'][j]) for a in result.values())] for j,p in enumerate(manifest)]})

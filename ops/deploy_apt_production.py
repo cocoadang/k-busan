@@ -710,7 +710,7 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
         ("신동탄", "A10027830", "osm"),
     ):
         row = next(x for x in tier_rows[area]["rankedComparisons"] if (x.get("id") or x.get("marketId")) == apt_id)
-        record = by_id.get(apt_id) or by_catalog[apt_id]
+        record = map_by_id.get(apt_id) or by_catalog[apt_id]
         require(row.get("outlineSource") == source and bool(row.get("outline"))
                 and row["outline"] == record.get("outline") and not row.get("projectReference"),
                 f"December 10 detail link or outline did not verify: {apt_id}")

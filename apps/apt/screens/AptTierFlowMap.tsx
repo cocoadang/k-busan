@@ -18,6 +18,9 @@ export default function AptTierFlowMap({data,focus}:{
   const period=data.periods[focus];
   const selectedData=selected ? flowMapMarker(data,selected,focus) : null;
   const selectedArea=selected ? data.areas[selected] : undefined;
+  const selectedRight=selectedArea?.rightPeriods?.[focus];
+  const rightName=selectedRight ? selectedArea?.periodSamples?.[focus]?.[0]?.[1] : undefined;
+  const showsRights=Boolean(data.areas['둔촌']?.rightPeriods?.[focus]);
   const fallbackName=selectedArea?.fallbackPeriods?.includes(focus)
     ? selectedArea.periodSamples?.[focus]?.[0]?.[1] : undefined;
 
@@ -123,16 +126,20 @@ export default function AptTierFlowMap({data,focus}:{
         continue;
       }
       if (!markers.hasLayer(marker)) markers.addLayer(marker);
+      const right=data.areas[name]?.rightPeriods?.[focus];
+      const accessibleLabel=right ? `${label} · ${right} 기준` : label;
       const isSelected=selected===name;
       dot.style.backgroundColor=band.color;
       dot.style.outline=isSelected?'3px solid #0f172a':'';
       dot.style.outlineOffset=isSelected?'2px':'';
-      tooltip.textContent=label;
+      dot.style.borderStyle=right ? 'dashed' : 'solid';
+      tooltip.textContent=accessibleLabel;
       marker.setZIndexOffset(isSelected?2_000:0);
       const el=marker.getElement();
       if (el) {
         el.dataset.indexBand=band.id;
-        el.setAttribute('aria-label',label);
+        el.setAttribute('aria-label',accessibleLabel);
+        if (right) el.dataset.rightKind=right; else delete el.dataset.rightKind;
         el.setAttribute('aria-pressed',String(isSelected));
       }
     }
@@ -154,10 +161,12 @@ export default function AptTierFlowMap({data,focus}:{
       <span className="font-bold">{data.anchor}=100</span>
       {flowIndexBands.map(b=><span key={b.id} className="inline-flex items-center gap-1 whitespace-nowrap">
         <span aria-hidden="true" className="size-3 rounded-full border border-slate-700" style={{backgroundColor:b.color}}/>{b.label}</span>)}
+      {showsRights&&<span className="inline-flex items-center gap-1"><span aria-hidden="true" className="size-3 rounded-full border border-dashed border-slate-700"/>권리 거래</span>}
       <a className="whitespace-nowrap underline underline-offset-2" href={data.sources.molit}>국토부 실거래</a>
     </div>
     {selected && selectedData && selectedData.band.id!=='missing'&&<div className="flex flex-wrap items-center gap-x-2 rounded-lg bg-slate-50 px-3 py-2 text-sm" aria-live="polite">
       <strong>{selected}</strong><span className="tabular-nums text-slate-700">{selectedData.indexText}</span>
+      {selectedRight&&<span className="text-xs text-slate-600">{rightName} · {selectedRight} 기준</span>}
       {fallbackName&&<span className="text-xs text-slate-500">{fallbackName} · 최고 ㎡당 실거래 기준</span>}
     </div>}
   </section>;

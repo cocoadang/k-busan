@@ -530,7 +530,9 @@ function aptPublicComplex(complex: Omit<Complex, 'seedSalesJson'>) {
 }
 
 function publicMapOutline(complex: Pick<Complex, 'id' | 'outlineJson'>) {
-  const parcel = reviewedOutline(complex);
+  const verified = cadastralOutlines[complex.id];
+  // A surveyed geometry must not be hidden by an older stored outline.
+  const parcel = verified?.outlineSource === 'gov24' ? verified : reviewedOutline(complex);
   if (parcel) return {
     outline: parcel.outline, outlineSource: parcel.outlineSource ?? 'vworld',
     ...(Object.hasOwn(naesonOutlines,complex.id) && parcel.coordinates ? { coordinates: parcel.coordinates as [number,number] } : {}),

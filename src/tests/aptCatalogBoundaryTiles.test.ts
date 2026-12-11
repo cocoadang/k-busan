@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { boundaryInView, catalogBoundaryTileIds } from '../housing/aptCatalogBoundaryTiles';
+import naesonOutlines from '../housing/apt-map-outlines/canonical-naeson-dec10.json';
 test('catalog outline tiles bound requests and cover a viewport crossing spatial cells', ()=>{
   assert.deepEqual(catalogBoundaryTileIds([37.5,127.02,37.51,127.03]),['375_1270']);
   assert.equal(catalogBoundaryTileIds([37.49,127.09,37.51,127.12]).length,4);
@@ -79,6 +80,12 @@ test('three government coordinate polygons resolve by canonical map ID with exac
       assert.deepEqual(record[2],point);
       assert.equal(record[4][0][0].length,vertices+1);
       assert.equal(record[5],'gov24');
+      if (id === 'A10020620') {
+        const canonical = naesonOutlines[id];
+        assert.deepEqual(canonical.outline,record[4]);
+        assert.deepEqual(canonical.coordinates,record[2]);
+        assert.equal(canonical.outlineSource,record[5]);
+      }
       const attribution=outlineAttribution(record[5]);
       assert.match(attribution.href,/^https:\/\/www\.gov\.kr\//);
       assert.match(attribution.label,/정부24 경계점좌표등록부/);

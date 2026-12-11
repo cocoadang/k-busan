@@ -784,7 +784,7 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
             "Uiwang City Hall SK must keep three observed occupancy rights separate")
     naeson_ids = {
         "A43708008": (2, "vworld"), "A43770703": (4, "vworld"),
-        "A10020620": (1, "sales_plan"), "catalog-b242d3948e965726e6287b16": (1, "vworld"),
+        "A10020620": (1, "gov24"), "catalog-b242d3948e965726e6287b16": (1, "vworld"),
     }
     naeson = {r.get("id") or r.get("marketId"): r for r in tier_rows["내손"]["rankedComparisons"]}
     nearby = {r.get("id") or r.get("marketId") for r in tier_rows["인덕원"]["rankedComparisons"]}
@@ -792,6 +792,13 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     for key, (part_count, source) in naeson_ids.items():
         require(len(naeson[key].get("outline", [])) == part_count and naeson[key].get("outlineSource") == source,
                 f"Naeson outline did not verify for {key}")
+    sk_id = "A10020620"
+    sk_survey = json.loads((review_dir / "canonical-naeson-dec10.json").read_text(encoding="utf-8"))[sk_id]
+    sk_map = map_by_id[sk_id]
+    require(sk_map.get("outlineSource") == "gov24" and len(sk_survey["outline"][0][0]) == 23
+            and sk_map.get("outline") == naeson[sk_id].get("outline") == sk_survey["outline"]
+            and sk_map.get("coordinates") == naeson[sk_id].get("coordinates") == sk_survey["coordinates"],
+            "Naeson Xi SK VIEW must serve the same surveyed outline and point in both views")
     naeson_sk = json.loads(read(origin, "/api/apt/market-history?complex=A10020620"))
     require(len(naeson_sk.get("rightsRows", [])) == 14 and naeson["A10020620"]["tradeKind"] in (1, 2)
             and sum(row[-1] == "입주권" for row in naeson_sk["rightsRows"]) == 10,

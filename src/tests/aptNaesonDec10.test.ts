@@ -30,12 +30,12 @@ test('Naeson is independent of Indeogwon and lists four requested nonduplicate i
   assert.equal(officialAptTierBoundary('내손',everheim)?.outlineSource,'vworld');
 });
 
-test('official gazette and developer plan are never presented as the same cadastral class',()=>{
+test('Naeson restores the government survey without changing the rights history',()=>{
   assert.equal(outlines.A43770703.outline.length,4);
   assert.equal(outlines.A43770703.outlineSource,'vworld');
   assert.equal(outlines.A10020620.outline.length,1);
-  assert.equal(outlines.A10020620.outlineSource,'sales_plan');
-  assert.match(outlines.A10020620.reference,/xi\.co\.kr/);
+  assert.equal(outlines.A10020620.outline[0][0].length,23);
+  assert.equal(outlines.A10020620.outlineSource,'gov24');
   const sk=naeson.complexes.find(c=>c.kaptId==='A10020620');
   assert.equal(sk?.rows.filter(x=>x[4]===1).length,10);
   assert.equal(sk?.rows.filter(x=>x[4]===2).length,4);

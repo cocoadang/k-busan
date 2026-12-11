@@ -1,9 +1,9 @@
 export const aptCadastralSource = 'https://www.vworld.kr/dtmk/dtmk_ntads_s002.do?svcCde=NA&dsId=23';
 
-export type AptOutlineSource = 'vworld' | 'gov24' | 'seoul_kras' | 'osm' | 'plan' | 'building_layout' | 'building_footprints' | 'project_area' | 'housing_plan' | 'sales_plan';
+export type AptOutlineSource = 'vworld' | 'gov24' | 'seoul_kras' | 'lx_parcel' | 'osm' | 'plan' | 'building_layout' | 'building_footprints' | 'project_area' | 'housing_plan' | 'sales_plan';
 
 export const isAptReferenceOutline = (source?: AptOutlineSource) =>
-  source === 'project_area' || source === 'housing_plan' || source === 'sales_plan';
+  source === 'project_area' || source === 'housing_plan' || source === 'sales_plan' || source === 'lx_parcel';
 
 export const aptProjectAreaColor = '#b45309';
 
@@ -11,6 +11,7 @@ export function outlineAttribution(source?: AptOutlineSource, reference?: string
   if (source === 'seoul_kras') return { href: 'https://kras.seoul.go.kr/land_info/info/boundarypoint/boundarypoint.do', label: '단지 경계 · 서울시 경계점좌표' };
   if (source === 'gov24') return { href: 'https://www.gov.kr/mw/AA020InfoCappView.do?CappBizCD=13100000028', label: '단지 경계 · 정부24 경계점좌표등록부' };
   if (source === 'vworld') return { href: aptCadastralSource, label: '단지 경계 · 국토교통부 브이월드' };
+  if (source === 'lx_parcel' && reference) return { href: reference, label: '필지 외곽 참고선 · LX한국국토정보공사 (CC BY)' };
   if (source === 'project_area' && reference) return { href: reference, label: '정비구역 참고선 · 단지 대지 아님' };
   if (source === 'housing_plan' && reference) return { href: reference, label: '고시 도면 기준 단지 외곽 참고선 · 확정 지적 경계 아님 © OpenStreetMap' };
   if (source === 'sales_plan' && reference) return { href: reference, label: '청약·조합 배치도 기준 단지 외곽 참고선 · 확정 지적 경계 아님 © OpenStreetMap' };

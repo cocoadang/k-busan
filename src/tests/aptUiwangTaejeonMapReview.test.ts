@@ -24,3 +24,25 @@ test('Uiwang City Hall, Taejeon, and the current Suji links preserve exact outli
   assert.ok(presale?.rightsRows?.every(r=>r.at(-1)==='입주권'));
   assert.equal(references['catalog-5b693594d444e85b51194bf1'].outlineSource,'building_footprints');
 });
+
+test('Desian sales-plan outline includes all five apartments, not roads, public park, or separate retail', () => {
+  const id='catalog-0b52061cbb81b106e7e3ab27';
+  const entry=aptCatalogMarketDirectory().find(r=>r.id===id);
+  assert.ok(entry?.outline);
+  const source=references[id];
+  assert.equal(source.outlineSource,'sales_plan');
+  assert.deepEqual(officialAptTierBoundary('오전',{...entry,coordinates:source.tierAnchor as [number,number]})?.outline,entry.outline);
+  const ring=source.outline[0][0];
+  const inside=([lat,lng]:number[])=>ring.slice(1).reduce((hit,[y,x],i)=>{
+    const [a,b]=ring[i];
+    return (a>lat)!==(y>lat) && lng<(x-b)*(lat-a)/(y-a)+b ? !hit : hit;
+  },false);
+  for (const point of [
+    [37.3602304,126.9646953],[37.3596747,126.9652106],[37.3596892,126.9657801],
+    [37.3603494,126.9660649],[37.3608509,126.9653959],
+  ]) assert.ok(inside(point));
+  for (const point of [
+    [37.3592382,126.9651428],[37.3591913,126.9654276],[37.3598732,126.9664852],
+  ]) assert.ok(!inside(point));
+  assert.equal(aptCatalogMarketHistory(id)?.rightsRows?.length,94);
+});

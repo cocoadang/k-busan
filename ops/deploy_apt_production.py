@@ -762,6 +762,15 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
             require(canonical and len(entry.get("outline", [])) == count and entry.get("outlineSource") == source
                     and entry["outline"] == canonical.get("outline"),
                     f"Reviewed outline or linked complex missing: {zone} / {key}")
+    for zone, catalog_id, filename in (
+        ("오전", "catalog-0b52061cbb81b106e7e3ab27", "market-reviewed-dec10-uiwang-followup.json"),
+        ("비산", "catalog-1dc98fa28ce385c20c430641", "market-reviewed-dec10-deogeun-anyang.json"),
+    ):
+        expected_outline = json.loads((review_dir / filename).read_text(encoding="utf-8"))[catalog_id]["outline"]
+        rep = next(x for x in tier_rows[zone]["rankedComparisons"] if (x.get("id") or x.get("marketId")) == catalog_id)
+        detail = map_by_id.get(catalog_id) or by_catalog[catalog_id]
+        require(rep.get("outline") == detail.get("outline") == expected_outline,
+                f"Corrected residential outline not served in both Apt entry points: {catalog_id}")
     ssangyong = next(r for r in tier_rows["태전"]["rankedComparisons"] if r.get("marketId") == "catalog-5b693594d444e85b51194bf1")
     require(ssangyong.get("outlineSource") == "building_footprints" and len(ssangyong.get("outline", [])) in (5, 6)
             and ssangyong["outline"] == by_catalog[ssangyong["marketId"]]["outline"],

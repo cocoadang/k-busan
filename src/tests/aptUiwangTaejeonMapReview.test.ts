@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { aptCatalogMarketDirectory, aptCatalogMarketHistory, aptCatalogMarketTierLink, officialAptTierBoundary } from '../housing/aptOfficialTierMarket';
+import { isAptReferenceOutline, outlineAttribution } from '../housing/aptComplexOutline';
 import references from '../housing/apt-map-outlines/market-reviewed-dec10-uiwang-followup.json';
 
 test('Uiwang City Hall, Taejeon, and the current Suji links preserve exact outline and sale data',()=>{
@@ -22,7 +23,7 @@ test('Uiwang City Hall, Taejeon, and the current Suji links preserve exact outli
   const presale=aptCatalogMarketHistory('catalog-2cd284bfdb2e5ddac15ab4d4');
   assert.equal(presale?.rightsRows?.length,3);
   assert.ok(presale?.rightsRows?.every(r=>r.at(-1)==='입주권'));
-  assert.equal(references['catalog-5b693594d444e85b51194bf1'].outlineSource,'building_footprints');
+  assert.equal(references['catalog-5b693594d444e85b51194bf1'].outlineSource,'lx_parcel');
 });
 
 test('Desian sales-plan outline includes all five apartments, not roads, public park, or separate retail', () => {
@@ -45,4 +46,23 @@ test('Desian sales-plan outline includes all five apartments, not roads, public 
     [37.3592382,126.9651428],[37.3591913,126.9654276],[37.3598732,126.9664852],
   ]) assert.ok(!inside(point));
   assert.equal(aptCatalogMarketHistory(id)?.rightsRows?.length,94);
+});
+
+test('Taejeon LX parcel reference is attributed covers known phase-three buildings without extending into other phases', () => {
+  const ref=references['catalog-5b693594d444e85b51194bf1'];
+  assert.equal(ref.pnu,'4161011000106870000');
+  assert.equal(ref.outline.length,1);
+  assert.ok(isAptReferenceOutline(ref.outlineSource as 'lx_parcel'));
+  assert.match(outlineAttribution('lx_parcel',ref.outlineReference).label,/LX한국국토정보공사/);
+  const ring=ref.outline[0][0];
+  const inside=([lat,lng]:number[])=>ring.slice(1).reduce((hit,[y,x],i)=>{
+    const [a,b]=ring[i];
+    return (a>lat)!==(y>lat) && lng<(x-b)*(lat-a)/(y-a)+b ? !hit : hit;
+  },false);
+  for (const point of [
+    [37.386214,127.236135],[37.386687,127.236397],[37.387096,127.236728],
+    [37.387478,127.237226],[37.387912,127.237645],
+  ]) assert.ok(inside(point));
+  assert.ok(!inside([37.38636208,127.23714042])); // neighboring phase building
+  assert.deepEqual(ring[0],ring.at(-1));
 });

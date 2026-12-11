@@ -771,10 +771,13 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
         detail = map_by_id.get(catalog_id) or by_catalog[catalog_id]
         require(rep.get("outline") == detail.get("outline") == expected_outline,
                 f"Corrected residential outline not served in both Apt entry points: {catalog_id}")
-    ssangyong = next(r for r in tier_rows["태전"]["rankedComparisons"] if r.get("marketId") == "catalog-5b693594d444e85b51194bf1")
-    require(ssangyong.get("outlineSource") == "building_footprints" and len(ssangyong.get("outline", [])) in (5, 6)
-            and ssangyong["outline"] == by_catalog[ssangyong["marketId"]]["outline"],
-            "Taejeon Ssangyong 3 must show only verified phase-three building outlines")
+    ssangyong_id = "catalog-5b693594d444e85b51194bf1"
+    ssangyong = next(r for r in tier_rows["태전"]["rankedComparisons"] if r.get("marketId") == ssangyong_id)
+    lx_parcel = json.loads((review_dir / "market-reviewed-dec10-uiwang-followup.json").read_text(encoding="utf-8"))[ssangyong_id]
+    require(ssangyong.get("outlineSource") == "lx_parcel" and len(ssangyong.get("outline", [])) == 1
+            and ssangyong["outline"] == by_catalog[ssangyong_id]["outline"] == lx_parcel["outline"]
+            and lx_parcel.get("pnu") == "4161011000106870000",
+            "Taejeon Ssangyong 3 must show its verified LX reference parcel, not building footprints")
     city_hall_sk = json.loads(read(origin, "/api/apt/market-history?complex=catalog-2cd284bfdb2e5ddac15ab4d4"))
     require(not city_hall_sk.get("rows") and len(city_hall_sk.get("rightsRows", [])) == 3
             and all(row[-1] == "입주권" for row in city_hall_sk["rightsRows"]),

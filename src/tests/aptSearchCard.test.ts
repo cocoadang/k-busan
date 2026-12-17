@@ -17,7 +17,7 @@ const workplaces: SearchQuery['workplaces'] = [
   { number: 1, place: { label: '가상 회사 1', address: '', coordinates: [37.57, 127.04] } },
   { number: 2, place: { label: '가상 회사 2', address: '', coordinates: [37.4, 127.1] } },
 ];
-const route: AptCommute = { source: 'kakao', mode: 'rail', km: 6.5, minutes: 38, transfers: 0,
+const route: AptCommute = { source: 'kakao', mode: 'rail', km: 6.5, minutes: 38, transfers: 0, boardings: {rail: 1, bus: 0},
   duration: { walking: 10, rail: 11, transfer: 0, waiting: 4 } };
 
 function render(offices: SearchQuery['workplaces'], routes: (AptCommute | null)[] = [], tierRank?: number) {
@@ -30,7 +30,7 @@ function render(offices: SearchQuery['workplaces'], routes: (AptCommute | null)[
 }
 
 test('search card shows score breakdown, both commutes and school radar without expanding', () => {
-  const html = render(workplaces, [route, { ...route, km: 27.2, minutes: 63, transfers: 1 }], 2.7);
+  const html = render(workplaces, [route, { ...route, km: 27.2, minutes: 63, transfers: 1, boardings: {rail: 2, bus: 0} }], 2.7);
   assert.doesNotMatch(html, /<(details|summary)\b/);
   assert.match(html, /22억 8,000만 원/);
   assert.match(html, /왕십리행당 생활권/);
@@ -53,4 +53,13 @@ test('an unknown commute stays explicit and no workplace shows only applicable s
   const html = render([]);
   assert.doesNotMatch(html, /회사별 통근|통근<\/dt>/);
   assert.match(html, /6각형:.*초등학교 6\/10/);
+});
+
+test('an incomplete provider result keeps raw duration and transfer details but no commute points', () => {
+  const html = render(workplaces, [{ ...route, boardings: undefined }, { ...route, source: undefined }]);
+  assert.match(html, /약 38분.*환승 없음.*승차 횟수 미확인 · 점수 제외/);
+  assert.match(html, /추정 경로 · 점수 제외/);
+  assert.match(html, /통근<\/dt><dd[^>]*>미확인/);
+  assert.match(html, /확인 항목 배점 50점/);
+  assert.doesNotMatch(html, /통근 [0-9.]+점/);
 });

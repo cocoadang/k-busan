@@ -5,6 +5,7 @@ export type AptTransitNetwork = {
   stations: AptCoordinates[];
   edges: [from: number, to: number, transfer: 0 | 1, scheduledRideSeconds?: number][];
   gtxA?: { method: string; timetableSnapshot: string };
+  line1South?: { route: string; sourceUrl: string; operatorMapUrl: string; stationCodes: string[]; method: 'topology-only' };
   lines: string[];
 };
 type Duration = { walking: number; rail: number; transfer: number; waiting: number };

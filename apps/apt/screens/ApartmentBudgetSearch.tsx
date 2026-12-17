@@ -5,10 +5,10 @@ import { maxAptLocationScore, readAptLocationScore, type AptLocationGrade } from
 import type { AptSchoolEnrollmentNotice } from '../../../src/housing/aptSchoolEnrollmentNotice';
 import { aptSearchArea } from '../../../src/housing/aptBudgetSales';
 import { WorkplaceField, type WorkplaceInput } from './AptWorkplaceField';
-import { findAptMatches, type AptSearchFeed, type AptUnitType, type SearchQuery } from '../../../src/housing/aptSearchMatches';
+import { aptMeasuredOriginGroups, findAptMatches, type AptSearchFeed, type AptUnitType, type SearchQuery } from '../../../src/housing/aptSearchMatches';
 import type { AptCommute, AptTransitNetwork } from '../../../src/housing/aptTransitRouting';
 import { aptWorkplaceHubForText, kakaoOfficeSelection, restoreAptOfficeOrder } from '../../../src/housing/aptWorkplaceHubs';
-import { aptCommuteScore, type AptRecommendationTiers } from '../../../src/housing/aptWorkplaceRanking';
+import { verifiedAptCommuteScore, type AptRecommendationTiers } from '../../../src/housing/aptWorkplaceRanking';
 import apartmentDetails from '../../../src/housing/aptCardDetails.json';
 import { aptOfficialComplexFacts } from '../../../src/housing/aptOfficialComplexFacts';
 import { mixedTenureHouseholds, usesMixedTenureResidentialRegister } from '../../../src/housing/aptMixedTenure';
@@ -20,7 +20,7 @@ export type SearchFeed = AptSearchFeed<Complex> & { revision?: string };
 type TierFeed = { revision: string; tiers: AptRecommendationTiers };
 const pageSize = 24;
 const commuteMode = { rail: '지하철', walk: '도보', bus: '버스', mixed: '지하철·버스' };
-function commuteDetails(trip?: AptCommute | null) {
+function commuteDetails(trip: AptCommute | null, includedInRanking: boolean) {
   if (!trip) return '';
   const times = [trip.km.toFixed(1) + 'km'];
   if (trip.duration) times.push(...[
@@ -38,8 +38,10 @@ function commuteDetails(trip?: AptCommute | null) {
     }
   }
   if (trip.comparedEntrances && trip.comparedEntrances > 1) times.push(`출입구 ${trip.comparedEntrances}곳 비교`);
-  const { points } = aptCommuteScore(trip);
-  times.push(`통근 ${formatScore(points)}점`);
+  const score = verifiedAptCommuteScore(trip);
+  times.push(score ? `통근 ${formatScore(score.points)}점${includedInRanking ? '' : ' · 순위 미반영'}`
+    : trip.centerFallback ? '단지 중심점 기준 · 점수 제외'
+      : trip.source === 'kakao' ? '승차 횟수 미확인 · 점수 제외' : '추정 경로 · 점수 제외');
   return times.join(' · ');
 }
 
@@ -94,6 +96,7 @@ export function SchoolEnrollmentNote({ notice }: { notice?: AptSchoolEnrollmentN
     </p>}
   </div>;
 }
+
 
 export function LocationRadar({ grades, compact = false }: { grades: Grades; compact?: boolean }) {
   const point = (index: number, value: number) => {
@@ -169,13 +172,13 @@ type AptSearchMatch = ReturnType<typeof findAptMatches<Complex>>[number];
 export function ApartmentSearchResultCard({ match, workplaces, rank }: {
   match: AptSearchMatch; workplaces: SearchQuery['workplaces']; rank: number;
 }) {
-  const { complex, listing: [date, area, price], commutes, points, priority, usesOlderSale, tier } = match;
+  const { complex, listing: [date, area, price], commutes, points, priority, usesOlderSale, tier, commuteComparison } = match;
   const name = aptDisplayName(complex);
   const top = rank <= 3;
   const components = [
     ['급지', points.tier, tier ? tier.name + ' · ' + tier.rank.toFixed(1) + '급지' : '확인된 생활권 급지 없음'],
     ['가격', points.price, '입력 예산을 기준으로 5,000만원당 1점 차이, 최대 20점'],
-    ...(workplaces.length ? [['통근', points.commute, undefined] as const] : []),
+    ...(workplaces.length ? [['통근', points.commute, '모든 검색 결과에서 공통으로 확인된 회사 경로만 순위에 반영합니다.'] as const] : []),
     ['육각형', points.location, undefined],
   ] as const;
   return <li className={`@container min-w-0 rounded-xl border p-3 sm:p-3.5 ${top ? 'border-blue-300 bg-blue-50/50' : 'border-slate-200 bg-white'}`}>
@@ -214,7 +217,7 @@ export function ApartmentSearchResultCard({ match, workplaces, rank }: {
               <span className="whitespace-nowrap tabular-nums text-blue-800">{trip ? `약 ${Math.round(trip.minutes)}분` : '경로 미확인'}</span>
               {trip && <span className="font-normal text-slate-600">{commuteMode[trip.mode]}{trip.source === 'kakao' ? '' : ' · 추정'}</span>}
             </dt>
-            {trip && <dd className="mt-0.5 break-keep leading-snug tabular-nums text-slate-700">{commuteDetails(trip)}</dd>}
+            {trip && <dd className="mt-0.5 break-keep leading-snug tabular-nums text-slate-700">{commuteDetails(trip, commuteComparison[index])}</dd>}
           </div>;
         })}
       </dl>}
@@ -332,19 +335,13 @@ export default function ApartmentBudgetSearch() {
         .filter(({ complex }) => Array.isArray(complex.coordinates)).slice(0, 8);
       if (candidates.length) {
         try {
-          let extraOrigins = 24 - candidates.length;
-          const originGroups = candidates.map(({ complex }) => {
-            const entrances = complex.routeEntrances;
-            if (entrances?.length && entrances.length - 1 <= extraOrigins) {
-              extraOrigins -= entrances.length - 1;
-              return entrances;
-            }
-            return [complex.coordinates!];
-          });
+          const origins = aptMeasuredOriginGroups(candidates.map(({ complex }) => ({
+            coordinates: complex.coordinates!, routeEntrances: complex.routeEntrances,
+          })));
           const response = await fetch('/api/apt/commute', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ originGroups,
+            body: JSON.stringify({ originGroups: origins.map(origin => origin.points),
               offices: kakaoOffices.coordinates }),
             signal: AbortSignal.timeout(10_000),
           });
@@ -352,8 +349,13 @@ export default function ApartmentBudgetSearch() {
             const { routes } = await response.json() as { routes: (AptCommute | null)[][] };
             const found = new Map<string, (AptCommute | null)[]>();
             candidates.forEach(({ complex }, index) => {
-              if (routes[index]?.some(Boolean)) found.set(complex.id,
-                restoreAptOfficeOrder(routes[index], kakaoOffices.indexes, selectedWorkplaces.length));
+
+              const group = routes[index];
+              if (!group?.some(Boolean)) return;
+              const origin = origins[index];
+              const withOrigin = origin.centerFallback
+                ? group.map(route => route ? { ...route, centerFallback: true as const } : null) : group;
+              found.set(complex.id, restoreAptOfficeOrder(withOrigin, kakaoOffices.indexes, selectedWorkplaces.length));
             });
             if (found.size) setMeasured(found);
           }
@@ -391,6 +393,9 @@ export default function ApartmentBudgetSearch() {
             {salesError && feed && <p role="status" className="mt-1 text-sm text-amber-800">실거래 갱신에 실패해 직전에 불러온 자료를 표시합니다.</p>}
             {query.workplaces.length > 0 && networkError && !measured?.size && <p role="status" className="mt-1 text-sm text-amber-800">지하철 노선망을 불러오지 못해 확인된 항목으로 정렬했습니다. 다시 검색하면 재시도합니다.</p>}
             {!feed && <p role="alert" className="mt-2 text-sm text-red-700">Apt 검색 데이터를 불러오지 못했습니다. 잠시 후 다시 검색해 주세요.</p>}
+            {matches.length > 0 && query.workplaces.length > 0 && <p className="mt-1 text-xs text-slate-600">
+              순위에는 전체 후보에 공통으로 확인된 회사 경로만 반영합니다 ({matches[0].commuteComparison.filter(Boolean).length}/{query.workplaces.length}곳).
+            </p>}
             {matches.length ? <ol start={firstRank} className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {shown.map((match, index) => <Fragment key={match.complex.id}>
                 <ApartmentSearchResultCard match={match} workplaces={query.workplaces} rank={firstRank + index} />

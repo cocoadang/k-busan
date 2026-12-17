@@ -1,23 +1,24 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { aptBudgetPricePoints, aptLivingRankPoints, aptPriorityBreakdown, aptCommutePoints, aptCommuteScore, compareAptCommutes, aptPriority, parseWorkplaceCoordinates, straightLineKm } from '../housing/aptWorkplaceRanking';
+import { aptBudgetPricePoints, aptLivingRankPoints, aptPriorityBreakdown, aptCommutePoints, aptCommuteScore, compareAptCommutes, verifiedAptCommuteScore, aptPriority, parseWorkplaceCoordinates, straightLineKm } from '../housing/aptWorkplaceRanking';
 
 const sixFives = [5, 5, 5, 5, 5, 5];
 const range = [60_000, 80_000] as const;
+const walk = (minutes: number) => ({minutes, mode: 'walk', source: 'kakao'} as const);
 
 test('two workplaces are weighted equally and both influence priority', () => {
-  const nearBoth = aptPriority([2, 3], 70_000, range, sixFives);
-  assert.equal(nearBoth, aptPriority([3, 2], 70_000, range, sixFives));
-  assert.ok(nearBoth > aptPriority([2, 25], 70_000, range, sixFives));
-  assert.ok(nearBoth > aptPriority([2, null], 70_000, range, sixFives));
+  const nearBoth = aptPriority([walk(2), walk(3)], 70_000, range, sixFives);
+  assert.equal(nearBoth, aptPriority([walk(3), walk(2)], 70_000, range, sixFives));
+  assert.ok(nearBoth > aptPriority([walk(2), walk(25)], 70_000, range, sixFives));
+  assert.ok(nearBoth > aptPriority([walk(2), null], 70_000, range, sixFives));
 });
 
 test('affordability and higher location scores increase priority with or without a workplace', () => {
-  for (const distances of [[], [3]]) {
+  for (const distances of [[], [walk(3)]]) {
     assert.ok(aptPriority(distances, 60_000, range, sixFives) > aptPriority(distances, 80_000, range, sixFives));
     assert.ok(aptPriority(distances, 70_000, range, [10, 10, 10, 10, 10, 10]) > aptPriority(distances, 70_000, range, sixFives));
   }
-  assert.equal(aptPriority([0], 70_000, [70_000, 70_000], [10, 10, 10, 10, 10, 10], 1), 100);
+  assert.equal(aptPriority([walk(0)], 70_000, [70_000, 70_000], [10, 10, 10, 10, 10, 10], 1), 100);
 });
 
 test('Korean coordinates use latitude first and return straight-line kilometres', () => {
@@ -29,7 +30,7 @@ test('Korean coordinates use latitude first and return straight-line kilometres'
 });
 
 test('full price and living-tier gains are each 20 points independent of office count', () => {
-  for (const routes of [[10], [10, 10], []]) {
+  for (const routes of [[walk(10)], [walk(10), walk(10)], []]) {
     const gap = aptPriority(routes, 60_000, range, sixFives) - aptPriority(routes, 160_000, range, sixFives);
     assert.ok(Math.abs(gap - 20) < 1e-9);
     assert.equal(aptPriority(routes, 60_000, range, sixFives, 1) - aptPriority(routes, 60_000, range, sixFives, 5), 20);
@@ -49,7 +50,7 @@ test('price slope stays fixed for narrow ranges and a capped one-sided budget', 
 });
 
 test('missing tier or commuting evidence is not turned into a confirmed zero', () => {
-  const points = aptPriorityBreakdown([5, null], 60_000, range, sixFives);
+  const points = aptPriorityBreakdown([walk(5), null], 60_000, range, sixFives);
   assert.equal(points.tier, null);
   assert.equal(points.commute, 15);
   assert.equal(points.verifiedWeight, 65);
@@ -57,8 +58,8 @@ test('missing tier or commuting evidence is not turned into a confirmed zero', (
 });
 
 test('a four-minute commute beats an hour-long commute even with the lowest price and location grades', () => {
-  const near = aptPriority([4], 60_000, range, [0, 0, 0, 0, 0, 0]);
-  const far = aptPriority([61], 80_000, range, [10, 10, 10, 10, 10, 10]);
+  const near = aptPriority([walk(4)], 60_000, range, [0, 0, 0, 0, 0, 0]);
+  const far = aptPriority([walk(61)], 80_000, range, [10, 10, 10, 10, 10, 10]);
   assert.ok(near > far);
   assert.ok(far > aptPriority([null], 80_000, range, [10, 10, 10, 10, 10, 10]));
 });
@@ -67,16 +68,16 @@ test('each door-to-door commute scores one point from ninety minutes onward', ()
   assert.deepEqual([5, 25, 45, 65, 75, 90, 120].map(aptCommutePoints), [100, 70, 40, 10, 6.4, 1, 1]);
   assert.ok(aptCommutePoints(89.9) > 1);
   assert.equal(aptCommutePoints(null), 0);
-  assert.ok(Math.abs(aptPriority([5, 90], 60_000, range, [0, 0, 0, 0, 0, 0]) - 35.15) < 1e-9);
+  assert.ok(Math.abs(aptPriority([walk(5), walk(90)], 60_000, range, [0, 0, 0, 0, 0, 0]) - 35.15) < 1e-9);
 });
 
 test('with two offices, location and the average of both commute scores contribute 30 points each', () => {
   const low = [0, 0, 0, 0, 0, 0];
   const high = [10, 10, 10, 10, 10, 10];
   assert.equal(aptPriority([null, null], range[0], range, high), 50);
-  assert.equal(aptPriority([5, 5], range[0], range, low), 50);
-  assert.equal(aptPriority([5, null], range[0], range, low), 35);
-  assert.equal(aptPriority([5, 5], range[0], range, high, 1), 100);
+  assert.equal(aptPriority([walk(5), walk(5)], range[0], range, low), 50);
+  assert.equal(aptPriority([walk(5), null], range[0], range, low), 35);
+  assert.equal(aptPriority([walk(5), walk(5)], range[0], range, high, 1), 100);
 });
 
 
@@ -86,8 +87,10 @@ test('the first subway boarding and each subsequent train reduce route and overa
   assert.deepEqual(scores, [37.5, 27.5, 17.5, 7.5]);
   assert.equal(aptCommutePoints({ minutes: 75, railTransfers: 3 }), 1);
   assert.equal(aptCommutePoints({ minutes }), 47.5);
-  const commute = [{ minutes, railTransfers: 1 }, { minutes, railTransfers: 1 }];
-  const penalized = [{ minutes, railTransfers: 2 }, commute[1]];
+  const railRoute = (subwayChanges: number) => ({minutes, source: 'kakao', mode: 'rail',
+    railTransfers: subwayChanges, boardings: {rail: subwayChanges + 1, bus: 0}} as const);
+  const commute = [railRoute(1), railRoute(1)];
+  const penalized = [railRoute(2), commute[1]];
   assert.ok(Math.abs(aptPriority(commute, 70_000, range, sixFives)
     - aptPriority(penalized, 70_000, range, sixFives) - 1.5) < 1e-9);
 });
@@ -103,6 +106,23 @@ test('the boarding mode sets the deduction for each leg and preserves the one-po
   assert.deepEqual(aptCommuteScore({ mode: 'mixed', minutes: 65, transfers: 1 }), {
     points: 1, railPenalty: 10, busPenalty: 20, deducted: 9,
   });
-  assert.ok(compareAptCommutes({ mode: 'rail', minutes: 32, km: 12, transfers: 0 },
-    { mode: 'mixed', minutes: 25, km: 11, transfers: 1 }) < 0);
+  assert.ok(compareAptCommutes({ source: 'kakao', mode: 'rail', minutes: 32, km: 12, transfers: 0, boardings: { rail: 1, bus: 0 } },
+    { source: 'kakao', mode: 'mixed', minutes: 25, km: 11, transfers: 1, boardings: { rail: 1, bus: 1 } }) < 0);
+});
+
+test('production ranking admits only provider walk or mode-consistent explicit boarding evidence', () => {
+  const estimated = { mode: 'rail', minutes: 9, km: 3, railTransfers: 0 } as const;
+  const incomplete = { source: 'kakao', mode: 'mixed', minutes: 10, km: 3, transfers: 1 } as const;
+  const exact = { ...incomplete, minutes: 20, transfers: 2, boardings: { rail: 1, bus: 2 } };
+  for (const route of [estimated, incomplete, 5, { ...exact, transfers: 1 },
+    { ...exact, boardings: { rail: 0, bus: 3 } }, { ...exact, boardings: { rail: 1.5, bus: 1.5 } }]) {
+    assert.equal(verifiedAptCommuteScore(route), null);
+    assert.deepEqual(aptPriorityBreakdown([route], range[0], range, sixFives),
+      aptPriorityBreakdown([null], range[0], range, sixFives));
+  }
+  assert.equal(verifiedAptCommuteScore(exact)?.points, 27.5);
+  assert.equal(verifiedAptCommuteScore({ ...exact, minutes: 90 })?.points, 1);
+  assert.equal(verifiedAptCommuteScore(walk(15))?.points, 85);
+  assert.ok(compareAptCommutes(exact, incomplete) < 0);
+  assert.ok(compareAptCommutes(estimated, { ...estimated, minutes: 10 }) < 0);
 });

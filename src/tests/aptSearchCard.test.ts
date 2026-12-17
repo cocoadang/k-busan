@@ -4,7 +4,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { ApartmentSearchResultCard, type Complex } from '../../apps/apt/screens/ApartmentBudgetSearch';
 import { findAptMatches, type SearchQuery } from '../housing/aptSearchMatches';
-import type { AptCommute } from '../housing/aptTransitRouting';
+import type { AptCommute, AptTransitNetwork } from '../housing/aptTransitRouting';
 
 const complex: Complex = {
   id: 'A10026207', name: '서울숲리버뷰자이아파트', dong: '행당동', district: '성동구',
@@ -17,12 +17,12 @@ const workplaces: SearchQuery['workplaces'] = [
   { number: 1, place: { label: '가상 회사 1', address: '', coordinates: [37.57, 127.04] } },
   { number: 2, place: { label: '가상 회사 2', address: '', coordinates: [37.4, 127.1] } },
 ];
-const route: AptCommute = { source: 'kakao', mode: 'rail', km: 6.5, minutes: 38, transfers: 0,
+const route: AptCommute = { source: 'kakao', mode: 'rail', km: 6.5, minutes: 38, transfers: 0, boardings: {rail: 1, bus: 0},
   duration: { walking: 10, rail: 11, transfer: 0, waiting: 4 } };
 
-function render(offices: SearchQuery['workplaces'], routes: (AptCommute | null)[] = [], tierRank?: number) {
+function render(offices: SearchQuery['workplaces'], routes: (AptCommute | null)[] = [], tierRank?: number, network?: AptTransitNetwork) {
   const [match] = findAptMatches({ minimum: 0, maximum: 250000, workplaces: offices },
-    { directory: [complex], prices: { [complex.id]: [['2026-12-01', 59.97, 228000, 8]] } }, null,
+    { directory: [complex], prices: { [complex.id]: [['2026-12-01', 59.97, 228000, 8]] } }, network,
     new Map([[complex.id, routes]]), tierRank === undefined ? undefined : { [complex.id]: {name:'왕십리', rank:tierRank} });
   return renderToStaticMarkup(createElement(ApartmentSearchResultCard, {
     match, rank: 1, workplaces: offices,
@@ -30,7 +30,7 @@ function render(offices: SearchQuery['workplaces'], routes: (AptCommute | null)[
 }
 
 test('search card shows score breakdown, both commutes and school radar without expanding', () => {
-  const html = render(workplaces, [route, { ...route, km: 27.2, minutes: 63, transfers: 1 }], 2.7);
+  const html = render(workplaces, [route, { ...route, km: 27.2, minutes: 63, transfers: 1, boardings: {rail: 2, bus: 0} }], 2.7);
   assert.doesNotMatch(html, /<(details|summary)\b/);
   assert.match(html, /22억 8,000만 원/);
   assert.match(html, /왕십리행당 생활권/);
@@ -53,4 +53,36 @@ test('an unknown commute stays explicit and no workplace shows only applicable s
   const html = render([]);
   assert.doesNotMatch(html, /회사별 통근|통근<\/dt>/);
   assert.match(html, /6각형:.*초등학교 6\/10/);
+});
+
+test('an incomplete provider result keeps raw duration and transfer details but no commute points', () => {
+  const html = render(workplaces, [{ ...route, boardings: undefined }, null], undefined, {
+    updatedOn: '', stations: [[37.55, 127.04], workplaces[1].place.coordinates],
+    lines: [], edges: [[0, 1, 0]],
+  });
+  assert.match(html, /약 38분.*환승 없음.*승차 횟수 미확인 · 점수 제외/);
+  assert.match(html, /추정 경로 · 점수 제외/);
+  assert.match(html, /통근<\/dt><dd[^>]*>미확인/);
+  assert.match(html, /확인 항목 배점 50점/);
+  assert.doesNotMatch(html, /통근 [0-9.]+점/);
+});
+
+test('provider time from a substituted complex center is still shown but does not score', () => {
+  const html = render(workplaces, [{ ...route, centerFallback: true }, null]);
+  assert.match(html, /약 38분.*단지 중심점 기준 · 점수 제외/);
+  assert.match(html, /통근<\/dt><dd[^>]*>미확인/);
+  assert.match(html, /확인 항목 배점 50점/);
+});
+
+test('a verified individual trip still shows its own score when it cannot enter the common ranking', () => {
+  const price = ['2026-12-01', 59.97, 228000, 8] as const;
+  const second = { ...complex, id: 'A10026208', name: '비교 단지' };
+  const matches = findAptMatches({ minimum: 0, maximum: 250000, workplaces },
+    { directory: [complex, second], prices: { [complex.id]: [[...price]], [second.id]: [[...price]] } },
+    null, new Map([[complex.id, [route, null]]]));
+  const match = matches.find(m => m.complex.id === complex.id)!;
+  const html = renderToStaticMarkup(createElement(ApartmentSearchResultCard, { match, rank: 1, workplaces }));
+  assert.match(html, /통근 40.5점 · 순위 미반영/);
+  assert.match(html, /통근<\/dt><dd[^>]*>미확인/);
+  assert.match(html, /확인 항목 배점 50점/);
 });

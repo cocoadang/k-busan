@@ -84,12 +84,42 @@ const elCentroSchoolNotice: SplitSchoolNotice = {
   zoneGeometrySource: 'https://www.data.go.kr/data/15159265/fileData.do',
 };
 
+const yangjuNotice = {
+  academicYear: 2027,
+  confirmedAcademicYears: [2027],
+  publishedOn: '2026-11-19',
+  noticeNumber: '제2026-221호',
+  noticeUrl: 'https://www.goedy.kr/goedy/na/ntt/selectNttInfo.do?bbsId=10209&mi=10288&nttSn=1691041',
+  addressJoinUrl: 'https://www.goedy.kr/upload/goedy/na/bbs_10209/2026/11/748129a3-d2c0-4a29-aacc-a29f6d9f8121.xlsx',
+  coverage: 'residential-buildings',
+} as const;
+
+const yangjuSchoolNotices: Readonly<Record<string, {
+  parcel: string; homes: number; notice: AssignedSchoolNotice;
+}>> = {
+  A10023519: { parcel: '946-0', homes: 1859, notice: { ...yangjuNotice,
+    school: { id: 'B000027079', name: '천보초등학교' },
+    buildings: Array.from({ length: 15 }, (_, index) => 201 + index),
+  } },
+  A10023160: { parcel: '945-0', homes: 1409, notice: { ...yangjuNotice,
+    school: { id: 'B000027078', name: '회암초등학교' },
+    buildings: Array.from({ length: 12 }, (_, index) => 401 + index),
+  } },
+};
+
 type ComplexIdentity = { id: string; lawd: string; parcel: string; homes: number };
 
 export function aptSchoolEnrollmentNotice(
   complex: ComplexIdentity, academicYear: number, building?: number,
 ): AptSchoolEnrollmentNotice | undefined {
-  if (academicYear !== 2027 || complex.lawd !== '41430') return undefined;
+  if (academicYear !== 2027) return undefined;
+  if (complex.lawd === '41630') {
+    const row = Object.hasOwn(yangjuSchoolNotices, complex.id) ? yangjuSchoolNotices[complex.id] : undefined;
+    if (!row || complex.parcel !== row.parcel || complex.homes !== row.homes
+        || (building !== undefined && !row.notice.buildings?.includes(building))) return undefined;
+    return structuredClone(row.notice);
+  }
+  if (complex.lawd !== '41430') return undefined;
   if (complex.id === 'A10020620' && complex.parcel === '683-0' && complex.homes === 2633 &&
       (building === undefined || naesonSchoolNotice.buildings?.includes(building))) {
     return structuredClone(naesonSchoolNotice);

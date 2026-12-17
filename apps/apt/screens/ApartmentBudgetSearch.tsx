@@ -86,7 +86,8 @@ export function SchoolEnrollmentNote({ notice, reviewed }: {
   notice?: AptSchoolEnrollmentNotice; reviewed?: AptReviewedSchoolAssignment;
 }) {
   if (!notice) return reviewed ? <p className="mt-1 text-xs text-slate-600">
-    통학구역 ({reviewed.edition.replaceAll('-', '.')} 기준): {reviewed.zones.map(zone => zone.name).join('·')} (주소별 다름)
+    통학구역 ({reviewed.edition.replaceAll('-', '.')} 학구도 기준): {[...new Set(reviewed.zones.map(zone => zone.name))].join('·')}
+    {reviewed.coverage === 'split-zone' ? ' (주소별 다름)' : ''}
     {' · '}<a className="underline" href={reviewed.source}>공식 학구도</a>
   </p> : null;
   const years = (notice.confirmedAcademicYears ?? [notice.academicYear]).join('·');

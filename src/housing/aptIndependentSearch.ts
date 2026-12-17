@@ -22,6 +22,7 @@ import { aptOfficialComplexFacts, aptVerifiedComplexIdentity } from './aptOffici
 import { mergeAptMixedTenureDirectory, mixedTenureHouseholds, mixedTenureOwnershipId, aptMixedTenureManagementSource } from './aptMixedTenure';
 import { applyAptCadastralWalks } from './aptCadastralWalks';
 import { reviewedAptSchoolAssignment, reviewedAptSchoolGrade } from './aptReviewedSchoolRoutes';
+import { aptOfficialSchoolZoneMatch } from './aptOfficialSchoolZoneMatch';
 import { applyAptShortestWalks } from './aptShortestWalks';
 import cadastral from './aptSeoulCadastralOutlines.json';
 import { reviewedAptMapOutline, reviewedAptTierReferenceOutline } from './aptReviewedMapOutlines';
@@ -523,7 +524,8 @@ function aptPublicComplex(complex: Omit<Complex, 'seedSalesJson'>) {
   );
   const livingArea = aptLivingArea(complex.id, complex.lawd);
   const schoolEnrollment2027 = aptSchoolEnrollmentNotice({ ...complex, homes }, 2027);
-  const reviewedSchoolAssignment = reviewedAptSchoolAssignment(complex.id);
+  const reviewedSchoolAssignment = schoolEnrollment2027 ? undefined
+    : reviewedAptSchoolAssignment(complex.id) ?? aptOfficialSchoolZoneMatch({ ...complex, homes });
   const fullGrades = applyAptSchoolProximity(
     applyAptHexAccess(locationEvidence, (hexAccess as unknown as Record<string, AptHexAccess>)[complex.id]), complex.id,
   );

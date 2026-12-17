@@ -77,7 +77,7 @@ test('a recent sale in the area range takes precedence even when it exceeds the 
 });
 
 
-test('a Kakao result is selected and scored instead of a higher-scoring estimated direct rail route', () => {
+test('provider evidence is preserved while estimates and incomplete boardings do not enter priority', () => {
   const stations: [number, number][] = [[37.428, 126.997], [37.390, 126.951]];
   const place = { coordinates: stations[1], label: '범계역', address: '범계역' };
   const id = 'A10024059';
@@ -94,10 +94,35 @@ test('a Kakao result is selected and scored instead of a higher-scoring estimate
   const mixed = { mode: 'mixed', source: 'kakao', minutes: 20, km: 8, transfers: 1 } as const;
   const [measured] = findAptMatches(query, feed, network, new Map([[id, [mixed]]]));
   assert.deepEqual(measured.commutes, [mixed]);
-  assert.ok(measured.points.commute < fallback.points.commute);
+  assert.equal(fallback.points.commute, null);
+  assert.equal(measured.points.commute, null);
+  assert.equal(measured.priority, fallback.priority);
+  assert.equal(measured.points.verifiedWeight, fallback.points.verifiedWeight);
+
+  const exact = { ...mixed, boardings: { rail: 1, bus: 1 } };
+  const [verified] = findAptMatches(query, feed, network, new Map([[id, [exact]]]));
+  assert.deepEqual(verified.commutes, [exact]);
+  assert.ok(verified.priority > measured.priority);
+  assert.equal(verified.points.verifiedWeight - measured.points.verifiedWeight, 48);
 
   const walk = { mode: 'walk', source: 'kakao', minutes: 10, km: 0.75 } as const;
   const [walkOnly] = findAptMatches(query, feed, undefined, new Map([[id, [walk]]]));
   assert.deepEqual(walkOnly.commutes, [walk]);
-  assert.ok(walkOnly.points.commute > measured.points.commute);
+  assert.ok(walkOnly.priority > verified.priority);
+});
+
+test('a local estimate cannot change the relative ranking of two otherwise identical candidates', () => {
+  const stations: [number, number][] = [[37.428, 126.997], [37.390, 126.951]];
+  const price = ['2026-11-25', 59.97, 215_000, 8] satisfies Sale;
+  const feed = { directory: [
+    { id: 'b', name: '나단지', grades: [], coordinates: stations[0] },
+    { id: 'a', name: '가단지', grades: [] },
+  ], prices: { b: [price], a: [price] } };
+  const query = { minimum: 200_000, maximum: 230_000,
+    workplaces: [{ number: 1, place: { coordinates: stations[1], label: '범계역', address: '범계역' } }] };
+  const network = { updatedOn: '', stations, lines: [], edges: [[0, 1, 0] as [number, number, 0]] };
+  const matches = findAptMatches(query, feed, network);
+  assert.deepEqual(matches.map(item => item.complex.id), ['a', 'b']);
+  assert.equal(matches[0].priority, matches[1].priority);
+  assert.equal(matches[1].commutes[0]?.mode, 'rail');
 });

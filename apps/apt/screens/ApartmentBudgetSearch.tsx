@@ -87,7 +87,9 @@ export function SchoolEnrollmentNote({ notice, reviewed, representative }: {
 }) {
   if (!notice) return reviewed ? <p className="mt-1 text-xs text-slate-600">
     통학구역 ({reviewed.edition.replaceAll('-', '.')} 학구도 기준)
-    {reviewed.coverage === 'split-zone' ? ' · 주소별 배정이 다릅니다.' : ''}
+    {reviewed.coverage === 'split-zone' ? ' · 주소별 배정이 다릅니다.'
+      : reviewed.zones.length === 1 && !hasRepresentativeSchoolDetail(representative, undefined, reviewed)
+        ? ': ' + reviewed.zones[0].name : ''}
     {' · '}<a className="underline" href={reviewed.source}>공식 학구도</a>
   </p> : null;
   const years = (notice.confirmedAcademicYears ?? [notice.academicYear]).join('·');
@@ -102,21 +104,26 @@ export function SchoolEnrollmentNote({ notice, reviewed, representative }: {
   </div>;
   return <div className="mt-1 space-y-0.5 text-xs text-slate-600">
     <p>
-      배정 초등학교 ({years}학년도){!hasRepresentativeSchoolDetail(representative) && ': ' + notice.school.name}
+      배정 초등학교 ({years}학년도){!hasRepresentativeSchoolDetail(representative,notice) && ': ' + notice.school.name}
       {' · '}<a className="underline" href={notice.noticeUrl}>교육지원청 확정 공고</a>
     </p>
   </div>;
 }
 
 
-function hasRepresentativeSchoolDetail(grade?: AptLocationGrade) {
+function hasRepresentativeSchoolDetail(grade?: AptLocationGrade, notice?: AptSchoolEnrollmentNotice, reviewed?: AptReviewedSchoolAssignment) {
   if (!grade?.label || grade.grade === null) return false;
-  // Do not surface aggregate/ambiguous labels as if they identified one school.
-  return !/[·,/]/.test(grade.label.split(' · ')[0]);
+  const [name] = grade.label.split(' · ');
+  if (/[·,/]/.test(name)) return false;
+  const official = notice ? (notice.coverage === 'split-zone' ? notice.zones : [notice.school]) : reviewed?.zones;
+  const normalize = (school: string) => school.replace(/ 배정구역 기준$/, '').replace(/등학교$/, '').trim();
+  return !official?.length || official.some(school => normalize(school.name) === normalize(name));
 }
 
-export function RepresentativeSchoolDetail({ grade }: { grade?: AptLocationGrade }) {
-  if (!grade || !hasRepresentativeSchoolDetail(grade)) return null;
+export function RepresentativeSchoolDetail({ grade, notice, reviewed }: {
+  grade?: AptLocationGrade; notice?: AptSchoolEnrollmentNotice; reviewed?: AptReviewedSchoolAssignment;
+}) {
+  if (!grade || !hasRepresentativeSchoolDetail(grade,notice,reviewed)) return null;
   return <p className="mt-1 text-xs text-slate-600" aria-label="대표 초등학교 거리">
     {grade.label}
     {grade.source && <> {' · '}<a className="underline" href={grade.source}>거리 출처</a></>}
@@ -185,7 +192,7 @@ export function LocationRadar({ grades, compact = false, rankingAxes }: { grades
                 </dd>
                 : <dd className="tabular-nums text-slate-700" aria-label={score === null ? '미확인' : undefined}>
                     {index !== 5 && metric.distanceBasis && <a href={metric.source}
-                      title={index === 5 ? undefined : metric.label ?? undefined} className="mr-1 text-[10px] text-slate-500 underline-offset-2 hover:underline">
+                      title={metric.label ?? undefined} className="mr-1 text-[10px] text-slate-500 underline-offset-2 hover:underline">
                       {boundary ? '직선거리' : metric.distanceBasis === 'boundary-touch' ? '경계 맞닿음' : '보행'}
                     </a>}
                     {score === null ? '—' : score + '/' + maxAptLocationScore}
@@ -259,7 +266,7 @@ export function ApartmentSearchResultCard({ match, workplaces, rank }: {
       {showRadar && <LocationRadar grades={complex.grades} compact rankingAxes={locationComparison} />}
     </div>}
     <SchoolEnrollmentNote notice={complex.schoolEnrollment2027} reviewed={complex.reviewedSchoolAssignment} representative={complex.grades[5]} />
-    <RepresentativeSchoolDetail grade={complex.grades[5]} />
+    <RepresentativeSchoolDetail grade={complex.grades[5]} notice={complex.schoolEnrollment2027} reviewed={complex.reviewedSchoolAssignment} />
   </li>;
 }
 

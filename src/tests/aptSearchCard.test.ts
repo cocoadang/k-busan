@@ -102,7 +102,7 @@ test('school detail shared by search and map shows one metric while retaining as
       { directory: [candidate], prices: { [id]: [['2026-12-01', 59.97, 228000, 8]] } });
     const search = renderToStaticMarkup(createElement(ApartmentSearchResultCard, { match, rank: 1, workplaces: [] }));
     const marketDetail = renderToStaticMarkup(createElement('div', null,
-      createElement(SchoolEnrollmentNote, { notice, representative:grade }), createElement(RepresentativeSchoolDetail, { grade })));
+      createElement(SchoolEnrollmentNote, { notice, representative:grade }), createElement(RepresentativeSchoolDetail, { grade, notice })));
     for (const html of [search, marketDetail]) {
       assert.equal(html.split(visible).length - 1, 1);
       assert.ok(!html.includes(hidden));
@@ -161,4 +161,24 @@ test('ranking hides unavailable score components and axes but keeps available de
 test('school detail does not mislabel a legacy combined school string as one representative', () => {
   const both = {grade:3,label:'학교1초등학교 / 학교2초등학교 · 직선거리 100m'};
   assert.equal(renderToStaticMarkup(createElement(RepresentativeSchoolDetail,{grade:both})), '');
+});
+
+test('a missing or mismatched representative preserves one verified single assignment, never guesses a split assignment',()=>{
+  const base = reviewedAptSchoolAssignment('A10025263')!;
+  const single = {...base,coverage:'single-zone' as const,zones:base.zones.slice(0,1)};
+  const legacy={grade:3,label:'서울고덕초등학교 · 보행망 66m 추정'};
+  const reviewedHtml=renderToStaticMarkup(createElement('div',null,
+    createElement(SchoolEnrollmentNote,{reviewed:single,representative:legacy}),
+    createElement(RepresentativeSchoolDetail,{reviewed:single,grade:legacy})));
+  assert.match(reviewedHtml,/서울강덕초등학교/);
+  assert.doesNotMatch(reviewedHtml,/서울고덕초등학교|66m/);
+  const splitHtml=renderToStaticMarkup(createElement(SchoolEnrollmentNote,{reviewed:base}));
+  assert.match(splitHtml,/주소별 배정이 다릅니다/);
+  assert.doesNotMatch(splitHtml,/서울강덕초등학교|서울고덕초등학교/);
+  const notice=aptSchoolEnrollmentNotice({id:'A10020620',lawd:'41430',parcel:'683-0',homes:2633},2027);
+  const noticeHtml=renderToStaticMarkup(createElement('div',null,
+    createElement(SchoolEnrollmentNote,{notice,representative:legacy}),
+    createElement(RepresentativeSchoolDetail,{notice,grade:legacy})));
+  assert.match(noticeHtml,/내손초등학교/);
+  assert.doesNotMatch(noticeHtml,/서울고덕초등학교|66m/);
 });

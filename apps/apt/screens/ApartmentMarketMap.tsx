@@ -249,7 +249,7 @@ function MarketDetails({ complex, preferredArea, facts, catalogOnly, catalogMark
     {(!complex.marketOnly || mixed) && <ApartmentFacts complex={complex} />}
     <LocationRadar grades={displayGrades} />
     <SchoolEnrollmentNote notice={complex.schoolEnrollment2027} reviewed={complex.reviewedSchoolAssignment} representative={displayGrades[5]} />
-    <RepresentativeSchoolDetail grade={displayGrades[5]} />
+    <RepresentativeSchoolDetail grade={displayGrades[5]} notice={complex.schoolEnrollment2027} reviewed={complex.reviewedSchoolAssignment} />
     {plannedMoveIn && !complex.approvalDate && <p className="mt-1 text-xs text-slate-600"><a className="underline" href={plannedMoveIn[1]}>{plannedMoveIn[0]} 입주 예정</a> · 사용승인 전</p>}
     {assignedSchool && !/[·/,]/.test(assignedSchool) && !complex.schoolEnrollment2027 && !complex.reviewedSchoolAssignment && displayGrades[5]?.grade === null && !schoolGrade && <p className="mt-1 text-xs text-slate-600">배정 초등학교: {assignedSchool} <span>· 통학로 미확인</span></p>}
     {!assignedSchool && pointSchool && !/[·/,]/.test(pointSchool) && !complex.schoolEnrollment2027 && !complex.reviewedSchoolAssignment && displayGrades[5]?.grade === null && !schoolGrade && <p className="mt-1 text-xs text-slate-600">통학구역 참고: {pointSchool} · 배정·통학로 미확인</p>}

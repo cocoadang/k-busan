@@ -21,7 +21,7 @@ import expansion from './aptGyeonggiCatalog.json';
 import { aptOfficialComplexFacts, aptVerifiedComplexIdentity } from './aptOfficialComplexFacts';
 import { mergeAptMixedTenureDirectory, mixedTenureHouseholds, mixedTenureOwnershipId, aptMixedTenureManagementSource } from './aptMixedTenure';
 import { applyAptCadastralWalks } from './aptCadastralWalks';
-import { reviewedAptSchoolGrade } from './aptReviewedSchoolRoutes';
+import { reviewedAptSchoolAssignment, reviewedAptSchoolGrade } from './aptReviewedSchoolRoutes';
 import { applyAptShortestWalks } from './aptShortestWalks';
 import cadastral from './aptSeoulCadastralOutlines.json';
 import { reviewedAptMapOutline, reviewedAptTierReferenceOutline } from './aptReviewedMapOutlines';
@@ -523,6 +523,7 @@ function aptPublicComplex(complex: Omit<Complex, 'seedSalesJson'>) {
   );
   const livingArea = aptLivingArea(complex.id, complex.lawd);
   const schoolEnrollment2027 = aptSchoolEnrollmentNotice({ ...complex, homes }, 2027);
+  const reviewedSchoolAssignment = reviewedAptSchoolAssignment(complex.id);
   const fullGrades = applyAptSchoolProximity(
     applyAptHexAccess(locationEvidence, (hexAccess as unknown as Record<string, AptHexAccess>)[complex.id]), complex.id,
   );
@@ -530,6 +531,7 @@ function aptPublicComplex(complex: Omit<Complex, 'seedSalesJson'>) {
   return {
     ...complex, homes, address,
     ...(schoolEnrollment2027 ? { schoolEnrollment2027 } : {}),
+    ...(reviewedSchoolAssignment ? { reviewedSchoolAssignment } : {}),
     ...(livingArea ? { livingArea } : {}),
     ...(coordinates ? { coordinates } : {}),
     details: { ...complex.details, ...official, rentalShare: official.rentalShare ?? complex.details?.rentalShare },

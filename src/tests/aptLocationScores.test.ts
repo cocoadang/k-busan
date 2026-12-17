@@ -163,6 +163,6 @@ test('recommendation prices do not change when comparable candidates are added o
 
   const uncapped = findAptMatches({...query, maximum: Infinity},
     {directory:[two[1]], prices}, undefined, undefined, tiers);
-  assert.equal(uncapped[0]?.points.price, null);
+  assert.equal(uncapped[0]?.points.price, 35.3);
   assert.equal(uncapped[0]?.points.verifiedWeight, 60);
 });

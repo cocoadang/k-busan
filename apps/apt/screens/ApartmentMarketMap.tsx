@@ -1,7 +1,7 @@
 import { aptRecentMarketPin, aptRecentMarketPinText, aptMarketStart, aptMarketStartZoom } from './aptRecentMarketPin';
 import { recentMarketPeakBasis, type RecentMarketPeak, type RecentMarketPeaks } from '../../../src/housing/aptRecentMarketPeaks';
 import { fetchAptMapTerrain } from '../../../src/housing/aptCatalogTerrain';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import L from 'leaflet';
 import { X } from 'lucide-react';
 import { AptKakaoMap, loadAptKakaoMaps } from './AptKakaoMap';
@@ -10,13 +10,13 @@ import { fetchAptCatalogFacts, type AptCatalogFacts } from '../../../src/housing
 import { fetchCatalogAptHexAccess, type AptHexAccess } from '../../../src/housing/aptHexAccess';
 import { aptMapRadar } from '../../../src/housing/aptMapRadar';
 import { hasVerifiedAptMarketBackfill } from '../../../src/housing/aptMarketBackfillAvailability';
-import { aptCatalogSchoolBoundaryGrade, fetchAptCatalogMapExtras, type AptCatalogMapExtras } from '../../../src/housing/aptCatalogMapDetails';
+import { fetchAptCatalogMapExtras, type AptCatalogMapExtras } from '../../../src/housing/aptCatalogMapDetails';
 import { aptCatalogMapMarkers, catalogVerifiedPoint, catalogBoundaryRecordForSelection, canonicalAptMapId, canonicalAptMapPoints, verifiedAptParcelCorrections,type CorrectedAptParcel, type CatalogBoundary, type CatalogVerifiedPoint } from '../../../src/housing/aptCatalogBoundaryTiles';
 import { type AptLocationGrade } from '../../../src/housing/aptLocationScores';
 import { aptComplexGroup, aptDisplayName } from '../../../src/housing/aptComplexNames';
 import { mixedTenureOwnershipId, mixedTenureHouseholds } from '../../../src/housing/aptMixedTenure';
 import 'leaflet/dist/leaflet.css';
-import { ApartmentFacts, LocationRadar, SchoolEnrollmentNote, RepresentativeSchoolDetail, type Complex } from './ApartmentBudgetSearch';
+import { ApartmentFacts, LocationRadar, type Complex } from './ApartmentBudgetSearch';
 import { aptRentalMapLabel, type RentalMapLabel } from '../../../src/housing/aptRentalMap';
 import AptMarketPrices from './AptMarketPrices';
 import { RaemianSurFloorPlans } from './RaemianSurFloorPlans';
@@ -225,15 +225,14 @@ function ComplexMap({ complexes, selected, onSelect, peaks }: {
   </div>;
 }
 
-function MarketDetails({ complex, preferredArea, facts, catalogOnly, catalogMarketAvailable, catalogMarketState, terrain, pointSchool, school, assignedSchool, plannedMoveIn, access, verifiedParcel }: {
-  complex: Complex; preferredArea: number | null; facts?: AptCatalogFacts; catalogOnly?: boolean; catalogMarketAvailable?: boolean; catalogMarketState?: 'loading' | 'unavailable' | 'ready'; terrain?: AptLocationGrade; school?: AptCatalogMapExtras[1]; assignedSchool?: string | null; plannedMoveIn?: AptCatalogMapExtras[3]; pointSchool?: string; access?: AptHexAccess; verifiedParcel?: CorrectedAptParcel;
+function MarketDetails({ complex, preferredArea, facts, catalogOnly, catalogMarketAvailable, catalogMarketState, terrain, school, plannedMoveIn, access, verifiedParcel }: {
+  complex: Complex; preferredArea: number | null; facts?: AptCatalogFacts; catalogOnly?: boolean; catalogMarketAvailable?: boolean; catalogMarketState?: 'loading' | 'unavailable' | 'ready'; terrain?: AptLocationGrade; school?: AptCatalogMapExtras[1]; plannedMoveIn?: AptCatalogMapExtras[3]; access?: AptHexAccess; verifiedParcel?: CorrectedAptParcel;
 }) {
   const groupName = aptComplexGroup(complex.id);
   const name = aptDisplayName(complex);
   const rental = aptRentalMapLabel(complex);
   const kstYear = Number(new Intl.DateTimeFormat('en', { year:'numeric',timeZone:'Asia/Seoul' }).format(new Date()));
   const mixed = mixedTenureHouseholds(complex.id);
-  const schoolGrade = school && complex.marketOnly ? aptCatalogSchoolBoundaryGrade(school) : undefined;
   const displayGrades = aptMapRadar(complex, kstYear, { facts, terrain, school, access });
   return <article className="rounded-xl border border-slate-200 bg-white p-4" aria-labelledby="market-complex">
     <h2 id="market-complex" className="flex items-baseline gap-2 pr-10 text-lg font-bold">
@@ -248,15 +247,54 @@ function MarketDetails({ complex, preferredArea, facts, catalogOnly, catalogMark
     {!catalogOnly && !usablePoint(complex) && <p className="mt-1 text-xs text-slate-600">지도 위치 확인 중</p>}
     {(!complex.marketOnly || mixed) && <ApartmentFacts complex={complex} />}
     <LocationRadar grades={displayGrades} />
-    <SchoolEnrollmentNote notice={complex.schoolEnrollment2027} reviewed={complex.reviewedSchoolAssignment} representative={displayGrades[5]} />
-    <RepresentativeSchoolDetail grade={displayGrades[5]} notice={complex.schoolEnrollment2027} reviewed={complex.reviewedSchoolAssignment} />
     {plannedMoveIn && !complex.approvalDate && <p className="mt-1 text-xs text-slate-600"><a className="underline" href={plannedMoveIn[1]}>{plannedMoveIn[0]} 입주 예정</a> · 사용승인 전</p>}
-    {assignedSchool && !/[·/,]/.test(assignedSchool) && !complex.schoolEnrollment2027 && !complex.reviewedSchoolAssignment && displayGrades[5]?.grade === null && !schoolGrade && <p className="mt-1 text-xs text-slate-600">배정 초등학교: {assignedSchool} <span>· 통학로 미확인</span></p>}
-    {!assignedSchool && pointSchool && !/[·/,]/.test(pointSchool) && !complex.schoolEnrollment2027 && !complex.reviewedSchoolAssignment && displayGrades[5]?.grade === null && !schoolGrade && <p className="mt-1 text-xs text-slate-600">통학구역 참고: {pointSchool} · 배정·통학로 미확인</p>}
     {floorPlanNames.has(complex.name) && <RaemianSurFloorPlans name={complex.name}
       preferredArea={preferredArea === null ? undefined : String(Math.floor(preferredArea))} />}
     {rental ? null : catalogOnly && !catalogMarketAvailable ? <p className="mt-3 border-t pt-2 text-sm text-slate-600">{catalogMarketState === 'loading' ? '실거래를 확인하는 중입니다.' : catalogMarketState === 'unavailable' ? '실거래 목록을 불러오지 못했습니다.' : '연결된 실거래가 없습니다.'}</p> : <AptMarketPrices id={complex.id} preferredArea={preferredArea} marketOnly={complex.marketOnly} />}
   </article>;
+}
+
+const collapsedSheetHeight = 44;
+
+function MarketDetailSheet({ children, onClose }: { children: ReactNode; onClose: () => void }) {
+  const sheet = useRef<HTMLElement>(null);
+  const drag = useRef<{ pointer: number; y: number; height: number; available: number; moved: boolean }>(null);
+  const [height, setHeight] = useState(collapsedSheetHeight);
+  return <aside ref={sheet} aria-label="선택한 아파트 상세"
+    style={{ '--detail-sheet-height': `${height}%` } as CSSProperties}
+    className="absolute inset-x-0 bottom-0 z-20 flex max-h-[var(--detail-sheet-height)] flex-col overflow-hidden rounded-t-xl border border-slate-200 bg-white shadow-md lg:inset-y-3 lg:left-auto lg:right-3 lg:max-h-none lg:w-[min(24rem,36vw)] lg:rounded-xl">
+    <button type="button" aria-label={height > collapsedSheetHeight ? '아파트 상세 접기' : '아파트 상세 펼치기'}
+      className="grid h-8 shrink-0 touch-none cursor-ns-resize select-none place-items-center focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 lg:hidden"
+      onPointerDown={event => {
+        const available = sheet.current?.parentElement?.clientHeight;
+        if (!event.isPrimary || event.button !== 0 || !available) return;
+        drag.current = { pointer: event.pointerId, y: event.clientY, height, available, moved: false };
+        event.currentTarget.setPointerCapture(event.pointerId);
+      }}
+      onPointerMove={event => {
+        const start = drag.current;
+        if (!start || start.pointer !== event.pointerId || !event.currentTarget.hasPointerCapture(event.pointerId)) return;
+        const delta = start.y - event.clientY;
+        if (!start.moved && Math.abs(delta) < 6) return;
+        start.moved = true;
+        setHeight(Math.min(100, Math.max(collapsedSheetHeight, start.height + 100 * delta / start.available)));
+      }}
+      onClick={event => {
+        if (event.detail === 0 || !drag.current?.moved) {
+          setHeight(value => value > collapsedSheetHeight ? collapsedSheetHeight : 100);
+        }
+        drag.current = null;
+      }}>
+      <span aria-hidden="true" className="h-1 w-9 rounded-full bg-slate-400" />
+    </button>
+    <div className="pointer-events-none relative z-10 flex h-0 shrink-0 justify-end pr-2">
+      <button type="button" aria-label="아파트 상세 닫기" onClick={onClose}
+        className="pointer-events-auto mt-2 grid size-10 place-items-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm"><X aria-hidden="true" className="size-5" /></button>
+    </div>
+    <div role="region" aria-label="상세 정보" tabIndex={0} className="min-h-0 overflow-y-auto overscroll-contain">
+      {children}
+    </div>
+  </aside>;
 }
 
 export default function ApartmentMarketMap({ initialComplex }: { initialComplex: string | null }) {
@@ -403,12 +441,11 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
       {sdk ? <AptKakaoMap sdk={sdk} complexes={mapPoints} peaks={peaks} selected={selected && usablePoint(selected) ? selected : undefined}
         onSelect={select} onFailure={fallBackToLeaflet} /> :
         <ComplexMap complexes={visibleDirectory} peaks={peaks} selected={selected} onSelect={select} />}
-      {selected && <aside key={selected.id} aria-label="선택한 아파트 상세" className="absolute inset-x-0 bottom-6 z-20 max-h-[44%] overflow-y-auto overscroll-contain rounded-xl border border-slate-200 bg-white shadow-md lg:inset-y-3 lg:left-auto lg:right-3 lg:max-h-none lg:w-[min(24rem,36vw)]">
-        <div className="pointer-events-none sticky top-0 z-10 flex h-0 justify-end pr-2">
-          <button type="button" aria-label="아파트 상세 닫기" onClick={clearSelection} className="pointer-events-auto mt-2 grid size-10 place-items-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm"><X aria-hidden="true" className="size-5"/></button>
-        </div>
-        <MarketDetails complex={selected} preferredArea={preferredArea} facts={facts} catalogOnly={!liveSelection} catalogMarketAvailable={officialPoint?.[4] === true || (mapExtras?.id === selectedId && mapExtras?.verifiedMarket === true)} school={supplementalMapData?.[1]} assignedSchool={supplementalMapData?.[2]} plannedMoveIn={supplementalMapData?.[3]} pointSchool={officialPoint?.[5] ?? undefined} access={mapExtras?.id === selectedId ? mapExtras?.access : undefined} verifiedParcel={selectedParcel} terrain={terrainResult?.id === selectedId ? terrainResult?.grade : undefined} catalogMarketState={extraLoading ? 'loading' : extraFailed ? 'unavailable' : 'ready'} />
-      </aside>}
+      {selected && <Fragment key={selected.id}>
+        <MarketDetailSheet onClose={clearSelection}>
+          <MarketDetails complex={selected} preferredArea={preferredArea} facts={facts} catalogOnly={!liveSelection} catalogMarketAvailable={officialPoint?.[4] === true || (mapExtras?.id === selectedId && mapExtras?.verifiedMarket === true)} school={supplementalMapData?.[1]} plannedMoveIn={supplementalMapData?.[3]} access={mapExtras?.id === selectedId ? mapExtras?.access : undefined} verifiedParcel={selectedParcel} terrain={terrainResult?.id === selectedId ? terrainResult?.grade : undefined} catalogMarketState={extraLoading ? 'loading' : extraFailed ? 'unavailable' : 'ready'} />
+        </MarketDetailSheet>
+      </Fragment>}
     </div>}
   </div>;
 }

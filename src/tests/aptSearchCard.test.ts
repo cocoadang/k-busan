@@ -153,10 +153,13 @@ test('ranking hides unavailable score components and axes but keeps available de
   assert.doesNotMatch(html, /직선거리|거리 출처/);
 
   const unknown: Complex = {...complex,grades:complex.grades.map(()=>({grade:null,score:null}))};
-  const [noScore] = findAptMatches({minimum:0,maximum:Infinity,workplaces},
+  const [priceOnly] = findAptMatches({minimum:0,maximum:Infinity,workplaces},
     {directory:[unknown],prices:{[unknown.id]:[[...listing]]}});
-  const blank = renderToStaticMarkup(createElement(ApartmentSearchResultCard, {match:noScore,rank:1,workplaces}));
-  assert.doesNotMatch(blank, /종합 점수 구성|확인 점수|6각형|1위|경로 미확인|미확인/);
+  const priceCard = renderToStaticMarkup(createElement(ApartmentSearchResultCard, {match:priceOnly,rank:1,workplaces}));
+  assert.match(priceCard, /1위/);
+  assert.match(priceCard, /aria-label="종합 22\.8점"/);
+  assert.match(priceCard, /가격<\/dt><dd[^>]*>22\.8점/);
+  assert.doesNotMatch(priceCard, /항목 배점|6각형|경로 미확인|미확인/);
 });
 
 test('school detail does not mislabel a legacy combined school string as one representative', () => {

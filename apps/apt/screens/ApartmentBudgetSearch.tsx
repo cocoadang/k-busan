@@ -203,15 +203,16 @@ type AptSearchMatch = ReturnType<typeof findAptMatches<Complex>>[number];
 export function ApartmentSearchResultCard({ match, workplaces, rank }: {
   match: AptSearchMatch; workplaces: SearchQuery['workplaces']; rank: number;
 }) {
-  const { complex, listing: [date, area, price], commutes, points, priority, usesOlderSale, tier, commuteComparison, locationComparison } = match;
+  const { complex, listing: [date, area, price], commutes, points, priceUncapped, priority, usesOlderSale, tier, commuteComparison, locationComparison } = match;
   const name = aptDisplayName(complex);
-  const showScore = points.verifiedWeight > 0;
+  const showScore = points.verifiedWeight > 0 || points.price !== null;
+  const showMaximum = !priceUncapped && points.verifiedWeight < 100;
   const top = showScore && rank <= 3;
   const showRoutes = commutes.some(Boolean);
   const showRadar = locationComparison.some(Boolean);
   const components = [
     ['급지', points.tier, tier ? tier.name + ' · ' + tier.rank.toFixed(1) + '급지' : '확인된 생활권 급지 없음'],
-    ['가격', points.price, '입력 예산을 기준으로 5,000만원당 1점 차이, 최대 20점'],
+    ['가격', points.price, priceUncapped ? '매매가 1억 원당 1점' : '단지 매매가 ÷ 입력한 최대 매매가 × 20점'],
     ...(workplaces.length ? [['통근', points.commute, '모든 검색 결과에서 공통으로 확인된 회사 경로만 순위에 반영합니다.'] as const] : []),
     ['육각형', points.location, '모든 검색 결과에 공통으로 확인된 항목만 비교합니다.'],
   ] as const;
@@ -227,8 +228,8 @@ export function ApartmentSearchResultCard({ match, workplaces, rank }: {
           {complex.livingArea && <>{complex.livingArea} 생활권 · </>}{complex.homes.toLocaleString('ko-KR')}세대{aptComplexGroup(complex.id) ? ' · 통합 관리' : ''}
         </p>
       </div>
-      {showScore && <div role="group" className="whitespace-nowrap text-right leading-none text-blue-900" aria-label={points.verifiedWeight < 100 ? `확인 점수 ${formatScore(priority)}점, 확인 항목 배점 ${points.verifiedWeight}점` : `종합 ${formatScore(priority)}점`}>
-        <strong className="text-lg tabular-nums">{formatScore(priority)}</strong><span className="ml-0.5 text-xs">{points.verifiedWeight < 100 ? `/${points.verifiedWeight}점` : '점'}</span>
+      {showScore && <div role="group" className="whitespace-nowrap text-right leading-none text-blue-900" aria-label={showMaximum ? `확인 점수 ${formatScore(priority)}점, 확인 항목 배점 ${points.verifiedWeight}점` : `종합 ${formatScore(priority)}점`}>
+        <strong className="text-lg tabular-nums">{formatScore(priority)}</strong><span className="ml-0.5 text-xs">{showMaximum ? `/${points.verifiedWeight}점` : '점'}</span>
       </div>}
     </div>
     <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 tabular-nums">

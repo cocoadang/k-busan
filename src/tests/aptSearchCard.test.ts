@@ -48,11 +48,11 @@ test('search card shows score breakdown, both commutes and school radar without 
   assert.doesNotMatch(html, /<dt[^>]*>초등학교<\/dt>/);
 });
 
-test('an unknown commute stays explicit and no workplace shows only applicable scores', () => {
+test('an unknown commute is omitted and no workplace shows only applicable scores', () => {
   const partial = render(workplaces, [route, null]);
-  assert.match(partial, /회사 2.*경로 미확인/);
+  assert.doesNotMatch(partial, /회사 2|경로 미확인/);
   assert.match(partial, /확인 항목 배점 65점/);
-  assert.match(partial, /급지<\/dt><dd[^>]*>미확인/);
+  assert.doesNotMatch(partial, /급지<\/dt>/);
   const html = render([]);
   assert.doesNotMatch(html, /회사별 통근|통근<\/dt>/);
   assert.match(html, /6각형:.*초등학교 6\/10/);
@@ -65,7 +65,7 @@ test('an incomplete provider result keeps raw duration and transfer details but 
   });
   assert.match(html, /약 38분.*환승 없음.*승차 횟수 미확인 · 점수 제외/);
   assert.match(html, /추정 경로 · 점수 제외/);
-  assert.match(html, /통근<\/dt><dd[^>]*>미확인/);
+  assert.doesNotMatch(html, /통근<\/dt>/);
   assert.match(html, /확인 항목 배점 50점/);
   assert.doesNotMatch(html, /통근 [0-9.]+점/);
 });
@@ -73,7 +73,7 @@ test('an incomplete provider result keeps raw duration and transfer details but 
 test('provider time from a substituted complex center is still shown but does not score', () => {
   const html = render(workplaces, [{ ...route, centerFallback: true }, null]);
   assert.match(html, /약 38분.*단지 중심점 기준 · 점수 제외/);
-  assert.match(html, /통근<\/dt><dd[^>]*>미확인/);
+  assert.doesNotMatch(html, /통근<\/dt>/);
   assert.match(html, /확인 항목 배점 50점/);
 });
 
@@ -86,7 +86,7 @@ test('a verified individual trip still shows its own score when it cannot enter 
   const match = matches.find(m => m.complex.id === complex.id)!;
   const html = renderToStaticMarkup(createElement(ApartmentSearchResultCard, { match, rank: 1, workplaces }));
   assert.match(html, /통근 40.5점 · 순위 미반영/);
-  assert.match(html, /통근<\/dt><dd[^>]*>미확인/);
+  assert.doesNotMatch(html, /통근<\/dt>/);
   assert.match(html, /확인 항목 배점 50점/);
 });
 
@@ -133,4 +133,23 @@ test('Gracium preserves its dated split assignment separately from the single es
     assert.equal(html.split('66m').length - 1, 1);
     assert.doesNotMatch(html, /359m|2027학년도|선택 가능|32개 동|21개 동/);
   }
+});
+
+test('ranking hides unavailable score components and axes but keeps available detail outside the rank', () => {
+  const schoolGrade = { grade: 4, score: 8, label: '학교 · 경계 직선거리 247m' };
+  const a: Complex = {...complex, grades: [...complex.grades.slice(0,5),schoolGrade]};
+  const b: Complex = {...complex,id:'empty',grades:[...complex.grades.slice(0,5),{grade:null,score:null}]};
+  const listing = ['2026-12-01',59.97,228000,8] as const;
+  const visible = findAptMatches({minimum:0,maximum:250000,workplaces:[]},
+    {directory:[a,b],prices:{[a.id]:[[...listing]],[b.id]:[[...listing]]}}).find(row=>row.complex.id===a.id)!;
+  const html = renderToStaticMarkup(createElement(ApartmentSearchResultCard, {match:visible,rank:1,workplaces:[]}));
+  assert.match(html, /확인 항목 배점 70점/);
+  assert.doesNotMatch(html, /초등학교 [^"]*\/10|<text[^>]*>초 |급지<\/dt>|미확인/);
+  assert.match(html, /학교 · 경계 직선거리 247m/);
+
+  const unknown: Complex = {...complex,grades:complex.grades.map(()=>({grade:null,score:null}))};
+  const [noScore] = findAptMatches({minimum:0,maximum:Infinity,workplaces},
+    {directory:[unknown],prices:{[unknown.id]:[[...listing]]}});
+  const blank = renderToStaticMarkup(createElement(ApartmentSearchResultCard, {match:noScore,rank:1,workplaces}));
+  assert.doesNotMatch(blank, /종합 점수 구성|확인 점수|6각형|1위|경로 미확인|미확인/);
 });

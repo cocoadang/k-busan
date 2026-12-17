@@ -11,6 +11,7 @@ export type AptLocationGrade = {
   adjacentSchool?: true;
   schoolProximity?: 'touch' | 'near-five' | 'near-five-road' | 'near-eight-reviewed' | 'near';
   distanceBasis?: "walk" | "boundary" | "boundary-touch";
+  schoolDistanceMetres?: number;
 };
 
 const contractorRanks = [1, 3, 5, 10, 15, 20, 30, 50, 75, 100];
@@ -48,7 +49,9 @@ function schoolScore(metric: AptLocationGrade) {
   if (metric.distanceBasis === 'boundary-touch') return maxAptLocationScore;
   if (metric.adjacentSchool && metric.crossings === 0) return maxAptLocationScore;
   const walk = measuredValue(metric.label, walkDistance);
-  const distance = walk ?? measuredValue(metric.label, /직선거리\s+([\d,]+)\s*m\b/);
+  const exactBoundary = metric.distanceBasis === 'boundary' ? metric.schoolDistanceMetres : undefined;
+  const distance = exactBoundary !== undefined && Number.isFinite(exactBoundary) && exactBoundary > 0
+    ? exactBoundary : walk ?? measuredValue(metric.label, /직선거리\s+([\d,]+)\s*m\b/);
   const label = metric.label ?? '';
   const reportedCrossing = /차도 횡단 \d+회 확인|차도 (?:횡단|교차) 없음/.test(label);
   const verifiedCrossings = !metric.pending && !label.includes('경로 미확인')

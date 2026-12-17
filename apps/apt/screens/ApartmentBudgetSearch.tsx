@@ -112,7 +112,7 @@ export function SchoolEnrollmentNote({ notice, reviewed, representative }: {
 function hasRepresentativeSchoolDetail(grade?: AptLocationGrade) {
   if (!grade?.label || grade.grade === null) return false;
   // Do not surface aggregate/ambiguous labels as if they identified one school.
-  return !/[\/·,](?:\s*)[^\d·/,]+초(?:등학교)?(?:\s|[·/,()]|$)/.test(grade.label.split(' · ')[0]);
+  return !/[·,/]/.test(grade.label.split(' · ')[0]);
 }
 
 export function RepresentativeSchoolDetail({ grade }: { grade?: AptLocationGrade }) {

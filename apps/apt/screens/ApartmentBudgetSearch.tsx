@@ -302,6 +302,14 @@ export default function ApartmentBudgetSearch() {
   const pageCount = Math.ceil(matches.length / pageSize);
   const firstRank = (page - 1) * pageSize + 1;
   const shown = matches.slice(firstRank - 1, page * pageSize);
+  const coverageNotes: string[] = [];
+  if (matches.length) {
+    const {locationComparison,commuteComparison}=matches[0];
+    const axes=locationComparison.filter(Boolean).length;
+    const offices=commuteComparison.filter(Boolean).length;
+    if (axes<locationComparison.length) coverageNotes.push(`육각형은 전체 후보의 공통 항목만 반영합니다 (${axes}/${locationComparison.length}개).`);
+    if (offices<commuteComparison.length) coverageNotes.push(`통근은 모든 후보의 경로가 확보된 직장만 반영합니다 (${offices}/${commuteComparison.length}곳).`);
+  }
 
   async function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -422,9 +430,7 @@ export default function ApartmentBudgetSearch() {
             {salesError && feed && <p role="status" className="mt-1 text-sm text-amber-800">실거래 갱신에 실패해 직전에 불러온 자료를 표시합니다.</p>}
             {query.workplaces.length > 0 && networkError && !measured?.size && <p role="status" className="mt-1 text-sm text-amber-800">지하철 노선망을 불러오지 못해 확인된 항목으로 정렬했습니다. 다시 검색하면 재시도합니다.</p>}
             {!feed && <p role="alert" className="mt-2 text-sm text-red-700">Apt 검색 데이터를 불러오지 못했습니다. 잠시 후 다시 검색해 주세요.</p>}
-            {matches.length > 0 && matches[0].commuteComparison.some(Boolean) && <p className="mt-1 text-xs text-slate-600">
-              순위에는 전체 후보에 공통으로 확인된 회사 경로만 반영합니다 ({matches[0].commuteComparison.filter(Boolean).length}/{query.workplaces.length}곳).
-            </p>}
+            {coverageNotes.length > 0 && <p className="mt-1 text-xs text-slate-600">{coverageNotes.join(' ')}</p>}
             {matches.length ? <ol start={firstRank} className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {shown.map((match, index) => <Fragment key={match.complex.id}>
                 <ApartmentSearchResultCard match={match} workplaces={query.workplaces} rank={firstRank + index} />

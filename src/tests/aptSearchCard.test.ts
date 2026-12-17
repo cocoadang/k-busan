@@ -128,7 +128,7 @@ test('Gracium preserves its dated split assignment separately from the single es
   const marketDetail = renderToStaticMarkup(createElement('div', null,
     createElement(SchoolEnrollmentNote, { reviewed }), createElement(RepresentativeSchoolDetail, { grade })));
   for (const html of [search, marketDetail]) {
-    assert.match(html, /2026\.09\.20 기준\): 서울강덕초등학교·서울고덕초등학교 \(주소별 다름\)/);
+    assert.match(html, /2026\.09\.20 학구도 기준\): 서울강덕초등학교·서울고덕초등학교 \(주소별 다름\)/);
     assert.match(html, /서울고덕초등학교 · 보행망 66m 추정/);
     assert.equal(html.split('66m').length - 1, 1);
     assert.doesNotMatch(html, /359m|2027학년도|선택 가능|32개 동|21개 동/);

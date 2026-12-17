@@ -102,9 +102,7 @@ export type AptRecommendationTiers = Readonly<Partial<Record<string, AptRecommen
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
 
 export function aptBudgetPricePoints(price: number, [, maximum]: readonly [number, number]) {
-  if (!Number.isFinite(price) || price <= 0 || maximum <= 0) return null;
-  if (maximum === Infinity) return price / 10_000;
-  if (!Number.isFinite(maximum)) return null;
+  if (!Number.isFinite(price) || price <= 0 || !Number.isFinite(maximum) || maximum <= 0) return null;
   return 20 * clamp01(price / maximum);
 }
 
@@ -141,10 +139,9 @@ export function aptPriorityBreakdown(
   const commute = checkedCommutes.length ? checkedCommutes.reduce((sum, points) => sum + points, 0)
     * commuteWeight / (100 * routes.length) : null;
   const pricePoints = aptBudgetPricePoints(price, priceRange);
-  const priceWeight = pricePoints !== null && Number.isFinite(priceRange[1]) ? 20 : 0;
   const tier = aptLivingRankPoints(tierRank);
   return { price: pricePoints, tier, location, commute,
-    verifiedWeight: checkedAxes.length * axisWeight + verifiedCommuteWeight + (tier === null ? 0 : 20) + priceWeight };
+    verifiedWeight: checkedAxes.length * axisWeight + verifiedCommuteWeight + (tier === null ? 0 : 20) + (pricePoints === null ? 0 : 20) };
 }
 
 export function aptPriority(...args: Parameters<typeof aptPriorityBreakdown>) {

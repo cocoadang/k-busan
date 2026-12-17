@@ -157,9 +157,10 @@ test('ranking hides unavailable score components and axes but keeps available de
     {directory:[unknown],prices:{[unknown.id]:[[...listing]]}});
   const priceCard = renderToStaticMarkup(createElement(ApartmentSearchResultCard, {match:priceOnly,rank:1,workplaces}));
   assert.match(priceCard, /1위/);
-  assert.match(priceCard, /aria-label="종합 22\.8점"/);
-  assert.match(priceCard, /가격<\/dt><dd[^>]*>22\.8점/);
-  assert.doesNotMatch(priceCard, /항목 배점|6각형|경로 미확인|미확인/);
+  assert.match(priceCard, /aria-label="확인 점수 20점, 확인 항목 배점 20점"/);
+  assert.match(priceCard, /가격<\/dt><dd[^>]*>20점/);
+  assert.match(priceCard, /검색 결과의 최고 매매가/);
+  assert.doesNotMatch(priceCard, /6각형|경로 미확인|미확인/);
 });
 
 test('school detail does not mislabel a legacy combined school string as one representative', () => {

@@ -24,9 +24,16 @@ test('budget search uses the highest qualifying sale from 40㎡ through 60㎡ an
   assert.equal(findAptMatches({ minimum: 60_000, maximum: 70_000, workplaces: [] }, feed).length, 0);
 });
 
-test('an unbounded search excludes complexes without an eligible sale', () => {
-  const results = findAptMatches({ minimum: 0, maximum: Infinity, workplaces: [] }, feed);
-  assert.deepEqual(results.map(row => [row.complex.id, row.price]), [['candidate', 88_000]]);
+test('without a ceiling the highest qualifying listing determines the 20-point price score', () => {
+  const query = { minimum: 75_000, maximum: Infinity, workplaces: [] };
+  const lower = { ...directory[0], id: 'lower', grades: [] };
+  const smaller = { ...directory[0], id: 'smaller', grades: [] };
+  const results = findAptMatches(query, {
+    directory: [...directory, lower, smaller],
+    prices: { ...prices, lower: [['2026-12-02', 59.9, 79_200, 5]], smaller: [['2026-12-02', 39, 100_000, 5]] },
+  });
+  assert.deepEqual(results.map(row => [row.complex.id, row.price, row.points.price]),
+    [['candidate', 88_000, 20], ['lower', 79_200, 18]]);
 });
 
 test('each Apt redevelopment marker has its own registered project and timeline route', () => {

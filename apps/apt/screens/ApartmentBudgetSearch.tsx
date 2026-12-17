@@ -3,6 +3,7 @@ import type { AptOutline, AptOutlineSource } from '../../../src/housing/aptCompl
 import { locationGradeAxes } from '../../../src/components/ApartmentRadar';
 import { maxAptLocationScore, readAptLocationScore, type AptLocationGrade } from '../../../src/housing/aptLocationScores';
 import type { AptSchoolEnrollmentNotice } from '../../../src/housing/aptSchoolEnrollmentNotice';
+import type { AptReviewedSchoolAssignment } from '../../../src/housing/aptReviewedSchoolRoutes';
 import { aptSearchArea } from '../../../src/housing/aptBudgetSales';
 import { WorkplaceField, type WorkplaceInput } from './AptWorkplaceField';
 import { aptMeasuredOriginGroups, findAptMatches, type AptSearchFeed, type AptUnitType, type SearchQuery } from '../../../src/housing/aptSearchMatches';
@@ -15,7 +16,7 @@ import { mixedTenureHouseholds, usesMixedTenureResidentialRegister } from '../..
 import { aptComplexGroup, aptDisplayName } from '../../../src/housing/aptComplexNames';
 
 type Grades = AptLocationGrade[];
-export type Complex = { schoolEnrollment2027?: AptSchoolEnrollmentNotice; marketOnly?: boolean; id: string; name: string; dong: string; district: string; region: string; livingArea?: string; homes: number; address: string; approvalDate?: string | null; coordinates?: [number, number]; routeEntrances?: [number, number][]; outline?: AptOutline; outlineSource?: AptOutlineSource; outlineReference?: string; unitTypes?: AptUnitType[]; details?: CardDetails; grades: Grades };
+export type Complex = { schoolEnrollment2027?: AptSchoolEnrollmentNotice; reviewedSchoolAssignment?: AptReviewedSchoolAssignment; marketOnly?: boolean; id: string; name: string; dong: string; district: string; region: string; livingArea?: string; homes: number; address: string; approvalDate?: string | null; coordinates?: [number, number]; routeEntrances?: [number, number][]; outline?: AptOutline; outlineSource?: AptOutlineSource; outlineReference?: string; unitTypes?: AptUnitType[]; details?: CardDetails; grades: Grades };
 export type SearchFeed = AptSearchFeed<Complex> & { revision?: string };
 type TierFeed = { revision: string; tiers: AptRecommendationTiers };
 const pageSize = 24;
@@ -81,8 +82,13 @@ export function ApartmentFacts({ complex }: { complex: Complex }) {
   </dl>;
 }
 
-export function SchoolEnrollmentNote({ notice }: { notice?: AptSchoolEnrollmentNotice }) {
-  if (!notice) return null;
+export function SchoolEnrollmentNote({ notice, reviewed }: {
+  notice?: AptSchoolEnrollmentNotice; reviewed?: AptReviewedSchoolAssignment;
+}) {
+  if (!notice) return reviewed ? <p className="mt-1 text-xs text-slate-600">
+    통학구역 ({reviewed.edition.replaceAll('-', '.')} 기준): {reviewed.zones.map(zone => zone.name).join('·')} (주소별 다름)
+    {' · '}<a className="underline" href={reviewed.source}>공식 학구도</a>
+  </p> : null;
   const years = (notice.confirmedAcademicYears ?? [notice.academicYear]).join('·');
   if (notice.coverage === 'split-zone') return <div className="mt-1 space-y-0.5 text-xs text-slate-600">
     <p>통학구역 ({years}학년도): {notice.zones.map(zone => zone.name).join('·')} (주소별 다름)</p>
@@ -235,7 +241,7 @@ export function ApartmentSearchResultCard({ match, workplaces, rank }: {
       </dl>}
       <LocationRadar grades={complex.grades} compact />
     </div>
-    <SchoolEnrollmentNote notice={complex.schoolEnrollment2027} />
+    <SchoolEnrollmentNote notice={complex.schoolEnrollment2027} reviewed={complex.reviewedSchoolAssignment} />
     <RepresentativeSchoolDetail grade={complex.grades[5]} />
   </li>;
 }

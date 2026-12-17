@@ -16,7 +16,7 @@ import { type AptLocationGrade } from '../../../src/housing/aptLocationScores';
 import { aptComplexGroup, aptDisplayName } from '../../../src/housing/aptComplexNames';
 import { mixedTenureOwnershipId, mixedTenureHouseholds } from '../../../src/housing/aptMixedTenure';
 import 'leaflet/dist/leaflet.css';
-import { ApartmentFacts, LocationRadar, SchoolEnrollmentNote, type Complex } from './ApartmentBudgetSearch';
+import { ApartmentFacts, LocationRadar, SchoolEnrollmentNote, RepresentativeSchoolDetail, type Complex } from './ApartmentBudgetSearch';
 import { aptRentalMapLabel, type RentalMapLabel } from '../../../src/housing/aptRentalMap';
 import AptMarketPrices from './AptMarketPrices';
 import { RaemianSurFloorPlans } from './RaemianSurFloorPlans';
@@ -249,14 +249,10 @@ function MarketDetails({ complex, preferredArea, facts, catalogOnly, catalogMark
     {(!complex.marketOnly || mixed) && <ApartmentFacts complex={complex} />}
     <LocationRadar grades={displayGrades} />
     <SchoolEnrollmentNote notice={complex.schoolEnrollment2027} />
+    <RepresentativeSchoolDetail grade={displayGrades[5]} />
     {plannedMoveIn && !complex.approvalDate && <p className="mt-1 text-xs text-slate-600"><a className="underline" href={plannedMoveIn[1]}>{plannedMoveIn[0]} 입주 예정</a> · 사용승인 전</p>}
     {assignedSchool && displayGrades[5]?.grade === null && !schoolGrade && <p className="mt-1 text-xs text-slate-600">배정 초등학교: {assignedSchool} <span>· 통학로 미확인</span></p>}
     {!assignedSchool && pointSchool && displayGrades[5]?.grade === null && !schoolGrade && <p className="mt-1 text-xs text-slate-600">통학구역 참고: {pointSchool} · 배정·통학로 미확인</p>}
-    {schoolGrade && !access?.school && displayGrades[5]?.schoolProximity !== 'near-eight-reviewed' && <details className="mt-1 text-xs text-slate-600">
-      <summary className="cursor-pointer">{schoolGrade.label}</summary>
-      <p>{schoolGrade.summary} <a href={schoolGrade.source} className="underline">학교 경계</a>
-        {' · '}<a href="https://www.openstreetmap.org/copyright" className="underline">© OpenStreetMap contributors</a></p>
-    </details>}
     {floorPlanNames.has(complex.name) && <RaemianSurFloorPlans name={complex.name}
       preferredArea={preferredArea === null ? undefined : String(Math.floor(preferredArea))} />}
     {rental ? null : catalogOnly && !catalogMarketAvailable ? <p className="mt-3 border-t pt-2 text-sm text-slate-600">{catalogMarketState === 'loading' ? '실거래를 확인하는 중입니다.' : catalogMarketState === 'unavailable' ? '실거래 목록을 불러오지 못했습니다.' : '연결된 실거래가 없습니다.'}</p> : <AptMarketPrices id={complex.id} preferredArea={preferredArea} marketOnly={complex.marketOnly} />}

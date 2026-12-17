@@ -83,10 +83,20 @@ export function ApartmentFacts({ complex }: { complex: Complex }) {
 
 export function SchoolEnrollmentNote({ notice }: { notice?: AptSchoolEnrollmentNotice }) {
   if (!notice) return null;
+  const years = (notice.confirmedAcademicYears ?? [notice.academicYear]).join('·');
+  if (notice.coverage === 'split-zone') return <div className="mt-1 space-y-0.5 text-xs text-slate-600">
+    <p>통학구역 ({years}학년도): {notice.zones.map(zone => zone.name).join('·')} (주소별 다름)</p>
+    <p>지도 직선거리는 단지 전체 경계 기준이며, 동별 배정 학교까지의 거리가 아닙니다.</p>
+    <p>
+      <a className="underline" href={notice.noticeUrl}>의왕 통학구역</a>
+      {' · '}<a className="underline" href={notice.addressJoinUrl}>안양 통학구역</a>
+      {' · '}<a className="underline" href={notice.zoneGeometrySource}>공식 학구도</a>
+    </p>
+  </div>;
   const boundary = notice.boundaryDistance;
   return <div className="mt-1 space-y-0.5 text-xs text-slate-600">
     <p>
-      배정 초등학교 ({(notice.confirmedAcademicYears ?? [notice.academicYear]).join('·')}학년도): {notice.school.name}
+      배정 초등학교 ({years}학년도): {notice.school.name}
       {' · '}<a className="underline" href={notice.noticeUrl}>교육지원청 확정 공고</a>
     </p>
     {boundary && <p>

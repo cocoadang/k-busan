@@ -2,16 +2,17 @@
  * Official enrollment evidence and separately verified geometry. Neither is
  * consumed as a walk/road-crossing or score input.
  */
-export type AptSchoolEnrollmentNotice = {
+type NoticeProvenance = {
   academicYear: number;
   confirmedAcademicYears: readonly number[];
-  school: { id: string; name: string };
-  coverage: 'residential-buildings';
-  buildings: readonly number[];
   publishedOn: string;
   noticeNumber: string;
   noticeUrl: string;
   addressJoinUrl: string;
+};
+type School = { id: string; name: string };
+type AssignedSchoolNotice = NoticeProvenance & {
+  school: School;
   boundaryDistance?: {
     basis: 'mapped-boundary-to-boundary';
     metres: number;
@@ -22,7 +23,16 @@ export type AptSchoolEnrollmentNotice = {
     schoolBoundaryVersion: number;
     schoolIdentitySource: string;
   };
+} & ({ coverage: 'residential-buildings'; buildings: readonly number[] } |
+     { coverage: 'whole-verified-compound'; buildings?: never });
+
+type SplitSchoolNotice = NoticeProvenance & {
+  coverage: 'split-zone';
+  zones: readonly (School & { zoneId: string })[];
+  zoneGeometrySource: string;
 };
+
+export type AptSchoolEnrollmentNotice = AssignedSchoolNotice | SplitSchoolNotice;
 
 const residenceToTong = [
   [18, 102], [19, 101, 103], [20, 104, 105], [21, 106, 107],
@@ -30,15 +40,19 @@ const residenceToTong = [
   [25, 115, 116, 117], [26, 118, 119, 120],
 ] as const;
 
-const naesonSchoolNotice: AptSchoolEnrollmentNotice = {
+const uiwangNotice = {
   academicYear: 2027,
   confirmedAcademicYears: [2026, 2027],
-  school: { id: 'B000004064', name: '내손초등학교' },
-  coverage: 'residential-buildings',
-  buildings: residenceToTong.flatMap(([, ...buildings]) => buildings).sort((a, b) => a - b),
   publishedOn: '2026-11-27',
   noticeNumber: '제2026-278호',
   noticeUrl: 'https://www.goegu.kr/goegu/na/ntt/selectNttInfo.do?bbsId=4306&mi=7110&nttSn=525826',
+} as const;
+
+const naesonSchoolNotice: AssignedSchoolNotice = {
+  ...uiwangNotice,
+  school: { id: 'B000004064', name: '내손초등학교' },
+  coverage: 'residential-buildings',
+  buildings: residenceToTong.flatMap(([, ...buildings]) => buildings).sort((a, b) => a - b),
   addressJoinUrl: 'https://www.uiwang.go.kr/naeson2/UWCSCNEWS0101/6994509',
   boundaryDistance: {
     basis: 'mapped-boundary-to-boundary',
@@ -52,14 +66,40 @@ const naesonSchoolNotice: AptSchoolEnrollmentNotice = {
   },
 };
 
+const firsbielSchoolNotice: AssignedSchoolNotice = {
+  ...uiwangNotice,
+  school: { id: 'B000004064', name: '내손초등학교' },
+  coverage: 'whole-verified-compound',
+  addressJoinUrl: 'https://www.uiwang.go.kr/naeson2/UWCSCNEWS0101/7004425',
+};
+
+const elCentroSchoolNotice: SplitSchoolNotice = {
+  ...uiwangNotice,
+  coverage: 'split-zone',
+  zones: [
+    { id: 'B000004060', name: '포일초등학교', zoneId: 'Z000102378' },
+    { id: 'B000003868', name: '인덕원초등학교', zoneId: 'Z000101979' },
+  ],
+  addressJoinUrl: 'https://www.goeay.kr/goeay/na/ntt/selectNttInfo.do?bbsId=5143&mi=10173&nttSn=1337367',
+  zoneGeometrySource: 'https://www.data.go.kr/data/15159265/fileData.do',
+};
+
 type ComplexIdentity = { id: string; lawd: string; parcel: string; homes: number };
 
 export function aptSchoolEnrollmentNotice(
   complex: ComplexIdentity, academicYear: number, building?: number,
 ): AptSchoolEnrollmentNotice | undefined {
-  if (academicYear !== 2027 ||
-      complex.id !== 'A10020620' || complex.lawd !== '41430' ||
-      complex.parcel !== '683-0' || complex.homes !== 2633 ||
-      (building !== undefined && !naesonSchoolNotice.buildings.includes(building))) return undefined;
-  return structuredClone(naesonSchoolNotice);
+  if (academicYear !== 2027 || complex.lawd !== '41430') return undefined;
+  if (complex.id === 'A10020620' && complex.parcel === '683-0' && complex.homes === 2633 &&
+      (building === undefined || naesonSchoolNotice.buildings?.includes(building))) {
+    return structuredClone(naesonSchoolNotice);
+  }
+  if (building !== undefined) return undefined;
+  if (complex.id === 'A10020038' && complex.parcel === '661-0' && complex.homes === 2180) {
+    return structuredClone(firsbielSchoolNotice);
+  }
+  if (complex.id === 'A10025188' && complex.parcel === '487-22' && complex.homes === 1774) {
+    return structuredClone(elCentroSchoolNotice);
+  }
+  return undefined;
 }

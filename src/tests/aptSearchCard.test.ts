@@ -107,7 +107,7 @@ test('school detail shared by search and map shows one metric while retaining as
       assert.equal(html.split(visible).length - 1, 1);
       assert.ok(!html.includes(hidden));
       assert.match(html, /공식 학구도|교육지원청 확정 공고/);
-      if (id === 'A10025188') assert.match(html, /포일초등학교·인덕원초등학교 \(주소별 다름\).*인덕원초 배정구역 기준/);
+      if (id === 'A10025188') assert.match(html, /포일초등학교·인덕원초등학교 \(주소별 다름\).*인덕원초 · 229m/);
     }
   }
 });
@@ -129,7 +129,7 @@ test('Gracium preserves its dated split assignment separately from the single es
     createElement(SchoolEnrollmentNote, { reviewed }), createElement(RepresentativeSchoolDetail, { grade })));
   for (const html of [search, marketDetail]) {
     assert.match(html, /2026\.09\.20 학구도 기준\): 서울강덕초등학교·서울고덕초등학교 \(주소별 다름\)/);
-    assert.match(html, /서울고덕초등학교 · 보행망 66m 추정/);
+    assert.match(html, /서울고덕초등학교 · 66m/);
     assert.equal(html.split('66m').length - 1, 1);
     assert.doesNotMatch(html, /359m|2027학년도|선택 가능|32개 동|21개 동/);
   }
@@ -145,7 +145,8 @@ test('ranking hides unavailable score components and axes but keeps available de
   const html = renderToStaticMarkup(createElement(ApartmentSearchResultCard, {match:visible,rank:1,workplaces:[]}));
   assert.match(html, /확인 항목 배점 70점/);
   assert.doesNotMatch(html, /초등학교 [^"]*\/10|<text[^>]*>초 |급지<\/dt>|미확인/);
-  assert.match(html, /학교 · 경계 직선거리 247m/);
+  assert.match(html, /학교 · 247m/);
+  assert.doesNotMatch(html, /직선거리|거리 출처/);
 
   const unknown: Complex = {...complex,grades:complex.grades.map(()=>({grade:null,score:null}))};
   const [noScore] = findAptMatches({minimum:0,maximum:Infinity,workplaces},

@@ -24,5 +24,6 @@ export function aptCatalogSchoolBoundaryGrade(school: CatalogSchool): AptLocatio
   metrics[5]={grade:1,label:'직선거리 '+Math.ceil(meters)+' m',pending:'학교 경계 최단거리 기준'};
   const count=scoreAptLocation(metrics,0,null)[5].score;
   return {grade:1,score:count,distanceBasis:'boundary',label:name+' · 경계 '+meters.toLocaleString('ko-KR')+'m',source:reference,
+    schoolDistanceMetres:meters,
     summary:'공식 배정 학교의 경계까지 최단거리입니다. 실제 통학로와 횡단 여부는 확인 전입니다.'};
 }

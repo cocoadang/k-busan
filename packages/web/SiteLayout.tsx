@@ -12,12 +12,10 @@ export function SiteLayout({ page, children }: { page: Page; children: ReactNode
     { href: '/?view=redevelopment', label: '정비사업 분석', icon: Building2, active: page === 'redevelopment' },
   ];
   const activePage = menu.find(item => item.active);
-  // On mobile the tier sheet and navigation share the same viewport layout.
-  // A separately fixed footer can cover the last row as browser chrome expands.
-  const tierViewport = page === 'tiers';
+  const mapViewport = page === 'tiers' || page === 'map';
   return (
-    <div className={`flex w-full min-w-0 max-w-full flex-col overflow-x-hidden bg-slate-100 font-sans text-slate-900 selection:bg-blue-100 selection:text-blue-900 [--main-nav-space:calc(60px_+_env(safe-area-inset-bottom,0px))] ${tierViewport ? 'h-dvh overflow-y-hidden lg:h-auto lg:min-h-screen lg:pb-[var(--main-nav-space)]' : 'min-h-screen pb-[var(--main-nav-space)]'}`}>
-      <nav aria-label="서비스 메뉴" className={`z-40 h-[var(--main-nav-space)] border-t border-slate-200 bg-white ${tierViewport ? 'order-last shrink-0 lg:fixed lg:inset-x-0 lg:bottom-0' : 'fixed inset-x-0 bottom-0'}`}>
+    <div className={`flex w-full min-w-0 max-w-full flex-col overflow-x-hidden bg-slate-100 font-sans text-slate-900 selection:bg-blue-100 selection:text-blue-900 min-h-dvh pb-[var(--main-nav-space)] [--main-nav-space:calc(60px_+_env(safe-area-inset-bottom,0px))]`}>
+      <nav aria-label="서비스 메뉴" className="fixed inset-x-0 bottom-0 z-40 h-[var(--main-nav-space)] border-t border-slate-200 bg-white">
         <div className="mx-auto grid h-[59px] max-w-lg grid-cols-5 gap-0.5 px-1 py-1 sm:px-4">
           {menu.map(({ href, label, icon: Icon, active }) => (
             <a key={href} href={href} aria-current={active ? 'page' : undefined}
@@ -29,7 +27,7 @@ export function SiteLayout({ page, children }: { page: Page; children: ReactNode
         </div>
       </nav>
 
-      <main className={`mx-auto w-full min-w-0 ${tierViewport ? 'min-h-0 max-w-none flex-1 p-0 lg:h-[calc(100dvh-var(--main-nav-space))] lg:flex-none' : page === 'map' ? 'h-[calc(100dvh-var(--main-nav-space))] max-w-none flex-none p-0' : 'max-w-7xl flex-1 space-y-4 px-4 py-4 sm:px-6 sm:py-6 lg:px-8'}`} aria-labelledby={activePage ? 'apt-page-title' : undefined}>
+      <main className={`mx-auto w-full min-w-0 ${mapViewport ? 'h-[calc(100dvh-var(--main-nav-space))] max-w-none flex-none p-0' : 'max-w-7xl flex-1 space-y-4 px-4 py-4 sm:px-6 sm:py-6 lg:px-8'}`} aria-labelledby={activePage ? 'apt-page-title' : undefined}>
         {activePage && <h1 id="apt-page-title" className="sr-only">{activePage.label}</h1>}
         {children}
       </main>

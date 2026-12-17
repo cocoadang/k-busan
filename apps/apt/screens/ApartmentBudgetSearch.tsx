@@ -93,7 +93,6 @@ export function SchoolEnrollmentNote({ notice, reviewed }: {
   const years = (notice.confirmedAcademicYears ?? [notice.academicYear]).join('·');
   if (notice.coverage === 'split-zone') return <div className="mt-1 space-y-0.5 text-xs text-slate-600">
     <p>통학구역 ({years}학년도): {notice.zones.map(zone => zone.name).join('·')} (주소별 다름)</p>
-    <p>대표 직선거리는 해당 학교 배정구역 기준이며, 동별 배정이나 통학로를 뜻하지 않습니다.</p>
     <p>
       <a className="underline" href={notice.noticeUrl}>의왕 통학구역</a>
       {' · '}<a className="underline" href={notice.addressJoinUrl}>안양 통학구역</a>
@@ -111,9 +110,12 @@ export function SchoolEnrollmentNote({ notice, reviewed }: {
 
 export function RepresentativeSchoolDetail({ grade }: { grade?: AptLocationGrade }) {
   if (!grade?.label || grade.grade === null) return null;
-  return <p className="mt-1 text-xs text-slate-600" aria-label="대표 초등학교 거리">
-    {grade.label}
-    {grade.source && <> {' · '}<a className="underline" href={grade.source}>거리 출처</a></>}
+  const [school] = grade.label.split(' · ');
+  const savedDistance = grade.label.match(/([\d,.]+)\s*m\b/)?.[1];
+  const distance = grade.schoolDistanceMetres;
+  const metres = savedDistance ?? (distance === undefined ? undefined : Number(distance.toFixed(2)).toLocaleString('ko-KR'));
+  return <p className="mt-1 text-xs text-slate-600" aria-label="대표 초등학교">
+    {school.replace(/\s+배정구역 기준$/, '')}{metres && ` · ${metres}m`}
   </p>;
 }
 
@@ -157,31 +159,18 @@ export function LocationRadar({ grades, compact = false, rankingAxes }: { grades
           </g>;
         })}
       </svg>
-      {compact && !rankingAxes && stationReview && <p className="max-w-40 text-center text-xs text-amber-800"
-        title={stationReview}>역 경로 재확인 필요</p>}
+      {compact && !rankingAxes && stationReview && <p className="max-w-40 text-center text-xs text-amber-800">역 경로 재확인 필요</p>}
       {!compact && <dl className="min-w-0 flex-1 space-y-1 text-xs">
         {scores.map((score, index) => {
           const review = index === 1 ? stationReview : undefined;
-          const metric = grades[index];
-          const boundary = metric.distanceBasis === 'boundary' || /경계.*직선거리/.test(metric.label ?? '');
           return (
             <div key={locationGradeAxes[index][0]} className="flex items-baseline justify-between gap-x-2">
-              <dt className="font-semibold" title={review ?? (index === 1
-                ? [metric.label, metric.summary].filter(Boolean).join(' · ') || undefined : undefined)}>
+              <dt className="font-semibold">
                 {locationGradeAxes[index][1]}
               </dt>
               {review
-                ? <dd className="min-w-0 text-right text-amber-800">
-                  <details>
-                    <summary className="cursor-pointer">경로 재확인 필요</summary>
-                    <p className="mt-1 max-w-48 text-left text-slate-700">{review.replace(/^경로 재확인 필요: /, '')}</p>
-                  </details>
-                </dd>
+                ? <dd className="min-w-0 text-right text-amber-800">경로 재확인 필요</dd>
                 : <dd className="tabular-nums text-slate-700" aria-label={score === null ? '미확인' : undefined}>
-                    {index !== 5 && metric.distanceBasis && <a href={metric.source}
-                      title={metric.label ?? undefined} className="mr-1 text-[10px] text-slate-500 underline-offset-2 hover:underline">
-                      {boundary ? '직선거리' : metric.distanceBasis === 'boundary-touch' ? '경계 맞닿음' : '보행'}
-                    </a>}
                     {score === null ? '—' : score + '/' + maxAptLocationScore}
                   </dd>}
             </div>

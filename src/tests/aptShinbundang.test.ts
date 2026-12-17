@@ -20,7 +20,7 @@ test('binds the eight directional operator times without changing transfers, pla
   assert.deepEqual(output.edges.slice(8), input.edges.slice(8));
   assert.ok(input.edges.every(edge => edge[3] === undefined));
   assert.deepEqual(output.shinbundang?.stationCodes, ['SB004','SB005','SB006','SB007','SB008']);
-  assert.equal(output.shinbundang?.method, 'adjacent-ride-only');
+  assert.equal(output.shinbundang?.method, 'adjacent-ride-and-dwell');
   assert.strictEqual(addAptShinbundangRideTimes(output), output);
 });
 
@@ -42,9 +42,27 @@ test('improves the ride input without upgrading the whole trip or replacing mode
   const network = addAptShinbundangRideTimes(input);
   const [trip] = aptCommutePlanner(network, [network.stations[5]])(network.stations[0]);
   assert.ok(trip?.duration);
-  assert.ok(Math.abs(trip.duration.rail * 60 - 749) < 1e-7);
+  assert.ok(Math.abs(trip.duration.rail * 60 - 839) < 1e-7);
   assert.equal(trip.duration.waiting, 3.5);
   assert.equal(trip.source, undefined);
   assert.equal(trip.boardings, undefined);
   assert.equal(verifiedAptCommuteScore(trip), null);
+});
+
+test('matches all 20 directed through-times in the operator matrix without endpoint dwell', () => {
+  const net = addAptShinbundangRideTimes(testGraph());
+  // Stretch geographic spacing only after binding to force an exact station
+  // entrance/exit in this regression rather than the estimated nearby walks.
+  net.stations = net.stations.map(([lat, lon]) => [37 + (lat - 37) * 3, 127 + (lon - 127) * 3]);
+  const indices = [0, 2, 3, 4, 5];
+  const exact = [[0,108,246,432,839],[101,0,108,294,701],[235,104,0,156,563],
+    [420,289,155,0,377],[826,695,561,376,0]];
+  const plan = aptCommutePlanner(net, indices.map(i => net.stations[i]));
+  indices.forEach((station, from) => {
+    const trips = plan(net.stations[station]);
+    trips.forEach((trip, to) => {
+      if (from === to) return;
+      assert.equal(Math.round((trip?.duration?.rail ?? -1) * 60), exact[from][to], `${from} -> ${to}`);
+    });
+  });
 });

@@ -36,6 +36,7 @@ import { getApartmentLocationGrades } from '../components/ApartmentRadar';
 import reviewedUnitTypes from './aptReviewedUnitTypes.json';
 import type { AptUnitType } from './aptSearchMatches';
 import { aptSearchSales, isNewerAptSale, type Sale } from './aptBudgetSales';
+import { selectVerifiedAptSearchGap, type AptSearchGapEvidence } from './aptVerifiedSearchGaps';
 import { scoreAptLocation, type AptLocationGrade } from './aptLocationScores';
 import { applyAptHexAccess, type AptHexAccess } from "./aptHexAccess";
 import { applyAptSchoolProximity } from './aptSchoolProximity';
@@ -628,6 +629,7 @@ export function createAptSearchHandler(): RequestHandler {
         const historicalMonths = [...savedMonths].filter(month => month <= currentMonth && !searchMonths.has(month));
         const prices: Record<string, Sale[]> = {};
         const fallbackPrices: Record<string, Sale> = {};
+        const fallbackPriceEvidence: Record<string, AptSearchGapEvidence> = {};
         const directory = complexes.map(({ seedSalesJson, ...complex }) => {
           if (!entirelyRental(complex)) {
             const seed = new Map<string, Sale[]>();
@@ -637,23 +639,39 @@ export function createAptSearchHandler(): RequestHandler {
               rows.push(sale);
               seed.set(month, rows);
             }
-            const monthSales = (month: string) => {
+            const monthSales = (month: string, verifiedGapRows: Sale[] = []) => {
               const report = live.get(complex.lawd + '_' + month);
               const archive = official.get(month);
               const cancelled = new Set(archive?.cancelled[complex.id]);
-              const saved = [...(seed.get(month) ?? []), ...(archive?.sales[complex.id] ?? [])]
+              const saved = [...(seed.get(month) ?? []), ...(archive?.sales[complex.id] ?? []), ...verifiedGapRows]
                 .filter(sale => !cancelled.has(sale.join('|')));
               return reconcileAptMonth(complex.id, complex.parcel, saved, report?.sales[complex.id] ?? [],
                 report?.cancelled[complex.id] ?? [], report?.unresolved).rows;
             };
-            const sales = months.flatMap(monthSales);
+            const sales = months.flatMap(month => monthSales(month));
             if (sales.length) prices[complex.id] = sales;
             const fallback = latestOlderAptSearchSale(complex.id, sales, () => {
               const olderMonths = new Set([...historicalMonths, ...[...seed.keys()]
                 .filter(month => month <= currentMonth && !searchMonths.has(month))]);
-              return [...olderMonths].flatMap(monthSales);
+              return [...olderMonths].flatMap(month => monthSales(month));
             });
             if (fallback) fallbackPrices[complex.id] = fallback;
+            else {
+              const verified = selectVerifiedAptSearchGap(complex, sales, fallback, currentMonth, searchMonths, month => {
+                const liveMonth = live.get(complex.lawd + '_' + month);
+                return {
+                  archiveCancelled: official.get(month)?.cancelled[complex.id],
+                  liveCancelled: liveMonth?.cancelled[complex.id],
+                  liveDirect: liveMonth?.direct?.[complex.id],
+                  liveUnresolved: liveMonth?.unresolved,
+                  reconcile: checked => monthSales(month, checked),
+                };
+              });
+              if (verified) {
+                fallbackPrices[complex.id] = verified.sale;
+                fallbackPriceEvidence[complex.id] = verified.evidence;
+              }
+            }
           }
           const { buildingWalks: _walks, outlineJson: _outline, ...display } = aptPublicComplex(complex);
           const reviewed = verifiedLayouts[complex.id];
@@ -664,7 +682,7 @@ export function createAptSearchHandler(): RequestHandler {
         const latestApiSyncAt = [...collected.values()].reduce((latest, report) => report.fetchedAt > latest ? report.fetchedAt : latest, '');
         return { source: 'APT_FIRESTORE', ...manifest, months, snapshotMonths: snapshotMonths.filter(month => months.includes(month)), confirmedDistrictMonths: confirmed,
           expectedDistrictMonths: districts.size * recent.length, latestContractDate, latestApiSyncAt,
-          retainedMonths: months.filter(month => !recent.includes(month)), directory, prices, fallbackPrices };
+          retainedMonths: months.filter(month => !recent.includes(month)), directory, prices, fallbackPrices, fallbackPriceEvidence };
       })();
       cache = { key, until: Date.now() + 60_000, value };
       void value.catch(() => { if (cache?.value === value) cache = undefined; });

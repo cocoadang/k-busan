@@ -2,10 +2,15 @@
 import argparse,calendar,csv,datetime as dt,hashlib,json,re,subprocess,unicodedata
 from collections import Counter,defaultdict
 from pathlib import Path
+from apt_flow_month_receipts import (
+ LEGACY_END, REGIONS, affected_windows, flow_receipts, month_bounds,
+ rolled_months, selects_partition, source_in_window,
+)
 P=argparse.ArgumentParser(description=__doc__)
 P.add_argument('--input',type=Path,required=True)
 P.add_argument('--out',type=Path,required=True)
 P.add_argument('--audit',type=Path,required=True)
+P.add_argument('--verified-months',type=Path,help='Reviewed original full-month MOLIT contracts and query receipts')
 args=P.parse_args()
 H=args.input
 R=Path(__file__).resolve().parents[1]
@@ -173,9 +178,12 @@ full_months=defaultdict(set)
 archive_audit=[]
 archive_index=load(H/'molit-coverage.json') if (H/'molit-coverage.json').is_file() else {}
 modes_without_method=set()
+receipts, receipt_files = flow_receipts(H, load(args.verified_months)) if args.verified_months else ({},{})
+forward=rolled_months(receipts)
+last_contract_day=month_bounds(forward[-1] if forward else LEGACY_END)[1].isoformat()
 # Source windows must not overlap (city exports win before Seoul MOLIT window).
 def ingest(l,n,y,r,via,dd,a,price,floor,cancel):
- if not(dd and '2006-01-01'<=dd<='2026-11-30' and l and l[1] and geo(l[0])):return
+ if not(dd and '2006-01-01'<=dd<=last_contract_day and l and l[1] and geo(l[0])):return
  region=geo(l[0]);months[(region,dd[:7])]+=1
  if via not in ('중개거래','중개','직거래') and dd<'2021-11-01':modes_without_method.add((region,dd[:7]))
  if a<59 or price<=0 or via=='직거래' or (via not in ('중개거래','중개') and dd>='2021-11-01'):return
@@ -195,11 +203,14 @@ for p in histfiles:
   a,pay=r['건물면적(㎡)'],r['물건금액(만원)']
   if not a.strip() or not pay.strip() or not r['본번'].strip():continue
   l=(loc('서울특별시 '+r['자치구명']+' '+r['법정동명']),lot(('산' if r['지번구분명']=='산' else '')+r['본번']+'-'+(r['부번'] or '0')))
+  if not selects_partition(receipts,p.name,'서울',dd):continue
   ingest(l,name(r['건물명']),r['건축년도'],'',r['신고구분'].strip(),dd,float(a),int(pay.replace(',','')),r['층'],bool(r['취소일'].strip() and r['취소일'].strip()!='-'))
 def file_sha(p):
  with p.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
 for p in sorted(H.glob('*-molit*.csv')):
- entry=archive_index.get(p.name)
+ receipt=receipt_files.get(p.name)
+ if receipt and p.name in archive_index:raise ValueError('Archive and replacement receipt overlap: '+p.name)
+ entry=receipt or archive_index.get(p.name)
  if entry:
   if file_sha(p)!=entry['sha256']:raise ValueError('Original file hash differs: '+p.name)
   if not re.fullmatch(r'20\d{2}-\d{2}-\d{2}',entry['start']) or not re.fullmatch(r'20\d{2}-\d{2}-\d{2}',entry['end']):raise ValueError('Bad source contract dates')
@@ -216,13 +227,17 @@ for p in sorted(H.glob('*-molit*.csv')):
   reader=csv.DictReader(f,fieldnames=next(csv.reader([line.lstrip('\ufeff')])))
   for row in reader:
    m=row['계약년월']
-   if not m or not re.fullmatch(r'20\d{4}',m) or not (row['계약일'] or '').strip():continue
+   if not m or not re.fullmatch(r'20\d{4}',m) or not (row['계약일'] or '').strip():
+    if receipt:raise ValueError('Missing or invalid contract date in '+p.name)
+    continue
    dd=f'{m[:4]}-{m[4:]}-{int(row["계약일"]):02d}'; legal=row['시군구']; region=geo(legal)
    if region!=expected:raise ValueError(f'Unexpected region {region} in {p.name}')
    if entry and not entry['start']<=dd<=entry['end']:raise ValueError(f'Transaction {dd} outside manifest: {p.name}')
    file_months[dd[:7]]+=1;file_rows+=1
    if len(legal.split())>=2:source_districts.add(legal.split()[1])
-   if p.name.startswith('seoul') and dd<'2025-12-01':continue
+   if receipt:dt.date.fromisoformat(dd)
+   if not selects_partition(receipts,p.name,region,dd):continue
+   if not receipt and p.name.startswith('seoul') and dd<'2025-12-01':continue
    r=(loc(legal),lot(row['번지']))
    if not r[1] and placeholder_keys:
     r=placeholder_keys.get((r[0],row['번지'],name(row['단지명']),row['건축년도'],road(row['도로명'])),r)
@@ -230,7 +245,10 @@ for p in sorted(H.glob('*-molit*.csv')):
    cancel=(row.get('해제사유발생일') or '').strip() not in ('','-')
    ingest(r,name(row['단지명']),row['건축년도'],road(row['도로명']),row.get('거래유형','').strip(),dd,float(row['전용면적(㎡)']),int(row['거래금액(만원)'].replace(',','')),row['층'],cancel)
  archive_audit.append({'file':p.name,'region':expected,'fileRows':file_rows,'districts':sorted(source_districts),'monthly':file_months})
- if entry:
+ if receipt:
+  if file_rows!=receipt['officialTotal']:raise ValueError('Official unfiltered query total differs: '+p.name)
+  full_months[expected].add(receipt['month'])
+ elif entry:
   if file_rows!=entry['rows']:raise ValueError('Export row count differs: '+p.name)
   start=dt.date.fromisoformat(entry['start']);end=dt.date.fromisoformat(entry['end'])
   if expected in ('경기','인천') and len(source_districts)<(27 if expected=='경기' else 6):
@@ -420,6 +438,8 @@ for y in range(first_year,2027):
   if (y,m)<(first_year,6) or (y,m)>(2026,11):continue
   periods.append((y,m))
 periods.append((2026,11))
+# Compute each verified candidate before choosing the newest observed endpoint.
+periods.extend(tuple(map(int, month.split('-'))) for month in forward)
 def in_base_archive(r,ym):
  if months[r,ym]<=100:return False
  if r=='서울':return True
@@ -477,6 +497,12 @@ for y,m in periods:
    d=fallback_meta[i]
    picked[k]=([peak,sales],[[i,d['name'],d['homes']]])
    candidate_fills.append((t['label'],k,i,peak,sales))
+ # Publish a conservative verified pull date only when every source partition
+ # in the window has its own documented whole-month query receipt.
+ evidence=source_in_window(receipts,t['label'],tuple(coverage)) if t['months']==6 else []
+ if evidence:
+  t['verifiedFrom']=min(item['retrieved_at_kst'] for item in evidence)
+  t['verifiedAsOf']=max(item['retrieved_at_kst'] for item in evidence)
  if '압구정' in picked:filled.extend(candidate_fills)
  # Show early source coverage even when the benchmark cannot price that period.
  # Publish no relative scores (including for the anchor) instead of falling forward.
@@ -491,6 +517,16 @@ for y,m in periods:
   point,sample=picked.get(k,(None,None))
   area['points'].append([round(100*point[0]/picked['압구정'][0][0],4),point[1]] if point else None)
   area['periodSamples'].append(sample)
+# Keep historical cadence plus the newest eligible date, not the newest input
+# when that input fails to produce a same-window benchmark.
+if forward:
+ latest=manifest[-1]['label']
+ kept=[i for i,t in enumerate(manifest) if t['label']<=LEGACY_END or
+       int(t['label'][-2:]) in (3,6,9,12) or t['label']==latest]
+ manifest=[manifest[i] for i in kept]
+ for area in result.values():
+  for prop in ('points','periodSamples'):
+   area[prop]=[area[prop][i] for i in kept]
 # Keep existing unavailable markers; only publish added labels with an actual
 # index in at least one region-complete window.
 result={k:v for k,v in result.items() if k in existing_area_names or any(v['points'])}
@@ -517,5 +553,9 @@ for next_area,a in result.items():
  a['sampleIndices']=indices
  labels={m for m,k,_,_,_ in filled if k==next_area}
  if labels:a['fallbackPeriods']=[j for j,p in enumerate(manifest) if p['label'] in labels]
-write(args.out,{'version':5,'representatives':pool,'periods':manifest,'anchor':'압구정','areas':result,'sources':{'seoul':'https://data.seoul.go.kr/dataList/OA-21275/S/1/datasetView.do','molit':'https://rt.molit.go.kr/pt/xls/xls.do','historicalSeoul':'https://land.seoul.go.kr/land/rtms/transactionInfo.do'}})
-write(args.audit,{'benchmarkPrices':benchmark_prices,'archiveAudit':archive_audit,'matchedComplexes':len(matches),'fallbackFills':filled,'fallbackHeldBelow400':sorted(fallback_below),'fallbackMatched':len(fallback_matches),'assigned':sum(len(a) for a in samples_by.values()),'heldAmbiguous':unclear,'duplicateClaimsHeld':len(skip),'sourceMonthRows':{str(k):v for k,v in months.items()},'periodCoverage':[[p['label'],p['coverage'],sum(bool(a['points'] and a['points'][j]) for a in result.values())] for j,p in enumerate(manifest)]})
+output={'version':5,'representatives':pool,'periods':manifest,'anchor':'압구정','areas':result,'sources':{'seoul':'https://data.seoul.go.kr/dataList/OA-21275/S/1/datasetView.do','molit':'https://rt.molit.go.kr/pt/xls/xls.do','historicalSeoul':'https://land.seoul.go.kr/land/rtms/transactionInfo.do'}}
+if receipts:
+ identity=json.dumps([output,sorted((r,m,v['sha256'],v['retrievedAt']) for (r,m),v in receipts.items()),benchmark_prices],ensure_ascii=False,sort_keys=True)
+ output['revision']=hashlib.sha256(identity.encode()).hexdigest()
+write(args.out,output)
+write(args.audit,{'flowRevision':output.get('revision'),'verifiedMonthReceipts':list(receipts.values()),'affectedByVerifiedMonths':{m:affected_windows(m,[p['label'] for p in manifest]) for _,m in receipts},'benchmarkPrices':benchmark_prices,'archiveAudit':archive_audit,'matchedComplexes':len(matches),'fallbackFills':filled,'fallbackHeldBelow400':sorted(fallback_below),'fallbackMatched':len(fallback_matches),'assigned':sum(len(a) for a in samples_by.values()),'heldAmbiguous':unclear,'duplicateClaimsHeld':len(skip),'sourceMonthRows':{str(k):v for k,v in months.items()},'periodCoverage':[[p['label'],p['coverage'],sum(bool(a['points'] and a['points'][j]) for a in result.values())] for j,p in enumerate(manifest)]})

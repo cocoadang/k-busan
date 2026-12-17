@@ -19,7 +19,12 @@ export default function AptTierFlowMap({data,focus}:{
   const selectedData=selected ? flowMapMarker(data,selected,focus) : null;
   const selectedArea=selected ? data.areas[selected] : undefined;
   const selectedRight=selectedArea?.rightPeriods?.[focus];
-  const rightName=selectedRight ? selectedArea?.periodSamples?.[focus]?.[0]?.[1] : undefined;
+  const rightName=selectedArea?.rightSample?.[1];
+  const rightObservations=selectedArea?.rightObservations?.[focus];
+  const rightDetails=(['입주권','분양권'] as const).flatMap(kind=>{
+    const point=rightObservations?.[kind];
+    return point ? [{kind,index:point[0].toLocaleString('ko-KR',{minimumFractionDigits:1,maximumFractionDigits:1})}] : [];
+  });
   const showsRights=Boolean(data.areas['둔촌']?.rightPeriods?.[focus]);
   const fallbackName=selectedArea?.fallbackPeriods?.includes(focus)
     ? selectedArea.periodSamples?.[focus]?.[0]?.[1] : undefined;
@@ -153,6 +158,7 @@ export default function AptTierFlowMap({data,focus}:{
         {period.coverage==='서울'?'서울 자료만':period.coverage}
         {period.months<6&&<span className="ms-1.5">{period.months}개월 참고</span>}
         {period.tradeMethodUnknown&&<span className="ms-1.5">거래유형 미공개 포함</span>}
+        {period.verifiedAsOf&&<span className="ms-1.5">일반 매매 원본 조회 {period.verifiedFrom!==period.verifiedAsOf&&period.verifiedFrom ? period.verifiedFrom+'~' : ''}{period.verifiedAsOf} · 정정 가능</span>}
       </p>
     </div>
     {locations.length>0 ? <div ref={host} role="region" aria-label="생활권 실거래 상대지수 지도" className="isolate h-[clamp(16rem,calc(100dvh-17rem),52rem)] w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-100"/> :
@@ -166,7 +172,10 @@ export default function AptTierFlowMap({data,focus}:{
     </div>
     {selected && selectedData && selectedData.band.id!=='missing'&&<div className="flex flex-wrap items-center gap-x-2 rounded-lg bg-slate-50 px-3 py-2 text-sm" aria-live="polite">
       <strong>{selected}</strong><span className="tabular-nums text-slate-700">{selectedData.indexText}</span>
-      {selectedRight&&<span className="text-xs text-slate-600">{rightName} · {selectedRight} 기준</span>}
+      {selectedRight&&<span className="text-xs text-slate-600">{selectedRight} 기준</span>}
+      {rightDetails.length>0&&<span className="basis-full text-xs text-slate-600">
+        {rightName} 권리 거래 참고: {rightDetails.map(({kind,index})=>`${kind} ${index}`).join(' · ')}
+      </span>}
       {fallbackName&&<span className="text-xs text-slate-500">{fallbackName} · 최고 ㎡당 실거래 기준</span>}
     </div>}
   </section>;

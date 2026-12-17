@@ -1007,10 +1007,31 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     require(rights_bytes == (Path(__file__).resolve().parents[1] / "public" / rights_path[1:]).read_bytes(),
             "Verified Poreon rights overlay missing")
     rights = json.loads(rights_bytes)
-    require(rights["area"] == "둔촌" and rights["sample"][0] == "A10021122"
-            and rights["periods"]["2022-03"]["kind"] == rights["periods"]["2026-03"]["kind"] == "입주권"
-            and "2020-06" not in rights["periods"] and "2026-06" not in rights["periods"],
-            "Poreon rights must show only in verified same-period ordinary gaps")
+    require(rights["area"] == "둔촌" and rights["sample"][0] == "A10021122",
+            "Verified Poreon overlay identity mismatch")
+    if filled.get("revision"):
+        require(rights.get("baseRevision") == filled["revision"] and isinstance(rights.get("typedPeriods"), dict),
+                "Poreon rights do not use the same verified ordinary-sale snapshot")
+        source_windows = {p["label"]: (i, p) for i, p in enumerate(filled["periods"])}
+        for label, row in rights["typedPeriods"].items():
+            require(label in source_windows, "Poreon rights have no matching ordinary-sale Flow window")
+            i, period = source_windows[label]
+            anchor = filled["areas"]["압구정"]["points"][i]
+            require(anchor and anchor[0] == 100 and row["start"] == period["start"] and row["end"] == period["end"]
+                    and row["byKind"] and set(row["byKind"]).issubset({"입주권", "분양권"})
+                    and all(len(point) == 2 and math.isfinite(point[0]) and point[0] > 0 and
+                            type(point[1]) is int and point[1] > 0 for point in row["byKind"].values()),
+                    "Poreon typed rights lack comparable anchor, source window or observed records")
+        for label, row in rights["periods"].items():
+            require(label in rights["typedPeriods"] and
+                    not filled["areas"]["둔촌"]["points"][source_windows[label][0]] and
+                    rights["typedPeriods"][label]["byKind"].get(row["kind"]) == row["point"],
+                    "Legacy Poreon marker must be an observed typed right in an ordinary-sale gap")
+    else:
+        require(rights.get("baseRevision") is None and
+                rights["periods"]["2022-03"]["kind"] == rights["periods"]["2026-03"]["kind"] == "입주권"
+                and "2020-06" not in rights["periods"] and "2026-06" not in rights["periods"],
+                "Legacy Poreon rights must show only in verified same-period ordinary gaps")
     current_month = datetime.now(timezone(timedelta(hours=9))).strftime("%Y-%m")
     for project_id, scheduled_month in {"catalog-3eb342de667d836b8744596a": "2027-02",
                                         "catalog-a9acbd7896c008a2a0dd54bf": "2027-10",

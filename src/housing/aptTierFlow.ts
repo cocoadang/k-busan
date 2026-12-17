@@ -1,8 +1,8 @@
-export type FlowPeriod = {label:string;start:string;end:string;months:number;anchorMissing?:boolean;observedSales?:number;coverage?:string;tradeMethodUnknown?:boolean};
+export type FlowPeriod = {label:string;start:string;end:string;months:number;anchorMissing?:boolean;observedSales?:number;coverage?:string;tradeMethodUnknown?:boolean;verifiedAsOf?:string;verifiedFrom?:string};
 export type FlowRightKind = '분양권' | '입주권';
 export type FlowPoint = [relativeIndex:number,sales:number];
-export type FlowArea = {district:string;region?:'서울'|'경기'|'인천';total:number;sample:[id:string,name:string,homes:number][];points:(FlowPoint|null)[];periodSamples?:([id:string,name:string,homes:number][]|null)[];fallbackPeriods?:number[];rightPeriods?:Partial<Record<number,FlowRightKind>>;coordinates?:[lat:number,lng:number]};
-export type TierFlow = {version:5;periods:FlowPeriod[];anchor:string;areas:Record<string,FlowArea>;sources:{seoul:string;molit:string;historicalSeoul?:string}};
+export type FlowArea = {district:string;region?:'서울'|'경기'|'인천';total:number;sample:[id:string,name:string,homes:number][];points:(FlowPoint|null)[];periodSamples?:([id:string,name:string,homes:number][]|null)[];fallbackPeriods?:number[];rightPeriods?:Partial<Record<number,FlowRightKind>>;rightObservations?:Partial<Record<number,Partial<Record<FlowRightKind,FlowPoint>>>>;rightSample?:FlowArea['sample'][number];coordinates?:[lat:number,lng:number]};
+export type TierFlow = {version:5;periods:FlowPeriod[];anchor:string;revision?:string;areas:Record<string,FlowArea>;sources:{seoul:string;molit:string;historicalSeoul?:string}};
 export const tierFlowAsset = '/apt-tier-flow-observed-v5.json';
 
 type PackedFlow = Omit<TierFlow,'areas'> & {
@@ -22,7 +22,7 @@ export function unpackTierFlow(raw:PackedFlow):TierFlow {
     }) ?? null);
     return [name,{...rest,sample:periodSamples.at(-1) ?? [],periodSamples}];
   }));
-  return {version:5,areas,anchor:raw.anchor,periods:raw.periods,sources:raw.sources};
+  return {version:5,areas,anchor:raw.anchor,periods:raw.periods,sources:raw.sources,revision:raw.revision};
 }
 
 export function fullWindowStart(data:TierFlow) {
@@ -57,30 +57,53 @@ export function flowRanking(data:TierFlow,index:number) {
 }
 
 export const poreonRightsAsset = '/apt-flow-poreon-rights-20261210.json';
+const rightKinds = ['입주권','분양권'] as const;
 type FlowRightOverlay = {
   area:'둔촌';
   sample:FlowArea['sample'][number];
+  baseRevision?:string;
   periods: Record<string,{start:string;end:string;kind:FlowRightKind;point:FlowPoint}>;
+  typedPeriods?: Record<string,{start:string;end:string;byKind:Partial<Record<FlowRightKind,FlowPoint>>}>;
 };
+function validRightPoint(point:FlowPoint|undefined):point is FlowPoint {
+  return Array.isArray(point) && point.length===2 && Number.isFinite(point[0]) &&
+    point[0]>0 && Number.isSafeInteger(point[1]) && point[1]>=1;
+}
 
-/** Display verified same-window rights where the ordinary index has no value; don't change the anchor. */
+/** Rights are supplemental, never the anchor or a substitute for an observed regular-sale point. */
 export function withPoreonFlowRights(data:TierFlow,raw:FlowRightOverlay|null):TierFlow {
   const normal=data.areas['둔촌'];
   if (!raw || raw.area!=='둔촌' || raw.sample?.[0]!=='A10021122' ||
-      !normal || !data.areas[data.anchor] || !raw.periods) return data;
+      !normal || !data.areas[data.anchor] || raw.baseRevision!==data.revision) return data;
   const points=[...normal.points];
   const periodSamples=[...(normal.periodSamples ?? [])];
   const rightPeriods:NonNullable<FlowArea['rightPeriods']>={};
+  const rightObservations:NonNullable<FlowArea['rightObservations']>={};
   for (const [i,{label,start,end,anchorMissing}] of data.periods.entries()) {
-    const row=raw.periods[label];
-    if (!row || row.start!==start || row.end!==end || anchorMissing
-      || !flowPointAt(data.areas[data.anchor],i) || flowPointAt(normal,i)
-      || (row.kind!=='입주권' && row.kind!=='분양권') || !Number.isFinite(row.point?.[0])
-      || row.point[0]<=0 || !Number.isSafeInteger(row.point[1]) || row.point[1]<1) continue;
-    points[i]=row.point;
-    rightPeriods[i]=row.kind;
+    if (anchorMissing || !flowPointAt(data.areas[data.anchor],i)) continue;
+    const typed=raw.typedPeriods?.[label];
+    const legacy=raw.periods?.[label];
+    const candidates:Partial<Record<FlowRightKind,FlowPoint>>={};
+    if (raw.typedPeriods!==undefined) {
+      if (typed?.start!==start || typed.end!==end) continue;
+      for (const kind of rightKinds) {
+        const point=typed.byKind?.[kind];
+        if (validRightPoint(point)) candidates[kind]=point;
+      }
+    } else {
+      if (legacy?.start!==start || legacy.end!==end || !rightKinds.includes(legacy.kind) ||
+          !validRightPoint(legacy.point)) continue;
+      candidates[legacy.kind]=legacy.point;
+    }
+    const entries=rightKinds.flatMap(kind=>{const point=candidates[kind];return point ? [{kind,point}] : [];});
+    if (!entries.length) continue;
+    rightObservations[i]=candidates;
+    if (flowPointAt(normal,i)) continue;
+    const best=entries.reduce((a,b)=>a.point[0]>=b.point[0]?a:b);
+    points[i]=best.point;
+    rightPeriods[i]=best.kind;
     periodSamples[i]=[raw.sample];
   }
-  if (!Object.keys(rightPeriods).length) return data;
-  return {...data,areas:{...data.areas,'둔촌':{...normal,points,periodSamples,rightPeriods}}};
+  if (!Object.keys(rightObservations).length) return data;
+  return {...data,areas:{...data.areas,'둔촌':{...normal,points,periodSamples,rightPeriods,rightObservations,rightSample:raw.sample}}};
 }

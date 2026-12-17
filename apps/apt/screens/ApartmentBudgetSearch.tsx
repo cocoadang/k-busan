@@ -90,7 +90,7 @@ export function SchoolEnrollmentNote({ notice }: { notice?: AptSchoolEnrollmentN
     {boundary && <p>
       배정 학교까지 지도 경계 최단 직선거리 {Math.round(boundary.metres).toLocaleString('ko-KR')}m
       {' · '}<a className="underline" href={boundary.schoolBoundarySource}>학교 경계 (© OpenStreetMap)</a>
-      {' · '}보행거리 아님
+      {' · '}기존 보행 추정치와 별개 (통학로·횡단 미확인)
     </p>}
   </div>;
 }

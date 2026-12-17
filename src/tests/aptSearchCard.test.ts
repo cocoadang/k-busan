@@ -66,3 +66,10 @@ test('an incomplete provider result keeps raw duration and transfer details but 
   assert.match(html, /확인 항목 배점 50점/);
   assert.doesNotMatch(html, /통근 [0-9.]+점/);
 });
+
+test('provider time from a substituted complex center is still shown but does not score', () => {
+  const html = render(workplaces, [{ ...route, centerFallback: true }, null]);
+  assert.match(html, /약 38분.*단지 중심점 기준 · 점수 제외/);
+  assert.match(html, /통근<\/dt><dd[^>]*>미확인/);
+  assert.match(html, /확인 항목 배점 50점/);
+});

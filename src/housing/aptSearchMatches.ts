@@ -74,12 +74,13 @@ export function findAptMatches<T extends SearchableComplex>(
     verifiedAptCommuteScore(candidate.commutes[index] ?? null) !== null));
   const locationComparison = Array.from({ length: aptRankingHexAxisCount }, (_, axis) =>
     candidates.length > 0 && candidates.every(candidate => candidate.locationScores[axis] !== null));
+  const priceUncapped = query.maximum === Infinity;
   return candidates.map(({ locationScores, ...candidate }) => {
     const tier = tiers?.[candidate.complex.id];
     const rankingCommutes = candidate.commutes.map((route, index) => commuteComparison[index] ? route : null);
     const points = aptPriorityBreakdown(rankingCommutes, candidate.price, [query.minimum, query.maximum],
       locationScores.map((score, axis) => locationComparison[axis] ? score : null), tier?.rank);
     const priority = (points.price ?? 0) + (points.tier ?? 0) + (points.location ?? 0) + (points.commute ?? 0);
-    return { ...candidate, tier, points, priority, commuteComparison, locationComparison };
+    return { ...candidate, tier, points, priceUncapped, priority, commuteComparison, locationComparison };
   }).sort((a, b) => b.priority - a.priority || a.price - b.price || a.complex.name.localeCompare(b.complex.name, 'ko'));
 }

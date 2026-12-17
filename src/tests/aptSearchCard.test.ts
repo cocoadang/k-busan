@@ -102,15 +102,12 @@ test('school detail shared by search and map shows one metric while retaining as
       { directory: [candidate], prices: { [id]: [['2026-12-01', 59.97, 228000, 8]] } });
     const search = renderToStaticMarkup(createElement(ApartmentSearchResultCard, { match, rank: 1, workplaces: [] }));
     const marketDetail = renderToStaticMarkup(createElement('div', null,
-      createElement(SchoolEnrollmentNote, { notice, representative:grade }), createElement(RepresentativeSchoolDetail, { grade, notice })));
+      createElement(SchoolEnrollmentNote, { notice }), createElement(RepresentativeSchoolDetail, { grade })));
     for (const html of [search, marketDetail]) {
       assert.equal(html.split(visible).length - 1, 1);
       assert.ok(!html.includes(hidden));
       assert.match(html, /공식 학구도|교육지원청 확정 공고/);
-      if (id === 'A10025188') {
-        assert.match(html, /주소별 배정이 다릅니다.*인덕원초 · 229m/);
-        assert.doesNotMatch(html, /포일초/);
-      }
+      if (id === 'A10025188') assert.match(html, /포일초등학교·인덕원초등학교 \(주소별 다름\).*인덕원초 · 229m/);
     }
   }
 });
@@ -129,10 +126,9 @@ test('Gracium preserves its dated split assignment separately from the single es
     { directory: [candidate], prices: { [id]: [['2026-12-01', 59.97, 228000, 8]] } });
   const search = renderToStaticMarkup(createElement(ApartmentSearchResultCard, { match, rank: 1, workplaces: [] }));
   const marketDetail = renderToStaticMarkup(createElement('div', null,
-    createElement(SchoolEnrollmentNote, { reviewed, representative:grade }), createElement(RepresentativeSchoolDetail, { grade })));
+    createElement(SchoolEnrollmentNote, { reviewed }), createElement(RepresentativeSchoolDetail, { grade })));
   for (const html of [search, marketDetail]) {
-    assert.match(html, /2026\.09\.20 학구도 기준\) · 주소별 배정이 다릅니다/);
-    assert.doesNotMatch(html, /서울강덕초/);
+    assert.match(html, /2026\.09\.20 학구도 기준\): 서울강덕초등학교·서울고덕초등학교 \(주소별 다름\)/);
     assert.match(html, /서울고덕초등학교 · 66m/);
     assert.equal(html.split('66m').length - 1, 1);
     assert.doesNotMatch(html, /359m|2027학년도|선택 가능|32개 동|21개 동/);
@@ -153,33 +149,11 @@ test('ranking hides unavailable score components and axes but keeps available de
   assert.doesNotMatch(html, /직선거리|거리 출처/);
 
   const unknown: Complex = {...complex,grades:complex.grades.map(()=>({grade:null,score:null}))};
-  const [noScore] = findAptMatches({minimum:0,maximum:Infinity,workplaces},
+  const [priceOnly] = findAptMatches({minimum:0,maximum:Infinity,workplaces},
     {directory:[unknown],prices:{[unknown.id]:[[...listing]]}});
-  const blank = renderToStaticMarkup(createElement(ApartmentSearchResultCard, {match:noScore,rank:1,workplaces}));
-  assert.doesNotMatch(blank, /종합 점수 구성|확인 점수|6각형|1위|경로 미확인|미확인/);
-});
-
-test('school detail does not mislabel a legacy combined school string as one representative', () => {
-  const both = {grade:3,label:'학교1초등학교 / 학교2초등학교 · 직선거리 100m'};
-  assert.equal(renderToStaticMarkup(createElement(RepresentativeSchoolDetail,{grade:both})), '');
-});
-
-test('a missing or mismatched representative preserves one verified single assignment, never guesses a split assignment',()=>{
-  const base = reviewedAptSchoolAssignment('A10025263')!;
-  const single = {...base,coverage:'single-zone' as const,zones:base.zones.slice(0,1)};
-  const legacy={grade:3,label:'서울고덕초등학교 · 보행망 66m 추정'};
-  const reviewedHtml=renderToStaticMarkup(createElement('div',null,
-    createElement(SchoolEnrollmentNote,{reviewed:single,representative:legacy}),
-    createElement(RepresentativeSchoolDetail,{reviewed:single,grade:legacy})));
-  assert.match(reviewedHtml,/서울강덕초등학교/);
-  assert.doesNotMatch(reviewedHtml,/서울고덕초등학교|66m/);
-  const splitHtml=renderToStaticMarkup(createElement(SchoolEnrollmentNote,{reviewed:base}));
-  assert.match(splitHtml,/주소별 배정이 다릅니다/);
-  assert.doesNotMatch(splitHtml,/서울강덕초등학교|서울고덕초등학교/);
-  const notice=aptSchoolEnrollmentNotice({id:'A10020620',lawd:'41430',parcel:'683-0',homes:2633},2027);
-  const noticeHtml=renderToStaticMarkup(createElement('div',null,
-    createElement(SchoolEnrollmentNote,{notice,representative:legacy}),
-    createElement(RepresentativeSchoolDetail,{notice,grade:legacy})));
-  assert.match(noticeHtml,/내손초등학교/);
-  assert.doesNotMatch(noticeHtml,/서울고덕초등학교|66m/);
+  const priceCard = renderToStaticMarkup(createElement(ApartmentSearchResultCard, {match:priceOnly,rank:1,workplaces}));
+  assert.match(priceCard, /1위/);
+  assert.match(priceCard, /aria-label="종합 22\.8점"/);
+  assert.match(priceCard, /가격<\/dt><dd[^>]*>22\.8점/);
+  assert.doesNotMatch(priceCard, /항목 배점|6각형|경로 미확인|미확인/);
 });

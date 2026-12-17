@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { latestOlderAptSearchSale, projectAptHistoryMonth, selectAptSearchMonths } from '../housing/aptIndependentSearch.ts';
-import { findAptMatches } from '../housing/aptSearchMatches.ts';
+import { aptMeasuredOriginGroups, findAptMatches } from '../housing/aptSearchMatches.ts';
 import type { Sale } from '../housing/aptBudgetSales.ts';
 import { aptCommutePlanner } from '../housing/aptTransitRouting.ts';
 
@@ -125,4 +125,18 @@ test('a local estimate cannot change the relative ranking of two otherwise ident
   assert.deepEqual(matches.map(item => item.complex.id), ['a', 'b']);
   assert.equal(matches[0].priority, matches[1].priority);
   assert.equal(matches[1].commutes[0]?.mode, 'rail');
+});
+
+test('only actual apartment entrances are marked scorable by the provider request packing', () => {
+  const center: [number, number] = [37.428, 126.997];
+  const gates: [number, number][] = Array.from({ length: 23 }, (_, index) => [center[0] + index / 10000, center[1]]);
+  const [measured, overBudget, missingGates] = aptMeasuredOriginGroups([
+    { coordinates: center, routeEntrances: gates.slice(0, 22) },
+    { coordinates: center, routeEntrances: gates },
+    { coordinates: center },
+  ]);
+  assert.equal(measured.centerFallback, false);
+  assert.equal(measured.points.length, 22);
+  assert.deepEqual(overBudget, { points: [center], centerFallback: true });
+  assert.deepEqual(missingGates, overBudget);
 });

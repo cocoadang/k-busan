@@ -82,17 +82,20 @@ export function ApartmentFacts({ complex }: { complex: Complex }) {
   </dl>;
 }
 
-export function SchoolEnrollmentNote({ notice, reviewed }: {
-  notice?: AptSchoolEnrollmentNotice; reviewed?: AptReviewedSchoolAssignment;
+export function SchoolEnrollmentNote({ notice, reviewed, representative }: {
+  notice?: AptSchoolEnrollmentNotice; reviewed?: AptReviewedSchoolAssignment; representative?: AptLocationGrade;
 }) {
   if (!notice) return reviewed ? <p className="mt-1 text-xs text-slate-600">
-    통학구역 ({reviewed.edition.replaceAll('-', '.')} 학구도 기준): {[...new Set(reviewed.zones.map(zone => zone.name))].join('·')}
-    {reviewed.coverage === 'split-zone' ? ' (주소별 다름)' : ''}
+    통학구역 ({reviewed.edition.replaceAll('-', '.')} 학구도 기준)
+    {reviewed.coverage === 'split-zone' ? ' · 주소별 배정이 다릅니다.'
+      : reviewed.zones.length === 1 && !hasRepresentativeSchoolDetail(representative, undefined, reviewed)
+        ? ': ' + reviewed.zones[0].name : ''}
     {' · '}<a className="underline" href={reviewed.source}>공식 학구도</a>
   </p> : null;
   const years = (notice.confirmedAcademicYears ?? [notice.academicYear]).join('·');
   if (notice.coverage === 'split-zone') return <div className="mt-1 space-y-0.5 text-xs text-slate-600">
-    <p>통학구역 ({years}학년도): {notice.zones.map(zone => zone.name).join('·')} (주소별 다름)</p>
+    <p>통학구역 ({years}학년도) · 주소별 배정이 다릅니다.</p>
+    <p>대표 학교는 비교용이며, 실제 배정은 주소별 고시를 확인하세요.</p>
     <p>
       <a className="underline" href={notice.noticeUrl}>의왕 통학구역</a>
       {' · '}<a className="underline" href={notice.addressJoinUrl}>안양 통학구역</a>
@@ -101,21 +104,36 @@ export function SchoolEnrollmentNote({ notice, reviewed }: {
   </div>;
   return <div className="mt-1 space-y-0.5 text-xs text-slate-600">
     <p>
-      배정 초등학교 ({years}학년도): {notice.school.name}
+      배정 초등학교 ({years}학년도){!hasRepresentativeSchoolDetail(representative,notice) && ': ' + notice.school.name}
       {' · '}<a className="underline" href={notice.noticeUrl}>교육지원청 확정 공고</a>
     </p>
   </div>;
 }
 
 
-export function RepresentativeSchoolDetail({ grade }: { grade?: AptLocationGrade }) {
-  if (!grade?.label || grade.grade === null) return null;
-  const [school] = grade.label.split(' · ');
-  const savedDistance = grade.label.match(/([\d,.]+)\s*m\b/)?.[1];
+function hasRepresentativeSchoolDetail(grade?: AptLocationGrade, notice?: AptSchoolEnrollmentNotice, reviewed?: AptReviewedSchoolAssignment) {
+  if (!grade?.label || grade.grade === null) return false;
+  const [name] = grade.label.split(' · ');
+  if (/[·,/]/.test(name)) return false;
+  const official = notice ? (notice.coverage === 'split-zone' ? notice.zones : [notice.school]) : reviewed?.zones;
+  const normalize = (school: string) => school.replace(/ 배정구역 기준$/, '').replace(/등학교$/, '').trim();
+  return !official?.length || official.some(school => normalize(school.name) === normalize(name));
+}
+
+export function RepresentativeSchoolDetail({ grade, notice, reviewed }: {
+  grade?: AptLocationGrade; notice?: AptSchoolEnrollmentNotice; reviewed?: AptReviewedSchoolAssignment;
+}) {
+  if (!grade || !hasRepresentativeSchoolDetail(grade,notice,reviewed)) return null;
+  const [school] = (grade.label ?? '').split(' · ');
+  const savedDistance = grade.label?.match(/([\d,.]+)\s*m\b/)?.[1];
   const distance = grade.schoolDistanceMetres;
   const metres = savedDistance ?? (distance === undefined ? undefined : Number(distance.toFixed(2)).toLocaleString('ko-KR'));
-  return <p className="mt-1 text-xs text-slate-600" aria-label="대표 초등학교">
-    {school.replace(/\s+배정구역 기준$/, '')}{metres && ` · ${metres}m`}
+  const label = school.replace(/\s+배정구역 기준$/, '');
+  const basis = grade.distanceBasis === 'boundary' || /직선거리/.test(grade.label ?? '')
+    ? '지도 경계 기준, 통학로와 별개' : /추정/.test(grade.label ?? '') ? '보행망 추정' : undefined;
+  const visible = <>{label}{metres && ` · ${metres}m`}</>;
+  return <p className="mt-1 text-xs text-slate-600" aria-label={basis ? `대표 초등학교: ${basis}` : '대표 초등학교'} title={basis}>
+    {grade.source ? <a href={grade.source} className="underline-offset-2 hover:underline">{visible}</a> : visible}
   </p>;
 }
 
@@ -241,8 +259,8 @@ export function ApartmentSearchResultCard({ match, workplaces, rank }: {
       </dl>}
       {showRadar && <LocationRadar grades={complex.grades} compact rankingAxes={locationComparison} />}
     </div>}
-    <SchoolEnrollmentNote notice={complex.schoolEnrollment2027} reviewed={complex.reviewedSchoolAssignment} />
-    <RepresentativeSchoolDetail grade={complex.grades[5]} />
+    <SchoolEnrollmentNote notice={complex.schoolEnrollment2027} reviewed={complex.reviewedSchoolAssignment} representative={complex.grades[5]} />
+    <RepresentativeSchoolDetail grade={complex.grades[5]} notice={complex.schoolEnrollment2027} reviewed={complex.reviewedSchoolAssignment} />
   </li>;
 }
 

@@ -5,6 +5,15 @@ export type AptTransitNetwork = {
   stations: AptCoordinates[];
   edges: [from: number, to: number, transfer: 0 | 1, scheduledRideSeconds?: number][];
   gtxA?: { method: string; timetableSnapshot: string };
+  shinbundang?: {
+    operator: string;
+    sourceUrl: string;
+    observedOn: string;
+    appliesToGraph: string;
+    method: 'adjacent-ride-only';
+    stationCodes: string[];
+    directionalSegments: number;
+  };
   lines: string[];
 };
 type Duration = { walking: number; rail: number; transfer: number; waiting: number };

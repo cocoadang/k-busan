@@ -30,6 +30,7 @@ export type AptTransitBoardings = { rail: number; bus: number };
 type CommuteTime = {
   minutes: number;
   mode?: 'rail' | 'walk' | 'bus' | 'mixed';
+  source?: 'kakao';
   transfers?: number;
   railTransfers?: number;
   boardings?: AptTransitBoardings;
@@ -66,12 +67,33 @@ export function aptCommutePoints(route: CommuteTime | number | null) {
   return aptCommuteScore(route).points;
 }
 
+// Local estimates and partial provider results are useful route context, not ranking evidence.
+export function verifiedAptCommuteScore(route: CommuteTime | number | null) {
+  if (!route || typeof route === 'number' || route.source !== 'kakao'
+    || !Number.isFinite(route.minutes) || route.minutes < 0) return null;
+  if (route.mode === 'walk') return aptCommuteScore(route);
+  const counts = route.boardings;
+  if (!counts || !Number.isSafeInteger(counts.rail) || !Number.isSafeInteger(counts.bus)
+    || counts.rail < 0 || counts.bus < 0) return null;
+  const mode = counts.rail && counts.bus ? 'mixed' : counts.rail ? 'rail' : counts.bus ? 'bus' : null;
+  if (route.mode !== mode) return null;
+  if ((route.transfers !== undefined && route.transfers !== counts.rail + counts.bus - 1)
+    || (route.railTransfers !== undefined && (!Number.isSafeInteger(route.railTransfers)
+      || route.railTransfers < 0 || route.railTransfers > Math.max(0, counts.rail - 1)))) return null;
+  return aptCommuteScore(route);
+}
+
 export function compareAptCommutes(a: CommuteTime & { km: number }, b: CommuteTime & { km: number }) {
-  const left = aptCommuteScore(a);
-  const right = aptCommuteScore(b);
-  return right.points - left.points
-    || (left.railPenalty + left.busPenalty) - (right.railPenalty + right.busPenalty)
-    || a.minutes - b.minutes || a.km - b.km;
+  const left = verifiedAptCommuteScore(a);
+  const right = verifiedAptCommuteScore(b);
+  if (left && !right) return -1;
+  if (right && !left) return 1;
+  if (left && right) {
+    const byScore = right.points - left.points
+      || (left.railPenalty + left.busPenalty) - (right.railPenalty + right.busPenalty);
+    if (byScore) return byScore;
+  }
+  return a.minutes - b.minutes || a.km - b.km;
 }
 
 export type AptRecommendationTier = { name: string; rank: number };
@@ -104,12 +126,12 @@ export function aptPriorityBreakdown(
   // Keep 30:30 for two offices, and preserve the previous 1:4 location/commute emphasis for one.
   const [locationWeight, commuteWeight] = routes.length === 0 ? [60, 0]
     : routes.length === 1 ? [12, 48] : [30, 30];
-  const checkedCommutes = routes.filter(route => {
-    const minutes = typeof route === 'number' ? route : route?.minutes;
-    return minutes !== undefined && Number.isFinite(minutes) && minutes >= 0;
+  const checkedCommutes = routes.flatMap(route => {
+    const score = verifiedAptCommuteScore(route);
+    return score ? [score.points] : [];
   });
   const verifiedCommuteWeight = routes.length ? commuteWeight * checkedCommutes.length / routes.length : 0;
-  const commute = checkedCommutes.length ? checkedCommutes.reduce<number>((sum, route) => sum + aptCommutePoints(route), 0)
+  const commute = checkedCommutes.length ? checkedCommutes.reduce((sum, points) => sum + points, 0)
     * commuteWeight / (100 * routes.length) : null;
   const pricePoints = aptBudgetPricePoints(price, priceRange);
   const tier = aptLivingRankPoints(tierRank);

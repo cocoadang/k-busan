@@ -86,27 +86,29 @@ export function SchoolEnrollmentNote({ notice }: { notice?: AptSchoolEnrollmentN
   const years = (notice.confirmedAcademicYears ?? [notice.academicYear]).join('·');
   if (notice.coverage === 'split-zone') return <div className="mt-1 space-y-0.5 text-xs text-slate-600">
     <p>통학구역 ({years}학년도): {notice.zones.map(zone => zone.name).join('·')} (주소별 다름)</p>
-    <p>지도 직선거리는 단지 전체 경계 기준이며, 동별 배정 학교까지의 거리가 아닙니다.</p>
+    <p>대표 직선거리는 해당 학교 배정구역 기준이며, 동별 배정이나 통학로를 뜻하지 않습니다.</p>
     <p>
       <a className="underline" href={notice.noticeUrl}>의왕 통학구역</a>
       {' · '}<a className="underline" href={notice.addressJoinUrl}>안양 통학구역</a>
       {' · '}<a className="underline" href={notice.zoneGeometrySource}>공식 학구도</a>
     </p>
   </div>;
-  const boundary = notice.boundaryDistance;
   return <div className="mt-1 space-y-0.5 text-xs text-slate-600">
     <p>
       배정 초등학교 ({years}학년도): {notice.school.name}
       {' · '}<a className="underline" href={notice.noticeUrl}>교육지원청 확정 공고</a>
     </p>
-    {boundary && <p>
-      배정 학교까지 지도 경계 최단 직선거리 {Math.round(boundary.metres).toLocaleString('ko-KR')}m
-      {' · '}<a className="underline" href={boundary.schoolBoundarySource}>학교 경계 (© OpenStreetMap)</a>
-      {' · '}기존 보행 추정치와 별개 (통학로·횡단 미확인)
-    </p>}
   </div>;
 }
 
+
+export function RepresentativeSchoolDetail({ grade }: { grade?: AptLocationGrade }) {
+  if (!grade?.label || grade.grade === null) return null;
+  return <p className="mt-1 text-xs text-slate-600" aria-label="대표 초등학교 거리">
+    {grade.label}
+    {grade.source && <> {' · '}<a className="underline" href={grade.source}>거리 출처</a></>}
+  </p>;
+}
 
 export function LocationRadar({ grades, compact = false }: { grades: Grades; compact?: boolean }) {
   const point = (index: number, value: number) => {
@@ -152,7 +154,7 @@ export function LocationRadar({ grades, compact = false }: { grades: Grades; com
           const boundary = metric.distanceBasis === 'boundary' || /경계.*직선거리/.test(metric.label ?? '');
           return (
             <div key={locationGradeAxes[index][0]} className="flex items-baseline justify-between gap-x-2">
-              <dt className="font-semibold" title={review ?? ((index === 1 || index === 5)
+              <dt className="font-semibold" title={review ?? (index === 1
                 ? [metric.label, metric.summary].filter(Boolean).join(' · ') || undefined : undefined)}>
                 {locationGradeAxes[index][1]}
               </dt>
@@ -164,7 +166,7 @@ export function LocationRadar({ grades, compact = false }: { grades: Grades; com
                   </details>
                 </dd>
                 : <dd className="tabular-nums text-slate-700" aria-label={score === null ? '미확인' : undefined}>
-                    {metric.distanceBasis && <a href={metric.source}
+                    {index !== 5 && metric.distanceBasis && <a href={metric.source}
                       title={metric.label ?? undefined} className="mr-1 text-[10px] text-slate-500 underline-offset-2 hover:underline">
                       {boundary ? '직선거리' : metric.distanceBasis === 'boundary-touch' ? '경계 맞닿음' : '보행'}
                     </a>}
@@ -234,6 +236,7 @@ export function ApartmentSearchResultCard({ match, workplaces, rank }: {
       <LocationRadar grades={complex.grades} compact />
     </div>
     <SchoolEnrollmentNote notice={complex.schoolEnrollment2027} />
+    <RepresentativeSchoolDetail grade={complex.grades[5]} />
   </li>;
 }
 

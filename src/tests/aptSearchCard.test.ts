@@ -4,7 +4,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { ApartmentSearchResultCard, type Complex } from '../../apps/apt/screens/ApartmentBudgetSearch';
 import { findAptMatches, type SearchQuery } from '../housing/aptSearchMatches';
-import type { AptCommute } from '../housing/aptTransitRouting';
+import type { AptCommute, AptTransitNetwork } from '../housing/aptTransitRouting';
 
 const complex: Complex = {
   id: 'A10026207', name: '서울숲리버뷰자이아파트', dong: '행당동', district: '성동구',
@@ -20,9 +20,9 @@ const workplaces: SearchQuery['workplaces'] = [
 const route: AptCommute = { source: 'kakao', mode: 'rail', km: 6.5, minutes: 38, transfers: 0, boardings: {rail: 1, bus: 0},
   duration: { walking: 10, rail: 11, transfer: 0, waiting: 4 } };
 
-function render(offices: SearchQuery['workplaces'], routes: (AptCommute | null)[] = [], tierRank?: number) {
+function render(offices: SearchQuery['workplaces'], routes: (AptCommute | null)[] = [], tierRank?: number, network?: AptTransitNetwork) {
   const [match] = findAptMatches({ minimum: 0, maximum: 250000, workplaces: offices },
-    { directory: [complex], prices: { [complex.id]: [['2026-12-01', 59.97, 228000, 8]] } }, null,
+    { directory: [complex], prices: { [complex.id]: [['2026-12-01', 59.97, 228000, 8]] } }, network,
     new Map([[complex.id, routes]]), tierRank === undefined ? undefined : { [complex.id]: {name:'왕십리', rank:tierRank} });
   return renderToStaticMarkup(createElement(ApartmentSearchResultCard, {
     match, rank: 1, workplaces: offices,
@@ -56,7 +56,10 @@ test('an unknown commute stays explicit and no workplace shows only applicable s
 });
 
 test('an incomplete provider result keeps raw duration and transfer details but no commute points', () => {
-  const html = render(workplaces, [{ ...route, boardings: undefined }, { ...route, source: undefined }]);
+  const html = render(workplaces, [{ ...route, boardings: undefined }, null], undefined, {
+    updatedOn: '', stations: [[37.55, 127.04], workplaces[1].place.coordinates],
+    lines: [], edges: [[0, 1, 0]],
+  });
   assert.match(html, /약 38분.*환승 없음.*승차 횟수 미확인 · 점수 제외/);
   assert.match(html, /추정 경로 · 점수 제외/);
   assert.match(html, /통근<\/dt><dd[^>]*>미확인/);

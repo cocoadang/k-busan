@@ -140,3 +140,37 @@ test('only actual apartment entrances are marked scorable by the provider reques
   assert.deepEqual(overBudget, { points: [center], centerFallback: true });
   assert.deepEqual(missingGates, overBudget);
 });
+
+test('query-budget coverage cannot give a checked candidate an unfair commute bonus', () => {
+  const point: [number, number] = [37.428, 126.997];
+  const price = ['2026-11-25', 59.97, 215_000, 8] satisfies Sale;
+  const feed = { directory: [
+    { id: 'b', name: '나단지', grades: [], coordinates: point },
+    { id: 'a', name: '가단지', grades: [], coordinates: point },
+  ], prices: { b: [price], a: [price] } };
+  const office = { coordinates: point, label: '회사', address: '' };
+  const query = { minimum: 200_000, maximum: 230_000, workplaces: [{ number: 1, place: office }] };
+  const short = { source: 'kakao', mode: 'walk', minutes: 5, km: 0.4 } as const;
+  const long = { ...short, minutes: 15, km: 1.2 };
+
+  const halfChecked = findAptMatches(query, feed, null, new Map([['b', [short]]]));
+  assert.deepEqual(halfChecked.map(item => item.complex.id), ['a', 'b']);
+  assert.deepEqual(halfChecked[1].commutes, [short]);
+  assert.equal(halfChecked[1].points.commute, null);
+  assert.equal(halfChecked[1].priority, halfChecked[0].priority);
+  assert.deepEqual(halfChecked[1].commuteComparison, [false]);
+
+  const bothChecked = findAptMatches(query, feed, null, new Map([['b', [short]], ['a', [long]]]));
+  assert.deepEqual(bothChecked.map(item => item.complex.id), ['b', 'a']);
+  assert.deepEqual(bothChecked[0].commuteComparison, [true]);
+  assert.ok(bothChecked[0].priority > bothChecked[1].priority);
+
+  const bothWorkplaces = { ...query, workplaces: [...query.workplaces, { number: 2, place: office }] };
+  const sharedOne = findAptMatches(bothWorkplaces, feed, null,
+    new Map([['b', [short, null]], ['a', [long, short]]]));
+  assert.deepEqual(sharedOne.map(item => item.complex.id), ['b', 'a']);
+  assert.deepEqual(sharedOne[0].commuteComparison, [true, false]);
+  assert.deepEqual(sharedOne[1].commuteComparison, [true, false]);
+  assert.equal(sharedOne[0].points.verifiedWeight, sharedOne[1].points.verifiedWeight);
+  assert.deepEqual(sharedOne[1].commutes, [long, short]);
+});

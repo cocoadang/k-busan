@@ -1,7 +1,7 @@
 import { aptRecentMarketPin, aptRecentMarketPinText, aptMarketStart, aptMarketStartZoom } from './aptRecentMarketPin';
 import { recentMarketPeakBasis, type RecentMarketPeak, type RecentMarketPeaks } from '../../../src/housing/aptRecentMarketPeaks';
 import { fetchAptMapTerrain } from '../../../src/housing/aptCatalogTerrain';
-import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import L from 'leaflet';
 import { X } from 'lucide-react';
 import { AptKakaoMap, loadAptKakaoMaps } from './AptKakaoMap';
@@ -254,36 +254,34 @@ function MarketDetails({ complex, preferredArea, facts, catalogOnly, catalogMark
   </article>;
 }
 
-const collapsedSheetHeight = 44;
-
 function MarketDetailSheet({ children, onClose }: { children: ReactNode; onClose: () => void }) {
-  const sheet = useRef<HTMLElement>(null);
-  const drag = useRef<{ pointer: number; y: number; height: number; available: number; moved: boolean }>(null);
-  const [height, setHeight] = useState(collapsedSheetHeight);
-  return <aside ref={sheet} aria-label="선택한 아파트 상세"
-    style={{ '--detail-sheet-height': `${height}%` } as CSSProperties}
-    className="absolute inset-x-0 bottom-0 z-20 flex max-h-[var(--detail-sheet-height)] flex-col overflow-hidden rounded-t-xl border border-slate-200 bg-white shadow-md lg:inset-y-3 lg:left-auto lg:right-3 lg:max-h-none lg:w-[min(24rem,36vw)] lg:rounded-xl">
-    <button type="button" aria-label={height > collapsedSheetHeight ? '아파트 상세 접기' : '아파트 상세 펼치기'}
-      className="grid h-8 shrink-0 touch-none cursor-ns-resize select-none place-items-center focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 lg:hidden"
+  const dragStart = useRef<{ pointer: number; y: number }>(null);
+  const handledSwipe = useRef(false);
+  const [expanded, setExpanded] = useState(false);
+  return <aside aria-label="선택한 아파트 상세"
+    className={`absolute inset-x-0 bottom-0 z-20 flex flex-col overflow-hidden rounded-t-xl border border-slate-200 bg-white shadow-md motion-safe:transition-[max-height] motion-safe:duration-200 lg:inset-y-3 lg:left-auto lg:right-3 lg:h-auto lg:max-h-none lg:w-[min(24rem,36vw)] lg:rounded-xl ${expanded ? 'h-full max-h-full' : 'max-h-[44%]'}`}>
+    <button type="button" aria-label={expanded ? '아파트 상세 접기' : '아파트 상세 펼치기'}
+      aria-expanded={expanded} aria-controls="market-detail-content"
+      className="grid h-10 shrink-0 touch-none cursor-ns-resize select-none place-items-center focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 lg:hidden"
       onPointerDown={event => {
-        const available = sheet.current?.parentElement?.clientHeight;
-        if (!event.isPrimary || event.button !== 0 || !available) return;
-        drag.current = { pointer: event.pointerId, y: event.clientY, height, available, moved: false };
+        if (!event.isPrimary || event.button !== 0) return;
+        handledSwipe.current = false;
+        dragStart.current = { pointer: event.pointerId, y: event.clientY };
         event.currentTarget.setPointerCapture(event.pointerId);
       }}
-      onPointerMove={event => {
-        const start = drag.current;
-        if (!start || start.pointer !== event.pointerId || !event.currentTarget.hasPointerCapture(event.pointerId)) return;
-        const delta = start.y - event.clientY;
-        if (!start.moved && Math.abs(delta) < 6) return;
-        start.moved = true;
-        setHeight(Math.min(100, Math.max(collapsedSheetHeight, start.height + 100 * delta / start.available)));
+      onPointerUp={event => {
+        const start = dragStart.current;
+        if (start?.pointer !== event.pointerId) return;
+        dragStart.current = null;
+        const distance = event.clientY - start.y;
+        if (Math.abs(distance) < 8) return;
+        handledSwipe.current = true;
+        setExpanded(distance > 0);
       }}
+      onPointerCancel={() => { dragStart.current = null; }}
       onClick={event => {
-        if (event.detail === 0 || !drag.current?.moved) {
-          setHeight(value => value > collapsedSheetHeight ? collapsedSheetHeight : 100);
-        }
-        drag.current = null;
+        if (event.detail === 0 || !handledSwipe.current) setExpanded(value => !value);
+        handledSwipe.current = false;
       }}>
       <span aria-hidden="true" className="h-1 w-9 rounded-full bg-slate-400" />
     </button>
@@ -291,7 +289,7 @@ function MarketDetailSheet({ children, onClose }: { children: ReactNode; onClose
       <button type="button" aria-label="아파트 상세 닫기" onClick={onClose}
         className="pointer-events-auto mt-2 grid size-10 place-items-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm"><X aria-hidden="true" className="size-5" /></button>
     </div>
-    <div role="region" aria-label="상세 정보" tabIndex={0} className="min-h-0 overflow-y-auto overscroll-contain">
+    <div id="market-detail-content" role="region" aria-label="상세 정보" tabIndex={0} className="min-h-0 overflow-y-auto overscroll-contain">
       {children}
     </div>
   </aside>;

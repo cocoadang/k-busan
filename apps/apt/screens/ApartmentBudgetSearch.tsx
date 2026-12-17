@@ -80,10 +80,19 @@ export function ApartmentFacts({ complex }: { complex: Complex }) {
 }
 
 export function SchoolEnrollmentNote({ notice }: { notice?: AptSchoolEnrollmentNotice }) {
-  return notice ? <p className="mt-1 text-xs text-slate-600">
-    {notice.academicYear}학년도 통학구역: {notice.school.name}
-    {' · '}<a className="underline" href={notice.noticeUrl}>교육지원청 확정 공고</a>
-  </p> : null;
+  if (!notice) return null;
+  const boundary = notice.boundaryDistance;
+  return <div className="mt-1 space-y-0.5 text-xs text-slate-600">
+    <p>
+      배정 초등학교 ({(notice.confirmedAcademicYears ?? [notice.academicYear]).join('·')}학년도): {notice.school.name}
+      {' · '}<a className="underline" href={notice.noticeUrl}>교육지원청 확정 공고</a>
+    </p>
+    {boundary && <p>
+      배정 학교까지 지도 경계 최단 직선거리 {Math.round(boundary.metres).toLocaleString('ko-KR')}m
+      {' · '}<a className="underline" href={boundary.schoolBoundarySource}>학교 경계 (© OpenStreetMap)</a>
+      {' · '}기존 보행 추정치와 별개 (통학로·횡단 미확인)
+    </p>}
+  </div>;
 }
 
 export function LocationRadar({ grades, compact = false }: { grades: Grades; compact?: boolean }) {

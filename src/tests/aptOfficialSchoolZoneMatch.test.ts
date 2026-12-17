@@ -35,19 +35,22 @@ test('the 2026 geometry cohort has exact active single and split outputs with no
 test('dated school assignments are independent from the single distance in search and shared map renderer', () => {
   for (const id of [single, split]) {
     const reviewed = aptOfficialSchoolZoneMatch(id);
-    const grade = { grade: 5, score: 8, label: '기존 거리 근거 · 지도 경계 최단 직선거리 123m' };
+    const grade = { grade: 5, score: 8, label: (id === split ? '광명동초등학교' : '마루초등학교') + ' · 지도 경계 최단 직선거리 123m' };
     const complex: Complex = { id: id.id, name: '검증 단지', dong: '', district: '', region: '', address: '',
       homes: id.homes, reviewedSchoolAssignment: reviewed, grades: [...Array.from({ length: 5 }, () => ({ grade: 1 })), grade] };
     const [match] = findAptMatches({ minimum: 0, maximum: 250000, workplaces: [] },
       { directory: [complex], prices: { [id.id]: [['2026-12-01', 59.97, 228000, 8]] } });
     const search = renderToStaticMarkup(createElement(ApartmentSearchResultCard, { match, rank: 1, workplaces: [] }));
     const market = renderToStaticMarkup(createElement('div', null,
-      createElement(SchoolEnrollmentNote, { reviewed }), createElement(RepresentativeSchoolDetail, { grade })));
+      createElement(SchoolEnrollmentNote, { reviewed, representative:grade }), createElement(RepresentativeSchoolDetail, { grade, reviewed })));
     for (const html of [search, market]) {
       assert.match(html, /2026\.09\.20 학구도 기준/);
       assert.match(html, /data\.go\.kr.*공식 학구도/);
       assert.equal(html.split('123m').length - 1, 1);
-      if (id === split) assert.match(html, /광명동초등학교·광명북초등학교 \(주소별 다름\)/);
+      if (id === split) {
+        assert.match(html, /주소별 배정이 다릅니다.*광명동초등학교/);
+        assert.doesNotMatch(html, /광명북초등학교/);
+      }
       else { assert.match(html, /마루초등학교/); assert.doesNotMatch(html, /주소별 다름/); }
       assert.doesNotMatch(html, /2027학년도|선택 가능/);
     }

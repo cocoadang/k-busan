@@ -56,8 +56,36 @@ const patterns: readonly Pattern[] = [
   ['예미지', '금성백조주택', 81, /예미지|금성백조주택/],
 ];
 
-export function aptBrandNameGrade(name: string): AptLocationGrade {
+const consortiumAliases: Readonly<Record<string, string>> = {
+  sk건설: 'SK에코플랜트', 포스코건설: '포스코이앤씨', 대림산업: 'DL이앤씨',
+  삼성건설: '삼성물산', 지에스건설: 'GS건설', 현대산업개발: 'HDC현대산업개발',
+};
+const contractorNameKey = (value: string) => value.normalize('NFKC').toLowerCase()
+  .replace(/주식회사|\(주\)|[\s().-]+/g, '');
+const rankedOwners = new Map(patterns.map(([, owner, rank]) => [contractorNameKey(owner), { owner, rank }]));
+const kaptSource = 'https://www.k-apt.go.kr/web/board/goKaptBasicExcelDownload.do';
+
+export function aptBrandNameGrade(name: string, registeredBuilders?: string | null): AptLocationGrade {
   const compact = name.normalize('NFKC').toLowerCase().replace(/[\s·_.-]+/g, '');
+  const uberfield = /^과천위버필드(?:아파트)?$/.test(compact);
+  const builderNames = (uberfield ? 'SK건설,롯데건설' : registeredBuilders ?? '').split(/[,/·&]|\s+및\s+/);
+  const consortium = [...new Set(builderNames.map(name => contractorNameKey(name)).filter(Boolean))]
+    .map(key => rankedOwners.get(contractorNameKey(consortiumAliases[key] ?? key)))
+    .filter(entry => entry !== undefined)
+    .filter((entry, index, all) => all.indexOf(entry) === index)
+    .sort((a, b) => a.rank - b.rank);
+  if (consortium.length > 1) {
+    const { rank } = consortium[0];
+    return {
+      grade: 5 - [3, 10, 20, 50].filter(limit => rank > limit).length,
+      score: scoreAptContractorRank(rank),
+      label: consortium.map(({ owner }) => owner).join('·') + ` 공동시공 · ${rank}위`,
+      source: uberfield
+        ? 'https://www.sujeong-gu.go.kr/dong_office/mobile/sub/content.asp?actionMode=view&cIdx=336&fboard=board_dong11&num=23922'
+        : kaptSource,
+      summary: '공동시공사 중 2026년 시공능력평가 상위 업체 기준',
+    };
+  }
   // For multiple named brands, use the best ranked one. A more specific
   // trademark takes precedence when two rules identify the same company.
   const matches = [...new Map(patterns.filter(([, , , re]) => re.test(compact))

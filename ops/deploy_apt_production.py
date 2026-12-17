@@ -392,7 +392,11 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
             and by_id["A10023043"]["grades"][0]["score"] == 10
             and any(row["grades"][0]["score"] == 0
                     and "단지명에서 확인된 브랜드 없음" in (row["grades"][0].get("label") or "") for row in directory),
-            "Name-only brand scoring is missing")
+            "Named brand scoring is missing")
+    uberfield_brand = by_id["A10024433"]["grades"][0]
+    require(uberfield_brand.get("score") == 7
+            and "롯데건설·SK에코플랜트 공동시공" in (uberfield_brand.get("label") or ""),
+            "Uberfield consortium brand was not applied")
     school_neighbours = json.loads((Path(__file__).resolve().parents[1] /
                                     "src/housing/aptSchoolProximity.20261209.json").read_text(encoding="utf-8"))
     require(school_neighbours.get("A42375506", [None, None, None, None])[3] == "touch"

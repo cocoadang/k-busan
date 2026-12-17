@@ -35,6 +35,13 @@ test('mixed brands use the strongest named brand, never sum and ignore same deve
   assert.equal(aptBrandNameGrade('대우건설 푸르지오써밋').summary, undefined);
 });
 
+test('documented consortium names use the best ranked registered builder', () => {
+  assert.equal(aptBrandNameGrade('과천 위버필드 아파트').score, 7);
+  assert.match(aptBrandNameGrade('과천위버필드').label ?? '', /롯데건설·SK에코플랜트 공동시공/);
+  assert.equal(aptBrandNameGrade('올림픽파크포레온', '대우건설, 현대산업개발, 현대건설, 롯데건설').score, 9);
+  assert.equal(aptBrandNameGrade('미확인 단지', '현대건설, 현대건설(주)').score, 0);
+});
+
 test('unbranded names are explicit zero and stay zero through shared scoring', () => {
   for (const name of ['과천주공', '센트럴파크 써밋', '현대아파트', '삼성아파트', '자이언트빌', '산본 리버뷰']) {
     const grade = aptBrandNameGrade(name);

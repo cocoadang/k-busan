@@ -3,15 +3,25 @@ import { compareAptCommutes, straightLineKm, type AptCoordinates, type AptTransi
 export type AptTransitNetwork = {
   updatedOn: string;
   stations: AptCoordinates[];
-  edges: [from: number, to: number, transfer: 0 | 1, scheduledRideSeconds?: number][];
+  edges: [from: number, to: number, transfer: 0 | 1, scheduledRideSeconds?: number, shinbundangDirection?: 1 | 2][];
   gtxA?: { method: string; timetableSnapshot: string };
+  shinbundang?: {
+    operator: string;
+    sourceUrl: string;
+    observedOn: string;
+    appliesToGraph: string;
+    method: 'adjacent-ride-and-dwell';
+    intermediateDwellSeconds: 30;
+    stationCodes: string[];
+    directionalSegments: number;
+  };
   lines: string[];
 };
 type Duration = { walking: number; rail: number; transfer: number; waiting: number };
 export type AptCommute = { minutes: number; km: number; mode: 'rail' | 'walk' | 'bus' | 'mixed'; source?: 'kakao'; centerFallback?: true; comparedEntrances?: number; duration?: Duration; transfers?: number; railTransfers?: number; boardings?: AptTransitBoardings };
 
 type Trip = { minutes: number; km: number; duration: Duration; railTransfers: number; boardsAtStart: boolean };
-type Connection = { from: number; km: number; minutes: number; rail: boolean };
+type Connection = { from: number; km: number; minutes: number; rail: boolean; direction: 0 | 1 | 2 };
 
 const accessLimitKm = 3;
 const footSpeedKmh = 4.5;
@@ -22,10 +32,10 @@ const walkMinutes = (km: number) => km * 60 / footSpeedKmh;
 export function aptCommutePlanner(network: AptTransitNetwork, offices: AptCoordinates[]) {
   const { stations, edges } = network;
   const incoming: Connection[][] = stations.map(() => []);
-  for (const [from, to, transfer, scheduledRideSeconds] of edges) {
+  for (const [from, to, transfer, scheduledRideSeconds, shinbundangDirection] of edges) {
     const gap = straightLineKm(stations[from], stations[to]);
     const km = gap * (transfer ? walkingPenalty : 1.1);
-    incoming[to].push({ from, km, rail: !transfer, minutes: transfer ? 4 + walkMinutes(km) : scheduledRideSeconds != null ? scheduledRideSeconds / 60 : 0.6 + km * 60 / 38 });
+    incoming[to].push({ from, km, rail: !transfer, direction: !transfer && network.shinbundang ? shinbundangDirection ?? 0 : 0, minutes: transfer ? 4 + walkMinutes(km) : scheduledRideSeconds != null ? scheduledRideSeconds / 60 : 0.6 + km * 60 / 38 });
   }
   function closeStations(point: AptCoordinates) {
     return stations.map((station, index) => ({ index, km: straightLineKm(station, point) * walkingPenalty }))
@@ -34,32 +44,45 @@ export function aptCommutePlanner(network: AptTransitNetwork, offices: AptCoordi
   }
   const networksToOffices = offices.map(office => {
     const best: (Trip | undefined)[] = [];
-    const settled = new Set<number>();
-    for (const { index, km } of closeStations(office)) best[index] = { minutes: walkMinutes(km), km, railTransfers: 0, boardsAtStart: false, duration: { walking: walkMinutes(km), rail: 0, transfer: 0, waiting: 0 } };
+    // Separate route states by first documented direction; a cheaper suffix
+    // may cost more after the same-train dwell at its first station.
+    const pending = new Set<number>();
+    for (const { index, km } of closeStations(office)) {
+      pending.add(index * 3);
+      best[index * 3] = { minutes: walkMinutes(km), km, railTransfers: 0, boardsAtStart: false, duration: { walking: walkMinutes(km), rail: 0, transfer: 0, waiting: 0 } };
+    }
     for (;;) {
       let next = -1;
       let shortest = Infinity;
-      for (let index = 0; index < stations.length; index++) {
+      for (const index of pending) {
         const path = best[index];
-        if (path && !settled.has(index) && path.minutes < shortest) {
+        if (path && (path.minutes < shortest || (path.minutes === shortest && index < next))) {
           next = index;
           shortest = path.minutes;
         }
       }
       if (next < 0) break;
-      settled.add(next);
+      pending.delete(next);
       const path = best[next]!;
-      for (const edge of incoming[next]) {
+      for (const edge of incoming[Math.floor(next / 3)]) {
         if (!edge.rail && path.duration.rail === 0) continue;
-        const minutes = edge.minutes + path.minutes;
-        if (minutes >= (best[edge.from]?.minutes ?? Infinity)) continue;
+        const dwell = edge.direction && edge.direction === next % 3 ? (network.shinbundang?.intermediateDwellSeconds ?? 0) / 60 : 0;
+        const legMinutes = edge.minutes + dwell;
+        const minutes = legMinutes + path.minutes;
+        const state = edge.from * 3 + edge.direction;
+        if (minutes >= (best[state]?.minutes ?? Infinity)) continue;
+        pending.add(state);
         const leg = edge.rail ? 'rail' : 'transfer';
-        best[edge.from] = { minutes, km: edge.km + path.km, railTransfers: path.railTransfers + Number(!edge.rail),
+        best[state] = { minutes, km: edge.km + path.km, railTransfers: path.railTransfers + Number(!edge.rail),
           boardsAtStart: edge.rail,
-          duration: { ...path.duration, [leg]: path.duration[leg] + edge.minutes } };
+          duration: { ...path.duration, [leg]: path.duration[leg] + legMinutes } };
       }
     }
-    return best;
+    return stations.map((_, index) => {
+      const routes = best.slice(index * 3, index * 3 + 3);
+      return routes.reduce<Trip | undefined>((winner, route) =>
+        route && (!winner || route.minutes < winner.minutes) ? route : winner, undefined);
+    });
   });
 
   return (origin: AptCoordinates): (AptCommute | null)[] => {

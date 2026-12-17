@@ -16,6 +16,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
+from apt_search_gap_smoke import verify_apt_search_gap_receipts
 from official_egress import validate_official_egress
 
 SERVICE = os.environ.get("CLOUD_RUN_SERVICE")
@@ -256,6 +257,7 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
             and {"2", "5", "9", "신분당"}.issubset(network.get("lines", [])),
             "Apt transit network is missing or incomplete")
     search = json.loads(read(origin, "/api/apt/search"))
+    verify_apt_search_gap_receipts(search)
     # Two original Seoul entries contain fewer than 1,000 verified residential households.
     # Exactly three previously published Seoul rental management records are
     # now represented by their verified combined developments. Check those

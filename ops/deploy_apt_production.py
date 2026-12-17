@@ -799,6 +799,17 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
             and sk_map.get("outline") == naeson[sk_id].get("outline") == sk_survey["outline"]
             and sk_map.get("coordinates") == naeson[sk_id].get("coordinates") == sk_survey["coordinates"],
             "Naeson Xi SK VIEW must serve the same surveyed outline and point in both views")
+    for public_rows in (by_id, map_by_id):
+        sk_school = public_rows[sk_id]["grades"][5]
+        el_school = public_rows["A10025188"]["grades"][5]
+        require(sk_school.get("score") == 7 and sk_school.get("schoolDistanceMetres") == 247.186
+                and sk_school.get("distanceBasis") == "boundary" and "247m" in sk_school.get("label", "")
+                and "503m" not in sk_school.get("label", ""),
+                "Naeson SK VIEW school score must use the representative mapped boundary")
+        require(el_school.get("score") == 7 and el_school.get("schoolDistanceMetres") == 229.369
+                and "인덕원초 배정구역 기준" in el_school.get("label", "")
+                and public_rows["A10025188"]["schoolEnrollment2027"].get("coverage") == "split-zone",
+                "El Centro must retain split assignments and one zone-paired school distance")
     naeson_sk = json.loads(read(origin, "/api/apt/market-history?complex=A10020620"))
     require(len(naeson_sk.get("rightsRows", [])) == 14 and naeson["A10020620"]["tradeKind"] in (1, 2)
             and sum(row[-1] == "입주권" for row in naeson_sk["rightsRows"]) == 10,

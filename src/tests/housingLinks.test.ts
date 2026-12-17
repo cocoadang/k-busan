@@ -4,16 +4,10 @@ import {ProjectTimelineView} from '../../apps/redevelopment/screens/ProjectTimel
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {getHousingLink,getHousingMapLink,getHousingApartmentLink} from '../utils/housingLinks';
-test('Chokjin project links to its own lineage rather than another apartment',()=>{
- const url=new URL(getHousingLink('chokjin-3')!.href);
- assert.equal(url.searchParams.get('view'),'REDEVELOPMENT');
- assert.equal(url.searchParams.get('lineage'),'chokjin3_redevelopment');
- assert.equal(url.searchParams.get('complex'),null);
-});
 test('Samik project links to the existing Samick apartment asset; unrelated projects stay unlinked',()=>{
  const url=new URL(getHousingLink('samik-beach')!.href);
  assert.equal(url.searchParams.get('complex'),'busan_samick_beach');
- for (const id of ['gwacheon-5','gwacheon-89','gwacheon-10','udong-3','unknown']) assert.equal(getHousingLink(id),null);
+ for (const id of ['chokjin-3','gwacheon-5','gwacheon-89','gwacheon-10','udong-3','unknown']) assert.equal(getHousingLink(id),null);
 });
 test('map price links preserve the selected 59/84 group in both direct and project links',()=>{
  for(const area of ['59','84'] as const){
@@ -60,7 +54,9 @@ test('the timeline labels project type and preserves only applicable analysis li
  const render = (id: string) => renderToStaticMarkup(createElement(ProjectTimelineView,{
    selectedProjectId:id, onSelectProject:()=>{}, events:[],
  }));
- assert.match(render('chokjin-3'), />재개발<.*사업성 분석 보기/);
+ const chokjin = render('chokjin-3');
+ assert.match(chokjin, />재개발</);
+ assert.doesNotMatch(chokjin, /사업성 분석 보기|chokjin3_redevelopment/);
  assert.match(render('samik-beach'), />재건축<.*실거래가 분석 보기/);
  assert.doesNotMatch(render('udong-3'), /사업성 분석 보기|실거래가 분석 보기/);
 });

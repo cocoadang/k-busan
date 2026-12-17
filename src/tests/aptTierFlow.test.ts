@@ -142,3 +142,27 @@ test('official Poreon rights fill the same ordinary gap without changing other i
   const misdated={...raw,periods:{'2022-03':{...raw.periods['2022-03'],start:'2022-01-01'}}};
   assert.equal(withPoreonFlowRights(data,misdated),data);
 });
+
+test('separate right types remain supplemental to the ordinary-sale series and do not bypass benchmark provenance',()=>{
+  const revision='a'.repeat(64);
+  const base={...data,revision};
+  const i=(label:string)=>data.periods.findIndex(p=>p.label===label);
+  const low=i('2022-03'), normal=i('2026-06');
+  const row=(j:number)=>({start:data.periods[j].start,end:data.periods[j].end,
+    byKind:{'입주권':[65,3] as [number,number], '분양권':[55,2] as [number,number]}});
+  const raw={area:'둔촌' as const,sample:['A10021122','올림픽파크 포레온',12032] as [string,string,number],
+    baseRevision:revision,periods:{},typedPeriods:{'2022-03':row(low),'2026-06':row(normal),'2006-01':row(0)}};
+  const result=withPoreonFlowRights(base,raw);
+  const area=result.areas['둔촌'];
+  assert.notEqual(area,base.areas['둔촌']);
+  assert.deepEqual(area.rightObservations?.[low],row(low).byKind);
+  assert.deepEqual(area.rightObservations?.[normal],row(normal).byKind);
+  assert.equal(area.rightObservations?.[0],undefined);
+  assert.deepEqual(area.points[normal],base.areas['둔촌'].points[normal]);
+  assert.equal(area.rightPeriods?.[normal],undefined);
+  assert.deepEqual(area.points[low],[65,3]);
+  assert.equal(area.rightPeriods?.[low],'입주권');
+  assert.equal(result.areas.압구정,base.areas.압구정);
+  assert.equal(withPoreonFlowRights(base,{...raw,baseRevision:undefined}),base);
+  assert.equal(withPoreonFlowRights(base,{...raw,baseRevision:'b'.repeat(64)}),base);
+});

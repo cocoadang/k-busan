@@ -6,6 +6,7 @@ import { ApartmentSearchResultCard, RepresentativeSchoolDetail, SchoolEnrollment
 import { findAptMatches, type SearchQuery } from '../housing/aptSearchMatches';
 import type { AptCommute, AptTransitNetwork } from '../housing/aptTransitRouting';
 import { aptSchoolEnrollmentNotice } from '../housing/aptSchoolEnrollmentNotice';
+import { reviewedAptSchoolAssignment, reviewedAptSchoolGrade } from '../housing/aptReviewedSchoolRoutes';
 import { applyAptRepresentativeSchoolDistance } from '../housing/aptRepresentativeSchoolDistance';
 
 const complex: Complex = {
@@ -108,5 +109,28 @@ test('school detail shared by search and map shows one metric while retaining as
       assert.match(html, /공식 학구도|교육지원청 확정 공고/);
       if (id === 'A10025188') assert.match(html, /포일초등학교·인덕원초등학교 \(주소별 다름\).*인덕원초 배정구역 기준/);
     }
+  }
+});
+
+test('Gracium preserves its dated split assignment separately from the single estimated distance', () => {
+  const id = 'A10025263';
+  const reviewed = reviewedAptSchoolAssignment(id);
+  const grade = reviewedAptSchoolGrade(id);
+  assert.ok(reviewed);
+  assert.ok(grade);
+  assert.deepEqual(reviewed.zones.map(z => z.zoneId), ['Z000100260', 'Z000100267']);
+  assert.equal(reviewedAptSchoolAssignment('A10025010'), undefined);
+  const candidate: Complex = { ...complex, id, reviewedSchoolAssignment: reviewed,
+    grades: [...complex.grades.slice(0, 5), grade] };
+  const [match] = findAptMatches({ minimum: 0, maximum: 250000, workplaces: [] },
+    { directory: [candidate], prices: { [id]: [['2026-12-01', 59.97, 228000, 8]] } });
+  const search = renderToStaticMarkup(createElement(ApartmentSearchResultCard, { match, rank: 1, workplaces: [] }));
+  const marketDetail = renderToStaticMarkup(createElement('div', null,
+    createElement(SchoolEnrollmentNote, { reviewed }), createElement(RepresentativeSchoolDetail, { grade })));
+  for (const html of [search, marketDetail]) {
+    assert.match(html, /2026\.09\.20 기준\): 서울강덕초등학교·서울고덕초등학교 \(주소별 다름\)/);
+    assert.match(html, /서울고덕초등학교 · 보행망 66m 추정/);
+    assert.equal(html.split('66m').length - 1, 1);
+    assert.doesNotMatch(html, /359m|2027학년도|선택 가능|32개 동|21개 동/);
   }
 });

@@ -51,10 +51,9 @@ export function reviewedAptSchoolGrade(id: string): AptLocationGrade | undefined
   const distance = route.meters;
   const oneRoad = route.crossings === 1;
   const grade = Math.min(4, 5 - [200, 350, 500, 750].filter(limit => distance > limit).length);
-  const schools = routes.map(candidate => candidate.name).join(' / ');
   return {
     grade,
-    label: schools + measuredDistance(route) + ' · ' + (oneRoad ? '차도 횡단 1회 확인' : '횡단 차로 미확인'),
+    label: route.name + measuredDistance(route) + ' · ' + (oneRoad ? '차도 횡단 1회 확인' : '횡단 차로 미확인'),
     ...(oneRoad && { crossings: 1 }),
     summary,
     source: route.distanceKind === 'straight' ? route.reference : evidence.schoolZones,

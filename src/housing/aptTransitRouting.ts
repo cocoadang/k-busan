@@ -8,7 +8,7 @@ export type AptTransitNetwork = {
   lines: string[];
 };
 type Duration = { walking: number; rail: number; transfer: number; waiting: number };
-export type AptCommute = { minutes: number; km: number; mode: 'rail' | 'walk' | 'bus' | 'mixed'; source?: 'kakao'; comparedEntrances?: number; duration?: Duration; transfers?: number; railTransfers?: number; boardings?: AptTransitBoardings };
+export type AptCommute = { minutes: number; km: number; mode: 'rail' | 'walk' | 'bus' | 'mixed'; source?: 'kakao'; centerFallback?: true; comparedEntrances?: number; duration?: Duration; transfers?: number; railTransfers?: number; boardings?: AptTransitBoardings };
 
 type Trip = { minutes: number; km: number; duration: Duration; railTransfers: number; boardsAtStart: boolean };
 type Connection = { from: number; km: number; minutes: number; rail: boolean };

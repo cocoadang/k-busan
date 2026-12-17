@@ -2,6 +2,7 @@ import { Fragment, useMemo, useState, type FormEvent } from 'react';
 import type { AptOutline, AptOutlineSource } from '../../../src/housing/aptComplexOutline';
 import { locationGradeAxes } from '../../../src/components/ApartmentRadar';
 import { maxAptLocationScore, readAptLocationScore, type AptLocationGrade } from '../../../src/housing/aptLocationScores';
+import type { AptSchoolEnrollmentNotice } from '../../../src/housing/aptSchoolEnrollmentNotice';
 import { aptSearchArea } from '../../../src/housing/aptBudgetSales';
 import { WorkplaceField, type WorkplaceInput } from './AptWorkplaceField';
 import { findAptMatches, type AptSearchFeed, type AptUnitType, type SearchQuery } from '../../../src/housing/aptSearchMatches';
@@ -14,7 +15,7 @@ import { mixedTenureHouseholds, usesMixedTenureResidentialRegister } from '../..
 import { aptComplexGroup, aptDisplayName } from '../../../src/housing/aptComplexNames';
 
 type Grades = AptLocationGrade[];
-export type Complex = { marketOnly?: boolean; id: string; name: string; dong: string; district: string; region: string; livingArea?: string; homes: number; address: string; approvalDate?: string | null; coordinates?: [number, number]; routeEntrances?: [number, number][]; outline?: AptOutline; outlineSource?: AptOutlineSource; outlineReference?: string; unitTypes?: AptUnitType[]; details?: CardDetails; grades: Grades };
+export type Complex = { schoolEnrollment2027?: AptSchoolEnrollmentNotice; marketOnly?: boolean; id: string; name: string; dong: string; district: string; region: string; livingArea?: string; homes: number; address: string; approvalDate?: string | null; coordinates?: [number, number]; routeEntrances?: [number, number][]; outline?: AptOutline; outlineSource?: AptOutlineSource; outlineReference?: string; unitTypes?: AptUnitType[]; details?: CardDetails; grades: Grades };
 export type SearchFeed = AptSearchFeed<Complex> & { revision?: string };
 type TierFeed = { revision: string; tiers: AptRecommendationTiers };
 const pageSize = 24;
@@ -76,6 +77,13 @@ export function ApartmentFacts({ complex }: { complex: Complex }) {
       <dd className="font-medium tabular-nums text-slate-900" aria-label={value === '—' ? '미확인' : undefined}>{value}</dd>
     </div>)}
   </dl>;
+}
+
+export function SchoolEnrollmentNote({ notice }: { notice?: AptSchoolEnrollmentNotice }) {
+  return notice ? <p className="mt-1 text-xs text-slate-600">
+    {notice.academicYear}학년도 통학구역: {notice.school.name}
+    {' · '}<a className="underline" href={notice.noticeUrl}>교육지원청 확정 공고</a>
+  </p> : null;
 }
 
 export function LocationRadar({ grades, compact = false }: { grades: Grades; compact?: boolean }) {
@@ -203,6 +211,7 @@ export function ApartmentSearchResultCard({ match, workplaces, rank }: {
       </dl>}
       <LocationRadar grades={complex.grades} compact />
     </div>
+    <SchoolEnrollmentNote notice={complex.schoolEnrollment2027} />
   </li>;
 }
 

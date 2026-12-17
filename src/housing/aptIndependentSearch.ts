@@ -57,6 +57,7 @@ import { isAptReferenceExpansion } from './aptReferenceExpansion';
 import officialStock from './aptOfficialRepresentativeStock.json';
 import { aptLivingArea } from './aptLivingAreas';
 import { aptSchoolBoundaryGrade, selectAptReviewedSchool } from './aptSchoolBoundaryDistances';
+import { aptSchoolEnrollmentNotice } from './aptSchoolEnrollmentNotice';
 
 type Grade = AptLocationGrade;
 type Grades = Grade[];
@@ -520,8 +521,10 @@ function aptPublicComplex(complex: Omit<Complex, 'seedSalesJson'>) {
     selectAptReviewedSchool(locationEvidence[5], reviewedAptSchoolGrade(complex.id)), complex.id,
   );
   const livingArea = aptLivingArea(complex.id, complex.lawd);
+  const schoolEnrollment2027 = aptSchoolEnrollmentNotice({ ...complex, homes }, 2027);
   return {
     ...complex, homes, address,
+    ...(schoolEnrollment2027 ? { schoolEnrollment2027 } : {}),
     ...(livingArea ? { livingArea } : {}),
     ...(coordinates ? { coordinates } : {}),
     details: { ...complex.details, ...official, rentalShare: official.rentalShare ?? complex.details?.rentalShare },

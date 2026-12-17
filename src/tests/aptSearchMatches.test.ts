@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { findAptMatches } from '../housing/aptSearchMatches';
+import type { AptCommute } from '../housing/aptTransitRouting';
+import type { SearchQuery } from '../housing/aptSearchMatches';
 import type { Sale } from '../housing/aptBudgetSales';
 import { aptProjectTimelineUrl, aptRedevelopmentPlaces } from '../housing/aptRedevelopmentPlaces';
 import { REDEVELOPMENT_SEED_PROJECTS } from '../registry/redevelopmentRegistry';
@@ -64,4 +66,44 @@ test('budget search uses inclusive 40㎡ and 60㎡ boundaries', () => {
   const results = { directory, prices };
   assert.deepEqual(findAptMatches(query, results).map(row => row.listing[1]).sort((a, b) => a - b),
     [40, 40, 59.99, 59.99, 60, 60]);
+});
+
+test('the full eligible cohort uses only common axes and common per-workplace routes', () => {
+  const make = (scores: (number|null)[]) => scores.map(score => ({grade: score === null ? null : 3, score}));
+  const shortlist = [
+    {id:'a',name:'A',grades:make([0,8,6,4,2,10])},
+    {id:'b',name:'B',grades:make([0,8,6,4,2,null])},
+    {id:'outside-budget',name:'C',grades:make([null,null,null,null,null,null])},
+  ];
+  const sales: Record<string, Sale[]> = {
+    a: [['2026-11-01',59,60_000,8]],
+    b: [['2026-11-01',59,60_000,8]],
+    'outside-budget': [['2026-11-01',59,140_000,8]],
+  };
+  const searchFeed={directory:shortlist,prices:sales};
+  const tiers={a:{name:'동일',rank:1},b:{name:'동일',rank:1}};
+  const options: SearchQuery = {minimum:60_000,maximum:90_000,workplaces:[]};
+  const office: SearchQuery['workplaces'][number] = {number:1,place:{label:'회사1',address:'서울',coordinates:[37.5,127]}};
+  const verified = (minutes:number): AptCommute => ({minutes,km:1,mode:'walk',source:'kakao'});
+  const partial: AptCommute = {minutes:8,km:1,mode:'bus',source:'kakao'};
+  const estimated: AptCommute = {minutes:5,km:1,mode:'walk'};
+  const common = [true,true,true,true,true,false];
+  const noOffices=findAptMatches(options,searchFeed,null,undefined,tiers);
+  assert.deepEqual(noOffices.map(row=>row.locationComparison),[common,common]);
+  assert.deepEqual(noOffices.map(row=>row.points.location),[20,20]);
+  assert.deepEqual(noOffices.map(row=>row.points.verifiedWeight),[90,90]);
+  assert.equal(noOffices[0].complex.grades[5].score,10); // Detail evidence is not erased.
+  assert.equal(noOffices[1].complex.grades[5].score,null);
+
+  const one=findAptMatches({...options,workplaces:[office]},searchFeed,null,
+    new Map([['a',[verified(5)]],['b',[estimated]]]),tiers);
+  assert.deepEqual(one.map(x=>[x.points.location,x.points.commute,x.points.verifiedWeight]),[[10,null,65],[10,null,65]]);
+  assert.deepEqual(one[0].commuteComparison,[false]);
+  assert.equal(one[0].commutes[0]?.minutes,5);
+
+  const two=findAptMatches({...options,workplaces:[office,{...office,number:2}]},searchFeed,null,
+    new Map([['a',[verified(5),verified(5)]],['b',[verified(5),partial]]]),tiers);
+  assert.deepEqual(two.map(x=>[x.points.location,x.points.commute,x.points.verifiedWeight]),[[10,15,80],[10,15,80]]);
+  assert.deepEqual(two[0].commuteComparison,[true,false]);
+  assert.equal(two[1].commutes[1]?.minutes,8);
 });

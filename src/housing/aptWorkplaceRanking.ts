@@ -115,6 +115,12 @@ export function aptLivingRankPoints(rank?: number) {
   return 20 * clamp01((5 - rank) / 4);
 }
 
+export const aptRankingHexAxisCount = 6;
+
+export function validAptRankingAxisScore(score: number | null | undefined): score is number {
+  return typeof score === 'number' && Number.isFinite(score) && score >= 0 && score <= maxAptLocationScore;
+}
+
 export function aptPriorityBreakdown(
   routes: (CommuteTime | number | null)[],
   price: number,
@@ -122,11 +128,12 @@ export function aptPriorityBreakdown(
   locationScores: (number | null)[],
   tierRank?: number,
 ) {
-  const locationScore = locationScores.reduce<number>((sum, score) => sum + (score ?? maxAptLocationScore / 2), 0)
-    / (6 * maxAptLocationScore);
-  // Keep 30:30 for two offices, and preserve the previous 1:4 location/commute emphasis for one.
-  const [locationWeight, commuteWeight] = routes.length === 0 ? [60, 0]
-    : routes.length === 1 ? [12, 48] : [30, 30];
+  const checkedAxes = locationScores.slice(0, aptRankingHexAxisCount).filter(validAptRankingAxisScore);
+  const [locationWeight, commuteWeight] = routes.length === 0 ? [60, 0] : [30, 30];
+  const axisWeight = locationWeight / aptRankingHexAxisCount;
+  const location = checkedAxes.length
+    ? axisWeight * checkedAxes.reduce((sum, score) => sum + score, 0) / maxAptLocationScore
+    : null;
   const checkedCommutes = routes.flatMap(route => {
     const score = verifiedAptCommuteScore(route);
     return score ? [score.points] : [];
@@ -136,11 +143,11 @@ export function aptPriorityBreakdown(
     * commuteWeight / (100 * routes.length) : null;
   const pricePoints = aptBudgetPricePoints(price, priceRange);
   const tier = aptLivingRankPoints(tierRank);
-  return { price: pricePoints, tier, location: locationWeight * locationScore, commute,
-    verifiedWeight: locationWeight + verifiedCommuteWeight + (tier === null ? 0 : 20) + (pricePoints === null ? 0 : 20) };
+  return { price: pricePoints, tier, location, commute,
+    verifiedWeight: checkedAxes.length * axisWeight + verifiedCommuteWeight + (tier === null ? 0 : 20) + (pricePoints === null ? 0 : 20) };
 }
 
 export function aptPriority(...args: Parameters<typeof aptPriorityBreakdown>) {
   const { price, tier, location, commute } = aptPriorityBreakdown(...args);
-  return (price ?? 0) + (tier ?? 0) + location + (commute ?? 0);
+  return (price ?? 0) + (tier ?? 0) + (location ?? 0) + (commute ?? 0);
 }

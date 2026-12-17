@@ -13,9 +13,9 @@ test('two workplaces are weighted equally and both influence priority', () => {
   assert.ok(nearBoth > aptPriority([walk(2), null], 70_000, range, sixFives));
 });
 
-test('affordability and higher location scores increase priority with or without a workplace', () => {
+test('higher prices within the budget and higher location scores increase priority with or without a workplace', () => {
   for (const distances of [[], [walk(3)]]) {
-    assert.ok(aptPriority(distances, 60_000, range, sixFives) > aptPriority(distances, 80_000, range, sixFives));
+    assert.ok(aptPriority(distances, 80_000, range, sixFives) > aptPriority(distances, 60_000, range, sixFives));
     assert.ok(aptPriority(distances, 70_000, range, [10, 10, 10, 10, 10, 10]) > aptPriority(distances, 70_000, range, sixFives));
   }
   assert.equal(aptPriority([walk(0)], 70_000, [70_000, 70_000], [10, 10, 10, 10, 10, 10], 1), 100);
@@ -29,21 +29,26 @@ test('Korean coordinates use latitude first and return straight-line kilometres'
   assert.ok(km > 11 && km < 11.2);
 });
 
-test('full price and living-tier gains are each 20 points independent of office count', () => {
+test('price and living-tier weights are independent of office count', () => {
   for (const routes of [[walk(10)], [walk(10), walk(10)], []]) {
-    const gap = aptPriority(routes, 60_000, range, sixFives) - aptPriority(routes, 160_000, range, sixFives);
-    assert.ok(Math.abs(gap - 20) < 1e-9);
+    const gap = aptPriority(routes, range[1], range, sixFives) - aptPriority(routes, range[0], range, sixFives);
+    assert.equal(gap, 5);
     assert.equal(aptPriority(routes, 60_000, range, sixFives, 1) - aptPriority(routes, 60_000, range, sixFives, 5), 20);
   }
 });
 
-test('price slope stays fixed for narrow ranges and a capped one-sided budget', () => {
-  const narrow = [330_000, 380_000] as const;
-  assert.equal(aptBudgetPricePoints(356_300, narrow)?.toFixed(2), '14.74');
-  assert.equal(aptBudgetPricePoints(353_000, narrow)?.toFixed(2), '15.40');
-  assert.equal(aptBudgetPricePoints(400_000, [0, 400_000]), 0);
-  assert.equal(aptBudgetPricePoints(300_000, [0, 400_000]), 20);
-  assert.equal(aptBudgetPricePoints(200_000, [0, Infinity]), null);
+test('price points use the entered maximum across one-sided and two-sided budgets', () => {
+  const budget = [200_000, 220_000] as const;
+  assert.equal(aptBudgetPricePoints(200_000, budget)?.toFixed(1), '18.2');
+  assert.equal(aptBudgetPricePoints(218_000, budget)?.toFixed(1), '19.8');
+  assert.equal(aptBudgetPricePoints(218_000, budget), aptBudgetPricePoints(218_000, [0, 220_000]));
+  assert.equal(aptBudgetPricePoints(220_000, budget), 20);
+  assert.equal(aptBudgetPricePoints(240_000, budget), 20);
+  assert.equal(aptBudgetPricePoints(200_000, [150_000, Infinity]), null);
+  assert.equal(aptBudgetPricePoints(200_000, [0, 0]), null);
+});
+
+test('living tier points use the fixed tier scale', () => {
   assert.equal(aptLivingRankPoints(undefined), null);
   assert.equal(aptLivingRankPoints(2.5), 12.5);
   assert.equal(aptLivingRankPoints(5.2), 0);
@@ -58,11 +63,11 @@ test('missing tier or commuting evidence is not turned into a confirmed zero', (
 });
 
 test('a single workplace uses the same configured 40:30:30 split as two', () => {
-  const near = aptPriorityBreakdown([walk(4)], 60_000, range, [0, 0, 0, 0, 0, 0], 1);
-  const twoNear = aptPriorityBreakdown([walk(4),walk(4)], 60_000, range, [0, 0, 0, 0, 0, 0], 1);
+  const near = aptPriorityBreakdown([walk(4)], range[1], range, [0, 0, 0, 0, 0, 0], 1);
+  const twoNear = aptPriorityBreakdown([walk(4),walk(4)], range[1], range, [0, 0, 0, 0, 0, 0], 1);
   assert.deepEqual(near, {price:20,tier:20,location:0,commute:30,verifiedWeight:100});
   assert.deepEqual(near, twoNear);
-  assert.deepEqual(aptPriorityBreakdown([null], 60_000, range, sixFives, 1),
+  assert.deepEqual(aptPriorityBreakdown([null], range[1], range, sixFives, 1),
     {price:20,tier:20,location:15,commute:null,verifiedWeight:70});
 });
 
@@ -70,16 +75,16 @@ test('each door-to-door commute scores one point from ninety minutes onward', ()
   assert.deepEqual([5, 25, 45, 65, 75, 90, 120].map(aptCommutePoints), [100, 70, 40, 10, 6.4, 1, 1]);
   assert.ok(aptCommutePoints(89.9) > 1);
   assert.equal(aptCommutePoints(null), 0);
-  assert.ok(Math.abs(aptPriority([walk(5), walk(90)], 60_000, range, [0, 0, 0, 0, 0, 0]) - 35.15) < 1e-9);
+  assert.ok(Math.abs(aptPriority([walk(5), walk(90)], range[1], range, [0, 0, 0, 0, 0, 0]) - 35.15) < 1e-9);
 });
 
 test('with two offices, location and the average of both commute scores contribute 30 points each', () => {
   const low = [0, 0, 0, 0, 0, 0];
   const high = [10, 10, 10, 10, 10, 10];
-  assert.equal(aptPriority([null, null], range[0], range, high), 50);
-  assert.equal(aptPriority([walk(5), walk(5)], range[0], range, low), 50);
-  assert.equal(aptPriority([walk(5), null], range[0], range, low), 35);
-  assert.equal(aptPriority([walk(5), walk(5)], range[0], range, high, 1), 100);
+  assert.equal(aptPriority([null, null], range[1], range, high), 50);
+  assert.equal(aptPriority([walk(5), walk(5)], range[1], range, low), 50);
+  assert.equal(aptPriority([walk(5), null], range[1], range, low), 35);
+  assert.equal(aptPriority([walk(5), walk(5)], range[1], range, high, 1), 100);
 });
 
 

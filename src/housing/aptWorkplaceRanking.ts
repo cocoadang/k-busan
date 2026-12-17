@@ -99,14 +99,11 @@ export function compareAptCommutes(a: CommuteTime & { km: number }, b: CommuteTi
 
 export type AptRecommendationTier = { name: string; rank: number };
 export type AptRecommendationTiers = Readonly<Partial<Record<string, AptRecommendationTier>>>;
-const priceSpan = 100_000; // 10억 원, in 만원.
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
 
-export function aptBudgetPricePoints(price: number, [minimum, maximum]: readonly [number, number]) {
-  if (!Number.isFinite(price) || (minimum === 0 && !Number.isFinite(maximum))) return null;
-  // When only a ceiling is entered, use its last 10억 as the scoring window.
-  const floor = minimum === 0 ? Math.max(0, maximum - priceSpan) : minimum;
-  return 20 * clamp01(1 - (price - floor) / priceSpan);
+export function aptBudgetPricePoints(price: number, [, maximum]: readonly [number, number]) {
+  if (!Number.isFinite(price) || price <= 0 || !Number.isFinite(maximum) || maximum <= 0) return null;
+  return 20 * clamp01(price / maximum);
 }
 
 export function aptLivingRankPoints(rank?: number) {

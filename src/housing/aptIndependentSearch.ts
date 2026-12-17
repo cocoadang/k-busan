@@ -58,6 +58,7 @@ import officialStock from './aptOfficialRepresentativeStock.json';
 import { aptLivingArea } from './aptLivingAreas';
 import { aptSchoolBoundaryGrade, selectAptReviewedSchool } from './aptSchoolBoundaryDistances';
 import { aptSchoolEnrollmentNotice } from './aptSchoolEnrollmentNotice';
+import { applyAptRepresentativeSchoolDistance } from './aptRepresentativeSchoolDistance';
 
 type Grade = AptLocationGrade;
 type Grades = Grade[];
@@ -522,13 +523,17 @@ function aptPublicComplex(complex: Omit<Complex, 'seedSalesJson'>) {
   );
   const livingArea = aptLivingArea(complex.id, complex.lawd);
   const schoolEnrollment2027 = aptSchoolEnrollmentNotice({ ...complex, homes }, 2027);
+  const fullGrades = applyAptSchoolProximity(
+    applyAptHexAccess(locationEvidence, (hexAccess as unknown as Record<string, AptHexAccess>)[complex.id]), complex.id,
+  );
+  fullGrades[5] = applyAptRepresentativeSchoolDistance(complex.id, fullGrades[5], schoolEnrollment2027);
   return {
     ...complex, homes, address,
     ...(schoolEnrollment2027 ? { schoolEnrollment2027 } : {}),
     ...(livingArea ? { livingArea } : {}),
     ...(coordinates ? { coordinates } : {}),
     details: { ...complex.details, ...official, rentalShare: official.rentalShare ?? complex.details?.rentalShare },
-    grades: scoreAptLocation(applyAptSchoolProximity(applyAptHexAccess(locationEvidence, (hexAccess as unknown as Record<string, AptHexAccess>)[complex.id]),complex.id), homes, age),
+    grades: scoreAptLocation(fullGrades, homes, age),
   };
 }
 

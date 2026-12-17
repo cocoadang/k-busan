@@ -74,6 +74,15 @@
       "note": "2026년 9월 공식 학구도상 101~110동은 서울금호초 통학구역. 동산초는 인근 사립초. 실제 이용 출입구와 횡단 차로 미확인"
     },
     "A10025263": {
+      "assignment": {
+        "edition": "2026-09-20",
+        "coverage": "split-zone",
+        "zones": [
+          {"schoolId":"B000002166","name":"서울강덕초등학교","zoneId":"Z000100260"},
+          {"schoolId":"B000002165","name":"서울고덕초등학교","zoneId":"Z000100267"}
+        ],
+        "source": "https://www.data.go.kr/data/15159265/fileData.do"
+      },
       "routes": [
         {
           "name": "서울강덕초등학교",

@@ -73,3 +73,16 @@ test('provider time from a substituted complex center is still shown but does no
   assert.match(html, /통근<\/dt><dd[^>]*>미확인/);
   assert.match(html, /확인 항목 배점 50점/);
 });
+
+test('a verified individual trip still shows its own score when it cannot enter the common ranking', () => {
+  const price = ['2026-12-01', 59.97, 228000, 8] as const;
+  const second = { ...complex, id: 'A10026208', name: '비교 단지' };
+  const matches = findAptMatches({ minimum: 0, maximum: 250000, workplaces },
+    { directory: [complex, second], prices: { [complex.id]: [[...price]], [second.id]: [[...price]] } },
+    null, new Map([[complex.id, [route, null]]]));
+  const match = matches.find(m => m.complex.id === complex.id)!;
+  const html = renderToStaticMarkup(createElement(ApartmentSearchResultCard, { match, rank: 1, workplaces }));
+  assert.match(html, /통근 40.5점 · 순위 미반영/);
+  assert.match(html, /통근<\/dt><dd[^>]*>미확인/);
+  assert.match(html, /확인 항목 배점 50점/);
+});

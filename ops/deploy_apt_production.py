@@ -207,6 +207,64 @@ def verify_representative_school(row):
                 "El Centro must retain both split assignments and its exact zone-paired school distance")
 
 
+def verify_official_school_zone_matches(rows, evidence):
+    provenance = evidence["provenance"]
+    complexes = evidence["complexes"]
+    method = "full-compound-gis-overlap"
+    require(len(complexes) == provenance["supported"] == 559,
+            "Official school-zone snapshot has an unexpected source coverage count")
+    expected = {
+        apt_id for apt_id, (lawd, parcel, homes, _, _) in complexes.items()
+        if apt_id in rows and rows[apt_id]["lawd"] == lawd and rows[apt_id]["parcel"] == parcel
+        and rows[apt_id]["homes"] == homes
+    }
+    published = {
+        apt_id for apt_id, row in rows.items()
+        if (row.get("reviewedSchoolAssignment") or {}).get("method") == method
+    }
+    require(published == expected,
+            f"Official school-zone identity coverage mismatch: missing={sorted(expected-published)}, extra={sorted(published-expected)}")
+    for apt_id in sorted(expected):
+        _, _, _, boundary_source, zones = complexes[apt_id]
+        coverage = "single-zone" if len({zone[0] for zone in zones}) == 1 else "split-zone"
+        require(not rows[apt_id].get("schoolEnrollment2027")
+                and rows[apt_id]["reviewedSchoolAssignment"] == {
+                    "edition": provenance["edition"], "method": method,
+                    "coverage": coverage, "boundarySource": boundary_source,
+                    "source": provenance["source"], "schoolIdentityEdition": provenance["schoolIdentityEdition"],
+                    "schoolIdentitySource": provenance["schoolIdentitySource"],
+                    "zones": [{"schoolId": school_id, "name": name, "zoneId": zone_id}
+                              for school_id, name, zone_id in zones],
+                }, f"Official school-zone source evidence is incorrect for {apt_id}")
+    for apt_id, coverage, zone_ids in (
+        ("A10020039", "single-zone", ["Z000106495"]),
+        ("A10020329", "split-zone", ["Z000102055", "Z000102056"]),
+    ):
+        sample = rows[apt_id]["reviewedSchoolAssignment"]
+        require(apt_id in published and sample["coverage"] == coverage
+                and [zone["zoneId"] for zone in sample["zones"]] == zone_ids,
+                f"Official school-zone control {apt_id} did not verify")
+    for apt_id in ("A10020620", "A10020038", "A10025188", "A10023519", "A10023160"):
+        require(rows[apt_id].get("schoolEnrollment2027") and not rows[apt_id].get("reviewedSchoolAssignment"),
+                f"Final school assignment does not take precedence for {apt_id}")
+    for apt_id, school_id, first, last in (
+        ("A10023519", "B000027079", 201, 215),
+        ("A10023160", "B000027078", 401, 412),
+    ):
+        notice = rows[apt_id]["schoolEnrollment2027"]
+        require(notice["confirmedAcademicYears"] == [2027] and notice["school"]["id"] == school_id
+                and notice["noticeNumber"] == "제2026-221호"
+                and notice["coverage"] == "residential-buildings"
+                and notice["buildings"] == list(range(first, last + 1)) and "boundaryDistance" not in notice,
+                f"2027 Yangju final school assignment does not verify for {apt_id}")
+    reviewed_gracium = rows["A10025263"]["reviewedSchoolAssignment"]
+    require("A10025263" not in published and reviewed_gracium["edition"] == "2026-09-20"
+            and reviewed_gracium["coverage"] == "split-zone"
+            and len(reviewed_gracium["zones"]) == 2,
+            "Existing reviewed Seoul school names must take precedence over bulk geometry")
+    return published
+
+
 def verify(origin, expected_entries=None, *, verify_cdn=False):
     health = json.loads(read(origin, "/api/health"))
     require(health.get("status") == "ok" and health.get("firestoreReady") is True, "Apt health check failed")
@@ -634,6 +692,12 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     require({row["id"] for row in map_directory["directory"]} == set(by_id) and "prices" not in map_directory,
             "Apt map directory is incomplete or contains transaction history")
     map_by_id = {row["id"]: row for row in map_directory["directory"]}
+    school_zone_evidence = json.loads((Path(__file__).resolve().parents[1] /
+                                        "src/housing/aptOfficialSchoolZoneMatch.20260920.json").read_text(encoding="utf-8"))
+    search_school_zones = verify_official_school_zone_matches(by_id, school_zone_evidence)
+    map_school_zones = verify_official_school_zone_matches(map_by_id, school_zone_evidence)
+    require(search_school_zones == map_school_zones, "Official school-zone coverage differs across search and map")
+    print(f"Verified {len(search_school_zones)} identity-backed official school zones in search and map", flush=True)
     require(all(row.get("livingArea") == living_areas.get(row["id"]) for row in map_directory["directory"]),
             "Verified Seoul living areas differ between the map and search")
     checked_boundaries = (boundary_distances.keys() | reviewed_eight.keys()) & by_id.keys()

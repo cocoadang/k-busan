@@ -8,9 +8,13 @@ type DistanceRoute = RouteEvidence & { meters: number; adjacent?: false } & (
 type AdjacentRoute = RouteEvidence & { meters?: number; crossings: 0; adjacent: true };
 export type AptReviewedSchoolAssignment = {
   edition: string;
-  coverage: 'split-zone';
+  coverage: 'split-zone' | 'single-zone';
   zones: readonly { schoolId: string; name: string; zoneId: string }[];
   source: string;
+  method?: 'full-compound-gis-overlap';
+  boundarySource?: 'gov24' | 'vworld' | 'osm';
+  schoolIdentityEdition?: string;
+  schoolIdentitySource?: string;
 };
 
 type Review = {

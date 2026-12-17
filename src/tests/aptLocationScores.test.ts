@@ -88,7 +88,8 @@ test('reviewed school walks replace representative-point penalties and retain sp
 
   const gracium = score('A10025263');
   assert.equal(gracium.score, 8);
-  assert.match(gracium.label ?? '', /서울강덕초등학교.*서울고덕초등학교.*66m/);
+  assert.match(gracium.label ?? '', /서울고덕초등학교.*66m 추정/);
+  assert.doesNotMatch(gracium.label ?? '', /서울강덕초등학교|359m/);
   assert.match(gracium.summary ?? '', /서울강덕초등학교 .*359m.*서울고덕초등학교 .*66m/);
   const uberfield = score('A10024433');
   assert.equal(uberfield.score, 9);

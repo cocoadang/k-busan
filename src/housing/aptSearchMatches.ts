@@ -1,5 +1,5 @@
 import { aptSearchSales, isNewerAptSale, type Sale } from './aptBudgetSales';
-import { aptPriorityBreakdown, isKoreanPoint, verifiedAptCommuteScore, type AptCoordinates, type AptWorkplace, type AptRecommendationTiers } from './aptWorkplaceRanking';
+import { aptPriorityBreakdown, aptRankingHexAxisCount, validAptRankingAxisScore, isKoreanPoint, verifiedAptCommuteScore, type AptCoordinates, type AptWorkplace, type AptRecommendationTiers } from './aptWorkplaceRanking';
 import { readAptLocationScore, type AptLocationGrade } from './aptLocationScores';
 
 import { aptCommutePlanner, type AptTransitNetwork, type AptCommute } from './aptTransitRouting';
@@ -11,7 +11,7 @@ type SearchableComplex = {
   id: string;
   name: string;
   coordinates?: [number, number];
-  grades: Pick<AptLocationGrade, 'grade' | 'score'>[];
+  grades: Pick<AptLocationGrade, 'grade' | 'score' | 'pending'>[];
 };
 
 export type AptSearchFeed<T> = { directory: T[]; prices: Record<string, Sale[]>; fallbackPrices?: Record<string, Sale> };
@@ -59,18 +59,27 @@ export function findAptMatches<T extends SearchableComplex>(
       // The graph estimate is a fallback, not a competing verified provider route.
       return route?.source === 'kakao' ? route : estimate;
     });
-    return [{ complex, listing, commutes, price: listing[2], usesOlderSale: Boolean(fallback) }];
+    const locationScores = Array.from({ length: aptRankingHexAxisCount }, (_, axis) => {
+      const metric = complex.grades[axis];
+      // A stale station value explicitly withheld from display is not ranking evidence.
+      if (!metric || (axis === 1 && metric.pending?.startsWith('경로 재확인 필요'))) return null;
+      const value = readAptLocationScore(metric);
+      return validAptRankingAxisScore(value) ? value : null;
+    });
+    return [{ complex, listing, commutes, price: listing[2], usesOlderSale: Boolean(fallback), locationScores }];
   });
   // Everyone competes on the same workplaces, even when only the first candidates
   // were checked by the route provider. Keep the original routes for each card.
   const commuteComparison = offices.map((_, index) => candidates.every(candidate =>
     verifiedAptCommuteScore(candidate.commutes[index] ?? null) !== null));
-  return candidates.map(candidate => {
+  const locationComparison = Array.from({ length: aptRankingHexAxisCount }, (_, axis) =>
+    candidates.length > 0 && candidates.every(candidate => candidate.locationScores[axis] !== null));
+  return candidates.map(({ locationScores, ...candidate }) => {
     const tier = tiers?.[candidate.complex.id];
     const rankingCommutes = candidate.commutes.map((route, index) => commuteComparison[index] ? route : null);
     const points = aptPriorityBreakdown(rankingCommutes, candidate.price, [query.minimum, query.maximum],
-      candidate.complex.grades.map(readAptLocationScore), tier?.rank);
-    const priority = (points.price ?? 0) + (points.tier ?? 0) + points.location + (points.commute ?? 0);
-    return { ...candidate, tier, points, priority, commuteComparison };
+      locationScores.map((score, axis) => locationComparison[axis] ? score : null), tier?.rank);
+    const priority = (points.price ?? 0) + (points.tier ?? 0) + (points.location ?? 0) + (points.commute ?? 0);
+    return { ...candidate, tier, points, priority, commuteComparison, locationComparison };
   }).sort((a, b) => b.priority - a.priority || a.price - b.price || a.complex.name.localeCompare(b.complex.name, 'ko'));
 }

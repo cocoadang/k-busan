@@ -116,20 +116,24 @@ export function RepresentativeSchoolDetail({ grade }: { grade?: AptLocationGrade
   </p>;
 }
 
-export function LocationRadar({ grades, compact = false }: { grades: Grades; compact?: boolean }) {
+export function LocationRadar({ grades, compact = false, rankingAxes }: { grades: Grades; compact?: boolean; rankingAxes?: readonly boolean[] }) {
   const point = (index: number, value: number) => {
     const radians = index * Math.PI / 3 - Math.PI / 2;
     const radius = 50 * value / maxAptLocationScore;
     return [70 + Math.cos(radians) * radius, 70 + Math.sin(radians) * radius];
   };
   const polygon = (value: number) => grades.map((_, index) => point(index, value).join(',')).join(' ');
-  const scores = grades.map(readAptLocationScore);
+  const scores = grades.map((metric, index) => compact && rankingAxes?.[index] === false ? null : readAptLocationScore(metric));
   const stationPending = grades[1]?.pending;
   const stationReview = stationPending?.startsWith('경로 재확인 필요') ? stationPending : undefined;
   const measured = scores.map((score, index) => score === null || (index === 1 && stationReview) ? null : point(index, score));
   const axisName = (index: number) => locationGradeAxes[index][1];
   const axisValue = (index: number) => index === 1 && stationReview ? '—' : scores[index] ?? '—';
-  const scoreLabel = compact ? scores.map((_, i) => `${axisName(i)} ${axisValue(i) === '—' ? '미확인' : axisValue(i) + '/10'}`).join(', ') : '';
+  const scoreLabel = compact ? scores.flatMap((_, i) => {
+    const value = axisValue(i);
+    return value === '—' ? [] : [`${axisName(i)} ${value}/10`];
+  }).join(', ') : '';
+  if (compact && !scoreLabel) return null;
   return <div className={compact
       ? 'flex min-w-0 flex-col items-center justify-center'
       : 'mt-3 flex items-center gap-2 border-t border-slate-200 pt-2'} role="group"
@@ -141,6 +145,7 @@ export function LocationRadar({ grades, compact = false }: { grades: Grades; com
         {measured.map((p, index) => {
           const [x, y] = point(index, 12);
           const next = measured[(index + 1) % measured.length];
+          if (compact && !p) return null;
           return <g key={locationGradeAxes[index][0]}>
             <text x={x} y={y} dominantBaseline="middle" textAnchor="middle" fontSize={compact ? 12 : 10}
               fontWeight={compact ? 600 : undefined} fill="currentColor">
@@ -151,7 +156,7 @@ export function LocationRadar({ grades, compact = false }: { grades: Grades; com
           </g>;
         })}
       </svg>
-      {compact && stationReview && <p className="max-w-40 text-center text-xs text-amber-800"
+      {compact && !rankingAxes && stationReview && <p className="max-w-40 text-center text-xs text-amber-800"
         title={stationReview}>역 경로 재확인 필요</p>}
       {!compact && <dl className="min-w-0 flex-1 space-y-1 text-xs">
         {scores.map((score, index) => {
@@ -190,57 +195,62 @@ type AptSearchMatch = ReturnType<typeof findAptMatches<Complex>>[number];
 export function ApartmentSearchResultCard({ match, workplaces, rank }: {
   match: AptSearchMatch; workplaces: SearchQuery['workplaces']; rank: number;
 }) {
-  const { complex, listing: [date, area, price], commutes, points, priority, usesOlderSale, tier, commuteComparison } = match;
+  const { complex, listing: [date, area, price], commutes, points, priority, usesOlderSale, tier, commuteComparison, locationComparison } = match;
   const name = aptDisplayName(complex);
-  const top = rank <= 3;
+  const showScore = points.verifiedWeight > 0;
+  const top = showScore && rank <= 3;
+  const showRoutes = commutes.some(Boolean);
+  const showRadar = locationComparison.some(Boolean);
   const components = [
     ['급지', points.tier, tier ? tier.name + ' · ' + tier.rank.toFixed(1) + '급지' : '확인된 생활권 급지 없음'],
     ['가격', points.price, '입력 예산을 기준으로 5,000만원당 1점 차이, 최대 20점'],
     ...(workplaces.length ? [['통근', points.commute, '모든 검색 결과에서 공통으로 확인된 회사 경로만 순위에 반영합니다.'] as const] : []),
-    ['육각형', points.location, undefined],
+    ['육각형', points.location, '모든 검색 결과에 공통으로 확인된 항목만 비교합니다.'],
   ] as const;
+  const scoredComponents = components.flatMap(([label, value, title]) => value === null ? [] : [[label, value, title] as const]);
   return <li className={`@container min-w-0 rounded-xl border p-3 sm:p-3.5 ${top ? 'border-blue-300 bg-blue-50/50' : 'border-slate-200 bg-white'}`}>
     <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2">
       <div className="min-w-0">
         <h3 className="flex items-start gap-1.5 text-sm font-semibold leading-tight">
-          <span className={`shrink-0 rounded px-1.5 py-0.5 text-xs font-bold tabular-nums ${top ? 'bg-blue-700 text-white' : 'bg-slate-100 text-slate-700'}`}>{rank}위</span>
+          {showScore && <span className={`shrink-0 rounded px-1.5 py-0.5 text-xs font-bold tabular-nums ${top ? 'bg-blue-700 text-white' : 'bg-slate-100 text-slate-700'}`}>{rank}위</span>}
           <a className="min-w-0 break-keep py-0.5 text-blue-800 [overflow-wrap:anywhere] hover:underline" href={`/?view=map&complex=${encodeURIComponent(complex.id)}&area=${area}`}>{name}</a>
         </h3>
         <p className="mt-0.5 text-xs tabular-nums text-slate-600">
           {complex.livingArea && <>{complex.livingArea} 생활권 · </>}{complex.homes.toLocaleString('ko-KR')}세대{aptComplexGroup(complex.id) ? ' · 통합 관리' : ''}
         </p>
       </div>
-      <div role="group" className="whitespace-nowrap text-right leading-none text-blue-900" aria-label={points.verifiedWeight < 100 ? `확인 점수 ${formatScore(priority)}점, 확인 항목 배점 ${points.verifiedWeight}점` : `종합 ${formatScore(priority)}점`}>
+      {showScore && <div role="group" className="whitespace-nowrap text-right leading-none text-blue-900" aria-label={points.verifiedWeight < 100 ? `확인 점수 ${formatScore(priority)}점, 확인 항목 배점 ${points.verifiedWeight}점` : `종합 ${formatScore(priority)}점`}>
         <strong className="text-lg tabular-nums">{formatScore(priority)}</strong><span className="ml-0.5 text-xs">{points.verifiedWeight < 100 ? `/${points.verifiedWeight}점` : '점'}</span>
-      </div>
+      </div>}
     </div>
     <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 tabular-nums">
       <strong className="whitespace-nowrap text-base">{formatPrice(price)}</strong>
       <span className="text-xs text-slate-600">{area}㎡</span>
       {usesOlderSale && <time dateTime={date} className="text-xs text-slate-600">{date} 계약</time>}
     </div>
-    <dl aria-label="종합 점수 구성" className="mt-1.5 flex flex-wrap gap-1.5 text-xs tabular-nums">
-      {components.map(([label, value, title]) => <div key={label} title={title} className="inline-flex items-baseline gap-1 rounded-md bg-slate-100 px-1.5 py-0.5">
+    {scoredComponents.length > 0 && <dl aria-label="종합 점수 구성" className="mt-1.5 flex flex-wrap gap-1.5 text-xs tabular-nums">
+      {scoredComponents.map(([label, value, title]) => <div key={label} title={title} className="inline-flex items-baseline gap-1 rounded-md bg-slate-100 px-1.5 py-0.5">
         <dt className="text-slate-700">{label}</dt>
-        <dd className="font-semibold text-slate-900">{value === null ? '미확인' : `${formatScore(value)}점`}</dd>
+        <dd className="font-semibold text-slate-900">{`${formatScore(value)}점`}</dd>
       </div>)}
-    </dl>
-    <div className={`mt-2 grid min-w-0 items-center gap-y-1 border-t border-slate-200 pt-1.5 ${workplaces.length ? '@[21rem]:grid-cols-[minmax(0,1fr)_8rem] @[21rem]:gap-x-2' : ''}`}>
-      {workplaces.length > 0 && <dl aria-label="회사별 통근" className="grid min-w-0 gap-1.5 text-xs">
+    </dl>}
+    {(showRoutes || showRadar) && <div className={`mt-2 grid min-w-0 items-center gap-y-1 border-t border-slate-200 pt-1.5 ${showRoutes && showRadar ? '@[21rem]:grid-cols-[minmax(0,1fr)_8rem] @[21rem]:gap-x-2' : ''}`}>
+      {showRoutes && <dl aria-label="회사별 통근" className="grid min-w-0 gap-1.5 text-xs">
         {workplaces.map(({ number, place }, index) => {
           const trip = commutes[index];
+          if (!trip) return null;
           return <div key={number} className="min-w-0">
             <dt title={place.address || place.label} className="flex flex-wrap items-baseline gap-x-1.5 font-semibold text-slate-800">
               <span className="whitespace-nowrap">{place.hub ? place.label : `회사 ${number}`}</span>
-              <span className="whitespace-nowrap tabular-nums text-blue-800">{trip ? `약 ${Math.round(trip.minutes)}분` : '경로 미확인'}</span>
-              {trip && <span className="font-normal text-slate-600">{commuteMode[trip.mode]}{trip.source === 'kakao' ? '' : ' · 추정'}</span>}
+              <span className="whitespace-nowrap tabular-nums text-blue-800">{`약 ${Math.round(trip.minutes)}분`}</span>
+              <span className="font-normal text-slate-600">{commuteMode[trip.mode]}{trip.source === 'kakao' ? '' : ' · 추정'}</span>
             </dt>
-            {trip && <dd className="mt-0.5 break-keep leading-snug tabular-nums text-slate-700">{commuteDetails(trip, commuteComparison[index])}</dd>}
+            <dd className="mt-0.5 break-keep leading-snug tabular-nums text-slate-700">{commuteDetails(trip, commuteComparison[index])}</dd>
           </div>;
         })}
       </dl>}
-      <LocationRadar grades={complex.grades} compact />
-    </div>
+      {showRadar && <LocationRadar grades={complex.grades} compact rankingAxes={locationComparison} />}
+    </div>}
     <SchoolEnrollmentNote notice={complex.schoolEnrollment2027} reviewed={complex.reviewedSchoolAssignment} />
     <RepresentativeSchoolDetail grade={complex.grades[5]} />
   </li>;
@@ -412,7 +422,7 @@ export default function ApartmentBudgetSearch() {
             {salesError && feed && <p role="status" className="mt-1 text-sm text-amber-800">실거래 갱신에 실패해 직전에 불러온 자료를 표시합니다.</p>}
             {query.workplaces.length > 0 && networkError && !measured?.size && <p role="status" className="mt-1 text-sm text-amber-800">지하철 노선망을 불러오지 못해 확인된 항목으로 정렬했습니다. 다시 검색하면 재시도합니다.</p>}
             {!feed && <p role="alert" className="mt-2 text-sm text-red-700">Apt 검색 데이터를 불러오지 못했습니다. 잠시 후 다시 검색해 주세요.</p>}
-            {matches.length > 0 && query.workplaces.length > 0 && <p className="mt-1 text-xs text-slate-600">
+            {matches.length > 0 && matches[0].commuteComparison.some(Boolean) && <p className="mt-1 text-xs text-slate-600">
               순위에는 전체 후보에 공통으로 확인된 회사 경로만 반영합니다 ({matches[0].commuteComparison.filter(Boolean).length}/{query.workplaces.length}곳).
             </p>}
             {matches.length ? <ol start={firstRank} className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">

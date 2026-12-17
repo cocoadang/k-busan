@@ -57,11 +57,13 @@ test('missing tier or commuting evidence is not turned into a confirmed zero', (
   assert.equal(aptPriorityBreakdown([null], 60_000, range, sixFives, 2).commute, null);
 });
 
-test('a four-minute commute beats an hour-long commute even with the lowest price and location grades', () => {
-  const near = aptPriority([walk(4)], 60_000, range, [0, 0, 0, 0, 0, 0]);
-  const far = aptPriority([walk(61)], 80_000, range, [10, 10, 10, 10, 10, 10]);
-  assert.ok(near > far);
-  assert.ok(far > aptPriority([null], 80_000, range, [10, 10, 10, 10, 10, 10]));
+test('a single workplace uses the same configured 40:30:30 split as two', () => {
+  const near = aptPriorityBreakdown([walk(4)], 60_000, range, [0, 0, 0, 0, 0, 0], 1);
+  const twoNear = aptPriorityBreakdown([walk(4),walk(4)], 60_000, range, [0, 0, 0, 0, 0, 0], 1);
+  assert.deepEqual(near, {price:20,tier:20,location:0,commute:30,verifiedWeight:100});
+  assert.deepEqual(near, twoNear);
+  assert.deepEqual(aptPriorityBreakdown([null], 60_000, range, sixFives, 1),
+    {price:20,tier:20,location:15,commute:null,verifiedWeight:70});
 });
 
 test('each door-to-door commute scores one point from ninety minutes onward', () => {
@@ -125,4 +127,16 @@ test('production ranking admits only provider walk or mode-consistent explicit b
   assert.equal(verifiedAptCommuteScore(walk(15))?.points, 85);
   assert.ok(compareAptCommutes(exact, incomplete) < 0);
   assert.ok(compareAptCommutes(estimated, { ...estimated, minutes: 10 }) < 0);
+});
+
+test('no missing hex axis ever supplies 5/10 or contributes to the available denominator', () => {
+  for (const [routes, weight] of [[[],10], [[walk(5)],5], [[walk(5),null],5]] as const) {
+    const complete = aptPriorityBreakdown([...routes], 60_000, range, [10,0,5,5,5,5], 1);
+    const sparse = aptPriorityBreakdown([...routes], 60_000, range, [10,0,5,null,NaN,Infinity], 1);
+    assert.equal(sparse.location, 1.5 * weight);
+    assert.equal(complete.verifiedWeight - sparse.verifiedWeight, 3 * weight);
+    const absent = aptPriorityBreakdown([...routes], 60_000, range, [null,null,null,null,null,null], 1);
+    assert.equal(absent.location, null);
+    assert.equal(complete.verifiedWeight - absent.verifiedWeight, 6 * weight);
+  }
 });

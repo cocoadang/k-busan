@@ -31,6 +31,7 @@ type CommuteTime = {
   minutes: number;
   mode?: 'rail' | 'walk' | 'bus' | 'mixed';
   source?: 'kakao';
+  centerFallback?: true;
   transfers?: number;
   railTransfers?: number;
   boardings?: AptTransitBoardings;
@@ -69,7 +70,7 @@ export function aptCommutePoints(route: CommuteTime | number | null) {
 
 // Local estimates and partial provider results are useful route context, not ranking evidence.
 export function verifiedAptCommuteScore(route: CommuteTime | number | null) {
-  if (!route || typeof route === 'number' || route.source !== 'kakao'
+  if (!route || typeof route === 'number' || route.source !== 'kakao' || route.centerFallback
     || !Number.isFinite(route.minutes) || route.minutes < 0) return null;
   if (route.mode === 'walk') return aptCommuteScore(route);
   const counts = route.boardings;

@@ -1,5 +1,5 @@
 import { aptSearchSales, isNewerAptSale, type Sale } from './aptBudgetSales';
-import { aptPriorityBreakdown, isKoreanPoint, type AptWorkplace, type AptRecommendationTiers } from './aptWorkplaceRanking';
+import { aptPriorityBreakdown, isKoreanPoint, verifiedAptCommuteScore, type AptCoordinates, type AptWorkplace, type AptRecommendationTiers } from './aptWorkplaceRanking';
 import { readAptLocationScore, type AptLocationGrade } from './aptLocationScores';
 
 import { aptCommutePlanner, type AptTransitNetwork, type AptCommute } from './aptTransitRouting';
@@ -15,6 +15,18 @@ type SearchableComplex = {
 };
 
 export type AptSearchFeed<T> = { directory: T[]; prices: Record<string, Sale[]>; fallbackPrices?: Record<string, Sale> };
+
+// Pack the existing provider's origin budget without treating the center as an entrance.
+export function aptMeasuredOriginGroups(complexes: { coordinates: AptCoordinates; routeEntrances?: AptCoordinates[] }[]) {
+  let extraOrigins = 24 - complexes.length;
+  return complexes.map(({ coordinates, routeEntrances }) => {
+    if (routeEntrances?.length && routeEntrances.length - 1 <= extraOrigins) {
+      extraOrigins -= routeEntrances.length - 1;
+      return { points: routeEntrances, centerFallback: false };
+    }
+    return { points: [coordinates], centerFallback: true };
+  });
+}
 
 export function findAptMatches<T extends SearchableComplex>(
   query: SearchQuery,
@@ -49,11 +61,16 @@ export function findAptMatches<T extends SearchableComplex>(
     });
     return [{ complex, listing, commutes, price: listing[2], usesOlderSale: Boolean(fallback) }];
   });
+  // Everyone competes on the same workplaces, even when only the first candidates
+  // were checked by the route provider. Keep the original routes for each card.
+  const commuteComparison = offices.map((_, index) => candidates.every(candidate =>
+    verifiedAptCommuteScore(candidate.commutes[index] ?? null) !== null));
   return candidates.map(candidate => {
     const tier = tiers?.[candidate.complex.id];
-    const points = aptPriorityBreakdown(candidate.commutes, candidate.price, [query.minimum, query.maximum],
+    const rankingCommutes = candidate.commutes.map((route, index) => commuteComparison[index] ? route : null);
+    const points = aptPriorityBreakdown(rankingCommutes, candidate.price, [query.minimum, query.maximum],
       candidate.complex.grades.map(readAptLocationScore), tier?.rank);
     const priority = (points.price ?? 0) + (points.tier ?? 0) + points.location + (points.commute ?? 0);
-    return { ...candidate, tier, points, priority };
+    return { ...candidate, tier, points, priority, commuteComparison };
   }).sort((a, b) => b.priority - a.priority || a.price - b.price || a.complex.name.localeCompare(b.complex.name, 'ko'));
 }

@@ -176,6 +176,36 @@ def verify_plan_origin(origin):
                 "The plan route did not use the configured CDN snapshot")
 
 
+# New representatives supersede raw geometry using known provenance per ID.
+# Keep older fixtures checking all other catalog entries.
+REPRESENTATIVE_SCHOOL_IDS = {"A10020620", "A10025188"}
+
+
+def verify_representative_school(row):
+    apt_id = row["id"]
+    school = row["grades"][5]
+    notice = row["schoolEnrollment2027"]
+    label = school.get("label") or ""
+    require(school.get("score") == 7 and school.get("distanceBasis") == "boundary"
+            and school.get("crossings") is None and "통학로·횡단 미확인" in label
+            and notice.get("confirmedAcademicYears") == [2026, 2027],
+            f"Representative school distance must retain its score, boundary basis and assignment evidence: {apt_id}")
+    if apt_id == "A10020620":
+        require(school.get("schoolDistanceMetres") == 247.186
+                and "내손초등학교 · 지도 경계 최단 직선거리 247m" in label and "503m" not in label
+                and school.get("source") == "https://www.openstreetmap.org/way/379073017"
+                and notice.get("school", {}).get("id") == "B000004064",
+                "Naeson SK VIEW school score must use the representative mapped boundary")
+    else:
+        require(apt_id == "A10025188" and school.get("schoolDistanceMetres") == 229.369
+                and "인덕원초 배정구역 기준 · 지도 경계 최단 직선거리 229m" in label and "230m" not in label
+                and school.get("source") == "https://www.openstreetmap.org/way/808258891"
+                and notice.get("coverage") == "split-zone" and "school" not in notice
+                and {(zone.get("id"), zone.get("zoneId")) for zone in notice.get("zones", [])}
+                    == {("B000004060", "Z000102378"), ("B000003868", "Z000101979")},
+                "El Centro must retain both split assignments and its exact zone-paired school distance")
+
+
 def verify(origin, expected_entries=None, *, verify_cdn=False):
     health = json.loads(read(origin, "/api/health"))
     require(health.get("status") == "ok" and health.get("firestoreReady") is True, "Apt health check failed")
@@ -429,6 +459,9 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     for apt_id, (school_name, meters, _, source, _school_id, expected_score) in boundary_distances.items():
         # Approved overrides were independently verified above; do not require the superseded raw distance here.
         if apt_id not in by_id or apt_id in school_neighbours or apt_id in reviewed_eight:
+            continue
+        if apt_id in REPRESENTATIVE_SCHOOL_IDS:
+            verify_representative_school(by_id[apt_id])
             continue
         school = by_id[apt_id]["grades"][5]
         saved = access_rows.get(apt_id, {}).get("school")
@@ -800,16 +833,8 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
             and sk_map.get("coordinates") == naeson[sk_id].get("coordinates") == sk_survey["coordinates"],
             "Naeson Xi SK VIEW must serve the same surveyed outline and point in both views")
     for public_rows in (by_id, map_by_id):
-        sk_school = public_rows[sk_id]["grades"][5]
-        el_school = public_rows["A10025188"]["grades"][5]
-        require(sk_school.get("score") == 7 and sk_school.get("schoolDistanceMetres") == 247.186
-                and sk_school.get("distanceBasis") == "boundary" and "247m" in sk_school.get("label", "")
-                and "503m" not in sk_school.get("label", ""),
-                "Naeson SK VIEW school score must use the representative mapped boundary")
-        require(el_school.get("score") == 7 and el_school.get("schoolDistanceMetres") == 229.369
-                and "인덕원초 배정구역 기준" in el_school.get("label", "")
-                and public_rows["A10025188"]["schoolEnrollment2027"].get("coverage") == "split-zone",
-                "El Centro must retain split assignments and one zone-paired school distance")
+        for apt_id in sorted(REPRESENTATIVE_SCHOOL_IDS):
+            verify_representative_school(public_rows[apt_id])
     naeson_sk = json.loads(read(origin, "/api/apt/market-history?complex=A10020620"))
     require(len(naeson_sk.get("rightsRows", [])) == 14 and naeson["A10020620"]["tradeKind"] in (1, 2)
             and sum(row[-1] == "입주권" for row in naeson_sk["rightsRows"]) == 10,

@@ -6,7 +6,18 @@ type DistanceRoute = RouteEvidence & { meters: number; adjacent?: false } & (
   { distanceKind?: 'walk'; crossings?: number } | { distanceKind: 'straight'; crossings?: never }
 );
 type AdjacentRoute = RouteEvidence & { meters?: number; crossings: 0; adjacent: true };
-type Review = { routes: (DistanceRoute | AdjacentRoute)[]; note: string };
+export type AptReviewedSchoolAssignment = {
+  edition: string;
+  coverage: 'split-zone';
+  zones: readonly { schoolId: string; name: string; zoneId: string }[];
+  source: string;
+};
+
+type Review = {
+  routes: (DistanceRoute | AdjacentRoute)[];
+  note: string;
+  assignment?: AptReviewedSchoolAssignment;
+};
 const reviews = evidence.complexes as Readonly<Partial<Record<string, Review>>>;
 
 function measuredDistance(route: DistanceRoute | AdjacentRoute) {
@@ -14,6 +25,11 @@ function measuredDistance(route: DistanceRoute | AdjacentRoute) {
   return 'distanceKind' in route && route.distanceKind === 'straight'
     ? ' · 직선거리 ' + route.meters + 'm'
     : ' · 보행망 ' + route.meters + 'm 추정';
+}
+
+// Route candidates or distance labels do not prove official school assignment.
+export function reviewedAptSchoolAssignment(id: string): AptReviewedSchoolAssignment | undefined {
+  return Object.hasOwn(reviews, id) ? reviews[id]?.assignment : undefined;
 }
 
 export function reviewedAptSchoolGrade(id: string): AptLocationGrade | undefined {

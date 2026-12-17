@@ -2,9 +2,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { ApartmentSearchResultCard, type Complex } from '../../apps/apt/screens/ApartmentBudgetSearch';
+import { ApartmentSearchResultCard, RepresentativeSchoolDetail, SchoolEnrollmentNote, type Complex } from '../../apps/apt/screens/ApartmentBudgetSearch';
 import { findAptMatches, type SearchQuery } from '../housing/aptSearchMatches';
 import type { AptCommute, AptTransitNetwork } from '../housing/aptTransitRouting';
+import { aptSchoolEnrollmentNotice } from '../housing/aptSchoolEnrollmentNotice';
+import { applyAptRepresentativeSchoolDistance } from '../housing/aptRepresentativeSchoolDistance';
 
 const complex: Complex = {
   id: 'A10026207', name: '서울숲리버뷰자이아파트', dong: '행당동', district: '성동구',
@@ -85,4 +87,26 @@ test('a verified individual trip still shows its own score when it cannot enter 
   assert.match(html, /통근 40.5점 · 순위 미반영/);
   assert.match(html, /통근<\/dt><dd[^>]*>미확인/);
   assert.match(html, /확인 항목 배점 50점/);
+});
+
+test('school detail shared by search and map shows one metric while retaining assignment provenance', () => {
+  for (const [id, parcel, homes, visible, hidden] of [
+    ['A10020620', '683-0', 2633, '247m', '503m'],
+    ['A10025188', '487-22', 1774, '229m', '407m'],
+  ] as const) {
+    const notice = aptSchoolEnrollmentNotice({ id, lawd: '41430', parcel, homes }, 2027);
+    const grade = applyAptRepresentativeSchoolDistance(id, { grade: 2, label: '최단 보행망 503m 추정' }, notice);
+    const candidate: Complex = { ...complex, id, homes, schoolEnrollment2027: notice, grades: [...complex.grades.slice(0, 5), grade] };
+    const [match] = findAptMatches({ minimum: 0, maximum: 250000, workplaces: [] },
+      { directory: [candidate], prices: { [id]: [['2026-12-01', 59.97, 228000, 8]] } });
+    const search = renderToStaticMarkup(createElement(ApartmentSearchResultCard, { match, rank: 1, workplaces: [] }));
+    const marketDetail = renderToStaticMarkup(createElement('div', null,
+      createElement(SchoolEnrollmentNote, { notice }), createElement(RepresentativeSchoolDetail, { grade })));
+    for (const html of [search, marketDetail]) {
+      assert.equal(html.split(visible).length - 1, 1);
+      assert.ok(!html.includes(hidden));
+      assert.match(html, /공식 학구도|교육지원청 확정 공고/);
+      if (id === 'A10025188') assert.match(html, /포일초등학교·인덕원초등학교 \(주소별 다름\).*인덕원초 배정구역 기준/);
+    }
+  }
 });

@@ -4,7 +4,7 @@ import { locationGradeAxes } from '../../../src/components/ApartmentRadar';
 import { maxAptLocationScore, readAptLocationScore, type AptLocationGrade } from '../../../src/housing/aptLocationScores';
 import { aptSearchArea } from '../../../src/housing/aptBudgetSales';
 import { WorkplaceField, type WorkplaceInput } from './AptWorkplaceField';
-import { findAptMatches, type AptSearchFeed, type AptUnitType, type SearchQuery } from '../../../src/housing/aptSearchMatches';
+import { aptMeasuredOriginGroups, findAptMatches, type AptSearchFeed, type AptUnitType, type SearchQuery } from '../../../src/housing/aptSearchMatches';
 import type { AptCommute, AptTransitNetwork } from '../../../src/housing/aptTransitRouting';
 import { aptWorkplaceHubForText, kakaoOfficeSelection, restoreAptOfficeOrder } from '../../../src/housing/aptWorkplaceHubs';
 import { verifiedAptCommuteScore, type AptRecommendationTiers } from '../../../src/housing/aptWorkplaceRanking';
@@ -39,7 +39,8 @@ function commuteDetails(trip?: AptCommute | null) {
   if (trip.comparedEntrances && trip.comparedEntrances > 1) times.push(`출입구 ${trip.comparedEntrances}곳 비교`);
   const score = verifiedAptCommuteScore(trip);
   times.push(score ? `통근 ${formatScore(score.points)}점`
-    : trip.source === 'kakao' ? '승차 횟수 미확인 · 점수 제외' : '추정 경로 · 점수 제외');
+    : trip.centerFallback ? '단지 중심점 기준 · 점수 제외'
+      : trip.source === 'kakao' ? '승차 횟수 미확인 · 점수 제외' : '추정 경로 · 점수 제외');
   return times.join(' · ');
 }
 
@@ -315,19 +316,13 @@ export default function ApartmentBudgetSearch() {
         .filter(({ complex }) => Array.isArray(complex.coordinates)).slice(0, 8);
       if (candidates.length) {
         try {
-          let extraOrigins = 24 - candidates.length;
-          const originGroups = candidates.map(({ complex }) => {
-            const entrances = complex.routeEntrances;
-            if (entrances?.length && entrances.length - 1 <= extraOrigins) {
-              extraOrigins -= entrances.length - 1;
-              return entrances;
-            }
-            return [complex.coordinates!];
-          });
+          const origins = aptMeasuredOriginGroups(candidates.map(({ complex }) => ({
+            coordinates: complex.coordinates!, routeEntrances: complex.routeEntrances,
+          })));
           const response = await fetch('/api/apt/commute', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ originGroups,
+            body: JSON.stringify({ originGroups: origins.map(origin => origin.points),
               offices: kakaoOffices.coordinates }),
             signal: AbortSignal.timeout(10_000),
           });
@@ -335,8 +330,13 @@ export default function ApartmentBudgetSearch() {
             const { routes } = await response.json() as { routes: (AptCommute | null)[][] };
             const found = new Map<string, (AptCommute | null)[]>();
             candidates.forEach(({ complex }, index) => {
-              if (routes[index]?.some(Boolean)) found.set(complex.id,
-                restoreAptOfficeOrder(routes[index], kakaoOffices.indexes, selectedWorkplaces.length));
+
+              const group = routes[index];
+              if (!group?.some(Boolean)) return;
+              const origin = origins[index];
+              const withOrigin = origin.centerFallback
+                ? group.map(route => route ? { ...route, centerFallback: true as const } : null) : group;
+              found.set(complex.id, restoreAptOfficeOrder(withOrigin, kakaoOffices.indexes, selectedWorkplaces.length));
             });
             if (found.size) setMeasured(found);
           }

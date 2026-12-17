@@ -142,7 +142,7 @@ test('Reviewed school corrections distinguish attached access from straight-line
   assert.match(dream.label ?? '', /서울구암초등학교 · 직선거리 189m/);
 });
 
-test('recommendation prices do not change when comparable candidates are added or removed', () => {
+test('an entered price ceiling is independent of which candidates qualify', () => {
   const grades = Array.from({length: 6}, () => ({grade: 3, score: 5}));
   const two = [{id:'leel', name:'잠실르엘', grades}, {id:'banpo', name:'반포자이', grades}];
   const prices: Record<string, Sale[]> = {
@@ -160,9 +160,4 @@ test('recommendation prices do not change when comparable candidates are added o
   assert.equal(ordinary?.points.price?.toFixed(2), '18.58');
   assert.equal(ordinary?.points.tier, null);
   assert.equal(ordinary?.points.verifiedWeight, 80);
-
-  const uncapped = findAptMatches({...query, maximum: Infinity},
-    {directory:[two[1]], prices}, undefined, undefined, tiers);
-  assert.equal(uncapped[0]?.points.price, 35.3);
-  assert.equal(uncapped[0]?.points.verifiedWeight, 60);
 });

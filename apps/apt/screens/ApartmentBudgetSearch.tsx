@@ -82,18 +82,18 @@ export function ApartmentFacts({ complex }: { complex: Complex }) {
   </dl>;
 }
 
-export function SchoolEnrollmentNote({ notice, reviewed }: {
-  notice?: AptSchoolEnrollmentNotice; reviewed?: AptReviewedSchoolAssignment;
+export function SchoolEnrollmentNote({ notice, reviewed, representative }: {
+  notice?: AptSchoolEnrollmentNotice; reviewed?: AptReviewedSchoolAssignment; representative?: AptLocationGrade;
 }) {
   if (!notice) return reviewed ? <p className="mt-1 text-xs text-slate-600">
-    통학구역 ({reviewed.edition.replaceAll('-', '.')} 학구도 기준): {[...new Set(reviewed.zones.map(zone => zone.name))].join('·')}
-    {reviewed.coverage === 'split-zone' ? ' (주소별 다름)' : ''}
+    통학구역 ({reviewed.edition.replaceAll('-', '.')} 학구도 기준)
+    {reviewed.coverage === 'split-zone' ? ' · 주소별 배정이 다릅니다.' : ''}
     {' · '}<a className="underline" href={reviewed.source}>공식 학구도</a>
   </p> : null;
   const years = (notice.confirmedAcademicYears ?? [notice.academicYear]).join('·');
   if (notice.coverage === 'split-zone') return <div className="mt-1 space-y-0.5 text-xs text-slate-600">
-    <p>통학구역 ({years}학년도): {notice.zones.map(zone => zone.name).join('·')} (주소별 다름)</p>
-    <p>대표 직선거리는 해당 학교 배정구역 기준이며, 동별 배정이나 통학로를 뜻하지 않습니다.</p>
+    <p>통학구역 ({years}학년도) · 주소별 배정이 다릅니다.</p>
+    <p>대표 학교는 비교용이며, 실제 배정은 주소별 고시를 확인하세요.</p>
     <p>
       <a className="underline" href={notice.noticeUrl}>의왕 통학구역</a>
       {' · '}<a className="underline" href={notice.addressJoinUrl}>안양 통학구역</a>
@@ -102,15 +102,21 @@ export function SchoolEnrollmentNote({ notice, reviewed }: {
   </div>;
   return <div className="mt-1 space-y-0.5 text-xs text-slate-600">
     <p>
-      배정 초등학교 ({years}학년도): {notice.school.name}
+      배정 초등학교 ({years}학년도){!hasRepresentativeSchoolDetail(representative) && ': ' + notice.school.name}
       {' · '}<a className="underline" href={notice.noticeUrl}>교육지원청 확정 공고</a>
     </p>
   </div>;
 }
 
 
+function hasRepresentativeSchoolDetail(grade?: AptLocationGrade) {
+  if (!grade?.label || grade.grade === null) return false;
+  // Do not surface aggregate/ambiguous labels as if they identified one school.
+  return !/[\/·,](?:\s*)[^\d·/,]+초(?:등학교)?(?:\s|[·/,()]|$)/.test(grade.label.split(' · ')[0]);
+}
+
 export function RepresentativeSchoolDetail({ grade }: { grade?: AptLocationGrade }) {
-  if (!grade?.label || grade.grade === null) return null;
+  if (!grade || !hasRepresentativeSchoolDetail(grade)) return null;
   return <p className="mt-1 text-xs text-slate-600" aria-label="대표 초등학교 거리">
     {grade.label}
     {grade.source && <> {' · '}<a className="underline" href={grade.source}>거리 출처</a></>}
@@ -179,7 +185,7 @@ export function LocationRadar({ grades, compact = false, rankingAxes }: { grades
                 </dd>
                 : <dd className="tabular-nums text-slate-700" aria-label={score === null ? '미확인' : undefined}>
                     {index !== 5 && metric.distanceBasis && <a href={metric.source}
-                      title={metric.label ?? undefined} className="mr-1 text-[10px] text-slate-500 underline-offset-2 hover:underline">
+                      title={index === 5 ? undefined : metric.label ?? undefined} className="mr-1 text-[10px] text-slate-500 underline-offset-2 hover:underline">
                       {boundary ? '직선거리' : metric.distanceBasis === 'boundary-touch' ? '경계 맞닿음' : '보행'}
                     </a>}
                     {score === null ? '—' : score + '/' + maxAptLocationScore}
@@ -252,7 +258,7 @@ export function ApartmentSearchResultCard({ match, workplaces, rank }: {
       </dl>}
       {showRadar && <LocationRadar grades={complex.grades} compact rankingAxes={locationComparison} />}
     </div>}
-    <SchoolEnrollmentNote notice={complex.schoolEnrollment2027} reviewed={complex.reviewedSchoolAssignment} />
+    <SchoolEnrollmentNote notice={complex.schoolEnrollment2027} reviewed={complex.reviewedSchoolAssignment} representative={complex.grades[5]} />
     <RepresentativeSchoolDetail grade={complex.grades[5]} />
   </li>;
 }

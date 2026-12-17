@@ -8,7 +8,9 @@ const source = {
   sourceUrl: 'https://www.shinbundang.co.kr/dxline/dxline3_2.jsp',
   observedOn: '2026-12-17',
   appliesToGraph: '2026-11-29',
-  method: 'adjacent-ride-only',
+  method: 'adjacent-ride-and-dwell',
+  // The source's full matrix explicitly uses 30 s at intermediate stops.
+  intermediateDwellSeconds: 30,
 } as const;
 
 // These are exact platform coordinates in the audited graph, NOT exit points.
@@ -30,23 +32,23 @@ export function addAptShinbundangRideTimes(network: AptTransitNetwork): AptTrans
   });
   if (indices.includes(-1)) return network;
 
-  const changes = new Map<number, number>();
+  const changes = new Map<number, [number, 1 | 2]>();
   for (const [offset, [forward, reverse]] of durations.entries()) {
     const a = indices[offset];
     const b = indices[offset + 1];
-    for (const [from, to, seconds] of [[a, b, forward], [b, a, reverse]] as const) {
+    for (const [from, to, seconds, direction] of [[a, b, forward, 1], [b, a, reverse, 2]] as const) {
       const matches = network.edges.flatMap(([start, end, transfer], index) =>
         start === from && end === to && transfer === 0 ? [index] : []);
       // On a shifted/ambiguous topology or existing times, don't relabel any
       // of these edges as coming from the operator.
       if (matches.length !== 1 || network.edges[matches[0]][3] !== undefined) return network;
-      changes.set(matches[0], seconds);
+      changes.set(matches[0], [seconds, direction]);
     }
   }
 
   const edges = network.edges.map((edge, index): AptTransitNetwork['edges'][number] => {
-    const seconds = changes.get(index);
-    return seconds === undefined ? edge : [edge[0], edge[1], 0, seconds];
+    const ride = changes.get(index);
+    return ride === undefined ? edge : [edge[0], edge[1], 0, ...ride];
   });
   return {
     ...network, edges,

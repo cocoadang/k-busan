@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import type { AptLocationGrade } from '../housing/aptLocationScores';
 import { applyAptOfficialAssignedBoundary } from '../housing/aptOfficialAssignedBoundary';
 import { aptOfficialSchoolZoneMatch } from '../housing/aptOfficialSchoolZoneMatch';
 import boundaryRows from '../housing/aptOfficialAssignedBoundary.20261208.json';
@@ -28,7 +29,7 @@ test('only an exact known parcel and same official school gets one mapped fallba
 
 test('verified walking, user adjacency and existing measured facts cannot be replaced', () => {
   const current = aptOfficialSchoolZoneMatch(complex);
-  const facts = [
+  const facts: AptLocationGrade[] = [
     { grade: 5, label: '마루초등학교 · 등록 출입구 기준 · 최단 보행망 123m · 차도 횡단 없음' },
     { ...estimated, crossings: 1 },
     { ...estimated, adjacentSchool: true },

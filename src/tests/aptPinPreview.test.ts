@@ -10,6 +10,8 @@ test('Apt preview is immediately named and shows only saved transaction evidence
   assert.equal(anchor.below,true);
   assert.equal(anchor.x,18);
   assert.ok(anchor.dx>0);
+  assert.equal(anchor.mascotLeft,false);
+  assert.equal(aptPinAnchor({left:343,top:40,width:12,height:12},{left:0,top:0,width:360,height:600}).mascotLeft,true);
   const props={name:'테스트자이',anchor,onDetails:()=>{}};
   const hidden=renderToStaticMarkup(createElement(AptPinPreview,props));
   assert.match(hidden,/테스트자이.*자세히/);
@@ -23,6 +25,7 @@ test('Apt preview is immediately named and shows only saved transaction evidence
 test('Apt map entry wires both engines, viewport lock and reduced-motion treatment',()=>{
   const file=(name:string)=>readFileSync('apps/apt/screens/'+name,'utf8');
   const leaf=file('ApartmentMarketMap.tsx'), kakao=file('AptKakaoMap.tsx');
+  assert.match(leaf,/ref=\{mapHost\}/);
   assert.match(leaf,/if \(!preserveViewport\) instance\.fitBounds/);
   assert.match(kakao,/if \(!preserveViewport\) \{ map\.setCenter\(position\); map\.setLevel\(3\); \}/);
   assert.match(leaf,/instance\.on\('dragstart zoomstart',onMapMotion\)/);

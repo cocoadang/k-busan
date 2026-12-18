@@ -1,13 +1,13 @@
 import type { RecentMarketPeak } from '../../../src/housing/aptRecentMarketPeaks';
 
-export type AptPinAnchor = { x:number; y:number; dx:number; below:boolean };
+export type AptPinAnchor = { x:number; y:number; dx:number; below:boolean; mascotLeft:boolean };
 type Rect = Pick<DOMRect,'left'|'top'|'width'|'height'>;
 export function aptPinAnchor(pin: Rect, host: Rect): AptPinAnchor {
   const x=Math.max(0,Math.min(host.width,pin.left+pin.width/2-host.left));
   const y=Math.max(0,Math.min(host.height,pin.top+pin.height/2-host.top));
   const half=Math.min(118, Math.max(0,host.width/2-8));
   const center=Math.min(host.width-half-8,Math.max(half+8,x));
-  return {x,y,dx:center-x,below:y<115};
+  return {x,y,dx:center-x,below:y<115,mascotLeft:x>host.width-48};
 }
 
 export function aptPinSaleFact(sale?: RecentMarketPeak) {
@@ -18,7 +18,7 @@ export function aptPinSaleFact(sale?: RecentMarketPeak) {
 
 export function AptPinPreview({name,anchor,sale,onDetails}:{name:string;anchor:AptPinAnchor;sale?:RecentMarketPeak;onDetails:()=>void}) {
   const fact=aptPinSaleFact(sale);
-  return <div className="apt-pin-preview" style={{left:anchor.x,top:anchor.y}} data-below={anchor.below} aria-label="두숨이 단지 안내">
+  return <div className="apt-pin-preview" style={{left:anchor.x,top:anchor.y}} data-below={anchor.below} data-mascot-left={anchor.mascotLeft} aria-label="두숨이 단지 안내">
     <svg aria-hidden="true" className="apt-pin-mascot" width="36" height="34" viewBox="0 0 36 34">
       <path d="M2 25V13l8-7 8 7v12z" fill="#bfdbfe" stroke="#1e3a8a" strokeWidth="1.5"/>
       <path d="M14 26V11l9-8 9 8v15z" fill="#d1fae5" stroke="#065f46" strokeWidth="1.5"/>

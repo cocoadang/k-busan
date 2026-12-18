@@ -4,3 +4,7 @@
 .apt-pin-mascot{position:absolute;left:8px;bottom:4px;animation:apt-pin-steps 400ms steps(1,end) both}
 @keyframes apt-pin-steps{0%{transform:translate(-12px,2px)}33%{transform:translate(-8px,-2px)}66%{transform:translate(-4px,1px)}100%{transform:none}}
 @media(prefers-reduced-motion:reduce){.apt-pin-mascot{animation:none}}
+
+.apt-pin-preview[data-mascot-left="true"] .apt-pin-mascot{left:-44px;animation-name:apt-pin-steps-left}
+@keyframes apt-pin-steps-left{0%{transform:translate(12px,2px)}33%{transform:translate(8px,-2px)}66%{transform:translate(4px,1px)}100%{transform:none}}
+@media(prefers-reduced-motion:reduce){.apt-pin-preview[data-mascot-left="true"] .apt-pin-mascot{animation:none}}

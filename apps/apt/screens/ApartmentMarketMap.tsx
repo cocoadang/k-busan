@@ -450,7 +450,7 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
     url.searchParams.delete('area');
     window.history.replaceState(null, '', url);
   };
-  return <div className="relative h-full min-w-0">
+  return <div ref={mapHost} className="relative h-full min-w-0">
     {failed && <div role="alert" className="p-4 text-sm">지도·시세 데이터를 불러오지 못했습니다. <button type="button" className="font-semibold text-blue-800 underline" onClick={() => { setFailed(false); setAttempt(attempt + 1); }}>다시 시도</button></div>}
     {!feed && !failed && <p role="status" className="p-4 text-sm">저장된 단지를 불러오는 중입니다.</p>}
     {feed && selectedId && !selected && (!selectedId.startsWith('catalog-') || (!extraLoading && match)) && <p role="status" className="absolute inset-x-3 top-3 z-10 rounded-lg bg-white px-3 py-2 text-sm text-slate-700 shadow">{match?.error ? '단지 정보를 불러오지 못했습니다. 다시 선택해 주세요.' : '요청한 단지를 찾을 수 없습니다. 지도에서 단지를 선택해 주세요.'}</p>}

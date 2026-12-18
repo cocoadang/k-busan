@@ -62,6 +62,7 @@ import officialStock from './aptOfficialRepresentativeStock.json';
 import { aptLivingArea } from './aptLivingAreas';
 import { aptSchoolBoundaryGrade, selectAptReviewedSchool } from './aptSchoolBoundaryDistances';
 import { aptSchoolEnrollmentNotice } from './aptSchoolEnrollmentNotice';
+import { applyAptOfficialAssignedBoundary } from './aptOfficialAssignedBoundary';
 import { applyAptRepresentativeSchoolDistance } from './aptRepresentativeSchoolDistance';
 
 type Grade = AptLocationGrade;
@@ -535,6 +536,9 @@ function aptPublicComplex(complex: Omit<Complex, 'seedSalesJson'>) {
     applyAptHexAccess(locationEvidence, (hexAccess as unknown as Record<string, AptHexAccess>)[complex.id]), complex.id,
   );
   fullGrades[5] = applyAptRepresentativeSchoolDistance(complex.id, fullGrades[5], schoolEnrollment2027);
+  if (!schoolEnrollment2027) {
+    fullGrades[5] = applyAptOfficialAssignedBoundary({ ...complex, homes }, fullGrades[5], reviewedSchoolAssignment);
+  }
   return {
     ...complex, homes, address,
     ...(schoolEnrollment2027 ? { schoolEnrollment2027 } : {}),

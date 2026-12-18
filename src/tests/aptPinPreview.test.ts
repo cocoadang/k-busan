@@ -28,6 +28,7 @@ test('Apt map entry wires both engines, viewport lock and reduced-motion treatme
   assert.match(leaf,/ref=\{mapHost\}/);
   assert.match(leaf,/if \(!preserveViewport\) instance\.fitBounds/);
   assert.match(kakao,/if \(!preserveViewport\) \{ map\.setCenter\(position\); map\.setLevel\(3\); \}/);
+  assert.match(kakao,/if \(!preserveViewport\) \{\s*map\.setBounds\(bounds, 24\);\s*if \(map\.getLevel\(\) < 3\) map\.setLevel\(3\);\s*\}/);
   assert.match(leaf,/instance\.on\('dragstart zoomstart',onMapMotion\)/);
   assert.match(kakao,/addListener\(map,'dragstart',onMapMotion\)/);
   assert.match(leaf,/hidePreview\(\);setDetailOpen\(true\)/);

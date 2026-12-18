@@ -270,8 +270,10 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailu
         shapes.push(shape);
         shape.setMap(map);
       });
-      map.setBounds(bounds, 24);
-      if (map.getLevel() < 3) map.setLevel(3);
+      if (!preserveViewport) {
+        map.setBounds(bounds, 24);
+        if (map.getLevel() < 3) map.setLevel(3);
+      }
       setHasOutline(true);
     }).catch(() => { /* A missing outline still leaves the complex selected. */ });
     return () => {

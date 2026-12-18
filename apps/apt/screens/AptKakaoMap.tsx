@@ -34,7 +34,7 @@ type KakaoMaps = {
   event: {
     preventMap(): void;
     addListener(target: KakaoMap | Overlay, event: 'idle' | 'zoom_changed' | 'click' | 'dragstart', fn: () => void): void;
-    removeListener(target: KakaoMap | Overlay, event: 'idle' | 'zoom_changed' | 'click', fn: () => void): void;
+    removeListener(target: KakaoMap | Overlay, event: 'idle' | 'zoom_changed' | 'click' | 'dragstart', fn: () => void): void;
   };
 };
 type ComplexPoint = { id: string; name: string; coordinates?: Point | null; outline?: AptOutline; outlineSource?: AptOutlineSource; outlineReference?: string };

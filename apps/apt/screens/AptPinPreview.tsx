@@ -11,7 +11,7 @@ export function aptPinAnchor(pin: Rect, host: Rect): AptPinAnchor {
 }
 
 export function aptPinSaleFact(sale?: RecentMarketPeak) {
-  if (!sale || !/^20\d{2}-\d{2}-\d{2}$/.test(sale.date) ||
+  if (!sale || sale.older || !/^20\d{2}-\d{2}-\d{2}$/.test(sale.date) ||
       !Number.isFinite(sale.area) || sale.area<=0 || !Number.isFinite(sale.price) || sale.price<=0) return null;
   return `${sale.date} 매매 · 전용 ${sale.area}㎡ · ${sale.price.toLocaleString('ko-KR')}만원`;
 }

@@ -15,6 +15,7 @@ test('Apt preview is immediately named and shows only saved transaction evidence
   assert.match(hidden,/테스트자이.*자세히/);
   assert.doesNotMatch(hidden,/직선거리|통근|예상|추천/);
   assert.equal(aptPinSaleFact({date:'미확인',area:84,price:10000,older:false}),null);
+  assert.equal(aptPinSaleFact({date:'2026-11-17',area:84,price:10000,older:true}),null);
   const html=renderToStaticMarkup(createElement(AptPinPreview,{...props,sale:{date:'2026-11-17',area:59.9,price:300000,older:false}}));
   assert.match(html,/2026-11-17 매매 · 전용 59.9㎡ · 300,000만원/);
 });

@@ -15,6 +15,7 @@ export type AptTransitNetwork = {
     stationCodes: string[];
     directionalSegments: number;
   };
+  line1South?: { route: string; sourceUrl: string; operatorMapUrl: string; stationCodes: string[]; method: 'topology-only' };
   lines: string[];
 };
 type Duration = { walking: number; rail: number; transfer: number; waiting: number };

@@ -8,6 +8,7 @@ import { aptMarketBackfillSales, aptOperatingMarketBackfill } from './aptMarketB
 import { aptCatalogMarketHistory, aptCatalogSavedMarketRows, aptCatalogMarketTierLink, aptVerifiedRightsProjectLink, cleanKnownAptOutlineOverlap, officialAptTierBoundary, officialAptUnpricedPlan } from './aptOfficialTierMarket';
 import { verifiedAptBatchBoundary, verifiedAptBatchReferenceBoundary } from './aptBatchMapBoundaries';
 import { addAptGtxA } from './aptGtxA';
+import { addAptLine1South } from './aptLine1South';
 import { addAptShinbundangRideTimes } from './aptShinbundang';
 import type { AptTransitNetwork } from './aptTransitRouting';
 import { createHash } from 'node:crypto';
@@ -1012,7 +1013,7 @@ export function createAptTransitNetworkHandler(makeDb = firestore): RequestHandl
       const payload = snapshot.get('payloadJson');
       if (typeof payload !== 'string') throw Error('APT_TRANSIT_NETWORK_NOT_READY');
       res.setHeader('Cache-Control', 'public, max-age=600, s-maxage=1800');
-      res.json(addAptShinbundangRideTimes(addAptGtxA(JSON.parse(payload) as AptTransitNetwork)));
+      res.json(addAptLine1South(addAptShinbundangRideTimes(addAptGtxA(JSON.parse(payload) as AptTransitNetwork))));
     } catch {
       res.status(503).json({ error: 'APT_TRANSIT_NETWORK_UNAVAILABLE' });
     } finally {

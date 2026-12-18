@@ -33,8 +33,8 @@ type KakaoMaps = {
   Polygon: new (options: { path: Position[][]; strokeColor: string; strokeWeight: number; strokeStyle?: 'shortdash'; fillColor: string; fillOpacity: number; zIndex?: number }) => Overlay;
   event: {
     preventMap(): void;
-    addListener(target: KakaoMap | Overlay, event: 'idle' | 'zoom_changed' | 'click', fn: () => void): void;
-    removeListener(target: KakaoMap | Overlay, event: 'idle' | 'zoom_changed' | 'click', fn: () => void): void;
+    addListener(target: KakaoMap | Overlay, event: 'idle' | 'zoom_changed' | 'click' | 'dragstart', fn: () => void): void;
+    removeListener(target: KakaoMap | Overlay, event: 'idle' | 'zoom_changed' | 'click' | 'dragstart', fn: () => void): void;
   };
 };
 type ComplexPoint = { id: string; name: string; coordinates?: Point | null; outline?: AptOutline; outlineSource?: AptOutlineSource; outlineReference?: string };
@@ -71,12 +71,14 @@ export function loadAptKakaoMaps() {
   return loading;
 }
 
-export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailure }: {
+export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailure, preserveViewport, onMapMotion }: {
   sdk: KakaoMaps;
   peaks:RecentMarketPeaks;
   complexes: Array<ComplexPoint & { coordinates: Point }>;
   selected?: (ComplexPoint & { coordinates: Point }) | undefined;
-  onSelect: (id: string, shape?: CatalogBoundary) => void;
+  onSelect: (id: string, shape?: CatalogBoundary, anchor?: DOMRect, name?: string) => void;
+  preserveViewport?: boolean;
+  onMapMotion: () => void;
   onFailure: () => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
@@ -107,7 +109,7 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailu
       buttons.current = markers;
       const pinOverlays = new Map<string, InstanceType<KakaoMaps['CustomOverlay']>>();
       catalogPins.current = pinOverlays;
-      function pin(position: Position, title: string, project: boolean, action: () => void, supplemental = false) {
+      function pin(position: Position, title: string, project: boolean, action: (button: HTMLButtonElement) => void, supplemental = false) {
         const button = document.createElement('button');
         button.type = 'button';
         button.title = title;
@@ -118,7 +120,7 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailu
           : 'block size-3 rounded-full border-2 border-white bg-blue-700 shadow-sm aria-pressed:scale-150 aria-pressed:border-blue-900 aria-pressed:bg-sky-400';
         button.dataset.pinClass=button.className;
         button.dataset.pinTitle=title;
-        button.addEventListener('click', action);
+        button.addEventListener('click', () => action(button));
         const overlay = new sdk.CustomOverlay({ position, content: button, clickable: true, zIndex: 5 });
         overlay.setMap(map);
         if (!supplemental) overlays.push(overlay);
@@ -127,7 +129,7 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailu
       const rentalMarkers = new Map(complexes.flatMap(complex=>{const kind=aptRentalMapLabel(complex);return kind ? [[complex.id,kind] as const] : [];}));
       complexes.forEach(complex => {
         const position = point(aptOutlineLabelPoint(complex.outline, complex.outlineSource) ?? complex.coordinates);
-        const marker = pin(position,aptDisplayName(complex),false,()=>onSelect(complex.id));
+        const marker = pin(position,aptDisplayName(complex),false,button=>onSelect(complex.id,undefined,button.getBoundingClientRect(),aptDisplayName(complex)));
         markers.set(complex.id,marker.button);
         pinOverlays.set(complex.id,marker.overlay);
       });
@@ -180,7 +182,7 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailu
             const [id,name,coords]=shape;
             if (permanentIds.has(id)) continue;
             if (shape[6]) rentalMarkers.set(id,'임대단지');
-            const item=pin(point(coords),name,false,()=>onSelect(id,shape),true);
+            const item=pin(point(coords),name,false,button=>onSelect(id,shape,button.getBoundingClientRect(),name),true);
             item.button.setAttribute('aria-pressed',String(initialSelection.current?.id===id));
             markers.set(id,item.button);
             pinOverlays.set(id,item.overlay);
@@ -194,10 +196,14 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailu
         }).catch(()=>{if(sequence===positionSequence)clearCatalogPins();});
       };
       sdk.event.addListener(map,'idle',updateCatalog);
+      sdk.event.addListener(map,'dragstart',onMapMotion);
+      sdk.event.addListener(map,'zoom_changed',onMapMotion);
       releaseCatalog=()=>{
         renderPrices.current=()=>{};
         ++positionSequence;
         sdk.event.removeListener(map,'idle',updateCatalog);
+        sdk.event.removeListener(map,'dragstart',onMapMotion);
+        sdk.event.removeListener(map,'zoom_changed',onMapMotion);
         clearCatalogPins();
       };
       updateCatalog();
@@ -213,7 +219,7 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailu
       activeMap.current = null;
       element.replaceChildren();
     };
-  }, [sdk, complexes, onSelect, onFailure]);
+  }, [sdk, complexes, onSelect, onFailure, onMapMotion]);
 
   useEffect(()=>{renderPrices.current();},[peaks]);
   useEffect(() => {
@@ -223,8 +229,7 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailu
     const map = activeMap.current;
     if (!map || !selected) return;
     const position = new sdk.LatLng(...(aptOutlineLabelPoint(selected.outline, selected.outlineSource) ?? selected.coordinates));
-    map.setCenter(position);
-    map.setLevel(3);
+    if (!preserveViewport) { map.setCenter(position); map.setLevel(3); }
     const controller = new AbortController();
     const shapes: Overlay[] = [];
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]);
@@ -240,7 +245,7 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailu
       const bounds = new sdk.LatLngBounds();
       bounds.extend(position);
       const middle = aptOutlineLabelPoint(polygons, selected?.outlineSource);
-      if (middle) {
+      if (middle && !preserveViewport) {
         const pinPosition=new sdk.LatLng(...middle);
         const current=catalogPins.current.get(selected.id);
         if (current) current.setPosition(pinPosition);
@@ -265,8 +270,10 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailu
         shapes.push(shape);
         shape.setMap(map);
       });
-      map.setBounds(bounds, 24);
-      if (map.getLevel() < 3) map.setLevel(3);
+      if (!preserveViewport) {
+        map.setBounds(bounds, 24);
+        if (map.getLevel() < 3) map.setLevel(3);
+      }
       setHasOutline(true);
     }).catch(() => { /* A missing outline still leaves the complex selected. */ });
     return () => {
@@ -277,7 +284,7 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailu
         selectedPinFallback.current=undefined;
       }
     };
-  }, [sdk, selected, complexes]);
+  }, [sdk, selected, complexes, preserveViewport]);
 
 
   const attribution = outlineAttribution(showVerifiedCadastre ?? selected?.outlineSource, selected?.outlineReference);

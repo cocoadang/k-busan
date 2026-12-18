@@ -11,6 +11,7 @@ type SearchableComplex = {
   id: string;
   name: string;
   coordinates?: [number, number];
+  routeEntrances?: AptCoordinates[];
   grades: Pick<AptLocationGrade, 'grade' | 'score' | 'pending'>[];
 };
 
@@ -52,12 +53,23 @@ export function findAptMatches<T extends SearchableComplex>(
       .sort((a, b) => b[2] - a[2] || a[1] - b[1]);
     if (!listing) return [];
     const point = complex.coordinates;
-    const estimates = plan && isKoreanPoint(point) ? plan(point) : offices.map(() => null);
+    const entrances = complex.routeEntrances?.filter(isKoreanPoint).slice(0, 8) ?? [];
+    const entranceEstimates = plan ? entrances.map(entrance => plan(entrance)) : [];
+    const center = plan && isKoreanPoint(point) ? plan(point) : offices.map(() => null);
+    const estimates = center.map((fallback, office) =>
+      entranceEstimates.reduce<AptCommute | null>((best, routes) => {
+        const route = routes[office];
+        return route && (!best || route.minutes < best.minutes) ? route : best;
+      }, null) ?? fallback);
     const actual = measured?.get(complex.id);
     const commutes = estimates.map((estimate, index) => {
       const route = query.workplaces[index]?.place.hub ? null : actual?.[index];
-      // The graph estimate is a fallback, not a competing verified provider route.
-      return route?.source === 'kakao' ? route : estimate;
+      // Complete provider evidence wins. A partial response is useful only as
+      // a labelled reference when the network cannot provide a whole estimate.
+      if (route && verifiedAptCommuteScore(route)) return route;
+      const reference = route?.source === 'kakao' && Number.isFinite(route.minutes) && route.minutes >= 0
+        && Number.isFinite(route.km) && route.km >= 0 ? route : null;
+      return estimate ?? reference;
     });
     const locationScores = Array.from({ length: aptRankingHexAxisCount }, (_, axis) => {
       const metric = complex.grades[axis];

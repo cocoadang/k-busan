@@ -93,7 +93,10 @@ test('provider evidence is preserved while estimates and incomplete boardings do
 
   const mixed = { mode: 'mixed', source: 'kakao', minutes: 20, km: 8, transfers: 1 } as const;
   const [measured] = findAptMatches(query, feed, network, new Map([[id, [mixed]]]));
-  assert.deepEqual(measured.commutes, [mixed]);
+  assert.deepEqual(measured.commutes, fallback.commutes);
+  const [reference] = findAptMatches(query, feed, null, new Map([[id, [mixed]]]));
+  assert.deepEqual(reference.commutes, [mixed]);
+  assert.equal(reference.points.commute, null);
   assert.equal(fallback.points.commute, null);
   assert.equal(measured.points.commute, null);
   assert.equal(measured.priority, fallback.priority);
@@ -173,4 +176,19 @@ test('query-budget coverage cannot give a checked candidate an unfair commute bo
   assert.deepEqual(sharedOne[1].commuteComparison, [true, false]);
   assert.equal(sharedOne[0].points.verifiedWeight, sharedOne[1].points.verifiedWeight);
   assert.deepEqual(sharedOne[1].commutes, [long, short]);
+});
+
+test('registered entrance geometry can fill an estimated route when the centre is out of graph range', () => {
+  const stations: [number,number][]=[[37.428,126.997],[37.390,126.951]];
+  const network={updatedOn:'',stations,lines:[],edges:[[0,1,0] as [number,number,0]]};
+  const query={minimum:200_000,maximum:230_000,workplaces:[{number:1,place:{coordinates:stations[1],label:'범계역',address:'범계역'}}]};
+  const listing=['2026-11-25',59.97,215_000,8] satisfies Sale;
+  const far={id:'far',name:'검증 단지',grades:[],coordinates:[37.454,126.997] as [number,number]};
+  const feed={directory:[far],prices:{far:[listing]}};
+  assert.equal(findAptMatches(query,feed,network)[0].commutes[0],null);
+  const accessible={...far,routeEntrances:[[37.448,126.997] as [number,number]]};
+  const match=findAptMatches(query,{...feed,directory:[accessible]},network)[0];
+  assert.equal(match.commutes[0]?.mode,'rail');
+  assert.equal(match.commutes[0]?.source,undefined);
+  assert.equal(match.points.commute,null);
 });

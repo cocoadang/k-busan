@@ -60,8 +60,8 @@ test('an unknown commute is omitted and no workplace shows only applicable score
 
 test('a graph estimate beats incomplete provider output but neither adds commute points', () => {
   const html = render(workplaces, [{ ...route, boardings: undefined }, null], undefined, {
-    updatedOn: '', stations: [[37.55, 127.04], workplaces[1].place.coordinates],
-    lines: [], edges: [[0, 1, 0]],
+    updatedOn: '', stations: [[37.55, 127.04], workplaces[1].place.coordinates, workplaces[0].place.coordinates],
+    lines: [], edges: [[0, 1, 0], [0, 2, 0]],
   });
   assert.doesNotMatch(html, /약 38분|승차 횟수 미확인/);
   const partial = render(workplaces, [{...route, boardings:undefined},null]);

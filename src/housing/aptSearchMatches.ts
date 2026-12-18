@@ -33,6 +33,7 @@ export function findAptMatches<T extends SearchableComplex>(
   query: SearchQuery,
   feed: AptSearchFeed<T> | null,
   network?: AptTransitNetwork | null,
+  // Provider route answers for the current request; not observed journey times.
   measured?: ReadonlyMap<string, (AptCommute | null)[]>,
   tiers?: AptRecommendationTiers,
 ) {

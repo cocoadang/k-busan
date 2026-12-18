@@ -252,7 +252,7 @@ export function ApartmentSearchResultCard({ match, workplaces, rank }: {
             <dt title={place.address || place.label} className="flex flex-wrap items-baseline gap-x-1.5 font-semibold text-slate-800">
               <span className="whitespace-nowrap">{place.hub ? place.label : `회사 ${number}`}</span>
               <span className="whitespace-nowrap tabular-nums text-blue-800">{`약 ${Math.round(trip.minutes)}분`}</span>
-              <span className="font-normal text-slate-600">{commuteMode[trip.mode]}{trip.source === 'kakao' ? '' : ' · 추정'}</span>
+              <span className="font-normal text-slate-600">{commuteMode[trip.mode]}{verifiedAptCommuteScore(trip) ? ' · 지도 경로' : trip.source === 'kakao' ? ' · 참고' : ' · 추정'}</span>
             </dt>
             <dd className="mt-0.5 break-keep leading-snug tabular-nums text-slate-700">{commuteDetails(trip, commuteComparison[index])}</dd>
           </div>;

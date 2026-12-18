@@ -58,12 +58,14 @@ test('an unknown commute is omitted and no workplace shows only applicable score
   assert.match(html, /6각형:.*초등학교 6\/10/);
 });
 
-test('an incomplete provider result keeps raw duration and transfer details but no commute points', () => {
+test('a graph estimate beats incomplete provider output but neither adds commute points', () => {
   const html = render(workplaces, [{ ...route, boardings: undefined }, null], undefined, {
-    updatedOn: '', stations: [[37.55, 127.04], workplaces[1].place.coordinates],
-    lines: [], edges: [[0, 1, 0]],
+    updatedOn: '', stations: [[37.55, 127.04], workplaces[1].place.coordinates, workplaces[0].place.coordinates],
+    lines: [], edges: [[0, 1, 0], [0, 2, 0]],
   });
-  assert.match(html, /약 38분.*환승 없음.*승차 횟수 미확인 · 점수 제외/);
+  assert.doesNotMatch(html, /약 38분|승차 횟수 미확인/);
+  const partial = render(workplaces, [{...route, boardings:undefined},null]);
+  assert.match(partial, /약 38분.*참고.*승차 횟수 미확인 · 점수 제외/);
   assert.match(html, /추정 경로 · 점수 제외/);
   assert.doesNotMatch(html, /통근<\/dt>/);
   assert.match(html, /확인 항목 배점 50점/);

@@ -12,9 +12,10 @@ const rectangle=(left:number,top:number,right:number,bottom:number)=>[
 
 test('Apt mascot starts with compact dialogue and no transaction information',()=>{
   const anchor=aptPinAnchor({left:13,top:40,width:12,height:12},{left:0,top:0,width:360,height:600});
-  const html=renderToStaticMarkup(createElement(AptPinPreview,{anchor,name:'래미안원베일리',homes:2990,onDetails:()=>{}}));
-  assert.match(html,/여기가 래미안원베일리야!.*자세히/);
+  const html=renderToStaticMarkup(createElement(AptPinPreview,{anchor,name:'래미안원베일리',homes:2990}));
+  assert.match(html,/여기가 래미안원베일리야!/);
   assert.match(html,/다음 말풍선/);
+  assert.doesNotMatch(html,/자세히/);
   assert.doesNotMatch(html,/실거래|만원|㎡|통근|초품아/);
 });
 
@@ -47,11 +48,15 @@ test('only evidence of verified adjacent walk without crossings permits 초품�
 test('both map engines project only checked outlines and retain viewport in preview',()=>{
   const file=(name:string)=>readFileSync('apps/apt/screens/'+name,'utf8');
   const leaf=file('ApartmentMarketMap.tsx'),kakao=file('AptKakaoMap.tsx');
-  assert.match(leaf,/if \(!preserveViewport\) instance\.fitBounds/);
+  assert.match(leaf,/if \(!preserveViewport\) \{\s*instance\.fitBounds/);
   assert.match(kakao,/if \(!preserveViewport\) \{\s*map\.setBounds/);
   assert.match(leaf,/latLngToContainerPoint/);
   assert.match(kakao,/projection\.containerPointFromCoords/);
-  assert.match(leaf,/dragstart zoomstart/);
-  assert.match(leaf,/hidePreview\(\);setDetailOpen\(true\)/);
+  assert.match(leaf,/instance\.on\('move zoom',reanchor\)/);
+  assert.match(kakao,/addListener\(map,'bounds_changed',reanchor\)/);
+  assert.match(leaf,/const closeDetails = \(\) => setDetailOpen\(false\)/);
+  assert.doesNotMatch(leaf,/onDetails|hidePreview/);
+  assert.match(file('aptPinPreview.css'),/data-apt-sheet-expanded="true".*visibility:hidden/);
+  assert.match(file('aptPinPreview.css'),/data-offscreen="true".*pointer-events:none/);
   assert.match(file('aptPinPreview.css'),/prefers-reduced-motion:reduce.*transition:none/);
 });

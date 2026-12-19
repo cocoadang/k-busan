@@ -54,7 +54,7 @@ const projectStyle = L.divIcon({
 
 function ComplexMap({ complexes, selected, onSelect, peaks, preserveViewport, onMapMotion, onWalkOutline, previewSequence }: {
   complexes: Complex[]; peaks:RecentMarketPeaks; selected: Complex | undefined; onSelect: (id: string, shape?: CatalogBoundary, anchor?: DOMRect, name?: string) => void;
-  preserveViewport?: boolean; onMapMotion: () => void;
+  preserveViewport?: boolean; onMapMotion: (id:string,point:MascotPoint,name?:string) => void;
   previewSequence?:number;
   onWalkOutline: (id:string, polygons:MascotPolygons) => void;
 }) {
@@ -154,7 +154,11 @@ function ComplexMap({ complexes, selected, onSelect, peaks, preserveViewport, on
       }).catch(()=>{if(sequence===catalogSequence)resetSupplemental();});
     };
     instance.on('moveend',updateCatalog);
-    instance.on('dragstart zoomstart',onMapMotion);
+    const reanchor = () => {
+      const active=selection.current;
+      if(active && usablePoint(active)) onMapMotion(active.id,instance.latLngToContainerPoint(aptOutlineLabelPoint(active.outline,active.outlineSource)??active.coordinates));
+    };
+    instance.on('move zoom',reanchor);
     map.current = instance;
     markers.current = items;
     const target = selection.current;
@@ -167,6 +171,7 @@ function ComplexMap({ complexes, selected, onSelect, peaks, preserveViewport, on
       ++catalogSequence;
       renderPrices.current=()=>{};
       instance.off('moveend',updateCatalog);
+      instance.off('move zoom',reanchor);
       resetSupplemental();
       instance.remove();
       map.current = null;
@@ -183,6 +188,7 @@ function ComplexMap({ complexes, selected, onSelect, peaks, preserveViewport, on
     if (!instance) return;
     if (!preserveViewport) instance.setView(aptOutlineLabelPoint(selected.outline, selected.outlineSource) ?? selected.coordinates, 17, { animate: false });
     const selectedId = selected.id;
+    if (!preserveViewport) onMapMotion(selectedId,instance.latLngToContainerPoint(aptOutlineLabelPoint(selected.outline,selected.outlineSource)??selected.coordinates),aptDisplayName(selected));
     const controller = new AbortController();
     let outline: L.Polygon | undefined;
     function showOutline(polygons: Awaited<ReturnType<typeof loadAptComplexOutline>>) {
@@ -202,7 +208,10 @@ function ComplexMap({ complexes, selected, onSelect, peaks, preserveViewport, on
         }
       }
 
-      if (!preserveViewport) instance.fitBounds(outline.getBounds(), { padding: [24, 24], maxZoom: 17, animate: false });
+      if (!preserveViewport) {
+        instance.fitBounds(outline.getBounds(), { padding: [24, 24], maxZoom: 17, animate: false });
+        onMapMotion(selectedId,instance.latLngToContainerPoint(middle??selected.coordinates!),aptDisplayName(selected));
+      }
     }
     const cached = selected.outline ?? outlines.current.get(selected.id);
     if (cached) {
@@ -224,7 +233,7 @@ function ComplexMap({ complexes, selected, onSelect, peaks, preserveViewport, on
         selectedPinFallback.current=undefined;
       }
     };
-  }, [complexes, selected, preserveViewport, onWalkOutline, previewSequence]);
+  }, [complexes, selected, preserveViewport, onWalkOutline, previewSequence, onMapMotion]);
 
 
   const attribution = outlineAttribution(showVerifiedCadastre ?? selected?.outlineSource, selected?.outlineReference);
@@ -267,7 +276,7 @@ function MarketDetailSheet({ children, onClose }: { children: ReactNode; onClose
   const dragStart = useRef<{ pointer: number; y: number }>(null);
   const handledSwipe = useRef(false);
   const [expanded, setExpanded] = useState(false);
-  return <aside aria-label="선택한 아파트 상세"
+  return <aside aria-label="선택한 아파트 상세" data-apt-sheet-expanded={expanded}
     className={`absolute inset-x-0 bottom-0 z-20 flex flex-col overflow-hidden rounded-t-xl border border-slate-200 bg-white shadow-md motion-safe:transition-[max-height] motion-safe:duration-200 lg:inset-y-3 lg:left-auto lg:right-3 lg:h-auto lg:max-h-none lg:w-[min(24rem,36vw)] lg:rounded-xl ${expanded ? 'h-full max-h-full' : 'max-h-[44%]'}`}>
     <button type="button" aria-label={expanded ? '아파트 상세 접기' : '아파트 상세 펼치기'}
       aria-expanded={expanded} aria-controls="market-detail-content"
@@ -352,9 +361,14 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
   const mapHost = useRef<HTMLDivElement>(null);
   const [preserveViewport, setPreserveViewport] = useState(false);
   const [detailOpen, setDetailOpen] = useState(Boolean(initialComplex));
-  const [preview, setPreview] = useState<(AptPinAnchor & {id:string;name:string;key:number;stops?:MascotPoint[]})>();
+  const [preview, setPreview] = useState<(AptPinAnchor & {id:string;name:string;key:number;stops?:MascotPoint[];stationary?:boolean})>();
   const previewKey = useRef(0);
-  const hidePreview = useRef(() => setPreview(undefined)).current;
+  const reanchorPreview = useRef((id:string,point:MascotPoint,name?:string) => {
+    const host=mapHost.current;
+    if(host) setPreview(current=>current?.id===id && (current.x!==point.x || current.y!==point.y || !current.stationary)
+      ? {...current,...point,width:host.clientWidth,height:host.clientHeight,stationary:true}
+      : !current && name ? {...point,width:host.clientWidth,height:host.clientHeight,id,name,key:previewKey.current,stationary:true} : current);
+  }).current;
   const onWalkOutline = useRef((id:string, polygons:MascotPolygons)=>{
     const host=mapHost.current;
     if(host) setPreview(current=>current?.id===id && !current.stops
@@ -364,9 +378,8 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
     setPreserveViewport(true);
     const host = mapHost.current?.getBoundingClientRect();
     if (pin && host && name) {
-      setPreview(current=>({...aptPinAnchor(pin,host),id,name,key:++previewKey.current,
-        ...(current?.id===id&&current.stops ? {stops:current.stops} : {})}));
-      setDetailOpen(false);
+      setPreview(current=>current?.id===id ? current : {...aptPinAnchor(pin,host),id,name,key:++previewKey.current});
+      setDetailOpen(true);
     } else {
       setPreview(undefined);
       setDetailOpen(true);
@@ -404,6 +417,7 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
     void canonicalAptMapId(selectedId).then(canonical=>{
       if (!current || canonical === selectedId) return;
       setSelectedId(canonical);
+      setPreview(current=>current?.id===selectedId?{...current,id:canonical}:current);
       const url=new URL(window.location.href);
       url.searchParams.set('complex',canonical);
       window.history.replaceState(null,'',url);
@@ -457,25 +471,18 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
   const reviewedSchool=selected?.reviewedSchoolAssignment;
   const confirmedPreviewSchool=schoolNotice ? schoolNotice.coverage==='whole-verified-compound' ? schoolNotice.school.name : undefined
     : reviewedSchool?.coverage==='single-zone' && reviewedSchool.zones.length===1 ? reviewedSchool.zones[0].name : undefined;
-  const clearSelection = () => {
-    setSelectedId(null);
-    setPreferredArea(null);
-    const url = new URL(window.location.href);
-    url.searchParams.delete('complex');
-    url.searchParams.delete('area');
-    window.history.replaceState(null, '', url);
-  };
+  const closeDetails = () => setDetailOpen(false);
   return <div ref={mapHost} className="relative h-full min-w-0">
     {failed && <div role="alert" className="p-4 text-sm">지도·시세 데이터를 불러오지 못했습니다. <button type="button" className="font-semibold text-blue-800 underline" onClick={() => { setFailed(false); setAttempt(attempt + 1); }}>다시 시도</button></div>}
     {!feed && !failed && <p role="status" className="p-4 text-sm">저장된 단지를 불러오는 중입니다.</p>}
     {feed && selectedId && !selected && (!selectedId.startsWith('catalog-') || (!extraLoading && match)) && <p role="status" className="absolute inset-x-3 top-3 z-10 rounded-lg bg-white px-3 py-2 text-sm text-slate-700 shadow">{match?.error ? '단지 정보를 불러오지 못했습니다. 다시 선택해 주세요.' : '요청한 단지를 찾을 수 없습니다. 지도에서 단지를 선택해 주세요.'}</p>}
-    {feed && <div className="h-full">
+    {feed && <div className="apt-market-map-results h-full">
       {sdk ? <AptKakaoMap sdk={sdk} complexes={mapPoints} peaks={peaks} selected={selected && usablePoint(selected) ? selected : undefined}
-        onSelect={select} onFailure={fallBackToLeaflet} preserveViewport={preserveViewport} onMapMotion={hidePreview} onWalkOutline={onWalkOutline} previewSequence={previewKey.current} /> :
-        <ComplexMap complexes={visibleDirectory} peaks={peaks} selected={selected} onSelect={select} preserveViewport={preserveViewport} onMapMotion={hidePreview} onWalkOutline={onWalkOutline} previewSequence={previewKey.current} />}
-      {preview && <Fragment key={preview.key}><AptPinPreview name={preview.name} anchor={preview} stops={preview.stops} school={selected?.id===preview.id ? selected.grades[5] : undefined} homes={selected?.id===preview.id && selected.grades[2]?.source ? selected.homes : undefined} schoolName={selected?.id===preview.id ? confirmedPreviewSchool : undefined} onDetails={() => {hidePreview();setDetailOpen(true);}} /></Fragment>}
+        onSelect={select} onFailure={fallBackToLeaflet} preserveViewport={preserveViewport} onMapMotion={reanchorPreview} onWalkOutline={onWalkOutline} previewSequence={previewKey.current} /> :
+        <ComplexMap complexes={visibleDirectory} peaks={peaks} selected={selected} onSelect={select} preserveViewport={preserveViewport} onMapMotion={reanchorPreview} onWalkOutline={onWalkOutline} previewSequence={previewKey.current} />}
+      {preview && <Fragment key={preview.key}><AptPinPreview name={preview.name} anchor={preview} stops={preview.stops} stationary={preview.stationary} school={selected?.id===preview.id ? selected.grades[5] : undefined} homes={selected?.id===preview.id && selected.grades[2]?.source ? selected.homes : undefined} schoolName={selected?.id===preview.id ? confirmedPreviewSchool : undefined} /></Fragment>}
       {selected && detailOpen && <Fragment key={selected.id}>
-        <MarketDetailSheet onClose={clearSelection}>
+        <MarketDetailSheet onClose={closeDetails}>
           <MarketDetails complex={selected} preferredArea={preferredArea} facts={facts} catalogOnly={!liveSelection} catalogMarketAvailable={officialPoint?.[4] === true || (mapExtras?.id === selectedId && mapExtras?.verifiedMarket === true)} school={supplementalMapData?.[1]} plannedMoveIn={supplementalMapData?.[3]} access={mapExtras?.id === selectedId ? mapExtras?.access : undefined} verifiedParcel={selectedParcel} terrain={terrainResult?.id === selectedId ? terrainResult?.grade : undefined} catalogMarketState={extraLoading ? 'loading' : extraFailed ? 'unavailable' : 'ready'} />
         </MarketDetailSheet>
       </Fragment>}

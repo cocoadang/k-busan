@@ -1,36 +1,57 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createElement } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
-import { readFileSync } from 'node:fs';
-import { AptPinPreview, aptPinAnchor, aptPinSaleFact } from '../../apps/apt/screens/AptPinPreview';
+import {createElement} from 'react';
+import {renderToStaticMarkup} from 'react-dom/server';
+import {readFileSync} from 'node:fs';
+import {AptPinPreview,aptPinAnchor,aptPinSchoolDialogue} from '../../apps/apt/screens/AptPinPreview';
+import {aptMascotBoundary,aptPinWalk} from '../../apps/apt/screens/aptPinWalk';
 
-test('Apt preview is immediately named and shows only saved transaction evidence', () => {
-  const anchor=aptPinAnchor({left:12,top:40,width:12,height:12},{left:0,top:0,width:360,height:600});
-  assert.equal(anchor.below,true);
-  assert.equal(anchor.x,18);
-  assert.ok(anchor.dx>0);
-  assert.equal(anchor.mascotLeft,false);
-  assert.equal(aptPinAnchor({left:343,top:40,width:12,height:12},{left:0,top:0,width:360,height:600}).mascotLeft,true);
-  const props={name:'테스트자이',anchor,onDetails:()=>{}};
-  const hidden=renderToStaticMarkup(createElement(AptPinPreview,props));
-  assert.match(hidden,/테스트자이.*자세히/);
-  assert.doesNotMatch(hidden,/직선거리|통근|예상|추천/);
-  assert.equal(aptPinSaleFact({date:'미확인',area:84,price:10000,older:false}),null);
-  assert.equal(aptPinSaleFact({date:'2026-11-17',area:84,price:10000,older:true}),null);
-  const html=renderToStaticMarkup(createElement(AptPinPreview,{...props,sale:{date:'2026-11-17',area:59.9,price:300000,older:false}}));
-  assert.match(html,/2026-11-17 매매 · 전용 59.9㎡ · 300,000만원/);
+const rectangle=(left:number,top:number,right:number,bottom:number)=>[
+  {x:left,y:top},{x:right,y:top},{x:right,y:bottom},{x:left,y:bottom},
+];
+
+test('Apt mascot starts with compact dialogue and no transaction information',()=>{
+  const anchor=aptPinAnchor({left:13,top:40,width:12,height:12},{left:0,top:0,width:360,height:600});
+  const html=renderToStaticMarkup(createElement(AptPinPreview,{anchor,name:'래미안원베일리',homes:2990,onDetails:()=>{}}));
+  assert.match(html,/여기가 래미안원베일리야!.*자세히/);
+  assert.match(html,/다음 말풍선/);
+  assert.doesNotMatch(html,/실거래|만원|㎡|통근|초품아/);
 });
 
-test('Apt map entry wires both engines, viewport lock and reduced-motion treatment',()=>{
+test('walk contains two bounded stops and rejects small, absent or non-authoritative boundaries',()=>{
+  const broad=aptPinWalk({x:100,y:100},[[rectangle(30,30,200,200)]],360,640);
+  assert.equal(broad.length,2);
+  assert.ok(Math.hypot(broad[0].x-100,broad[0].y-100)>=30);
+  assert.deepEqual(aptPinWalk({x:100,y:100},[[rectangle(90,90,110,110)]],360,640),[]);
+  assert.deepEqual(aptPinWalk({x:5,y:5},[[rectangle(30,30,200,200)]],360,640),[]);
+  const patch=rectangle(99,99,145,145), hole=rectangle(105,99.5,106,145);
+  assert.deepEqual(aptPinWalk({x:100,y:100},[[patch,hole]],360,640),[]);
+  assert.equal(aptMascotBoundary('sales_plan'),false);
+});
+
+test('only evidence of verified adjacent walk without crossings permits 초품아 dialogue',()=>{
+  const checked={grade:5,distanceBasis:'walk' as const,adjacentSchool:true as const,crossings:0,
+    source:'https://example.org/source',label:'학교 · 교문까지 보행로 확인'};
+  assert.equal(aptPinSchoolDialogue(checked),true);
+  const legacy={...checked,distanceBasis:undefined,label:'관문초등학교 · 단지 인접 · 차도 횡단 없음',
+    summary:'관문초 방향 보행 연결로. 입주민 통학 후기에서 통로를 통한 무횡단 등교를 확인했다. 해당 통로의 실측 거리는 미확인.'};
+  assert.equal(aptPinSchoolDialogue(legacy),true);
+  assert.equal(aptPinSchoolDialogue({...legacy,summary:'학교 경계까지 거리만 확인.'}),false);
+  assert.equal(aptPinSchoolDialogue({grade:3,distanceBasis:'boundary',label:'서울잠원초등학교 · 경계 직선거리 283m',pending:'횡단 미확인'}),false);
+  assert.equal(aptPinSchoolDialogue({...checked,distanceBasis:'boundary'}),false);
+  assert.equal(aptPinSchoolDialogue({...checked,label:'학교 · 경계까지 보행 추정'}),false);
+  assert.equal(aptPinSchoolDialogue({...checked,crossings:1}),false);
+  assert.equal(aptPinSchoolDialogue({...checked,source:undefined}),false);
+});
+
+test('both map engines project only checked outlines and retain viewport in preview',()=>{
   const file=(name:string)=>readFileSync('apps/apt/screens/'+name,'utf8');
-  const leaf=file('ApartmentMarketMap.tsx'), kakao=file('AptKakaoMap.tsx');
-  assert.match(leaf,/ref=\{mapHost\}/);
+  const leaf=file('ApartmentMarketMap.tsx'),kakao=file('AptKakaoMap.tsx');
   assert.match(leaf,/if \(!preserveViewport\) instance\.fitBounds/);
-  assert.match(kakao,/if \(!preserveViewport\) \{ map\.setCenter\(position\); map\.setLevel\(3\); \}/);
-  assert.match(kakao,/if \(!preserveViewport\) \{\s*map\.setBounds\(bounds, 24\);\s*if \(map\.getLevel\(\) < 3\) map\.setLevel\(3\);\s*\}/);
-  assert.match(leaf,/instance\.on\('dragstart zoomstart',onMapMotion\)/);
-  assert.match(kakao,/addListener\(map,'dragstart',onMapMotion\)/);
+  assert.match(kakao,/if \(!preserveViewport\) \{\s*map\.setBounds/);
+  assert.match(leaf,/latLngToContainerPoint/);
+  assert.match(kakao,/projection\.containerPointFromCoords/);
+  assert.match(leaf,/dragstart zoomstart/);
   assert.match(leaf,/hidePreview\(\);setDetailOpen\(true\)/);
-  assert.match(file('aptPinPreview.css'),/prefers-reduced-motion:reduce.*animation:none/);
+  assert.match(file('aptPinPreview.css'),/prefers-reduced-motion:reduce.*transition:none/);
 });

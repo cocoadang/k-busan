@@ -32,9 +32,9 @@ export function aptPinWalk(from:MascotPoint, polygons:MascotPolygons, width:numb
       const d=ring[(i+1)%ring.length];
       return (c.x===d.x&&c.y===d.y) || !intersects(a,b,c,d);
     }));
-  for(const [dx,dy] of directions){
-    const first={x:from.x+dx*17,y:from.y+dy*17};
-    const second={x:first.x+dx*14-dy*5,y:first.y+dy*14+dx*5};
+  for(const scale of [2.25,1.65,1]) for(const [dx,dy] of directions){
+    const first={x:from.x+dx*17*scale,y:from.y+dy*17*scale};
+    const second={x:first.x+(dx*14-dy*5)*scale,y:first.y+(dy*14+dx*5)*scale};
     if(valid(from,first)&&valid(first,second))return [first,second];
   }
   return [];

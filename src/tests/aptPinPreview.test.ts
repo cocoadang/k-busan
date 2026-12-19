@@ -19,7 +19,9 @@ test('Apt mascot starts with compact dialogue and no transaction information',()
 });
 
 test('walk contains two bounded stops and rejects small, absent or non-authoritative boundaries',()=>{
-  assert.equal(aptPinWalk({x:100,y:100},[[rectangle(30,30,200,200)]],360,640).length,2);
+  const broad=aptPinWalk({x:100,y:100},[[rectangle(30,30,200,200)]],360,640);
+  assert.equal(broad.length,2);
+  assert.ok(Math.hypot(broad[0].x-100,broad[0].y-100)>=30);
   assert.deepEqual(aptPinWalk({x:100,y:100},[[rectangle(90,90,110,110)]],360,640),[]);
   assert.deepEqual(aptPinWalk({x:5,y:5},[[rectangle(30,30,200,200)]],360,640),[]);
   const patch=rectangle(99,99,145,145), hole=rectangle(105,99.5,106,145);

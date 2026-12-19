@@ -38,7 +38,7 @@ export function AptPinPreview({name,anchor,stops,stationary,school,homes,schoolN
   const line=lines[spoken % lines.length];
   const half=Math.min(126,Math.max(0,anchor.width/2-8));
   const dx=Math.max(half+8,Math.min(anchor.width-half-8,point.x))-point.x;
-  return <div className="apt-pin-preview" style={{left:point.x,top:point.y,visibility:point.x<0||point.y<0||point.x>anchor.width||point.y>anchor.height?'hidden':undefined}} data-below={point.y<82} data-mascot-left={point.x>anchor.width-48}
+  return <div className="apt-pin-preview" style={{left:point.x,top:point.y}} data-offscreen={point.x<0||point.y<0||point.x>anchor.width||point.y>anchor.height} data-below={point.y<82} data-mascot-left={point.x>anchor.width-48}
     data-step={step} data-stationary={stationary} aria-label="두숨이 단지 안내" onFocus={()=>setPaused(true)} onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget))setPaused(false);}}>
     <svg aria-hidden="true" className="apt-pin-mascot" width="42" height="40" viewBox="0 0 36 34">
       <path d="M2 25V13l8-7 8 7v12z" fill="#bfdbfe" stroke="#1e3a8a" strokeWidth="1.5"/>

@@ -57,6 +57,7 @@ test('both map engines project only checked outlines and retain viewport in prev
   assert.match(kakao,/addListener\(map,'bounds_changed',reanchor\)/);
   assert.match(leaf,/const closeDetails = \(\) => setDetailOpen\(false\)/);
   assert.doesNotMatch(leaf,/onDetails|hidePreview/);
+  assert.match(file('aptPinPreview.css'),/\.apt-pin-mascot\{[^}]*width:42px;height:40px;max-width:none/);
   assert.match(file('aptPinPreview.css'),/data-apt-sheet-expanded="true".*visibility:hidden/);
   assert.match(file('aptPinPreview.css'),/data-offscreen="true".*pointer-events:none/);
   assert.match(file('aptPinPreview.css'),/prefers-reduced-motion:reduce.*transition:none/);

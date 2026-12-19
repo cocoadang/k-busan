@@ -14,10 +14,18 @@ test('Apt mascot starts with compact dialogue and no transaction information',()
   const anchor=aptPinAnchor({left:13,top:40,width:12,height:12},{left:0,top:0,width:360,height:600});
   const html=renderToStaticMarkup(createElement(AptPinPreview,{anchor,name:'래미안원베일리',homes:2990}));
   assert.match(html,/여기가 래미안원베일리야!/);
-  assert.match(html,/다음 말풍선/);
+  assert.match(html,/aria-pressed="false" title="말풍선 자동 전환 일시정지"/);
+  assert.doesNotMatch(html,/다음 말풍선|›/);
   assert.match(html,/<img aria-hidden="true" alt="" class="apt-pin-mascot" width="42" height="40" src="\/assets\/dsoom-lime-mascot-v1\.webp" draggable="false"/);
   assert.doesNotMatch(html,/자세히/);
   assert.doesNotMatch(html,/실거래|만원|㎡|통근|초품아/);
+});
+
+test('single verified dialogue shows no pause control or placeholder',()=>{
+  const anchor={x:80,y:100,width:360,height:600};
+  const html=renderToStaticMarkup(createElement(AptPinPreview,{anchor,name:'예시단지',stationary:true}));
+  assert.match(html,/여기가 예시단지야!/);
+  assert.doesNotMatch(html,/<button|다음 말풍선|›/);
 });
 
 test('walk contains two bounded stops and rejects small, absent or non-authoritative boundaries',()=>{

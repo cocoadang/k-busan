@@ -479,7 +479,7 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
     {feed && <div className="h-full">
       {sdk ? <AptKakaoMap sdk={sdk} complexes={mapPoints} peaks={peaks} selected={selected && usablePoint(selected) ? selected : undefined}
         onSelect={select} onFailure={fallBackToLeaflet} preserveViewport={preserveViewport} onMapMotion={reanchorPreview} onWalkOutline={onWalkOutline} previewSequence={previewKey.current} /> :
-        <ComplexMap complexes={visibleDirectory} peaks={peaks} selected={selected} onSelect={select} preserveViewport={preserveViewport} onMapMotion={hidePreview} onWalkOutline={onWalkOutline} previewSequence={previewKey.current} />}
+        <ComplexMap complexes={visibleDirectory} peaks={peaks} selected={selected} onSelect={select} preserveViewport={preserveViewport} onMapMotion={reanchorPreview} onWalkOutline={onWalkOutline} previewSequence={previewKey.current} />}
       {preview && <Fragment key={preview.key}><AptPinPreview name={preview.name} anchor={preview} stops={preview.stops} stationary={preview.stationary} school={selected?.id===preview.id ? selected.grades[5] : undefined} homes={selected?.id===preview.id && selected.grades[2]?.source ? selected.homes : undefined} schoolName={selected?.id===preview.id ? confirmedPreviewSchool : undefined} /></Fragment>}
       {selected && detailOpen && <Fragment key={selected.id}>
         <MarketDetailSheet onClose={closeDetails}>

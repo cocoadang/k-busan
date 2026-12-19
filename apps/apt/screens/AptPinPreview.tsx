@@ -40,15 +40,8 @@ export function AptPinPreview({name,anchor,stops,stationary,school,homes,schoolN
   const dx=Math.max(half+8,Math.min(anchor.width-half-8,point.x))-point.x;
   return <div className="apt-pin-preview" style={{left:point.x,top:point.y}} data-offscreen={point.x<0||point.y<0||point.x>anchor.width||point.y>anchor.height} data-below={point.y<82} data-mascot-left={point.x>anchor.width-48}
     data-step={step} data-stationary={stationary} aria-label="두숨이 단지 안내" onFocus={()=>setPaused(true)} onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget))setPaused(false);}}>
-    <svg aria-hidden="true" className="apt-pin-mascot" width="42" height="40" viewBox="0 0 36 34">
-      <path d="M2 25V13l8-7 8 7v12z" fill="#bfdbfe" stroke="#1e3a8a" strokeWidth="1.5"/>
-      <path d="M14 26V11l9-8 9 8v15z" fill="#d1fae5" stroke="#065f46" strokeWidth="1.5"/>
-      <path d="M10 26v5m10-5v5" stroke="#1e3a8a" strokeWidth="2" strokeLinecap="round"/>
-      <circle cx="20" cy="16" r="1" fill="#0f172a"/><circle cx="26" cy="16" r="1" fill="#0f172a"/>
-      <path d="M31 18a4 4 0 0 1 4 4c0 3-4 6-4 6s-4-3-4-6a4 4 0 0 1 4-4z" fill="#fb7185" stroke="#9f1239"/>
-      <path d="M21 20q2 2 4 0" fill="none" stroke="#065f46" strokeWidth="1" strokeLinecap="round"/>
-      <circle cx="31" cy="22" r="1" fill="#fff"/>
-    </svg>
+    <img aria-hidden="true" alt="" className="apt-pin-mascot" width="42" height="40"
+      src="/assets/dsoom-lime-mascot-v1.webp" draggable={false}/>
     <div className="apt-pin-bubble" style={{left:dx,'--apt-pin-tail':`clamp(14px, calc(50% - ${dx}px), calc(100% - 14px))`} as CSSProperties}>
       <p className="min-w-0 break-keep [overflow-wrap:anywhere] text-xs font-semibold" title={line} aria-live="polite">{line}</p>
       {lines.length>1 && <button type="button" aria-label="다음 말풍선" className="min-h-9 shrink-0 px-2 text-blue-800" onClick={()=>setSpoken(i=>i+1)}>›</button>}

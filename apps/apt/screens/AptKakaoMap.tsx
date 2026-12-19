@@ -1,4 +1,4 @@
-import { aptMascotBoundary, type MascotPolygons } from './aptPinWalk';
+import { aptMascotBoundary, type MascotPoint, type MascotPolygons } from './aptPinWalk';
 import { aptRentalMapLabel } from '../../../src/housing/aptRentalMap';
 import { aptRecentMarketPin, aptRecentMarketPinText, aptMarketStart, aptMarketStartZoom } from './aptRecentMarketPin';
 import { type RecentMarketPeaks } from '../../../src/housing/aptRecentMarketPeaks';
@@ -34,8 +34,8 @@ type KakaoMaps = {
   Polygon: new (options: { path: Position[][]; strokeColor: string; strokeWeight: number; strokeStyle?: 'shortdash'; fillColor: string; fillOpacity: number; zIndex?: number }) => Overlay;
   event: {
     preventMap(): void;
-    addListener(target: KakaoMap | Overlay, event: 'idle' | 'zoom_changed' | 'click' | 'dragstart', fn: () => void): void;
-    removeListener(target: KakaoMap | Overlay, event: 'idle' | 'zoom_changed' | 'click' | 'dragstart', fn: () => void): void;
+    addListener(target: KakaoMap | Overlay, event: 'idle' | 'zoom_changed' | 'click' | 'bounds_changed', fn: () => void): void;
+    removeListener(target: KakaoMap | Overlay, event: 'idle' | 'zoom_changed' | 'click' | 'bounds_changed', fn: () => void): void;
   };
 };
 type ComplexPoint = { id: string; name: string; coordinates?: Point | null; outline?: AptOutline; outlineSource?: AptOutlineSource; outlineReference?: string };
@@ -79,7 +79,7 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailu
   selected?: (ComplexPoint & { coordinates: Point }) | undefined;
   onSelect: (id: string, shape?: CatalogBoundary, anchor?: DOMRect, name?: string) => void;
   preserveViewport?: boolean;
-  onMapMotion: () => void;
+  onMapMotion: (id:string,point:MascotPoint,name?:string) => void;
   previewSequence?:number;
   onWalkOutline: (id:string, polygons:MascotPolygons) => void;
   onFailure: () => void;
@@ -199,14 +199,16 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailu
         }).catch(()=>{if(sequence===positionSequence)clearCatalogPins();});
       };
       sdk.event.addListener(map,'idle',updateCatalog);
-      sdk.event.addListener(map,'dragstart',onMapMotion);
-      sdk.event.addListener(map,'zoom_changed',onMapMotion);
+      const reanchor=()=>{
+        const active=initialSelection.current;
+        if(active)onMapMotion(active.id,map.getProjection().containerPointFromCoords(point(aptOutlineLabelPoint(active.outline,active.outlineSource)??active.coordinates)));
+      };
+      sdk.event.addListener(map,'bounds_changed',reanchor);
       releaseCatalog=()=>{
         renderPrices.current=()=>{};
         ++positionSequence;
         sdk.event.removeListener(map,'idle',updateCatalog);
-        sdk.event.removeListener(map,'dragstart',onMapMotion);
-        sdk.event.removeListener(map,'zoom_changed',onMapMotion);
+        sdk.event.removeListener(map,'bounds_changed',reanchor);
         clearCatalogPins();
       };
       updateCatalog();
@@ -232,7 +234,7 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailu
     const map = activeMap.current;
     if (!map || !selected) return;
     const position = new sdk.LatLng(...(aptOutlineLabelPoint(selected.outline, selected.outlineSource) ?? selected.coordinates));
-    if (!preserveViewport) { map.setCenter(position); map.setLevel(3); }
+    if (!preserveViewport) { map.setCenter(position); map.setLevel(3); onMapMotion(selected.id,map.getProjection().containerPointFromCoords(position),aptDisplayName(selected)); }
     const controller = new AbortController();
     const shapes: Overlay[] = [];
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]);
@@ -281,6 +283,7 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailu
       if (!preserveViewport) {
         map.setBounds(bounds, 24);
         if (map.getLevel() < 3) map.setLevel(3);
+        onMapMotion(selected.id,map.getProjection().containerPointFromCoords(middle ? new sdk.LatLng(...middle) : position),aptDisplayName(selected));
       }
       setHasOutline(true);
     }).catch(() => { /* A missing outline still leaves the complex selected. */ });
@@ -292,7 +295,7 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailu
         selectedPinFallback.current=undefined;
       }
     };
-  }, [sdk, selected, complexes, preserveViewport, onWalkOutline, previewSequence]);
+  }, [sdk, selected, complexes, preserveViewport, onWalkOutline, previewSequence, onMapMotion]);
 
 
   const attribution = outlineAttribution(showVerifiedCadastre ?? selected?.outlineSource, selected?.outlineReference);

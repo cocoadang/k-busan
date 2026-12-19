@@ -1,4 +1,4 @@
-.apt-pin-preview{position:absolute;z-index:19;width:0;height:0;pointer-events:none;transition:left 320ms ease,top 320ms ease}
+.apt-pin-preview{position:absolute;z-index:21;width:0;height:0;pointer-events:none;transition:left 320ms ease,top 320ms ease}
 .apt-pin-bubble{position:absolute;bottom:30px;transform:translateX(-50%);display:flex;align-items:center;gap:2px;width:max-content;max-width:min(252px,calc(100vw - 16px));padding:0 3px 0 9px;border:1px solid #bfdbfe;border-radius:999px;background:white;box-shadow:0 2px 8px #0f172a24;pointer-events:auto}
 .apt-pin-preview[data-below="true"] .apt-pin-bubble{bottom:auto;top:13px}
 .apt-pin-mascot{position:absolute;left:-21px;bottom:-4px;overflow:visible;filter:drop-shadow(0 1px 2px #0f172a40)}
@@ -10,3 +10,6 @@
 @media(prefers-reduced-motion:reduce){.apt-pin-preview{transition:none}.apt-pin-mascot{animation:none!important}}
 .apt-pin-bubble::after{content:"";position:absolute;width:8px;height:8px;bottom:-5px;left:var(--apt-pin-tail,50%);transform:translateX(-50%) rotate(45deg);border-right:1px solid #bfdbfe;border-bottom:1px solid #bfdbfe;background:white}
 .apt-pin-preview[data-below="true"] .apt-pin-bubble::after{bottom:auto;top:-5px;transform:translateX(-50%) rotate(225deg)}
+
+.apt-pin-preview[data-stationary="true"]{transition:none}
+.apt-pin-preview[data-stationary="true"] .apt-pin-mascot{animation:none}

@@ -52,9 +52,10 @@ const projectStyle = L.divIcon({
   iconAnchor: [8, 8],
 });
 
-function ComplexMap({ complexes, selected, onSelect, peaks, preserveViewport, onMapMotion, onWalkOutline }: {
+function ComplexMap({ complexes, selected, onSelect, peaks, preserveViewport, onMapMotion, onWalkOutline, previewSequence }: {
   complexes: Complex[]; peaks:RecentMarketPeaks; selected: Complex | undefined; onSelect: (id: string, shape?: CatalogBoundary, anchor?: DOMRect, name?: string) => void;
   preserveViewport?: boolean; onMapMotion: () => void;
+  previewSequence?:number;
   onWalkOutline: (id:string, polygons:MascotPolygons) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
@@ -223,7 +224,7 @@ function ComplexMap({ complexes, selected, onSelect, peaks, preserveViewport, on
         selectedPinFallback.current=undefined;
       }
     };
-  }, [complexes, selected, preserveViewport, onWalkOutline]);
+  }, [complexes, selected, preserveViewport, onWalkOutline, previewSequence]);
 
 
   const attribution = outlineAttribution(showVerifiedCadastre ?? selected?.outlineSource, selected?.outlineReference);
@@ -452,6 +453,10 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
   const selected = useMemo(() => liveSelection && shape?.[0]===liveSelection.id && !liveSelection.outline
     ? {...liveSelection,coordinates:shape[2],outline:shape[4],outlineSource:shape[5] ?? 'vworld'}
     : liveSelection ?? catalogSelection,[liveSelection,shape,catalogSelection]);
+  const schoolNotice=selected?.schoolEnrollment2027;
+  const reviewedSchool=selected?.reviewedSchoolAssignment;
+  const confirmedPreviewSchool=schoolNotice ? schoolNotice.coverage!=='split-zone' ? schoolNotice.school.name : undefined
+    : reviewedSchool?.coverage==='single-zone' && reviewedSchool.zones.length===1 ? reviewedSchool.zones[0].name : undefined;
   const clearSelection = () => {
     setSelectedId(null);
     setPreferredArea(null);
@@ -466,9 +471,9 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
     {feed && selectedId && !selected && (!selectedId.startsWith('catalog-') || (!extraLoading && match)) && <p role="status" className="absolute inset-x-3 top-3 z-10 rounded-lg bg-white px-3 py-2 text-sm text-slate-700 shadow">{match?.error ? '단지 정보를 불러오지 못했습니다. 다시 선택해 주세요.' : '요청한 단지를 찾을 수 없습니다. 지도에서 단지를 선택해 주세요.'}</p>}
     {feed && <div className="h-full">
       {sdk ? <AptKakaoMap sdk={sdk} complexes={mapPoints} peaks={peaks} selected={selected && usablePoint(selected) ? selected : undefined}
-        onSelect={select} onFailure={fallBackToLeaflet} preserveViewport={preserveViewport} onMapMotion={hidePreview} onWalkOutline={onWalkOutline} /> :
+        onSelect={select} onFailure={fallBackToLeaflet} preserveViewport={preserveViewport} onMapMotion={hidePreview} onWalkOutline={onWalkOutline} previewSequence={previewKey.current} /> :
         <ComplexMap complexes={visibleDirectory} peaks={peaks} selected={selected} onSelect={select} preserveViewport={preserveViewport} onMapMotion={hidePreview} onWalkOutline={onWalkOutline} />}
-      {preview && <Fragment key={preview.key}><AptPinPreview name={preview.name} anchor={preview} stops={preview.stops} school={selected?.id===preview.id ? selected.grades[5] : undefined} onDetails={() => {hidePreview();setDetailOpen(true);}} /></Fragment>}
+      {preview && <Fragment key={preview.key}><AptPinPreview name={preview.name} anchor={preview} stops={preview.stops} school={selected?.id===preview.id ? selected.grades[5] : undefined} homes={selected?.id===preview.id && selected.grades[2]?.source ? selected.homes : undefined} schoolName={selected?.id===preview.id ? confirmedPreviewSchool : undefined} onDetails={() => {hidePreview();setDetailOpen(true);}} /></Fragment>}
       {selected && detailOpen && <Fragment key={selected.id}>
         <MarketDetailSheet onClose={clearSelection}>
           <MarketDetails complex={selected} preferredArea={preferredArea} facts={facts} catalogOnly={!liveSelection} catalogMarketAvailable={officialPoint?.[4] === true || (mapExtras?.id === selectedId && mapExtras?.verifiedMarket === true)} school={supplementalMapData?.[1]} plannedMoveIn={supplementalMapData?.[3]} access={mapExtras?.id === selectedId ? mapExtras?.access : undefined} verifiedParcel={selectedParcel} terrain={terrainResult?.id === selectedId ? terrainResult?.grade : undefined} catalogMarketState={extraLoading ? 'loading' : extraFailed ? 'unavailable' : 'ready'} />

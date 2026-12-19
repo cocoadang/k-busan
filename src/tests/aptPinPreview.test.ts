@@ -12,8 +12,9 @@ const rectangle=(left:number,top:number,right:number,bottom:number)=>[
 
 test('Apt mascot starts with compact dialogue and no transaction information',()=>{
   const anchor=aptPinAnchor({left:13,top:40,width:12,height:12},{left:0,top:0,width:360,height:600});
-  const html=renderToStaticMarkup(createElement(AptPinPreview,{anchor,name:'래미안원베일리',onDetails:()=>{}}));
+  const html=renderToStaticMarkup(createElement(AptPinPreview,{anchor,name:'래미안원베일리',homes:2990,onDetails:()=>{}}));
   assert.match(html,/여기가 래미안원베일리야!.*자세히/);
+  assert.match(html,/다음 말풍선/);
   assert.doesNotMatch(html,/실거래|만원|㎡|통근|초품아/);
 });
 
@@ -30,6 +31,11 @@ test('only evidence of verified adjacent walk without crossings permits 초품�
   const checked={grade:5,distanceBasis:'walk' as const,adjacentSchool:true as const,crossings:0,
     source:'https://example.org/source',label:'학교 · 교문까지 보행로 확인'};
   assert.equal(aptPinSchoolDialogue(checked),true);
+  const legacy={...checked,distanceBasis:undefined,label:'관문초등학교 · 단지 인접 · 차도 횡단 없음',
+    summary:'관문초 방향 보행 연결로. 입주민 통학 후기에서 통로를 통한 무횡단 등교를 확인했다. 해당 통로의 실측 거리는 미확인.'};
+  assert.equal(aptPinSchoolDialogue(legacy),true);
+  assert.equal(aptPinSchoolDialogue({...legacy,summary:'학교 경계까지 거리만 확인.'}),false);
+  assert.equal(aptPinSchoolDialogue({grade:3,distanceBasis:'boundary',label:'서울잠원초등학교 · 경계 직선거리 283m',pending:'횡단 미확인'}),false);
   assert.equal(aptPinSchoolDialogue({...checked,distanceBasis:'boundary'}),false);
   assert.equal(aptPinSchoolDialogue({...checked,label:'학교 · 경계까지 보행 추정'}),false);
   assert.equal(aptPinSchoolDialogue({...checked,crossings:1}),false);

@@ -8,3 +8,5 @@
 @keyframes apt-pin-walk-a{50%{transform:translateY(-4px) rotate(-5deg)}}
 @keyframes apt-pin-walk-b{50%{transform:translateY(-4px) rotate(5deg)}}
 @media(prefers-reduced-motion:reduce){.apt-pin-preview{transition:none}.apt-pin-mascot{animation:none!important}}
+.apt-pin-bubble::after{content:"";position:absolute;width:8px;height:8px;bottom:-5px;left:var(--apt-pin-tail,50%);transform:translateX(-50%) rotate(45deg);border-right:1px solid #bfdbfe;border-bottom:1px solid #bfdbfe;background:white}
+.apt-pin-preview[data-below="true"] .apt-pin-bubble::after{bottom:auto;top:-5px;transform:translateX(-50%) rotate(225deg)}

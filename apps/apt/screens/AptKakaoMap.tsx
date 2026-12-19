@@ -72,7 +72,7 @@ export function loadAptKakaoMaps() {
   return loading;
 }
 
-export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailure, preserveViewport, onMapMotion, onWalkOutline }: {
+export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailure, preserveViewport, onMapMotion, onWalkOutline, previewSequence }: {
   sdk: KakaoMaps;
   peaks:RecentMarketPeaks;
   complexes: Array<ComplexPoint & { coordinates: Point }>;
@@ -80,6 +80,7 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailu
   onSelect: (id: string, shape?: CatalogBoundary, anchor?: DOMRect, name?: string) => void;
   preserveViewport?: boolean;
   onMapMotion: () => void;
+  previewSequence?:number;
   onWalkOutline: (id:string, polygons:MascotPolygons) => void;
   onFailure: () => void;
 }) {
@@ -291,7 +292,7 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailu
         selectedPinFallback.current=undefined;
       }
     };
-  }, [sdk, selected, complexes, preserveViewport, onWalkOutline]);
+  }, [sdk, selected, complexes, preserveViewport, onWalkOutline, previewSequence]);
 
 
   const attribution = outlineAttribution(showVerifiedCadastre ?? selected?.outlineSource, selected?.outlineReference);

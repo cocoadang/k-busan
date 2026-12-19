@@ -471,6 +471,13 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
   const reviewedSchool=selected?.reviewedSchoolAssignment;
   const confirmedPreviewSchool=schoolNotice ? schoolNotice.coverage==='whole-verified-compound' ? schoolNotice.school.name : undefined
     : reviewedSchool?.coverage==='single-zone' && reviewedSchool.zones.length===1 ? reviewedSchool.zones[0].name : undefined;
+  const selectedTerrain=terrainResult?.id===selectedId ? terrainResult?.grade : undefined;
+  const selectedAccess=mapExtras?.id===selectedId ? mapExtras?.access : undefined;
+  const selectedGrades=useMemo(() => selected ? aptMapRadar(selected,
+    Number(new Intl.DateTimeFormat('en', {year:'numeric',timeZone:'Asia/Seoul'}).format(new Date())),
+    {facts,terrain:selectedTerrain,school:supplementalMapData?.[1],access:selectedAccess}) : undefined,
+    [selected,facts,selectedTerrain,supplementalMapData,selectedAccess]);
+  const previewMatchesSelection=selected?.id===preview?.id;
   const closeDetails = () => setDetailOpen(false);
   return <div ref={mapHost} className="relative h-full min-w-0">
     {failed && <div role="alert" className="p-4 text-sm">지도·시세 데이터를 불러오지 못했습니다. <button type="button" className="font-semibold text-blue-800 underline" onClick={() => { setFailed(false); setAttempt(attempt + 1); }}>다시 시도</button></div>}
@@ -480,7 +487,13 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
       {sdk ? <AptKakaoMap sdk={sdk} complexes={mapPoints} peaks={peaks} selected={selected && usablePoint(selected) ? selected : undefined}
         onSelect={select} onFailure={fallBackToLeaflet} preserveViewport={preserveViewport} onMapMotion={reanchorPreview} onWalkOutline={onWalkOutline} previewSequence={previewKey.current} /> :
         <ComplexMap complexes={visibleDirectory} peaks={peaks} selected={selected} onSelect={select} preserveViewport={preserveViewport} onMapMotion={reanchorPreview} onWalkOutline={onWalkOutline} previewSequence={previewKey.current} />}
-      {preview && <Fragment key={preview.key}><AptPinPreview name={preview.name} anchor={preview} stops={preview.stops} stationary={preview.stationary} school={selected?.id===preview.id ? selected.grades[5] : undefined} homes={selected?.id===preview.id && selected.grades[2]?.source ? selected.homes : undefined} schoolName={selected?.id===preview.id ? confirmedPreviewSchool : undefined} /></Fragment>}
+      {preview && <Fragment key={preview.key}><AptPinPreview name={preview.name} anchor={preview} stops={preview.stops} stationary={preview.stationary}
+        school={previewMatchesSelection ? selectedGrades?.[5] : undefined}
+        station={previewMatchesSelection ? selectedGrades?.[1] : undefined}
+        terrain={previewMatchesSelection ? selectedGrades?.[4] : undefined}
+        terrainSample={previewMatchesSelection ? selectedTerrain : undefined}
+        homes={previewMatchesSelection && selected?.grades[2]?.source ? selected.homes : undefined}
+        schoolName={previewMatchesSelection ? confirmedPreviewSchool : undefined} /></Fragment>}
       {selected && detailOpen && <Fragment key={selected.id}>
         <MarketDetailSheet onClose={closeDetails}>
           <MarketDetails complex={selected} preferredArea={preferredArea} facts={facts} catalogOnly={!liveSelection} catalogMarketAvailable={officialPoint?.[4] === true || (mapExtras?.id === selectedId && mapExtras?.verifiedMarket === true)} school={supplementalMapData?.[1]} plannedMoveIn={supplementalMapData?.[3]} access={mapExtras?.id === selectedId ? mapExtras?.access : undefined} verifiedParcel={selectedParcel} terrain={terrainResult?.id === selectedId ? terrainResult?.grade : undefined} catalogMarketState={extraLoading ? 'loading' : extraFailed ? 'unavailable' : 'ready'} />

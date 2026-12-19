@@ -3,7 +3,7 @@ import test from 'node:test';
 import {createElement} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {readFileSync} from 'node:fs';
-import {AptPinPreview,aptPinAnchor,aptPinSchoolDialogue} from '../../apps/apt/screens/AptPinPreview';
+import {AptPinPreview,aptPinAnchor,aptPinDialogue,aptPinSchoolDialogue} from '../../apps/apt/screens/AptPinPreview';
 import {aptMascotBoundary,aptPinWalk} from '../../apps/apt/screens/aptPinWalk';
 
 const rectangle=(left:number,top:number,right:number,bottom:number)=>[
@@ -69,4 +69,46 @@ test('both map engines project only checked outlines and retain viewport in prev
   assert.match(file('aptPinPreview.css'),/data-apt-sheet-expanded="true".*visibility:hidden/);
   assert.match(file('aptPinPreview.css'),/data-offscreen="true".*pointer-events:none/);
   assert.match(file('aptPinPreview.css'),/prefers-reduced-motion:reduce.*transition:none/);
+});
+
+test('mascot names each destination and distinguishes straight, mapped and estimated distances',()=>{
+  const source='https://www.openstreetmap.org/copyright';
+  assert.deepEqual(aptPinDialogue({
+    name:'예시단지',
+    station:{grade:4,label:'신반포 2번 출구 · 경계 직선거리 155m · 보행경로 미확인',source,distanceBasis:'boundary'},
+    school:{grade:4,label:'왕배초등학교 · 경계 직선거리 23m',source,distanceBasis:'boundary',schoolDistanceMetres:23.2,pending:'통학로 차도 횡단 확인 필요'},
+    terrain:{grade:4,label:'주변 표본 추정 고도차 6.5m',source},
+  }),['여기가 예시단지야!','신반포역 2번 출구까지 직선거리 155m야!','왕배초등학교까지 직선거리 23.2m야!','단지 주변 고도차는 추정 6.5m야!']);
+  assert.deepEqual(aptPinDialogue({
+    name:'예시단지',
+    station:{grade:4,label:'서울역 2번 출구 · 출입구 기준 · 최단 보행망 1,182m',source,distanceBasis:'walk'},
+    school:{grade:4,label:'단지 경계 인근 도보 · 서울대은초 · 공개 보행망 588m · 거리 기준 추정',source,pending:'횡단 미확인'},
+  }),['여기가 예시단지야!','서울역 2번 출구까지 보행망 기준 1,182m야!','서울대은초까지 보행 추정 거리 588m야!']);
+});
+
+test('mascot never presents unrelated distance, uncertain assignment or slope from relief',()=>{
+  const source='https://example.org/source';
+  assert.deepEqual(aptPinDialogue({
+    name:'예시단지',
+    station:{grade:4,label:'신반포역 · 보행망 155m'},
+    school:{grade:4,label:'서울신답초 · 서울시 도보망 680m · 단지 기준 경로 미확인',source},
+    terrain:{grade:5,label:'평탄 · 공개 지형 자료'},
+  }),['여기가 예시단지야!']);
+  assert.deepEqual(aptPinDialogue({
+    name:'예시단지',schoolName:'서울구암초등학교',
+    school:{grade:4,label:'서울신답초 · 직선거리 155m',source},
+  }),['여기가 예시단지야!','학구도에는 서울구암초등학교로 나와!']);
+  const school={grade:5,distanceBasis:'boundary-touch' as const,label:'서울위례초등학교 · 단지 경계와 맞닿음',source};
+  assert.deepEqual(aptPinDialogue({name:'예시단지',school}),['여기가 예시단지야!','서울위례초등학교와 단지 경계가 맞닿아 있어!']);
+  assert.deepEqual(aptPinDialogue({name:'예시단지',school:{...school,distanceBasis:'boundary',label:'서울위례초등학교 · 경계 직선거리 0m'}}),
+    ['여기가 예시단지야!','지도상 서울위례초등학교까지 직선거리 0m야!']);
+  assert.deepEqual(aptPinDialogue({name:'예시단지',school:{grade:4,distanceBasis:'boundary',
+    label:'인덕원초 배정구역 기준 · 지도 경계 최단 직선거리 229m',schoolDistanceMetres:229.369,source}}),
+  ['여기가 예시단지야!','인덕원초(해당 배정구역 기준)까지 직선거리 229.37m야!']);
+  assert.deepEqual(aptPinDialogue({name:'예시단지',
+    terrain:{grade:4,label:'완만 · 공개 지형 자료',source},
+    terrainSample:{grade:4,label:'주변 고도차 7.9m',source},
+  }),['여기가 예시단지야!','단지 주변 고도차는 7.9m야!']);
+  assert.deepEqual(aptPinDialogue({name:'예시단지',terrain:{grade:4,label:'완만 · 공개 지형 자료',source}}),
+    ['여기가 예시단지야!','공개 지형 자료에선 완만한 편이야!']);
 });

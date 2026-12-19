@@ -455,7 +455,7 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
     : liveSelection ?? catalogSelection,[liveSelection,shape,catalogSelection]);
   const schoolNotice=selected?.schoolEnrollment2027;
   const reviewedSchool=selected?.reviewedSchoolAssignment;
-  const confirmedPreviewSchool=schoolNotice ? schoolNotice.coverage!=='split-zone' ? schoolNotice.school.name : undefined
+  const confirmedPreviewSchool=schoolNotice ? schoolNotice.coverage==='whole-verified-compound' ? schoolNotice.school.name : undefined
     : reviewedSchool?.coverage==='single-zone' && reviewedSchool.zones.length===1 ? reviewedSchool.zones[0].name : undefined;
   const clearSelection = () => {
     setSelectedId(null);
@@ -472,7 +472,7 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
     {feed && <div className="h-full">
       {sdk ? <AptKakaoMap sdk={sdk} complexes={mapPoints} peaks={peaks} selected={selected && usablePoint(selected) ? selected : undefined}
         onSelect={select} onFailure={fallBackToLeaflet} preserveViewport={preserveViewport} onMapMotion={hidePreview} onWalkOutline={onWalkOutline} previewSequence={previewKey.current} /> :
-        <ComplexMap complexes={visibleDirectory} peaks={peaks} selected={selected} onSelect={select} preserveViewport={preserveViewport} onMapMotion={hidePreview} onWalkOutline={onWalkOutline} />}
+        <ComplexMap complexes={visibleDirectory} peaks={peaks} selected={selected} onSelect={select} preserveViewport={preserveViewport} onMapMotion={hidePreview} onWalkOutline={onWalkOutline} previewSequence={previewKey.current} />}
       {preview && <Fragment key={preview.key}><AptPinPreview name={preview.name} anchor={preview} stops={preview.stops} school={selected?.id===preview.id ? selected.grades[5] : undefined} homes={selected?.id===preview.id && selected.grades[2]?.source ? selected.homes : undefined} schoolName={selected?.id===preview.id ? confirmedPreviewSchool : undefined} onDetails={() => {hidePreview();setDetailOpen(true);}} /></Fragment>}
       {selected && detailOpen && <Fragment key={selected.id}>
         <MarketDetailSheet onClose={clearSelection}>

@@ -15,6 +15,7 @@ test('Apt mascot starts with compact dialogue and no transaction information',()
   const html=renderToStaticMarkup(createElement(AptPinPreview,{anchor,name:'래미안원베일리',homes:2990}));
   assert.match(html,/여기가 래미안원베일리야!/);
   assert.match(html,/다음 말풍선/);
+  assert.match(html,/<img aria-hidden="true" alt="" class="apt-pin-mascot" width="42" height="40" src="\/assets\/dsoom-lime-mascot-v1\.webp" draggable="false"/);
   assert.doesNotMatch(html,/자세히/);
   assert.doesNotMatch(html,/실거래|만원|㎡|통근|초품아/);
 });

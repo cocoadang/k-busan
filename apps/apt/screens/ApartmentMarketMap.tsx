@@ -276,7 +276,7 @@ function MarketDetailSheet({ children, onClose }: { children: ReactNode; onClose
   const dragStart = useRef<{ pointer: number; y: number }>(null);
   const handledSwipe = useRef(false);
   const [expanded, setExpanded] = useState(false);
-  return <aside aria-label="선택한 아파트 상세"
+  return <aside aria-label="선택한 아파트 상세" data-apt-sheet-expanded={expanded}
     className={`absolute inset-x-0 bottom-0 z-20 flex flex-col overflow-hidden rounded-t-xl border border-slate-200 bg-white shadow-md motion-safe:transition-[max-height] motion-safe:duration-200 lg:inset-y-3 lg:left-auto lg:right-3 lg:h-auto lg:max-h-none lg:w-[min(24rem,36vw)] lg:rounded-xl ${expanded ? 'h-full max-h-full' : 'max-h-[44%]'}`}>
     <button type="button" aria-label={expanded ? '아파트 상세 접기' : '아파트 상세 펼치기'}
       aria-expanded={expanded} aria-controls="market-detail-content"
@@ -476,7 +476,7 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
     {failed && <div role="alert" className="p-4 text-sm">지도·시세 데이터를 불러오지 못했습니다. <button type="button" className="font-semibold text-blue-800 underline" onClick={() => { setFailed(false); setAttempt(attempt + 1); }}>다시 시도</button></div>}
     {!feed && !failed && <p role="status" className="p-4 text-sm">저장된 단지를 불러오는 중입니다.</p>}
     {feed && selectedId && !selected && (!selectedId.startsWith('catalog-') || (!extraLoading && match)) && <p role="status" className="absolute inset-x-3 top-3 z-10 rounded-lg bg-white px-3 py-2 text-sm text-slate-700 shadow">{match?.error ? '단지 정보를 불러오지 못했습니다. 다시 선택해 주세요.' : '요청한 단지를 찾을 수 없습니다. 지도에서 단지를 선택해 주세요.'}</p>}
-    {feed && <div className="h-full">
+    {feed && <div className="apt-market-map-results h-full">
       {sdk ? <AptKakaoMap sdk={sdk} complexes={mapPoints} peaks={peaks} selected={selected && usablePoint(selected) ? selected : undefined}
         onSelect={select} onFailure={fallBackToLeaflet} preserveViewport={preserveViewport} onMapMotion={reanchorPreview} onWalkOutline={onWalkOutline} previewSequence={previewKey.current} /> :
         <ComplexMap complexes={visibleDirectory} peaks={peaks} selected={selected} onSelect={select} preserveViewport={preserveViewport} onMapMotion={reanchorPreview} onWalkOutline={onWalkOutline} previewSequence={previewKey.current} />}

@@ -1,3 +1,4 @@
+import { aptMascotBoundary, aptPinWalk, type MascotPoint, type MascotPolygons } from './aptPinWalk';
 import { AptPinPreview, type AptPinAnchor, aptPinAnchor } from './AptPinPreview';
 import { aptRecentMarketPin, aptRecentMarketPinText, aptMarketStart, aptMarketStartZoom } from './aptRecentMarketPin';
 import { recentMarketPeakBasis, type RecentMarketPeak, type RecentMarketPeaks } from '../../../src/housing/aptRecentMarketPeaks';
@@ -51,9 +52,10 @@ const projectStyle = L.divIcon({
   iconAnchor: [8, 8],
 });
 
-function ComplexMap({ complexes, selected, onSelect, peaks, preserveViewport, onMapMotion }: {
+function ComplexMap({ complexes, selected, onSelect, peaks, preserveViewport, onMapMotion, onWalkOutline }: {
   complexes: Complex[]; peaks:RecentMarketPeaks; selected: Complex | undefined; onSelect: (id: string, shape?: CatalogBoundary, anchor?: DOMRect, name?: string) => void;
   preserveViewport?: boolean; onMapMotion: () => void;
+  onWalkOutline: (id:string, polygons:MascotPolygons) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
@@ -184,6 +186,8 @@ function ComplexMap({ complexes, selected, onSelect, peaks, preserveViewport, on
     let outline: L.Polygon | undefined;
     function showOutline(polygons: Awaited<ReturnType<typeof loadAptComplexOutline>>) {
       if (!polygons.length || controller.signal.aborted || map.current !== instance) return;
+      if (preserveViewport && aptMascotBoundary(cadastral.current.get(selectedId) ?? selected.outlineSource))
+        onWalkOutline(selectedId,polygons.map(polygon=>polygon.map(ring=>ring.map(point=>instance.latLngToContainerPoint(point)))));
       const interim = isAptReferenceOutline(selected?.outlineSource);
       outline = L.polygon(polygons, { color: interim ? aptProjectAreaColor : '#1d4ed8', weight: 3, ...(interim ? { dashArray: '6 4' } : {}), fillOpacity: interim ? 0.04 : 0.10, interactive: false }).addTo(instance);
       const middle=aptOutlineLabelPoint(polygons, selected?.outlineSource);
@@ -219,7 +223,7 @@ function ComplexMap({ complexes, selected, onSelect, peaks, preserveViewport, on
         selectedPinFallback.current=undefined;
       }
     };
-  }, [complexes, selected, preserveViewport]);
+  }, [complexes, selected, preserveViewport, onWalkOutline]);
 
 
   const attribution = outlineAttribution(showVerifiedCadastre ?? selected?.outlineSource, selected?.outlineReference);
@@ -347,14 +351,20 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
   const mapHost = useRef<HTMLDivElement>(null);
   const [preserveViewport, setPreserveViewport] = useState(false);
   const [detailOpen, setDetailOpen] = useState(Boolean(initialComplex));
-  const [preview, setPreview] = useState<(AptPinAnchor & {id:string;name:string;key:number})>();
+  const [preview, setPreview] = useState<(AptPinAnchor & {id:string;name:string;key:number;stops?:MascotPoint[]})>();
   const previewKey = useRef(0);
   const hidePreview = useRef(() => setPreview(undefined)).current;
+  const onWalkOutline = useRef((id:string, polygons:MascotPolygons)=>{
+    const host=mapHost.current;
+    if(host) setPreview(current=>current?.id===id && !current.stops
+      ? {...current,stops:aptPinWalk(current,polygons,host.clientWidth,host.clientHeight)} : current);
+  }).current;
   const select = useRef((id: string, feature?: CatalogBoundary, pin?: DOMRect, name?: string) => {
     setPreserveViewport(true);
     const host = mapHost.current?.getBoundingClientRect();
     if (pin && host && name) {
-      setPreview({...aptPinAnchor(pin,host),id,name,key:++previewKey.current});
+      setPreview(current=>({...aptPinAnchor(pin,host),id,name,key:++previewKey.current,
+        ...(current?.id===id&&current.stops ? {stops:current.stops} : {})}));
       setDetailOpen(false);
     } else {
       setPreview(undefined);
@@ -456,9 +466,9 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
     {feed && selectedId && !selected && (!selectedId.startsWith('catalog-') || (!extraLoading && match)) && <p role="status" className="absolute inset-x-3 top-3 z-10 rounded-lg bg-white px-3 py-2 text-sm text-slate-700 shadow">{match?.error ? '단지 정보를 불러오지 못했습니다. 다시 선택해 주세요.' : '요청한 단지를 찾을 수 없습니다. 지도에서 단지를 선택해 주세요.'}</p>}
     {feed && <div className="h-full">
       {sdk ? <AptKakaoMap sdk={sdk} complexes={mapPoints} peaks={peaks} selected={selected && usablePoint(selected) ? selected : undefined}
-        onSelect={select} onFailure={fallBackToLeaflet} preserveViewport={preserveViewport} onMapMotion={hidePreview} /> :
-        <ComplexMap complexes={visibleDirectory} peaks={peaks} selected={selected} onSelect={select} preserveViewport={preserveViewport} onMapMotion={hidePreview} />}
-      {preview && <Fragment key={preview.key}><AptPinPreview name={preview.name} anchor={preview} sale={aptRentalMapLabel(selected?.id === preview.id ? selected : {id:preview.id,name:preview.name}) ? undefined : peaks[preview.id]} onDetails={() => {hidePreview();setDetailOpen(true);}} /></Fragment>}
+        onSelect={select} onFailure={fallBackToLeaflet} preserveViewport={preserveViewport} onMapMotion={hidePreview} onWalkOutline={onWalkOutline} /> :
+        <ComplexMap complexes={visibleDirectory} peaks={peaks} selected={selected} onSelect={select} preserveViewport={preserveViewport} onMapMotion={hidePreview} onWalkOutline={onWalkOutline} />}
+      {preview && <Fragment key={preview.key}><AptPinPreview name={preview.name} anchor={preview} stops={preview.stops} school={selected?.id===preview.id ? selected.grades[5] : undefined} onDetails={() => {hidePreview();setDetailOpen(true);}} /></Fragment>}
       {selected && detailOpen && <Fragment key={selected.id}>
         <MarketDetailSheet onClose={clearSelection}>
           <MarketDetails complex={selected} preferredArea={preferredArea} facts={facts} catalogOnly={!liveSelection} catalogMarketAvailable={officialPoint?.[4] === true || (mapExtras?.id === selectedId && mapExtras?.verifiedMarket === true)} school={supplementalMapData?.[1]} plannedMoveIn={supplementalMapData?.[3]} access={mapExtras?.id === selectedId ? mapExtras?.access : undefined} verifiedParcel={selectedParcel} terrain={terrainResult?.id === selectedId ? terrainResult?.grade : undefined} catalogMarketState={extraLoading ? 'loading' : extraFailed ? 'unavailable' : 'ready'} />

@@ -1,0 +1,41 @@
+import type { AptOutlineSource } from '../../../src/housing/aptComplexOutline';
+
+export type MascotPoint = {x:number;y:number};
+export type MascotPolygons = readonly (readonly (readonly MascotPoint[])[])[];
+export const aptMascotBoundary = (source?: AptOutlineSource) =>
+  source === 'gov24' || source === 'vworld' || source === 'seoul_kras' || source === 'osm';
+
+function inside(p:MascotPoint,ring:readonly MascotPoint[]) {
+  let hit=false;
+  for(let i=0,j=ring.length-1;i<ring.length;j=i++){
+    const a=ring[i],b=ring[j];
+    if ((a.y>p.y)!==(b.y>p.y) && p.x<(b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x) hit=!hit;
+  }
+  return hit;
+}
+const orient=(a:MascotPoint,b:MascotPoint,c:MascotPoint)=>(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
+function intersects(a:MascotPoint,b:MascotPoint,c:MascotPoint,d:MascotPoint) {
+  if (Math.max(a.x,b.x)<Math.min(c.x,d.x) || Math.max(c.x,d.x)<Math.min(a.x,b.x) ||
+      Math.max(a.y,b.y)<Math.min(c.y,d.y) || Math.max(c.y,d.y)<Math.min(a.y,b.y)) return false;
+  return orient(a,b,c)*orient(a,b,d)<=0 && orient(c,d,a)*orient(c,d,b)<=0;
+}
+
+// This is decorative movement in screen pixels, never a pedestrian route.
+// Each segment must stay in one polygon component and cannot touch a hole.
+export function aptPinWalk(from:MascotPoint, polygons:MascotPolygons, width:number,height:number) {
+  const polygon=polygons.find(([outer,...holes])=>outer?.length>=3 && inside(from,outer) && !holes.some(hole=>inside(from,hole)));
+  if(!polygon)return [];
+  const [outer,...holes]=polygon;
+  const directions=[[1,0],[-1,0],[0,1],[0,-1],[.7,.7],[-.7,.7],[.7,-.7],[-.7,-.7]];
+  const valid=(a:MascotPoint,b:MascotPoint)=>b.x>17 && b.x<width-17 && b.y>25 && b.y<height-14 &&
+    inside(b,outer) && !holes.some(hole=>inside(b,hole)) && polygon.every(ring=>ring.every((c,i)=>{
+      const d=ring[(i+1)%ring.length];
+      return (c.x===d.x&&c.y===d.y) || !intersects(a,b,c,d);
+    }));
+  for(const [dx,dy] of directions){
+    const first={x:from.x+dx*17,y:from.y+dy*17};
+    const second={x:first.x+dx*14-dy*5,y:first.y+dy*14+dx*5};
+    if(valid(from,first)&&valid(first,second))return [first,second];
+  }
+  return [];
+}

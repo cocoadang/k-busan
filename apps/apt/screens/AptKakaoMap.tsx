@@ -1,3 +1,4 @@
+import { aptMascotBoundary, type MascotPolygons } from './aptPinWalk';
 import { aptRentalMapLabel } from '../../../src/housing/aptRentalMap';
 import { aptRecentMarketPin, aptRecentMarketPinText, aptMarketStart, aptMarketStartZoom } from './aptRecentMarketPin';
 import { type RecentMarketPeaks } from '../../../src/housing/aptRecentMarketPeaks';
@@ -71,7 +72,7 @@ export function loadAptKakaoMaps() {
   return loading;
 }
 
-export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailure, preserveViewport, onMapMotion }: {
+export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailure, preserveViewport, onMapMotion, onWalkOutline }: {
   sdk: KakaoMaps;
   peaks:RecentMarketPeaks;
   complexes: Array<ComplexPoint & { coordinates: Point }>;
@@ -79,6 +80,7 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailu
   onSelect: (id: string, shape?: CatalogBoundary, anchor?: DOMRect, name?: string) => void;
   preserveViewport?: boolean;
   onMapMotion: () => void;
+  onWalkOutline: (id:string, polygons:MascotPolygons) => void;
   onFailure: () => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
@@ -233,15 +235,20 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailu
     const controller = new AbortController();
     const shapes: Overlay[] = [];
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]);
+    let outlineSource = selected.outlineSource;
     const outline = selected.outline ? Promise.resolve(selected.outline) :
       catalogBoundaryRecordForSelection(selected.id, selected.coordinates)
         .then(official => {
           if(signal.aborted) return [];
-          if(official){setShowVerifiedCadastre(official[5] ?? 'vworld');return official[4];}
+          if(official){outlineSource=official[5] ?? 'vworld';setShowVerifiedCadastre(outlineSource);return official[4];}
           return loadAptComplexOutline(selected.name, selected.coordinates, signal);
         });
     void outline.then(polygons => {
       if (signal.aborted || !polygons.length) return;
+      if (preserveViewport && aptMascotBoundary(outlineSource)) {
+        const projection=map.getProjection();
+        onWalkOutline(selected.id,polygons.map(polygon=>polygon.map(ring=>ring.map(([lat,lng])=>projection.containerPointFromCoords(new sdk.LatLng(lat,lng))))));
+      }
       const bounds = new sdk.LatLngBounds();
       bounds.extend(position);
       const middle = aptOutlineLabelPoint(polygons, selected?.outlineSource);
@@ -284,7 +291,7 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailu
         selectedPinFallback.current=undefined;
       }
     };
-  }, [sdk, selected, complexes, preserveViewport]);
+  }, [sdk, selected, complexes, preserveViewport, onWalkOutline]);
 
 
   const attribution = outlineAttribution(showVerifiedCadastre ?? selected?.outlineSource, selected?.outlineReference);

@@ -64,7 +64,11 @@ test('both map engines project only checked outlines and retain viewport in prev
   assert.match(leaf,/instance\.on\('movestart zoomstart',onMotionStart\)/);
   assert.match(leaf,/instance\.on\('moveend',reanchor\)/);
   assert.match(kakao,/addListener\(map,'zoom_start',onMotionStart\)/);
-  assert.match(kakao,/addListener\(map,'bounds_changed',onMotionStart\)/);
+  assert.match(kakao,/addListener\(map,'dragstart',onMotionStart\)/);
+  assert.doesNotMatch(kakao,/addListener\(map,'bounds_changed',onMotionStart\)/);
+  assert.match(leaf,/touches\.length<2\)return/);
+  assert.match(leaf,/capture:true,passive:true/);
+  assert.match(leaf,/addEventListener\('touchcancel',end,options\)/);
   assert.match(kakao,/addListener\(map,'idle',reanchor\)/);
   assert.match(leaf,/const closeDetails = \(\) => setDetailOpen\(false\)/);
   assert.doesNotMatch(leaf,/onDetails|hidePreview/);

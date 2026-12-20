@@ -4,7 +4,7 @@ import evidence from '../housing/aptAnsanMapReference.20261220.odbl.json';
 import { reviewedAnsanMapReference } from '../housing/aptAnsanMapReference';
 
 test('only the exact reviewed Ansan identity gets an attributed display boundary', () => {
-  assert.equal(Object.keys(evidence.complexes).length, 7);
+  assert.equal(Object.keys(evidence.complexes).length, 11);
   assert.equal(evidence.licence, 'ODbL-1.0');
   for (const [id, row] of Object.entries(evidence.complexes)) {
     const complex = { ...row, id, grades: [7, 4, 10, 5, 9, 8] };

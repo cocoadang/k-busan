@@ -39,6 +39,7 @@ import type { Sale } from './aptBudgetSales';
 import { aptCatalogLocationGrades } from './aptCatalogFacts';
 import { applyAptPreoccupancyGrade } from './aptPreoccupancy';
 import { applyAptApprovedPlanAccess } from './aptApprovedPlanAccess';
+import { applyAptMarketSeoulTerrain } from './aptMarketSeoulTerrain';
 import { reviewedAptNearEightGrade } from './aptSchoolProximity';
 import { mixedTenureHouseholds } from './aptMixedTenure';
 import mixedMap from './apt-map-outlines/market-mixed-tenure-dec09.json';
@@ -91,13 +92,14 @@ export function aptVerifiedRightsProjectLink(area:string, item:Match & {tradeKin
   return url.protocol==='https:' && !url.username && !url.password && !url.port
     && explicitProjectHosts.has(url.hostname) ? url.href : undefined;
 }
-function catalogGrades(id:string, homes:number, approval:string|null, year:number, name:string, outlineSource?: AptOutlineSource) {
+function catalogGrades(id:string, homes:number, approval:string|null, year:number, name:string, coordinates:Point, outlineSource?: AptOutlineSource) {
   const grades = applyAptApprovedPlanAccess(
     applyAptPreoccupancyGrade(aptCatalogLocationGrades(homes,approval,year,name), id, approval),
     id, outlineSource,
   );
   const reviewed = reviewedAptNearEightGrade(id);
-  return reviewed ? grades.map((g,i)=>i===5 ? reviewed : g) : grades;
+  return grades.map((grade, index) => index === 4 ? applyAptMarketSeoulTerrain(grade, id, name, coordinates)
+    : index === 5 && reviewed ? reviewed : grade);
 }
 export function aptCatalogMarketDirectory() {
   const year = new Date(Date.now() + 9 * 3_600_000).getUTCFullYear();
@@ -110,7 +112,7 @@ export function aptCatalogMarketDirectory() {
       ...(mixed ? {details:{rentalShare:100*mixed.rentalHomes/homes}} : {}),
       approvalDate:value.approvalDate,outline:value.outline,...(value.outline?.length ? {outlineSource:value.outlineSource ?? 'vworld' as const} : {}),marketOnly:true,
       ...(value.outlineReference ? {outlineReference:value.outlineReference} : {}),
-      grades:catalogGrades(id, homes, value.approvalDate ?? null, year, value.name, value.outlineSource),
+      grades:catalogGrades(id, homes, value.approvalDate ?? null, year, value.name, value.coordinates, value.outlineSource),
       district:value.district ?? '',dong:value.dong ?? '',region:value.region ?? '',
     }];
   });

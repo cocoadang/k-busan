@@ -220,7 +220,8 @@ def main():
     for s in rows(files["RouteStationInfo"]):
         if all(s.get(k, "").isdigit() for k in ("B","D","F")):
             sequences[s["B"]].append((int(s["D"]), s["F"]))
-    rail_graph = json.loads(args.rail_network.read_text())
+    rail_bytes = args.rail_network.read_bytes()
+    rail_graph = json.loads(rail_bytes)
     rail = rail_graph["stations"]
     origins = [r for f in args.directory for r in json.loads(f.read_text())["directory"]
                if r.get("coordinates") and all(km(r["coordinates"],p) * 1.25 > 3 for p in rail)]
@@ -232,7 +233,7 @@ def main():
     print(json.dumps({"status":"offline-candidates-not-ranking","morningWeekdayKst":"08:00",
                       "sources": {n:{"url":GBIS+"GGD_"+n+"_M.xlsx",
                                       "sha256":hashlib.sha256(f.read_bytes()).hexdigest()} for n,f in files.items()},
-                      "speed":speed,"railEdition":rail_graph["updatedOn"],"directedServicesWithHeadway":len(paths),"origins":result},
+                      "speed":speed,"railEdition":rail_graph["updatedOn"],"railNetworkSha256":hashlib.sha256(rail_bytes).hexdigest(),"directedServicesWithHeadway":len(paths),"origins":result},
                      ensure_ascii=False))
 
 

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { ApartmentSearchResultCard, RepresentativeSchoolDetail, SchoolEnrollmentNote, type Complex } from '../../apps/apt/screens/ApartmentBudgetSearch';
+import ApartmentBudgetSearch, { ApartmentSearchResultCard, RepresentativeSchoolDetail, SchoolEnrollmentNote, type Complex } from '../../apps/apt/screens/ApartmentBudgetSearch';
 import { findAptMatches, type SearchQuery } from '../housing/aptSearchMatches';
 import type { AptCommute, AptTransitNetwork } from '../housing/aptTransitRouting';
 import { aptSchoolEnrollmentNotice } from '../housing/aptSchoolEnrollmentNotice';
@@ -186,4 +186,14 @@ test('a missing or mismatched representative preserves one verified single assig
     createElement(RepresentativeSchoolDetail,{notice,grade:legacy})));
   assert.match(noticeHtml,/내손초등학교/);
   assert.doesNotMatch(noticeHtml,/서울고덕초등학교|66m/);
+});
+
+test('the purchase cap and loan calculator share the single Apt search form', () => {
+  const html = renderToStaticMarkup(createElement(ApartmentBudgetSearch));
+  const forms = [...html.matchAll(/<form[\s\S]*?<\/form>/g)];
+  assert.equal(forms.length, 1);
+  const form = forms[0][0];
+  assert.match(form, /sm:grid-cols-2/);
+  assert.match(form, /최대 매매가 \(억 원\)[\s\S]*대출금 \(억 원\)[\s\S]*계산 조건[\s\S]*아파트 찾기/);
+  assert.match(form, /검색 순위에 반영되지 않습니다/);
 });

@@ -9,6 +9,7 @@ type NoticeProvenance = {
   noticeNumber: string;
   noticeUrl: string;
   addressJoinUrl: string;
+  currentAssignmentSource?: string;
   addressJoinEffectiveOn?: string;
   addressJoinReference?: string;
 };
@@ -228,6 +229,62 @@ const guriSchoolNotices: Readonly<Partial<Record<string, {
 };
 
 type ComplexIdentity = { id: string; lawd: string; parcel: string; homes: number };
+
+
+// Source-dated official annual attendance lists; the two years agree for these
+// exact complexes. The OSM distance is an independent measurement, not a walk.
+const newOutlineSchoolSources = {
+  paju: { noticeNumber: '게시번호 1361934', publishedOn: '2026-12-01',
+    noticeUrl: 'https://www.goepj.kr/ujhaeoleum-e/na/ntt/selectNttInfo.do?mi=12565&nttSn=1361934',
+    addressJoinUrl: 'https://www.goepj.kr/upload/ujhaeoleum-e/na/bbs_8172/2026/12/bd1fbd0f-ee66-460e-b143-cd56145e7ec7.xlsx',
+    currentAssignmentSource: 'https://www.goepj.kr/upload/paju-e/ba/2025/11/d5dec560-a5d0-466e-8a88-64cd594a349b.xlsx' },
+  goyang: { noticeNumber: '게시번호 1236486', publishedOn: '2026-10-23',
+    noticeUrl: 'https://www.goegy.kr/goegy/na/ntt/selectNttInfo.do?bbsId=11647&mi=20250&nttSn=1236486',
+    addressJoinUrl: 'https://www.goegy.kr/upload/goegy/na/bbs_11647/2026/10/fb7c440f-d8d1-4c4c-bf1f-cf438d504e1c.xlsx',
+    currentAssignmentSource: 'https://www.goegy.kr/upload/wonheung-e/na/bbs_5492/2025/12/92772c26-6bae-49d8-bc21-fe5c67aadc9f.xlsx' },
+  hwaseong: { noticeNumber: '제2026-494호', publishedOn: '2026-11-24',
+    noticeUrl: 'https://www.goehs.kr/goehs/na/ntt/selectNttInfo.do?bbsId=9826&mi=21960&nttSn=1328744',
+    addressJoinUrl: 'https://www.goehs.kr/upload/goehs/ba/2026/11/da42ef33-9cb5-48b7-b43b-b959b59e220f.xlsx',
+    currentAssignmentSource: 'https://www.goehs.kr/upload/goehs/ba/2026/11/da42ef33-9cb5-48b7-b43b-b959b59e220f.xlsx' },
+} as const;
+
+type ReviewedOutlineSchoolRow = readonly [
+  lawd: string, parcel: string, homes: number, district: keyof typeof newOutlineSchoolSources,
+  schoolId: string, schoolName: string, metres: number, apartmentWay: number, schoolWay: number, version: number,
+  officialRows: string,
+];
+
+// Empty parcel values for new catalog rows are intentional. Their exact block/
+// name is checked in the annex and their identity-bound OSM way must also match.
+const newOutlineSchoolRows: Readonly<Partial<Record<string, ReviewedOutlineSchoolRow>>> = {
+  A10022675: ['41285', '', 1566, 'goyang', 'NEIS:J10:7621407', '고양장항초등학교', 305.944, 1292773374, 1408524615, 1, '2026·2027 행 34: 장항 A4, 16–18통'],
+  A10023864: ['41285', '', 1333, 'goyang', 'B000004492', '원중초등학교', 247.771, 656168717, 468974814, 8, '2026·2027 행 161: 일산자이더헤리티지, 23–25통'],
+  A10024362: ['41480', '', 1000, 'paju', 'B000030318', '초롱초등학교', 27.896, 890141414, 890560591, 4, '2026 행 161 · 2027 행 155: 초롱꽃마을10단지'],
+  A41383141: ['41480', '1023-0', 1564, 'paju', 'B000022607', '운정초등학교', 276.135, 641490970, 641490972, 5, '2026 행 109 · 2027 행 107: 한빛마을6단지'],
+  A41383137: ['41480', '1331-0', 1220, 'paju', 'NEIS:J10:7681053', '지산초등학교', 143.764, 641948054, 499659321, 5, '2026 행 137 · 2027 행 135: 가람마을6단지'],
+  A41383125: ['41480', '1753-0', 1167, 'paju', 'NEIS:J10:7681147', '운광초등학교', 40.657, 641490965, 499659322, 5, '2026 행 107 · 2027 행 105: 한울마을4단지'],
+  A10026535: ['41597', '', 1195, 'hwaseong', 'NEIS:J10:7679419', '동탄목동초등학교', 190.837, 614136534, 614136529, 3, '비교표 행 268–269의 2026·2027 열: A46 4차 2121–2138동'],
+};
+
+export function aptReviewedOutlineSchoolNotice(
+  complex: ComplexIdentity, outlineReference?: string,
+): AssignedSchoolNotice | undefined {
+  const row = Object.hasOwn(newOutlineSchoolRows, complex.id) ? newOutlineSchoolRows[complex.id] : undefined;
+  if (!row) return undefined;
+  const [lawd, parcel, homes, district, id, name, metres, apartmentWay, schoolWay, version, officialRows] = row;
+  const distance = suwonMappedBoundary(metres, apartmentWay, schoolWay, version);
+  if (complex.lawd !== lawd || complex.parcel !== parcel || complex.homes !== homes ||
+      outlineReference !== distance.apartmentBoundaryReference) return undefined;
+  return {
+    ...newOutlineSchoolSources[district],
+    academicYear: 2027, confirmedAcademicYears: [2026, 2027],
+    addressJoinReference: officialRows,
+    school: { id, name }, coverage: 'whole-verified-compound',
+    boundaryDistance: { ...distance, schoolIdentitySource: id.startsWith('NEIS:')
+      ? 'https://open.neis.go.kr/hub/schoolInfo?Type=json&ATPT_OFCDC_SC_CODE=J10&SD_SCHUL_CODE=' + id.split(':')[2]
+      : distance.schoolIdentitySource },
+  };
+}
 
 export function aptSchoolEnrollmentNotice(
   complex: ComplexIdentity, academicYear: number, building?: number,

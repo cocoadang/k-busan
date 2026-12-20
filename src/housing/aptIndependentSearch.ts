@@ -656,8 +656,15 @@ export function catalogAptSearchSidecar(
   }
   const prices:Record<string,Sale[]>={},fallbackPrices:Record<string,Sale>={};
   const recordedSaleIds:string[]=[];
+  // Published city records disagree with the catalog household scope; do not
+  // attach any price or rank until identity/phase is reconciled.
+  const identityHolds=Object.fromEntries([
+    ['A13402305',396,643], ['A13813006',285,438], ['A12009304',554,704],
+  ].filter(([id])=>catalogIds.has(String(id))).map(([id,officialHomes,catalogHomes])=>[id,{
+    officialHomes,catalogHomes,source:'https://openapt.seoul.go.kr/openApt/index.do?aptCode='+id,
+  }]));
   for(const {id,details} of directory) {
-    if(details?.rentalShare===100)continue;
+    if(Object.hasOwn(identityHolds,id)||details?.rentalShare===100)continue;
     const candidates=[...(aptCatalogMarketHistory(id)?.rows??[]),...(additional.get(id)??[])];
     const rows=[...new Map(candidates.map(row=>[row.join('|'),row])).values()].filter(row=>
       /^\d{4}-\d{2}-\d{2}$/.test(row[0]) && row[0]<=through
@@ -670,7 +677,7 @@ export function catalogAptSearchSidecar(
     const fallback=latestOlderAptSearchSale(id,recent,()=>rows.filter(row=>!selectedMonths.has(row[0].slice(0,7).replace('-',''))));
     if(fallback)fallbackPrices[id]=fallback;
   }
-  return {directory,prices,fallbackPrices,recordedSaleIds};
+  return {directory,prices,fallbackPrices,recordedSaleIds,identityHolds};
 }
 
 export function createAptSearchHandler(): RequestHandler {

@@ -2,8 +2,10 @@ import type { AptOutlineSource } from '../../../src/housing/aptComplexOutline';
 
 export type MascotPoint = {x:number;y:number};
 export type MascotPolygons = readonly (readonly (readonly MascotPoint[])[])[];
-export const aptMascotBoundary = (source?: AptOutlineSource) =>
-  source === 'gov24' || source === 'vworld' || source === 'seoul_kras' || source === 'osm';
+export const aptMascotBoundary = (source?: AptOutlineSource, storedOfficialIdentity = false) =>
+  // Some canonical K-apt rows have a persisted displayed outline but no source label.
+  // It may bound a decorative sprite, not supply factual geography or a walking route.
+  (source===undefined && storedOfficialIdentity) || source === 'gov24' || source === 'vworld' || source === 'seoul_kras' || source === 'osm';
 
 function inside(p:MascotPoint,ring:readonly MascotPoint[]) {
   let hit=false;

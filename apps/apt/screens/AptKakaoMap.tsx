@@ -282,7 +282,7 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailu
         if (map.getLevel() < 3) map.setLevel(3);
         onMapMotion(selected.id,map.getProjection().containerPointFromCoords(middle ? new sdk.LatLng(...middle) : position),aptDisplayName(selected));
       }
-      if (aptMascotBoundary(outlineSource)) {
+      if (aptMascotBoundary(outlineSource, /^A\d{8}$/.test(selected.id) && polygons===selected.outline)) {
         projectWalk=()=>{
           const projection=map.getProjection();
           onWalkOutline(selected.id,

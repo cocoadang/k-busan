@@ -194,6 +194,7 @@ test('the purchase cap and loan calculator share the single Apt search form', ()
   assert.equal(forms.length, 1);
   const form = forms[0][0];
   assert.match(form, /sm:grid-cols-2/);
-  assert.match(form, /최대 매매가 \(억 원\)[\s\S]*대출금 \(억 원\)[\s\S]*계산 조건[\s\S]*아파트 찾기/);
-  assert.match(form, /검색 순위에 반영되지 않습니다/);
+  assert.match(form, /최대 매매가 \(억 원\)[\s\S]*대출금 \(억 원\)[\s\S]*원리금 계산[\s\S]*아파트 찾기/);
+  assert.match(form, /<details[^>]*><summary[^>]*>원리금 계산<\/summary>/);
+  assert.doesNotMatch(form, /계산 조건 ·|총이자|고정금리·원리금균등 가정입니다/);
 });

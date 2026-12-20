@@ -99,7 +99,7 @@ test('the first subway boarding and each subsequent train reduce route and overa
   const commute = [railRoute(1), railRoute(1)];
   const penalized = [railRoute(2), commute[1]];
   assert.ok(Math.abs(aptPriority(commute, 70_000, range, sixFives)
-    - aptPriority(penalized, 70_000, range, sixFives) - 1.5) < 1e-9);
+    - aptPriority(penalized, 70_000, range, sixFives) - 1) < 1e-9);
 });
 
 

@@ -382,17 +382,51 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
   const [detailOpen, setDetailOpen] = useState(Boolean(initialComplex));
   const [preview, setPreview] = useState<(AptPinAnchor & {id:string;name:string;key:number;stops?:MascotPoint[];geoPath?:MascotGeoPoint[];segmentLengths?:number[];stationary?:boolean; hidden?:boolean; bounded?:boolean; screenBoundary?:MascotPolygons})>();
   const previewKey = useRef(0);
+  const pinchHeld=useRef(false);
+  const cameraMoving=useRef(false);
+  const maskPreview=useRef(()=>{
+    mapHost.current?.toggleAttribute('data-apt-camera-moving',pinchHeld.current || cameraMoving.current);
+  }).current;
+  useEffect(()=>{
+    const host=mapHost.current;
+    if(!host)return;
+    const begin=(event:TouchEvent)=>{
+      if(event.touches.length<2)return;
+      pinchHeld.current=true;
+      maskPreview();
+    };
+    const end=(event:TouchEvent)=>{
+      if(event.touches.length>=2)return;
+      pinchHeld.current=false;
+      maskPreview();
+    };
+    const options={capture:true,passive:true};
+    host.addEventListener('touchstart',begin,options);
+    host.addEventListener('touchend',end,options);
+    host.addEventListener('touchcancel',end,options);
+    return ()=>{
+      host.removeEventListener('touchstart',begin,options);
+      host.removeEventListener('touchend',end,options);
+      host.removeEventListener('touchcancel',end,options);
+    };
+  },[maskPreview]);
   // The map owns the transient pinch animation; the sibling overlay has no matching projection.
   const onMotionStart = useRef(() => {
+    cameraMoving.current=true;
+    maskPreview();
     setPreview(current=>current && !current.hidden ? {...current,hidden:true,stationary:true} : current);
   }).current;
   const reanchorPreview = useRef((id:string,point:MascotPoint,name?:string) => {
+    cameraMoving.current=false;
+    maskPreview();
     const host=mapHost.current;
     if(host) setPreview(current=>current?.id===id
       ? current.bounded ? current : {...current,...point,width:host.clientWidth,height:host.clientHeight,stops:undefined,stationary:true,hidden:false}
       : !current && name ? {...point,width:host.clientWidth,height:host.clientHeight,id,name,key:previewKey.current,stationary:true} : current);
   }).current;
   const onWalkOutline = useRef((id:string, polygons:MascotPolygons, interior:MascotPoint|undefined, projection:MascotProjection)=>{
+    cameraMoving.current=false;
+    maskPreview();
     const host=mapHost.current;
     if(host) setPreview(current=>{
       if(current?.id!==id) return current;

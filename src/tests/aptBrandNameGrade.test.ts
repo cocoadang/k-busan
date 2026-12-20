@@ -41,7 +41,15 @@ test('documented consortium names use the best ranked registered builder', () =>
   assert.equal(aptBrandNameGrade('과천 위버필드 아파트').score, 7);
   assert.match(aptBrandNameGrade('과천위버필드').label ?? '', /롯데건설·SK에코플랜트 공동시공/);
   assert.equal(aptBrandNameGrade('올림픽파크포레온', '대우건설, 현대산업개발, 현대건설, 롯데건설').score, 9);
-  assert.equal(aptBrandNameGrade('미확인 단지', '현대건설, 현대건설(주)').score, 0);
+  assert.equal(aptBrandNameGrade('도화현대1차아파트', '현대건설, 현대건설(주)').score, 9);
+});
+
+test('registered single contractors and legacy trademarks fill brand-score gaps', () => {
+  assert.equal(aptBrandNameGrade('석관두산', '두산건설').score, 4);
+  assert.equal(aptBrandNameGrade('전농SK', 'SK건설').score, 7);
+  assert.equal(aptBrandNameGrade('옥수삼성', '삼성물산(주)').score, 10);
+  assert.equal(aptBrandNameGrade('송파꿈에그린아파트').score, 6);
+  assert.equal(aptBrandNameGrade('삼성산주공3단지', '대한주택공사').score, 0);
 });
 
 test('unbranded names are explicit zero and stay zero through shared scoring', () => {

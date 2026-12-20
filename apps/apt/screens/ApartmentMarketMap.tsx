@@ -24,7 +24,7 @@ import { aptComplexGroup, aptDisplayName } from '../../../src/housing/aptComplex
 import { mixedTenureOwnershipId, mixedTenureHouseholds } from '../../../src/housing/aptMixedTenure';
 import 'leaflet/dist/leaflet.css';
 import './aptPinPreview.css';
-import { ApartmentFacts, aptConstructionLabel, LocationRadar, CatalogJointSchoolNote, SchoolEnrollmentNote, RepresentativeSchoolDetail, type Complex } from './ApartmentBudgetSearch';
+import { ApartmentFacts, aptCompletionYearLabel, LocationRadar, CatalogJointSchoolNote, SchoolEnrollmentNote, RepresentativeSchoolDetail, type Complex } from './ApartmentBudgetSearch';
 import { aptRentalMapLabel, type RentalMapLabel } from '../../../src/housing/aptRentalMap';
 import AptMarketPrices from './AptMarketPrices';
 import { RaemianSurFloorPlans } from './RaemianSurFloorPlans';
@@ -273,15 +273,15 @@ function MarketDetails({ complex, preferredArea, facts, catalogOnly, catalogMark
   const rental = aptRentalMapLabel(complex);
   const now = new Date();
   const approvalDate = complex.approvalDate || facts?.[6];
-  const ageLabel = aptConstructionLabel(approvalDate, now);
+  const completion = aptCompletionYearLabel(approvalDate);
   const construction = complex.marketOnly ? aptReviewedConstruction({...complex, approvalDate}, now) : undefined;
   const kstYear = Number(new Intl.DateTimeFormat('en', { year:'numeric',timeZone:'Asia/Seoul' }).format(now));
   const mixed = mixedTenureHouseholds(complex.id);
   const displayGrades = aptMapRadar(complex, kstYear, { facts, terrain, school, access, asOf:now });
   return <article className="rounded-xl border border-slate-200 bg-white p-4" aria-labelledby="market-complex">
-    <h2 id="market-complex" className="flex items-baseline gap-2 pr-10 text-lg font-bold">
+    <h2 id="market-complex" className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 pr-10 text-lg font-bold">
       <span className="min-w-0 truncate" title={name}>{name}</span>
-      <span className="shrink-0 whitespace-nowrap text-xs font-normal text-slate-600">{complex.homes > 0 ? '· ' + complex.homes.toLocaleString('ko-KR') + '세대' : '· 세대수 확인 전'}</span>
+      <span className="shrink-0 whitespace-nowrap text-xs font-normal text-slate-600">{complex.homes > 0 ? '· ' + complex.homes.toLocaleString('ko-KR') + '세대' : '· 세대수 확인 전'}{completion && ' · ' + completion}</span>
     </h2>
     <p className="mt-1 text-sm text-slate-600">{aptDisplayRoadAddress(complex)}</p>
     {rental && <span className="mt-2 inline-block rounded bg-teal-50 px-2 py-0.5 text-xs font-semibold text-teal-900">{rental}</span>}
@@ -289,8 +289,7 @@ function MarketDetails({ complex, preferredArea, facts, catalogOnly, catalogMark
     {catalogOnly && complex.outline?.length === 0 && <p className="mt-1 text-xs text-slate-600">단지 경계 미확인</p>}
     {verifiedParcel?.[1] === null && <p className="mt-1 text-xs text-slate-600">새 지번의 단지 경계 미확인</p>}
     {!catalogOnly && !usablePoint(complex) && <p className="mt-1 text-xs text-slate-600">지도 위치 확인 중</p>}
-    {!complex.marketOnly || mixed ? <ApartmentFacts complex={complex} ageLabel={ageLabel} />
-      : ageLabel && <p className="mt-1 text-xs tabular-nums text-slate-600">{ageLabel}</p>}
+    {(!complex.marketOnly || mixed) && <ApartmentFacts complex={complex} />}
     <LocationRadar grades={displayGrades} />
     {complex.marketOnly && readAptLocationScore(displayGrades[1]) === null && <AptMarketStationReference complex={complex} />}
     <CatalogJointSchoolNote notice={complex.catalogJointSchool2027} />

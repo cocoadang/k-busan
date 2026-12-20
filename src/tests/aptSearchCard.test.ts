@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import ApartmentBudgetSearch, { ApartmentFacts, aptConstructionLabel, ApartmentSearchResultCard, MapSearchCandidates, RepresentativeSchoolDetail, SchoolEnrollmentNote, type Complex } from '../../apps/apt/screens/ApartmentBudgetSearch';
+import ApartmentBudgetSearch, { aptCompletionYearLabel, ApartmentSearchResultCard, MapSearchCandidates, RepresentativeSchoolDetail, SchoolEnrollmentNote, type Complex } from '../../apps/apt/screens/ApartmentBudgetSearch';
 import { findAptMatches, type SearchQuery } from '../housing/aptSearchMatches';
 import type { AptCommute, AptTransitNetwork } from '../housing/aptTransitRouting';
 import { aptSchoolEnrollmentNotice } from '../housing/aptSchoolEnrollmentNotice';
@@ -33,12 +33,11 @@ function render(offices: SearchQuery['workplaces'], routes: (AptCommute | null)[
   }));
 }
 
-test('search and map facts show the approval year together with the building age', () => {
-  const now = new Date('2026-12-20T03:00:00Z');
-  assert.equal(aptConstructionLabel('1999-04-30', now), '1999년 준공 · 27년 경과');
-  assert.equal(aptConstructionLabel(null, now), null);
-  assert.match(render([]), /1999년 준공 · \d+년 경과/);
-  assert.match(renderToStaticMarkup(createElement(ApartmentFacts, { complex })), /1999년 준공 · \d+년 경과/);
+test('search cards show completion year beside the household count', () => {
+  assert.equal(aptCompletionYearLabel('1999-04-30'), '1999년 준공');
+  assert.equal(aptCompletionYearLabel(null), null);
+  assert.match(render([]), /세대 · 1999년 준공/);
+  assert.doesNotMatch(render([]), /년 경과/);
 });
 
 test('search card shows price and area, score and concise commute lines without repeated sale or school details', () => {

@@ -26,6 +26,8 @@ function interiorPolygon(point:MascotPoint, polygons:MascotPolygons) {
   return polygons.find(([outer,...holes])=>outer?.length>=3 && inside(point,outer) && !holes.some(hole=>inside(point,hole)));
 }
 
+export const aptMascotPointContained = (point:MascotPoint, polygons:MascotPolygons) => !!interiorPolygon(point,polygons);
+
 function segmentContained(a:MascotPoint,b:MascotPoint,polygon:MascotPolygons[number]) {
   const [outer,...holes]=polygon;
   return inside(b,outer) && !holes.some(hole=>inside(b,hole)) && polygon.every(ring=>ring.every((c,i)=>{

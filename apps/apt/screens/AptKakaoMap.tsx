@@ -35,8 +35,8 @@ type KakaoMaps = {
   Polygon: new (options: { path: Position[][]; strokeColor: string; strokeWeight: number; strokeStyle?: 'shortdash'; fillColor: string; fillOpacity: number; zIndex?: number }) => Overlay;
   event: {
     preventMap(): void;
-    addListener(target: KakaoMap | Overlay, event: 'idle' | 'zoom_changed' | 'click' | 'bounds_changed', fn: () => void): void;
-    removeListener(target: KakaoMap | Overlay, event: 'idle' | 'zoom_changed' | 'click' | 'bounds_changed', fn: () => void): void;
+    addListener(target: KakaoMap | Overlay, event: 'idle' | 'zoom_changed' | 'zoom_start' | 'click' | 'bounds_changed', fn: () => void): void;
+    removeListener(target: KakaoMap | Overlay, event: 'idle' | 'zoom_changed' | 'zoom_start' | 'click' | 'bounds_changed', fn: () => void): void;
   };
 };
 type ComplexPoint = { id: string; name: string; coordinates?: Point | null; outline?: AptOutline; outlineSource?: AptOutlineSource; outlineReference?: string };
@@ -80,7 +80,7 @@ export function loadAptKakaoMaps() {
   return loading;
 }
 
-export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailure, preserveViewport, onMapMotion, onWalkOutline, previewSequence }: {
+export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailure, preserveViewport, onMapMotion, onMotionStart, onWalkOutline, previewSequence }: {
   sdk: KakaoMaps;
   peaks:RecentMarketPeaks;
   complexes: Array<ComplexPoint & { coordinates: Point }>;
@@ -88,6 +88,7 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailu
   onSelect: (id: string, shape?: CatalogBoundary, anchor?: DOMRect, name?: string) => void;
   preserveViewport?: boolean;
   onMapMotion: (id:string,point:MascotPoint,name?:string,projection?:MascotProjection) => void;
+  onMotionStart: () => void;
   previewSequence?:number;
   onWalkOutline: (id:string, polygons:MascotPolygons, interior:MascotPoint|undefined, projection:MascotProjection) => void;
   onFailure: () => void;
@@ -211,12 +212,16 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailu
         const active=initialSelection.current;
         if(active)onMapMotion(active.id,map.getProjection().containerPointFromCoords(point(aptOutlineLabelPoint(active.outline,active.outlineSource)??active.coordinates)),undefined,kakaoMascotProjection(map,sdk));
       };
-      sdk.event.addListener(map,'bounds_changed',reanchor);
+      sdk.event.addListener(map,'zoom_start',onMotionStart);
+      sdk.event.addListener(map,'bounds_changed',onMotionStart);
+      sdk.event.addListener(map,'idle',reanchor);
       releaseCatalog=()=>{
         renderPrices.current=()=>{};
         ++positionSequence;
         sdk.event.removeListener(map,'idle',updateCatalog);
-        sdk.event.removeListener(map,'bounds_changed',reanchor);
+        sdk.event.removeListener(map,'zoom_start',onMotionStart);
+        sdk.event.removeListener(map,'bounds_changed',onMotionStart);
+        sdk.event.removeListener(map,'idle',reanchor);
         clearCatalogPins();
       };
       updateCatalog();
@@ -232,7 +237,7 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailu
       activeMap.current = null;
       element.replaceChildren();
     };
-  }, [sdk, complexes, onSelect, onFailure, onMapMotion]);
+  }, [sdk, complexes, onSelect, onFailure, onMapMotion, onMotionStart]);
 
   useEffect(()=>{renderPrices.current();},[peaks]);
   useEffect(() => {

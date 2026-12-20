@@ -104,14 +104,14 @@ test('the full eligible cohort uses only common axes and common per-workplace ro
 
   const one=findAptMatches({...options,workplaces:[office]},searchFeed,null,
     new Map([['a',[verified(5)]],['b',[estimated]]]),tiers);
-  assert.deepEqual(one.map(x=>[x.points.location,x.points.commute,x.points.verifiedWeight]),[[20/3,null,60+20*5/6],[20/3,null,60+20*5/6]]);
-  assert.deepEqual(one[0].commuteComparison,[false]);
+  assert.deepEqual(one.map(x=>[x.points.location,x.points.commute,x.points.verifiedWeight]),[[20/3,20,80+20*5/6],[20/3,null,60+20*5/6]]);
+  assert.deepEqual(one[0].commuteComparison,[true]);
   assert.equal(one[0].commutes[0]?.minutes,5);
 
   const two=findAptMatches({...options,workplaces:[office,{...office,number:2}]},searchFeed,null,
     new Map([['a',[verified(5),verified(5)]],['b',[verified(5),partial]]]),tiers);
-  assert.deepEqual(two.map(x=>[x.points.location,x.points.commute,x.points.verifiedWeight]),[[20/3,10,70+20*5/6],[20/3,10,70+20*5/6]]);
-  assert.deepEqual(two[0].commuteComparison,[true,false]);
+  assert.deepEqual(two.map(x=>[x.points.location,x.points.commute,x.points.verifiedWeight]),[[20/3,20,80+20*5/6],[20/3,null,60+20*5/6]]);
+  assert.deepEqual(two[0].commuteComparison,[true,true]);
   assert.equal(two[1].commutes[1]?.minutes,8);
 });
 

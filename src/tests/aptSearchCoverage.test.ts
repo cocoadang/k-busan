@@ -154,10 +154,10 @@ test('query-budget coverage cannot give a checked candidate an unfair commute bo
   const long = { ...short, minutes: 15, km: 1.2 };
 
   const halfChecked = findAptMatches(query, feed, null, new Map([['b', [short]]]));
-  assert.deepEqual(halfChecked.map(item => item.complex.id), ['a', 'b']);
-  assert.deepEqual(halfChecked[1].commutes, [short]);
+  assert.deepEqual(halfChecked.map(item => item.complex.id), ['b', 'a']);
+  assert.deepEqual(halfChecked[0].commutes, [short]);
   assert.equal(halfChecked[1].points.commute, null);
-  assert.equal(halfChecked[1].priority, halfChecked[0].priority);
+  assert.deepEqual(halfChecked.map(item => item.commuteCohort), ['complete','partial']);
   assert.deepEqual(halfChecked[1].commuteComparison, [false]);
 
   const bothChecked = findAptMatches(query, feed, null, new Map([['b', [short]], ['a', [long]]]));
@@ -168,9 +168,9 @@ test('query-budget coverage cannot give a checked candidate an unfair commute bo
   const bothWorkplaces = { ...query, workplaces: [...query.workplaces, { number: 2, place: office }] };
   const sharedOne = findAptMatches(bothWorkplaces, feed, null,
     new Map([['b', [short, null]], ['a', [long, short]]]));
-  assert.deepEqual(sharedOne.map(item => item.complex.id), ['b', 'a']);
-  assert.deepEqual(sharedOne[0].commuteComparison, [true, false]);
-  assert.deepEqual(sharedOne[1].commuteComparison, [true, false]);
-  assert.equal(sharedOne[0].points.verifiedWeight, sharedOne[1].points.verifiedWeight);
-  assert.deepEqual(sharedOne[1].commutes, [long, short]);
+  assert.deepEqual(sharedOne.map(item => item.complex.id), ['a', 'b']);
+  assert.deepEqual(sharedOne[0].commuteComparison, [true, true]);
+  assert.deepEqual(sharedOne[1].commuteComparison, [false, false]);
+  assert.equal(sharedOne[0].points.verifiedWeight, sharedOne[1].points.verifiedWeight + 20);
+  assert.deepEqual(sharedOne[0].commutes, [long, short]);
 });

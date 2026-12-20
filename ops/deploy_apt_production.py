@@ -1075,7 +1075,11 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
         require(not (set(reviewed) & set(review_data)), "Duplicate reviewed Apt market IDs")
         review_data.update(reviewed)
     by_catalog = {row["id"]: row for row in catalog_ref["directory"]}
-    detailed_complexes = map_by_id.keys() | by_catalog.keys()
+    verified_point_index = json.loads(read(origin, "/apt-catalog-points/20261209.json"))
+    points = verified_point_index["points"]
+    # Verified supplemental map entries can also open the detail view by ID.
+    point_details = {key for key, point in points.items() if len(point) > 4 and point[4] is True}
+    detailed_complexes = map_by_id.keys() | by_catalog.keys() | point_details
     missing_details = [
         (area, row["name"])
         for area, tier in tier_rows.items()
@@ -1201,8 +1205,6 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     require(gmc.get("tradeKind") == 1 and gmc.get("outline") and winner.get("tradeKind") == 0 and winner.get("outline")
             and ["2026-07-17", 59.9811, 130000, 34, "입주권"] in gmc_history.get("rightsRows", []),
             "Gwangmyeong Central IPark or Yeomchang Winner trade and outline did not verify")
-    verified_point_index = json.loads(read(origin, "/apt-catalog-points/20261209.json"))
-    points = verified_point_index["points"]
     reviewed_point_details = {
         "catalog-e47c95bce3449012f9c26e3f",
         "catalog-cf757824b47cfcdc6acefabc",

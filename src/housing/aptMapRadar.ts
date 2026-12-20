@@ -6,14 +6,16 @@ import { readAptLocationScore, scoreAptLocation, type AptLocationGrade } from '.
 import { mixedTenureHouseholds } from './aptMixedTenure';
 import { applyAptSchoolProximity } from './aptSchoolProximity';
 
+import { aptReviewedConstruction } from './aptReviewedConstruction';
+
 type RadarComplex = {
   id: string; name: string; homes: number; approvalDate?: string | null;
   marketOnly?: boolean; grades: AptLocationGrade[];
 };
 export function aptMapRadar(complex: RadarComplex, year: number, options: {
-  facts?: AptCatalogFacts; terrain?: AptLocationGrade; school?: AptCatalogMapExtras[1]; access?: AptHexAccess;
+  facts?: AptCatalogFacts; terrain?: AptLocationGrade; school?: AptCatalogMapExtras[1]; access?: AptHexAccess; asOf?: Date;
 } = {}): AptLocationGrade[] {
-  const { facts, terrain, school, access } = options;
+  const { facts, terrain, school, access, asOf } = options;
   const base = complex.marketOnly
     ? aptCatalogLocationGrades(
       mixedTenureHouseholds(complex.id)?.homes ?? facts?.[5] ?? null,
@@ -28,6 +30,12 @@ export function aptMapRadar(complex: RadarComplex, year: number, options: {
     if (original && readAptLocationScore(grade) === null && readAptLocationScore(original) !== null) return original;
     return grade;
   });
+  const construction = complex.marketOnly ? aptReviewedConstruction({
+    ...complex, approvalDate:complex.approvalDate || facts?.[6],
+  }, asOf) : undefined;
+  if (construction && readAptLocationScore(grades[3]) === null) {
+    grades[3] = {grade:null, score:10, label:'입주 전 신축 · ' + construction.label, source:construction.reference};
+  }
   if (complex.marketOnly && school && readAptLocationScore(grades[5]) === null) {
     grades[5] = aptCatalogSchoolBoundaryGrade(school) ?? grades[5];
   }

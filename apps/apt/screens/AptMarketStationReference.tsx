@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { aptMarketStationOfficialSource, aptMarketStationOsmCopyright, reviewedMarketStationExit, type ReviewedMarketStationExit } from '../../../src/housing/aptReviewedMarketStationExits';
+import { aptMarketStationOfficialEvidence, aptMarketStationOsmCopyright, reviewedMarketStationExit, type ReviewedMarketStationExit } from '../../../src/housing/aptReviewedMarketStationExits';
 
 type Identity = Parameters<typeof reviewedMarketStationExit>[0];
 export function AptMarketStationReference({ complex }: {complex: Identity}) {
@@ -13,11 +13,12 @@ export function AptMarketStationReference({ complex }: {complex: Identity}) {
   }, [complex]);
   const exit = result?.identity === complex ? result.exit : undefined;
   if (!exit) return null;
+  const official = aptMarketStationOfficialEvidence(exit);
   const basis = exit.basis === 'anchor' ? '단지 지도 기준점' : exit.outlineSource === 'sales_plan' ? '분양계획 경계' : '단지 지도 경계';
   return <p className="mt-1 text-xs text-slate-600">
     {exit.station}역 {exit.ref}번 출입구 · {basis} 직선 {Math.round(exit.metres).toLocaleString('ko-KR')}m
     {' · '}보행거리 아님{' · '}
-    <a className="underline" href={aptMarketStationOfficialSource}>출입구 목록(2025.08.05)</a>
+    <a className="underline" href={official.url}>{official.label}</a>
     {' · '}<a className="underline" href={`https://www.openstreetmap.org/node/${exit.node}`}>지도 좌표</a>
     {' · '}<a className="underline" href={aptMarketStationOsmCopyright}>© OpenStreetMap contributors</a>
   </p>;

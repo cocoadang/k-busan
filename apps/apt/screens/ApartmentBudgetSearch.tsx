@@ -225,7 +225,7 @@ export function ApartmentSearchResultCard({ match, workplaces, rank }: {
           <a className="min-w-0 break-keep py-0.5 text-blue-800 [overflow-wrap:anywhere] hover:underline" href={`/?view=map&complex=${encodeURIComponent(complex.id)}&area=${area}`}>{name}</a>
         </h3>
         <p className="mt-0.5 text-xs tabular-nums text-slate-600">
-          {complex.livingArea && <>{complex.livingArea} 생활권 · </>}{complex.homes.toLocaleString('ko-KR')}세대{aptComplexGroup(complex.id) ? ' · 통합 관리' : ''}
+          {complex.homes.toLocaleString('ko-KR')}세대{aptComplexGroup(complex.id) ? ' · 통합 관리' : ''}
         </p>
       </div>
       {showScore && <div role="group" className="whitespace-nowrap text-right leading-none text-blue-900" aria-label={showMaximum ? `확인 점수 ${formatScore(priority)}점, 확인 항목 배점 ${formatScore(points.verifiedWeight)}점` : `종합 ${formatScore(priority)}점`}>
@@ -234,8 +234,8 @@ export function ApartmentSearchResultCard({ match, workplaces, rank }: {
     </div>
     <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 tabular-nums">
       <strong className="whitespace-nowrap text-base">{formatPrice(price)}</strong>
-      <span className="text-xs text-slate-600">{area}㎡</span>
-      {usesOlderSale && <time dateTime={date} className="text-xs text-slate-600">{date} 계약</time>}
+      <span className="text-xs text-slate-600">전용 {area}㎡</span>
+      <time dateTime={date} className="text-xs text-slate-600">{usesOlderSale ? '이전 실거래' : '실거래'} · {date}</time>
     </div>
     {scoredComponents.length > 0 && <dl aria-label="종합 점수 구성" className="mt-1.5 flex flex-wrap gap-1.5 text-xs tabular-nums">
       {scoredComponents.map(([label, value, title]) => <div key={label} title={title} className="inline-flex items-baseline gap-1 rounded-md bg-slate-100 px-1.5 py-0.5">

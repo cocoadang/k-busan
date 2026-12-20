@@ -19,7 +19,7 @@ import { aptComplexGroup, aptDisplayName } from '../../../src/housing/aptComplex
 import { mixedTenureOwnershipId, mixedTenureHouseholds } from '../../../src/housing/aptMixedTenure';
 import 'leaflet/dist/leaflet.css';
 import './aptPinPreview.css';
-import { ApartmentFacts, LocationRadar, type Complex } from './ApartmentBudgetSearch';
+import { ApartmentFacts, LocationRadar, RepresentativeSchoolDetail, type Complex } from './ApartmentBudgetSearch';
 import { aptRentalMapLabel, type RentalMapLabel } from '../../../src/housing/aptRentalMap';
 import AptMarketPrices from './AptMarketPrices';
 import { RaemianSurFloorPlans } from './RaemianSurFloorPlans';
@@ -273,6 +273,7 @@ function MarketDetails({ complex, preferredArea, facts, catalogOnly, catalogMark
     {!catalogOnly && !usablePoint(complex) && <p className="mt-1 text-xs text-slate-600">지도 위치 확인 중</p>}
     {(!complex.marketOnly || mixed) && <ApartmentFacts complex={complex} />}
     <LocationRadar grades={displayGrades} />
+    <RepresentativeSchoolDetail grade={displayGrades[5]} notice={complex.schoolEnrollment2027} reviewed={complex.reviewedSchoolAssignment} />
     {plannedMoveIn && !complex.approvalDate && <p className="mt-1 text-xs text-slate-600"><a className="underline" href={plannedMoveIn[1]}>{plannedMoveIn[0]} 입주 예정</a> · 사용승인 전</p>}
     {floorPlanNames.has(complex.name) && <RaemianSurFloorPlans name={complex.name}
       preferredArea={preferredArea === null ? undefined : String(Math.floor(preferredArea))} />}
@@ -508,7 +509,7 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
         schoolName={previewMatchesSelection ? confirmedPreviewSchool : undefined} /></Fragment>}
       {selected && detailOpen && <Fragment key={selected.id}>
         <MarketDetailSheet onClose={closeDetails}>
-          <MarketDetails complex={selected} preferredArea={preferredArea} facts={facts} catalogOnly={!liveSelection} catalogMarketAvailable={officialPoint?.[4] === true || (mapExtras?.id === selectedId && mapExtras?.verifiedMarket === true)} school={supplementalMapData?.[1]} plannedMoveIn={supplementalMapData?.[3]} access={mapExtras?.id === selectedId ? mapExtras?.access : undefined} verifiedParcel={selectedParcel} terrain={terrainResult?.id === selectedId ? terrainResult?.grade : undefined} catalogMarketState={extraLoading ? 'loading' : extraFailed ? 'unavailable' : 'ready'} />
+          <MarketDetails complex={selected} preferredArea={preferredArea ?? peaks[selected.id]?.area} facts={facts} catalogOnly={!liveSelection} catalogMarketAvailable={officialPoint?.[4] === true || (mapExtras?.id === selectedId && mapExtras?.verifiedMarket === true)} school={supplementalMapData?.[1]} plannedMoveIn={supplementalMapData?.[3]} access={mapExtras?.id === selectedId ? mapExtras?.access : undefined} verifiedParcel={selectedParcel} terrain={terrainResult?.id === selectedId ? terrainResult?.grade : undefined} catalogMarketState={extraLoading ? 'loading' : extraFailed ? 'unavailable' : 'ready'} />
         </MarketDetailSheet>
       </Fragment>}
     </div>}

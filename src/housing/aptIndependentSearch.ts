@@ -545,8 +545,10 @@ function aptPublicComplex(complex: Omit<Complex, 'seedSalesJson'>) {
   if (!schoolDistanceNotice) {
     fullGrades[5] = applyAptOfficialAssignedBoundary({ ...complex, homes }, fullGrades[5], reviewedSchoolAssignment);
   }
+  const layout = verifiedLayouts[complex.id];
   return {
     ...complex, homes, address,
+    ...(layout ? { unitTypes: [...(complex.unitTypes ?? []), ...layout.types] } : {}),
     ...(schoolEnrollment2027 ? { schoolEnrollment2027 } : {}),
     ...(!schoolEnrollment2027 && reviewedSchoolAssignment ? { reviewedSchoolAssignment } : {}),
     ...(livingArea ? { livingArea } : {}),
@@ -690,8 +692,7 @@ export function createAptSearchHandler(): RequestHandler {
             }
           }
           const { buildingWalks: _walks, outlineJson: _outline, ...display } = aptPublicComplex(complex);
-          const reviewed = verifiedLayouts[complex.id];
-          return reviewed ? { ...display, unitTypes: [...(display.unitTypes ?? []), ...reviewed.types] } : display;
+          return display;
         });
         const confirmed = [...collected.values()].filter(report => recent.includes(report.month)).length;
         const latestContractDate = Object.values(prices).reduce((latest, rows) => rows.reduce((date, row) => row[0] > date ? row[0] : date, latest), '');

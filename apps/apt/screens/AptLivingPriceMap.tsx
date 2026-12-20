@@ -10,6 +10,7 @@ type PriceFeed = Omit<AptLivingPriceResult, 'rows'> & { rows: Row[] };
 type BaseRow = AptLivingPriceResult['rows'][number];
 type Row = Omit<BaseRow, 'rankedComparisons'> & {
   rankedComparisons: Array<BaseRow['rankedComparisons'][number] & {
+    mapPointUrl?:string;
     outline?: AptOutline;
     marketId?: string;
     outlineSource?: AptOutlineSource;
@@ -332,7 +333,8 @@ export function AptTierRepresentativeList({ rows, unpriced = [], price, active }
       {rows.map((s,index)=><li key={s.id ?? s.name} className={`grid min-w-0 grid-cols-[1.25rem_minmax(0,1fr)_auto] gap-x-2 px-2 py-1.5 text-xs ${active===index ? "bg-blue-50" : ""}`}>
         <span aria-hidden="true" className="pt-px text-center font-semibold tabular-nums text-slate-500">{index+1}</span>
         <span className="min-w-0 break-words font-medium text-slate-900">
-          {(s.id ?? s.marketId) ? <a className="text-blue-800 underline" href={`/?view=map&complex=${encodeURIComponent((s.id ?? s.marketId)!)}`}>{s.name}</a> : s.name}
+          {(s.id ?? s.marketId) ? <a className="text-blue-800 underline" href={`/?view=map&complex=${encodeURIComponent((s.id ?? s.marketId)!)}`}>{s.name}</a> :
+            s.mapPointUrl ? <a className="text-blue-800 underline" href={s.mapPointUrl} target="_blank" rel="noopener noreferrer" aria-label={`${s.name} 카카오맵`}>{s.name}</a> : s.name}
           {s.homes ? <span className="ms-1.5 inline-block font-normal text-slate-600">{s.homes.toLocaleString('ko-KR')}세대</span> : null}
         </span>
         <strong className={tierPriceClass + " self-start"} data-tier-price="complex">{aptLivingPriceText(s.price)}</strong>

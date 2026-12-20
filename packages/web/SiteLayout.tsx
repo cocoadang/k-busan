@@ -1,17 +1,20 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { Building2, Layers3, MapPinned, Search, TrendingUp } from 'lucide-react';
 
 type Page = 'search' | 'map' | 'tiers' | 'flow' | 'redevelopment' | 'catalog' | 'history';
 
 export function SiteLayout({ page, children }: { page: Page; children: ReactNode }) {
   const menu = [
-    { href: '/', label: '아파트 검색', icon: Search, active: page === 'search' },
-    { href: '/?view=map', label: '지도·시세', icon: MapPinned, active: page === 'map' },
+    { href: '/', label: '내집검색', icon: Search, active: page === 'search' },
+    { href: '/?view=map', label: '지도', icon: MapPinned, active: page === 'map' },
     { href: '/?view=tiers', label: '급지', icon: Layers3, active: page === 'tiers' },
     { href: '/?view=flow', label: '흐름', icon: TrendingUp, active: page === 'flow' },
-    { href: '/?view=redevelopment', label: '정비사업 분석', icon: Building2, active: page === 'redevelopment' },
+    { href: '/?view=redevelopment', label: '정비사업', icon: Building2, active: page === 'redevelopment' },
   ];
   const activePage = menu.find(item => item.active);
+  const pageTitle = activePage && (page === 'search' || page === 'map' || page === 'redevelopment')
+    ? activePage.label + ' · Apt' : 'Apt';
+  useEffect(() => { document.title = pageTitle; }, [pageTitle]);
   const mapViewport = page === 'tiers' || page === 'map';
   return (
     <div className={`flex w-full min-w-0 max-w-full flex-col overflow-x-hidden bg-slate-100 font-sans text-slate-900 selection:bg-blue-100 selection:text-blue-900 min-h-dvh pb-[var(--main-nav-space)] [--main-nav-space:calc(60px_+_env(safe-area-inset-bottom,0px))]`}>

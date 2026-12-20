@@ -6,7 +6,7 @@ import type { AptCatalogJointSchool2027 } from '../../../src/housing/aptCatalog2
 import type { AptSchoolEnrollmentNotice } from '../../../src/housing/aptSchoolEnrollmentNotice';
 import type { AptReviewedSchoolAssignment } from '../../../src/housing/aptReviewedSchoolRoutes';
 import { WorkplaceField, type WorkplaceInput } from './AptWorkplaceField';
-import { appendAptMapSearchCandidates, aptMeasuredOriginGroups, estimateAptMortgage, findAptMatches, parseAptPurchaseCap, type AptSearchFeed, type AptMapSearchFeed, type AptMapSearchCandidate, type AptUnitType, type SearchQuery } from '../../../src/housing/aptSearchMatches';
+import { appendAptMapSearchCandidates, aptMeasuredOriginGroups, findAptMatches, parseAptPurchaseCap, type AptSearchFeed, type AptMapSearchFeed, type AptMapSearchCandidate, type AptUnitType, type SearchQuery } from '../../../src/housing/aptSearchMatches';
 import type { AptCommute, AptTransitNetwork } from '../../../src/housing/aptTransitRouting';
 import { aptWorkplaceHubForText, kakaoOfficeSelection, restoreAptOfficeOrder } from '../../../src/housing/aptWorkplaceHubs';
 import type { AptRecommendationTiers } from '../../../src/housing/aptWorkplaceRanking';
@@ -263,43 +263,6 @@ export function ApartmentSearchResultCard({ match, workplaces, rank }: {
   </li>;
 }
 
-function MortgageEstimate() {
-  const [loan, setLoan] = useState('');
-  const [rate, setRate] = useState('4');
-  const [years, setYears] = useState('30');
-  const principal = parseAptPurchaseCap(loan);
-  const estimate = principal !== null && rate.trim() && years.trim()
-    ? estimateAptMortgage(principal, Number(rate), Number(years)) : null;
-  const inputClass = 'min-w-0 w-full rounded-lg border border-slate-300 p-2.5 text-base';
-  return (
-    <fieldset className="min-w-0" onKeyDown={event => {
-      // These local calculator fields must not implicitly submit the apartment search.
-      if (event.key === 'Enter' && event.target instanceof HTMLInputElement && !event.nativeEvent.isComposing) event.preventDefault();
-    }}>
-      <legend className="sr-only">주택담보대출 원리금 계산</legend>
-      <label className="grid gap-1 text-sm font-semibold">대출금 (억 원)
-        <input className={inputClass} inputMode="decimal" placeholder="예: 3.5" value={loan} onChange={event => setLoan(event.target.value)} />
-      </label>
-      <details className="mt-2 text-sm">
-        <summary className="min-h-9 cursor-pointer pt-2 text-slate-700">원리금 계산</summary>
-        <div className="grid grid-cols-2 gap-2">
-          <label className="grid min-w-0 gap-1">고정금리 (연 %)
-            <input className={inputClass} inputMode="decimal" value={rate} onChange={event => setRate(event.target.value)} />
-          </label>
-          <label className="grid min-w-0 gap-1">상환기간 (년)
-            <input className={inputClass} inputMode="numeric" value={years} onChange={event => setYears(event.target.value)} />
-          </label>
-        </div>
-        <div className="mt-2 text-sm" aria-live="polite">
-          {estimate ? <p>예상 월 납입액 <strong>{estimate.monthly.toLocaleString('ko-KR', { maximumFractionDigits: 2 })}만 원</strong></p>
-            : loan.trim() ? <p className="text-red-700">대출금과 계산 조건을 확인해 주세요. 금리는 0~100%, 기간은 1~50년입니다.</p> : null}
-        </div>
-      </details>
-    </fieldset>
-  );
-}
-
-
 const mapCandidateSections = [
   ['insufficient-metrics','가격·면적 조건 충족 · 입지 자료 부족'],
   ['outside-budget','전용 40~60㎡ 확인 거래가 예산 밖'],
@@ -470,11 +433,10 @@ export default function ApartmentBudgetSearch() {
   return (
     <div className="space-y-4">
       <form onSubmit={search} className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-2 sm:items-start sm:p-5">
-        <label className="grid min-w-0 gap-1 text-sm font-semibold">최대 매매가 (억 원)
+        <label className="grid min-w-0 gap-1 text-sm font-semibold sm:col-span-full sm:max-w-md">최대 매매가 (억 원)
           <input className="min-w-0 rounded-lg border border-slate-300 p-2.5 text-base" inputMode="decimal"
             placeholder="비워 두면 상한 없음" value={budget} aria-invalid={priceError} onChange={event => { setBudget(event.target.value); setPriceError(false); }} />
         </label>
-        <MortgageEstimate />
         {priceError && <p role="alert" className="text-sm text-red-700 sm:col-span-full">최대 매매가는 0보다 큰 금액으로, 소수점 넷째 자리까지 입력해 주세요.</p>}
         {workplaces.map((value, index) => <div key={index} className="min-w-0 self-start"><WorkplaceField number={index + 1} value={value} onChange={next => {
           setWorkplaces(values => values.map((current, i) => i === index ? next : current));
@@ -488,7 +450,7 @@ export default function ApartmentBudgetSearch() {
           <section aria-label="아파트 목록" className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
             {salesError && feed && <p role="status" className="mt-1 text-sm text-amber-800">실거래 갱신에 실패해 직전에 불러온 자료를 표시합니다.</p>}
             {query.workplaces.length > 0 && networkError && !measured?.size && <p role="status" className="mt-1 text-sm text-amber-800">지하철 노선망을 불러오지 못해 확인된 항목으로 정렬했습니다. 다시 검색하면 재시도합니다.</p>}
-            {!feed && <p role="alert" className="mt-2 text-sm text-red-700">Apt 검색 데이터를 불러오지 못했습니다. 잠시 후 다시 검색해 주세요.</p>}
+            {!feed && <p role="alert" className="mt-2 text-sm text-red-700">내집검색 데이터를 불러오지 못했습니다. 잠시 후 다시 검색해 주세요.</p>}
             {matches.length ? shownGroups.map(group => <section key={group.key || 'all'} className="first:mt-0 [&:not(:first-child)]:mt-4">
               {groupKeys.length > 1 && group.rows[0].points.verifiedWeight !== 100 && <h3 className="mb-2 text-sm font-semibold text-slate-900">
                 {`${group.rows[0].points.commute === null ? '통근 제외' : '통근 포함'} 순위 (확인 배점 ${formatScore(group.rows[0].points.verifiedWeight)}점)`}

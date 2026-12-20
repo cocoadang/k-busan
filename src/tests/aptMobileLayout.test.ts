@@ -7,10 +7,10 @@ import { ProjectTimelineView } from '../../apps/redevelopment/screens/ProjectTim
 import { STANDARD_REDEVELOPMENT_STAGES, resolveProjectStatutoryStage } from '../utils/redevelopmentStages';
 
 const primaryPages = [
-  ['search', '아파트 검색', '/'],
-  ['map', '지도·시세', '/?view=map'],
+  ['search', '내집검색', '/'],
+  ['map', '지도', '/?view=map'],
   ['tiers', '급지', '/?view=tiers'],
-  ['redevelopment', '정비사업 분석', '/?view=redevelopment'],
+  ['redevelopment', '정비사업', '/?view=redevelopment'],
 ] as const;
 
 test('primary pages keep one semantic title and the existing navigation but drop the title card', () => {
@@ -22,6 +22,7 @@ test('primary pages keep one semantic title and the existing navigation but drop
     assert.ok(html.includes(`<h1 id="apt-page-title" class="sr-only">${label}</h1>`));
     assert.match(html, /<main[^>]*aria-labelledby="apt-page-title"/);
     assert.ok(html.includes(`href="${href}" aria-current="page"`));
+    assert.doesNotMatch(html, /아파트 검색|지도·시세|정비사업 분석/);
     assert.equal(html.match(/aria-current="page"/g)?.length, 1);
     assert.doesNotMatch(html, /<header/);
     assert.match(html, /id="page-content"/);

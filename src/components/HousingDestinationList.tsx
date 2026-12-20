@@ -6,9 +6,9 @@ import { getHousingMapLink, getHousingApartmentLink } from '../utils/housingLink
 const regions = [...new Set(HOUSING_DESTINATIONS.map(c => c.region))];
 export const HousingDestinationList: React.FC = () => {
   const [region, setRegion] = useState('전체');
-  return <section aria-label="지도·시세 안내" className="space-y-6">
+  return <section aria-label="지도 안내" className="space-y-6">
     <div className="rounded-2xl border border-blue-100 bg-blue-50 p-5 sm:p-6 space-y-3">
-      <h2 className="text-xl font-bold text-slate-900">지도·시세</h2>
+      <h2 className="text-xl font-bold text-slate-900">지도</h2>
       <p className="text-sm leading-6 text-slate-600">등록 아파트 31곳의 실거래가와 단지 외곽, 초등학교 위치·학생 수를 지도에서 확인하세요. 공식 통학구역도 선택해 볼 수 있습니다.</p>
       <a href={getHousingMapLink()} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-xl bg-blue-700 px-4 py-3 font-bold text-sm text-white hover:bg-blue-800">
         <MapPin className="w-4 h-4" aria-hidden="true" /> K-housing 전체 지도 열기 <ExternalLink className="w-4 h-4" aria-hidden="true" />

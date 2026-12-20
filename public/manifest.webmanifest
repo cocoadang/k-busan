@@ -3,7 +3,7 @@
   "name": "Apt",
   "short_name": "Apt",
   "lang": "ko",
-  "description": "아파트 매매 실거래가, 출퇴근 경로, 입지 점수로 비교하는 아파트 검색과 지도·시세",
+  "description": "아파트 매매 실거래가, 출퇴근 경로, 입지 점수로 비교하는 내집검색과 지도",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

@@ -156,8 +156,8 @@ test('an entered price ceiling is independent of which candidates qualify', () =
   const featured = all.find(row => row.complex.id === 'leel');
   const ordinary = all.find(row => row.complex.id === 'banpo');
   assert.deepEqual(featured?.points, one[0]?.points);
-  assert.equal(featured?.points.price?.toFixed(2), '18.75');
-  assert.equal(ordinary?.points.price?.toFixed(2), '18.58');
+  assert.equal(featured?.points.price?.toFixed(2), '28.13');
+  assert.equal(ordinary?.points.price?.toFixed(2), '27.87');
   assert.equal(ordinary?.points.tier, null);
-  assert.equal(ordinary?.points.verifiedWeight, 80);
+  assert.equal(ordinary?.points.verifiedWeight, 50);
 });

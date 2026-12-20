@@ -22,14 +22,14 @@ export function fetchAptCatalogFacts(id: string): Promise<AptCatalogFacts | unde
   return shard.then(rows => rows[token]);
 }
 
-export function aptCatalogLocationGrades(homes: number | null, approvalDate: string | null, year: number, name?: string): AptLocationGrade[] {
+export function aptCatalogLocationGrades(homes: number | null, approvalDate: string | null, year: number, name?: string, id?: string): AptLocationGrade[] {
   const approvedYear = approvalDate && /^\d{4}-\d{2}-\d{2}$/.test(approvalDate)
     ? Number(approvalDate.slice(0, 4)) : null;
   const age = approvedYear && approvedYear <= year ? year - approvedYear : null;
   const validHomes = homes !== null && Number.isInteger(homes) && homes > 0;
   const unknown = (): AptLocationGrade => ({ grade: null, label: '확인 전' });
   const metrics = Array.from({ length: 6 }, unknown);
-  if (name !== undefined) metrics[0] = aptBrandNameGrade(name);
+  if (name !== undefined) metrics[0] = aptBrandNameGrade(name, undefined, id);
   const grades = scoreAptLocation(metrics, validHomes ? homes : 0, age);
   grades[2] = validHomes
     ? { grade: null, score: grades[2].score, label: homes.toLocaleString('ko-KR') + '세대', source: 'K-apt' }

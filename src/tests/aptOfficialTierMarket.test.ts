@@ -49,8 +49,8 @@ test('Indeogwon The First uses its official MOLIT alias by verified lot, not the
 });
 
 import { aptBrandNameGrade } from '../housing/aptBrandNameGrade';
-test('market-only API directory exposes the same name-only brand score', () => {
-  for (const row of aptCatalogMarketDirectory()) assert.deepEqual(row.grades[0], aptBrandNameGrade(row.name));
+test('market-only API directory exposes the same complex brand score', () => {
+  for (const row of aptCatalogMarketDirectory()) assert.deepEqual(row.grades[0], aptBrandNameGrade(row.name, undefined, row.id));
 });
 
 

@@ -91,8 +91,8 @@ export function appendAptMapSearchCandidates<T extends SearchableComplex>(
       const metric=complex.grades[axis];
       if(!metric || (axis===1 && metric.pending?.startsWith('경로 재확인 필요')))return true;
       const score=readAptLocationScore(metric);
-      const knownNoBrand=axis===0 && score===0 && metric.label==='단지명에서 확인된 브랜드 없음';
-      return !validAptRankingAxisScore(score) || !(metric.source || knownNoBrand);
+      const unscoredBrand=axis===0 && metric.score===0;
+      return !validAptRankingAxisScore(score) || !(metric.source || unscoredBrand);
     });
     if(missingAxes.length) {
       unranked.push({complex,reason:'insufficient-metrics',listing,missingAxes,usesOlderSale:!!fallback});

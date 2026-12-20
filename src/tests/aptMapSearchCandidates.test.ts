@@ -33,6 +33,17 @@ test('exact map ids are deduplicated and only a comparably evidenced purchase en
   assert.ok(appendAptMapSearchCandidates({...query,maximum:Infinity},operating,mapFeed).unranked.some(x=>x.complex.id==='no-sale'));
 });
 
+test('an explicitly scored zero is usable brand evidence without display-label matching', () => {
+  const zero = { ...row('brand-zero'), grades:[{ grade:1, score:0 }, ...grades.slice(1)] };
+  const pending = { ...row('brand-unset'), grades:[{ grade:1 }, ...grades.slice(1)] };
+  const joined = appendAptMapSearchCandidates(query, {directory:[],prices:{}}, {
+    directory:[zero,pending], prices:{'brand-zero':[sale(70_000)],'brand-unset':[sale(70_000)]},
+    fallbackPrices:{},recordedSaleIds:['brand-zero','brand-unset'],
+  });
+  assert.deepEqual(joined.feed?.directory.map(entry=>entry.id), ['brand-zero']);
+  assert.deepEqual(joined.unranked.map(entry=>entry.missingAxes), [[0]]);
+});
+
 test('bulk map candidate feed matches exact map directory and never counts cancelled or future contracts',()=>{
   const full=aptCatalogMarketDirectory();
   const selected=new Set(['202609','202610','202611','202612']);

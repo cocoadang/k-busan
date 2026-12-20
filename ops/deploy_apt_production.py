@@ -2,6 +2,7 @@
 
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
+from itertools import combinations
 import hashlib
 import json
 import math
@@ -795,6 +796,29 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     tier_map = json.loads(read(origin, "/api/apt/living-prices"))
     tier_rows = {row["name"]: row for row in tier_map["rows"]}
     tier_sample_ids = [item["complex"]["id"] for row in tier_rows.values() for item in row["samples"]]
+    tier_recommendations = json.loads(read(origin, "/api/apt/living-prices?view=recommendation"))
+    rental_ids = {item["id"] for item in directory if item.get("details", {}).get("rentalShare") == 100}
+    rental_ids.update(rental_id for _, rental_id, _, _ in mixed_pairs)
+
+    def metres_between(a, b):
+        lat_a, lon_a = map(math.radians, a)
+        lat_b, lon_b = map(math.radians, b)
+        hav = math.sin((lat_a-lat_b)/2)**2 + math.cos(lat_a)*math.cos(lat_b)*math.sin((lon_a-lon_b)/2)**2
+        return 12_742_000 * math.asin(math.sqrt(min(1, hav)))
+
+    require(tier_recommendations["revision"] == tier_map["revision"]
+            and not (rental_ids & set(tier_recommendations["tiers"])),
+            "Rental-only apartments must not receive a recommendation tier")
+    require(tier_map.get("representativeSeparationMetres") == 2000,
+            "Apt tiers must publish the 2 km limit")
+    for name, tier in tier_rows.items():
+        representatives = tier["rankedComparisons"] + tier.get("unpricedRepresentatives", [])
+        points = [row.get("coordinates") for row in representatives]
+        require(len(representatives) <= 5
+                and all(isinstance(p, list) and len(p) == 2 for p in points)
+                and all(metres_between(a, b) <= 2000 for a, b in combinations(points, 2))
+                and not any((row.get("id") or row.get("marketId")) in rental_ids for row in representatives),
+                f"Apt tier {name} has rental, unlocated, too many, or more than 2 km apart representatives")
     pangyo = {s["name"] for s in tier_rows.get("동판교", {}).get("rankedComparisons", [])}
     require(pangyo == {"판교푸르지오그랑블", "봇들마을7단지", "백현마을2단지", "봇들마을8단지", "봇들마을9단지"},
             "East Pangyo representative replacement failed")
@@ -834,7 +858,7 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
             and all((row["price"] is not None) == (row["complexCount"] > 0 and not row["missingHouseholds"])
                     and sum(item["sales"] for item in row["samples"]) + row["referenceDeals"] == row["deals"]
                     and row["complexCount"] == len(row["samples"]) + row["referenceComplexes"]
-                    and row["complexCount"] == min(5-len(row.get("unpricedRepresentatives", [])), row["candidateComplexes"])
+                    and row["complexCount"] <= min(5-len(row.get("unpricedRepresentatives", [])), row["candidateComplexes"])
                     and (not row["complexCount"] or abs(sum(c["weight"] for c in row["rankedComparisons"]) - 1) < 1e-8)
                     and len(row["rankedComparisons"]) == row["complexCount"]
                     and row["assessment"]["counts"]["eligible"] == row["candidateComplexes"]

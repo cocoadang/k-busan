@@ -20,7 +20,7 @@ test('market search and map share the same 61 official terrain grades', () => {
     assert.deepEqual(row.grades[4], aptCatalogTerrainGrade([metres, latest[2]]), row.id);
     assert.deepEqual(lookup.get(row.id)?.grades, row.grades, row.id);
     const year = new Date(Date.now() + 9 * 3_600_000).getUTCFullYear();
-    assert.deepEqual(row.grades.slice(0, 4), aptCatalogLocationGrades(row.homes, row.approvalDate ?? null, year, row.name).slice(0, 4), row.id);
+    assert.deepEqual(row.grades.slice(0, 4), aptCatalogLocationGrades(row.homes, row.approvalDate ?? null, year, row.name, row.id).slice(0, 4), row.id);
   }
 });
 

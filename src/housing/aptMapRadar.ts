@@ -19,7 +19,7 @@ export function aptMapRadar(complex: RadarComplex, year: number, options: {
   const base = complex.marketOnly
     ? aptCatalogLocationGrades(
       mixedTenureHouseholds(complex.id)?.homes ?? facts?.[5] ?? null,
-      facts?.[6] ?? null, year, facts?.[0] ?? complex.name,
+      facts?.[6] ?? null, year, facts?.[0] ?? complex.name, complex.id,
     )
     : complex.grades;
 

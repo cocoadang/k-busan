@@ -8,6 +8,6 @@
 - A10024207 이편한세상 초지역 센트럴포레아파트: [OSM way v2](https://www.openstreetmap.org/way/1082460635), 62099.692 m² in EPSG:5186; [identity evidence](https://lll.ansan.go.kr/web/cop/roadEduDetail.do?nId=ROADMEDU_00000001177).
 - A10026535 동탄금강펜테리움센트럴파크4: [OSM way v3](https://www.openstreetmap.org/way/614136534), 77428.54 m² in EPSG:5186; [identity evidence](https://www.k-apt.go.kr/cmmn/introMmentPop.do?bjdCode=41&searchOccuDate=202610&upYn=Y).
 
-The Ansan municipal source for A10024207 independently identifies the exact complex at its internal 라성로 16 venue; the live catalog address 화랑로 102 is preserved. The Hwaseong current lot reference is 산척동 479 (PNU 4159710900104790000, parcel area 84,118.2 m²). The mapped OSM outline is 77,428.540 m² and is intentionally not advertised as a cadastral drawing; the blank catalog lot does not change.
+The Ansan municipal source for A10024207 independently identifies the exact complex at its internal 라성로 16 venue; the live catalog address 화랑로 102 is preserved. The Hwaseong current lot reference is 목동 479 (PNU 4159710900104790000, parcel area 84,118.2 m²). The mapped OSM outline is 77,428.540 m² and is intentionally not advertised as a cadastral drawing; the blank catalog lot does not change.
 
 OGR validated each exact source polygon closed, valid, contains its exact live Apt anchor, and detected no positive overlap above 0.01 m² with nearby existing valid live outlines. This map-only fallback applies only where prior geometry is absent. Other candidates with alias, phase, or address conflicts are withheld.

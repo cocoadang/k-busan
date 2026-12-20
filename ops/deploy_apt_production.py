@@ -374,7 +374,12 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     require("단지계획" in redevelopment_bundle and "아파트 찾기" not in redevelopment_bundle,
             "The redevelopment entry is missing or includes the Apt search UI")
     bundle = read(origin, apt_entry).decode()
-    require(all(label in bundle for label in ("아파트 찾기", "최소 매매가", "최대 매매가", "회사 위치", "검색 결과")), "Apt search UI is missing")
+    require(all(label in bundle for label in (
+        "아파트 찾기", "최대 매매가 (억 원)", "회사 위치", "검색 결과",
+        "주택담보대출 원리금 계산", "대출금 (억 원)", "월 원리금",
+    )), "Apt max-price search and mortgage calculator UI is missing")
+    require(all(label not in bundle for label in ("최소 매매가", "매매가 범위")),
+            "Removed Apt minimum price or sale-price range filter is still present")
     require(all(text not in bundle for text in (
         "전용 59㎡형 이하 · 입력한 예산 내 최고 실거래가",
         "최근 반영 계약일",

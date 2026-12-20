@@ -7,6 +7,8 @@ import { readAptLocationScore, scoreAptLocation } from '../housing/aptLocationSc
 test('name-based brand uses existing contractor brackets, spacing, and specific names first', () => {
   const cases = [
     ['과천자이', 9, '자이 · GS건설'],
+    ['돈암삼성', 10, '삼성물산 시공'],
+    ['종암 SK 아파트', 7, 'SK에코플랜트 시공'],
     ['서울숲 리버뷰 자 이', 9, '자이 · GS건설'],
     ['테스트 Xi', 9, '자이 · GS건설'],
     ['과천센트럴파크푸르지오 써밋', 8, '푸르지오 써밋 · 대우건설'],

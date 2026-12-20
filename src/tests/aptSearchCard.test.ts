@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import ApartmentBudgetSearch, { ApartmentSearchResultCard, MapSearchCandidates, RepresentativeSchoolDetail, SchoolEnrollmentNote, type Complex } from '../../apps/apt/screens/ApartmentBudgetSearch';
+import ApartmentBudgetSearch, { ApartmentFacts, aptConstructionLabel, ApartmentSearchResultCard, MapSearchCandidates, RepresentativeSchoolDetail, SchoolEnrollmentNote, type Complex } from '../../apps/apt/screens/ApartmentBudgetSearch';
 import { findAptMatches, type SearchQuery } from '../housing/aptSearchMatches';
 import type { AptCommute, AptTransitNetwork } from '../housing/aptTransitRouting';
 import { aptSchoolEnrollmentNotice } from '../housing/aptSchoolEnrollmentNotice';
@@ -10,6 +10,7 @@ import { reviewedAptSchoolAssignment, reviewedAptSchoolGrade } from '../housing/
 import { applyAptRepresentativeSchoolDistance } from '../housing/aptRepresentativeSchoolDistance';
 
 const complex: Complex = {
+  approvalDate: '1999-04-30',
   id: 'A10026207', name: '서울숲리버뷰자이아파트', dong: '행당동', district: '성동구',
   region: '서울', livingArea: '왕십리행당', address: '', homes: 1034,
   coordinates: [37.55, 127.04],
@@ -31,6 +32,14 @@ function render(offices: SearchQuery['workplaces'], routes: (AptCommute | null)[
     match, rank: 1, workplaces: offices,
   }));
 }
+
+test('search and map facts show the approval year together with the building age', () => {
+  const now = new Date('2026-12-20T03:00:00Z');
+  assert.equal(aptConstructionLabel('1999-04-30', now), '1999년 준공 · 27년 경과');
+  assert.equal(aptConstructionLabel(null, now), null);
+  assert.match(render([]), /1999년 준공 · \d+년 경과/);
+  assert.match(renderToStaticMarkup(createElement(ApartmentFacts, { complex })), /1999년 준공 · \d+년 경과/);
+});
 
 test('search card shows price and area, score and concise commute lines without repeated sale or school details', () => {
   const html = render(workplaces, [route, { ...route, km: 27.2, minutes: 63, transfers: 1, boardings: {rail: 2, bus: 0} }], 2.7);
@@ -65,8 +74,8 @@ test('an incomplete provider result keeps concise time and mode but no commute p
     updatedOn: '', stations: [[37.55, 127.04], workplaces[1].place.coordinates],
     lines: [], edges: [[0, 1, 0]],
   });
-  assert.match(html, /약 38분.*지하철/);
-  assert.match(html, /지하철 · 추정/);
+  assert.match(html, /약 38분/);
+  assert.doesNotMatch(html, /지하철 · 추정/);
   assert.doesNotMatch(html, /환승 없음|승차 횟수 미확인|점수 제외|6\.5km/);
   assert.doesNotMatch(html, /통근<\/dt>/);
   assert.match(html, /확인 항목 배점 50점/);
@@ -75,7 +84,8 @@ test('an incomplete provider result keeps concise time and mode but no commute p
 
 test('provider time from a substituted complex center is still shown but does not score', () => {
   const html = render(workplaces, [{ ...route, centerFallback: true }, null]);
-  assert.match(html, /약 38분.*지하철 · 추정/);
+  assert.match(html, /약 38분/);
+  assert.doesNotMatch(html, /지하철 · 추정/);
   assert.doesNotMatch(html, /단지 중심점 기준|점수 제외/);
   assert.doesNotMatch(html, /통근<\/dt>/);
   assert.match(html, /확인 항목 배점 50점/);
@@ -244,6 +254,6 @@ test('fixed hub labels retain the concise source-backed estimate marker and no b
     {directory:[complex],prices:{[complex.id]:[['2026-12-01',59.97,228000,8]]}});
   const commutes: AptCommute[]=[{...route,source:undefined,minutes:61,km:21,duration:{walking:9,rail:38,transfer:9,waiting:4}},{...route,source:undefined,minutes:39}];
   const html=renderToStaticMarkup(createElement(ApartmentSearchResultCard,{match:{...match,commutes},rank:1,workplaces:hubs}));
-  assert.match(html,/강남역 기준.*약 61분.*지하철 · 추정.*종각역 기준.*약 39분.*지하철 · 추정/);
-  assert.doesNotMatch(html,/21\.0km|도보 9분|승차 38분|환승 9분|대기 4분|자료 기반 추정/);
+  assert.match(html,/강남역 기준.*약 61분.*종각역 기준.*약 39분/);
+  assert.doesNotMatch(html,/21\.0km|도보 9분|승차 38분|환승 9분|대기 4분|자료 기반 추정|지하철 · 추정/);
 });

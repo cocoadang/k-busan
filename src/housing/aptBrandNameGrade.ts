@@ -2,7 +2,7 @@ import { scoreAptContractorRank, type AptLocationGrade } from './aptLocationScor
 
 const source = 'https://www.molit.go.kr/USR/NEWS/dtl.jsp?id=95092271';
 
-// Explicit housing trademarks and full company names only. Generic names such as
+// Explicit housing trademarks, full company names, and reviewed legacy complexes. Generic names such as
 // 현대, 삼성, 한양, 써밋, 센트럴, 리버뷰 or historical brand-owner assumptions do not score.
 // Rank is the 2026 토목건축 시공능력평가 rank of the named brand owner, not an assertion
 // about the builder in that specific building's register.
@@ -65,6 +65,12 @@ const contractorNameKey = (value: string) => value.normalize('NFKC').toLowerCase
 const rankedOwners = new Map(patterns.map(([, owner, rank]) => [contractorNameKey(owner), { owner, rank }]));
 const kaptSource = 'https://www.k-apt.go.kr/web/board/goKaptBasicExcelDownload.do';
 
+// These older complexes use the contractor name in their registered complex names.
+const reviewedLegacyBuilders: Readonly<Record<string, readonly [string, string]>> = {
+  돈암삼성: ['삼성물산', 'https://kbland.kr/se/c/1815'],
+  종암sk: ['SK에코플랜트', 'https://kbland.kr/se/c/1826'],
+};
+
 export function aptBrandNameGrade(name: string, registeredBuilders?: string | null): AptLocationGrade {
   const compact = name.normalize('NFKC').toLowerCase().replace(/[\s·_.-]+/g, '');
   const uberfield = /^과천위버필드(?:아파트)?$/.test(compact);
@@ -91,7 +97,19 @@ export function aptBrandNameGrade(name: string, registeredBuilders?: string | nu
   const matches = [...new Map(patterns.filter(([, , , re]) => re.test(compact))
     .reverse().map(pattern => [pattern[1], pattern])).values()].sort((a, b) => a[2] - b[2]);
   const first = matches[0];
-  if (!first) return { grade: 1, score: 0, label: '단지명에서 확인된 브랜드 없음' };
+  if (!first) {
+    const legacy = reviewedLegacyBuilders[compact.replace(/아파트$/, '')];
+    if (legacy) {
+      const { owner, rank } = rankedOwners.get(contractorNameKey(legacy[0]))!;
+      return {
+        grade: 5 - [3, 10, 20, 50].filter(limit => rank > limit).length,
+        score: scoreAptContractorRank(rank),
+        label: `${owner} 시공 · ${rank}위`,
+        source: legacy[1],
+      };
+    }
+    return { grade: 1, score: 0, label: '단지명에서 확인된 브랜드 없음' };
+  }
   const [brand, owner, rank] = first;
   return { grade: 5 - [3, 10, 20, 50].filter(limit => rank > limit).length,
     score: scoreAptContractorRank(rank), label: `${brand} · ${owner} · ${rank}위`, source,

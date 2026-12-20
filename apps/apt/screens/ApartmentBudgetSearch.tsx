@@ -33,10 +33,17 @@ export const formatPrice = (price: number) => {
 type CardDetails = { floorAreaRatio?: number; coverageRatio?: number; parkingPerHome?: number; rentalShare?: number };
 const detailsById: Record<string, CardDetails> = apartmentDetails;
 
-export function ApartmentFacts({ complex }: { complex: Complex }) {
+export function aptConstructionLabel(approvalDate?: string | null, now = new Date()) {
+  const approvalYear = approvalDate?.match(/^(\d{4})(?:-|$)/)?.[1];
+  if (!approvalYear) return null;
+  const year = Number(new Intl.DateTimeFormat('en', { year: 'numeric', timeZone: 'Asia/Seoul' }).format(now));
+  const age = year - Number(approvalYear);
+  return age < 0 ? null : `${approvalYear}년 준공 · ${age}년 경과`;
+}
+
+export function ApartmentFacts({ complex, ageLabel = aptConstructionLabel(complex.approvalDate) }: { complex: Complex; ageLabel?: string | null }) {
   const official = aptOfficialComplexFacts(complex.id);
   const details = { ...detailsById[complex.id], ...complex.details, ...official };
-  const approvalYear = complex.approvalDate?.slice(0, 4);
   const mixed = mixedTenureHouseholds(complex.id);
   const rentalHint = mixed ? `${usesMixedTenureResidentialRegister(complex.id) ? '건축물대장 주거 세대 기준' : 'K-apt 합산 기준'}: 임대 ${mixed.rentalHomes.toLocaleString('ko-KR')}세대 / 전체 ${mixed.homes.toLocaleString('ko-KR')}세대`
     : '전체 공급 세대 중 공공·민간 임대주택으로 공급된 세대의 비율';
@@ -44,7 +51,7 @@ export function ApartmentFacts({ complex }: { complex: Complex }) {
   const ratio = (value?: number) =>
     value != null && details.ratioBasis ? percent(value) + ' · ' + details.ratioBasis : percent(value);
   const facts = [
-    ['연식', approvalYear ? approvalYear + '년 준공' : '—'],
+    ['연식', ageLabel ?? '—'],
     ['용적률', ratio(details.floorAreaRatio)],
     ['건폐율', ratio(details.coverageRatio)],
     ['세대당 주차', details?.parkingPerHome == null ? '—' : details.parkingPerHome.toLocaleString('ko-KR', { maximumFractionDigits: 2 }) + '대'],
@@ -209,6 +216,7 @@ export function ApartmentSearchResultCard({ match, workplaces, rank }: {
 }) {
   const { complex, listing: [, area, price], commutes, points, priceUsesResultMaximum, priority, tier, locationComparison } = match;
   const name = aptDisplayName(complex);
+  const ageLabel = aptConstructionLabel(complex.approvalDate);
   const showScore = points.verifiedWeight > 0;
   const showMaximum = points.verifiedWeight < 100;
   const top = showScore && rank <= 3;
@@ -229,7 +237,7 @@ export function ApartmentSearchResultCard({ match, workplaces, rank }: {
           <a className="min-w-0 break-keep py-0.5 text-blue-800 [overflow-wrap:anywhere] hover:underline" href={`/?view=map&complex=${encodeURIComponent(complex.id)}&area=${area}`}>{name}</a>
         </h3>
         <p className="mt-0.5 text-xs tabular-nums text-slate-600">
-          {complex.homes.toLocaleString('ko-KR')}세대
+          {complex.homes.toLocaleString('ko-KR')}세대{ageLabel && ' · ' + ageLabel}
         </p>
       </div>
       {showScore && <div role="group" className="whitespace-nowrap text-right leading-none text-blue-900" aria-label={showMaximum ? `확인 점수 ${formatScore(priority)}점, 확인 항목 배점 ${formatScore(points.verifiedWeight)}점` : `종합 ${formatScore(priority)}점`}>
@@ -248,13 +256,15 @@ export function ApartmentSearchResultCard({ match, workplaces, rank }: {
         {workplaces.map(({ number, place }, index) => {
           const trip = commutes[index];
           if (!trip) return null;
+          const estimated = trip.source !== 'kakao' || trip.centerFallback;
           return <div key={number} className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
             <dt title={place.address || place.label} className="whitespace-nowrap font-semibold text-slate-800">
               {place.hub ? place.label : `회사 ${number}`}
             </dt>
             <dd className="flex flex-wrap items-baseline gap-x-1.5">
               <span className="whitespace-nowrap font-semibold tabular-nums text-blue-800">{`약 ${Math.round(trip.minutes)}분`}</span>
-              <span className="text-slate-600">{commuteMode[trip.mode]}{trip.source === 'kakao' && !trip.centerFallback ? '' : ' · 추정'}</span>
+              {!(trip.mode === 'rail' && estimated) &&
+                <span className="text-slate-600">{commuteMode[trip.mode]}{estimated ? ' · 추정' : ''}</span>}
             </dd>
           </div>;
         })}

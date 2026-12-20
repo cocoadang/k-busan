@@ -1,4 +1,5 @@
 import { Fragment, useMemo, useState, type FormEvent } from 'react';
+import { aptDisplayRoadAddress } from '../../../src/housing/aptRoadAddress';
 import type { AptOutline, AptOutlineSource } from '../../../src/housing/aptComplexOutline';
 import { locationGradeAxes } from '../../../src/components/ApartmentRadar';
 import { maxAptLocationScore, readAptLocationScore, type AptLocationGrade } from '../../../src/housing/aptLocationScores';
@@ -16,7 +17,7 @@ import { mixedTenureHouseholds, usesMixedTenureResidentialRegister } from '../..
 import { aptDisplayName } from '../../../src/housing/aptComplexNames';
 
 type Grades = AptLocationGrade[];
-export type Complex = { catalogJointSchool2027?: AptCatalogJointSchool2027; schoolEnrollment2027?: AptSchoolEnrollmentNotice; reviewedSchoolAssignment?: AptReviewedSchoolAssignment; marketOnly?: boolean; id: string; name: string; dong: string; district: string; region: string; livingArea?: string; homes: number; address: string; approvalDate?: string | null; coordinates?: [number, number]; routeEntrances?: [number, number][]; outline?: AptOutline; outlineSource?: AptOutlineSource; outlineReference?: string; unitTypes?: AptUnitType[]; details?: CardDetails; grades: Grades };
+export type Complex = { catalogJointSchool2027?: AptCatalogJointSchool2027; schoolEnrollment2027?: AptSchoolEnrollmentNotice; reviewedSchoolAssignment?: AptReviewedSchoolAssignment; marketOnly?: boolean; id: string; name: string; dong: string; district: string; region: string; livingArea?: string; homes: number; address: string; roadAddress?: string; roadAddressSource?: string; roadAddressBasis?: 'verified-building'; approvalDate?: string | null; coordinates?: [number, number]; routeEntrances?: [number, number][]; outline?: AptOutline; outlineSource?: AptOutlineSource; outlineReference?: string; unitTypes?: AptUnitType[]; details?: CardDetails; grades: Grades };
 export type SearchFeed = AptSearchFeed<Complex> & { revision?: string; mapSearch?: AptMapSearchFeed<Complex> };
 type TierFeed = { revision: string; tiers: AptRecommendationTiers };
 const pageSize = 24;
@@ -279,7 +280,7 @@ export function MapSearchCandidates({rows,directory}:{rows:AptMapSearchCandidate
   if(!directory.length)return null;
   const normalize=(value:string)=>value.toLowerCase().replace(/\s+/g,'');
   const term=normalize(lookup);
-  const found=term ? directory.filter(complex=>[complex.name,complex.address,complex.id].some(value=>normalize(value).includes(term))) : [];
+  const found=term ? directory.filter(complex=>[complex.name,complex.address,complex.roadAddress ?? '',complex.id].some(value=>normalize(value).includes(term))) : [];
   return <details className="mt-4 rounded-lg border border-slate-200 p-3">
     <summary className="cursor-pointer text-sm font-semibold text-slate-900">전체 단지 · 지도 보기</summary>
     <label className="mt-3 grid gap-1 text-xs font-semibold">단지명 또는 주소
@@ -288,7 +289,7 @@ export function MapSearchCandidates({rows,directory}:{rows:AptMapSearchCandidate
     {term ? (found.length ? <ul className="mt-2 grid gap-1 sm:grid-cols-2">
       {found.map(complex=><li key={complex.id} className="min-w-0 border-t border-slate-100 px-1 py-2 text-xs">
         <a href={'/?view=map&complex='+encodeURIComponent(complex.id)} className="break-keep font-semibold text-blue-800 underline-offset-2 hover:underline">{complex.name} 지도 보기</a>
-        <p className="break-words text-slate-600">{complex.address}</p>
+        <p className="break-words text-slate-600">{aptDisplayRoadAddress(complex)}</p>
       </li>)}
     </ul> : <p className="mt-2 text-xs text-slate-600">이름이나 주소와 일치하는 단지가 없습니다.</p>) :
     <div className="mt-3 space-y-2">{mapCandidateSections.map(([reason,title])=>{
@@ -301,7 +302,7 @@ export function MapSearchCandidates({rows,directory}:{rows:AptMapSearchCandidate
             <a href={'/?view=map&complex='+encodeURIComponent(complex.id)} className="break-keep font-semibold text-blue-800 underline-offset-2 hover:underline">
               {complex.name} <span className="font-normal">지도 보기</span>
             </a>
-            <p className="break-words text-slate-600">{complex.address}</p>
+            <p className="break-words text-slate-600">{aptDisplayRoadAddress(complex)}</p>
             {missingAxes&&<p className="mt-0.5 text-slate-600">비교 자료 부족: {missingAxes.map(axis=>mapSearchAxisLabels[axis]).join(' · ')}</p>}
             {identityHold&&<p className="mt-0.5 text-slate-600"><a href={identityHold.source} className="underline">서울시 자료</a>와 지도 목록의 세대수 범위가 달라 가격 비교에서 제외했습니다.</p>}
             {listing&&<SearchResultPrice area={listing[1]} price={listing[2]} />}

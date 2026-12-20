@@ -207,6 +207,40 @@ def verify_representative_school(row):
                 "El Centro must retain both split assignments and its exact zone-paired school distance")
 
 
+SUWON_FINAL_2027 = {
+    "A10022987": ("B000003639", "수일초등학교", 439.630, 4, 893128793, 469494748, 10),
+    "A44071603": ("B000003619", "수성초등학교", 250.280, 7, 200586424, 200586420, 7),
+    "A10022723": ("B000003647", "당수초등학교", 877.212, 1, 1525518368, 1566353793, 1),
+}
+
+
+def verify_suwon_final_school_boundaries(rows):
+    for apt_id, (school_id, school, metres, score, apartment_way, school_way, version) in SUWON_FINAL_2027.items():
+        row = rows[apt_id]
+        notice = row["schoolEnrollment2027"]
+        geometry = notice["boundaryDistance"]
+        grade = row["grades"][5]
+        source = f"https://www.openstreetmap.org/way/{school_way}"
+        require(notice.get("academicYear") == 2027 and notice.get("confirmedAcademicYears") == [2027]
+                and notice.get("coverage") == "residential-buildings"
+                and notice.get("noticeUrl") == "https://www.goesw.kr/goesw/na/ntt/selectNttInfo.do?bbsId=11021&mi=18851&nttSn=599484"
+                and notice.get("school") == {"id": school_id, "name": school}
+                and row.get("reviewedSchoolAssignment") is None,
+                f"Suwon final school notice did not supersede the old map snapshot for {apt_id}")
+        require(geometry.get("projection") == "EPSG:5186" and geometry.get("basis") == "mapped-boundary-to-boundary"
+                and geometry.get("apartmentBoundarySource") == "osm"
+                and geometry.get("apartmentBoundaryReference") == f"https://www.openstreetmap.org/way/{apartment_way}"
+                and geometry.get("schoolBoundarySource") == source and geometry.get("schoolBoundaryVersion") == version
+                and geometry.get("metres") == metres,
+                f"Suwon exact mapped boundary source did not verify for {apt_id}")
+        require(grade.get("distanceBasis") == "boundary" and grade.get("schoolDistanceMetres") == metres
+                and grade.get("score") == score and grade.get("source") == source
+                and not grade.get("schoolProximity") and not grade.get("adjacentSchool") and grade.get("crossings") is None
+                and grade.get("label", "").startswith(f"{school} · 지도 경계 최단 직선거리 {round(metres)}m")
+                and "통학로·횡단 미확인" in grade.get("label", ""),
+                f"Suwon assigned-school fallback did not verify for {apt_id}")
+
+
 def verify_official_school_zone_matches(rows, evidence):
     provenance = evidence["provenance"]
     complexes = evidence["complexes"]
@@ -215,7 +249,7 @@ def verify_official_school_zone_matches(rows, evidence):
             "Official school-zone snapshot has an unexpected source coverage count")
     expected = {
         apt_id for apt_id, (lawd, parcel, homes, _, _) in complexes.items()
-        if apt_id in rows and rows[apt_id]["lawd"] == lawd and rows[apt_id]["parcel"] == parcel
+        if apt_id not in SUWON_FINAL_2027 and apt_id in rows and rows[apt_id]["lawd"] == lawd and rows[apt_id]["parcel"] == parcel
         and rows[apt_id]["homes"] == homes
     }
     published = {
@@ -446,7 +480,7 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
         require(kind == "touch" and distance == 0 or kind == "near-five" and 0 < distance <= 5
                 or kind == "near" and 5 < distance < 10,
                 f"School geometry evidence has invalid distance for {apt_id}")
-        if apt_id in by_id and apt_id not in reviewed_eight:
+        if apt_id in by_id and apt_id not in reviewed_eight and apt_id not in SUWON_FINAL_2027:
             grade = by_id[apt_id]["grades"][5]
             road = school_roads.get(apt_id)
             expected_kind = "near-five-road" if road else kind
@@ -522,7 +556,7 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
                              "src/housing/aptHexAccess.20261209.json").read_text(encoding="utf-8"))
     for apt_id, (school_name, meters, _, source, _school_id, expected_score) in boundary_distances.items():
         # Approved overrides were independently verified above; do not require the superseded raw distance here.
-        if apt_id not in by_id or apt_id in school_neighbours or apt_id in reviewed_eight:
+        if apt_id not in by_id or apt_id in school_neighbours or apt_id in reviewed_eight or apt_id in SUWON_FINAL_2027:
             continue
         if apt_id in REPRESENTATIVE_SCHOOL_IDS:
             verify_representative_school(by_id[apt_id])
@@ -696,6 +730,8 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     require({row["id"] for row in map_directory["directory"]} == set(by_id) and "prices" not in map_directory,
             "Apt map directory is incomplete or contains transaction history")
     map_by_id = {row["id"]: row for row in map_directory["directory"]}
+    verify_suwon_final_school_boundaries(by_id)
+    verify_suwon_final_school_boundaries(map_by_id)
     school_zone_evidence = json.loads((Path(__file__).resolve().parents[1] /
                                         "src/housing/aptOfficialSchoolZoneMatch.20260920.json").read_text(encoding="utf-8"))
     search_school_zones = verify_official_school_zone_matches(by_id, school_zone_evidence)

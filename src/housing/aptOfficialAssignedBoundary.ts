@@ -6,16 +6,32 @@ type Row = readonly [lawd: string, parcel: string, homes: number, schoolId: stri
   metres: number, schoolGeometrySource: string, parcelRecordId: string];
 const rows = data as unknown as Readonly<Partial<Record<string, Row>>>;
 
+// Live OSM outlines remeasured independently of cadastral candidates; refs bind the displayed shape.
+const osmRows: Readonly<Partial<Record<string, { row: Row; schoolVersion: number; zoneId: string }>>> = {
+  A10026043: { row: ['41310', '631-0', 1033, 'B000004628', '갈매초등학교', 44.720,
+    'https://www.openstreetmap.org/way/679155555', 'https://www.openstreetmap.org/way/679154814'], schoolVersion: 3, zoneId: 'Z000106189' },
+  A10026867: { row: ['41310', '651-0', 1018, 'B000004628', '갈매초등학교', 29.999,
+    'https://www.openstreetmap.org/way/679155555', 'https://www.openstreetmap.org/way/679155553'], schoolVersion: 3, zoneId: 'Z000106189' },
+  A10027267: { row: ['41310', '569-0', 1444, 'B000026779', '산마루초등학교', 176.615,
+    'https://www.openstreetmap.org/way/679173492', 'https://www.openstreetmap.org/way/679174581'], schoolVersion: 4, zoneId: 'Z000102423' },
+};
+
+export const hasAptOsmAssignedBoundary = (id: string) => Object.hasOwn(osmRows, id);
+
 // Dated mapped-distance fallback. It never creates an assignment, walking path or crossing finding.
 export function applyAptOfficialAssignedBoundary(
   complex: { id: string; lawd: string; parcel: string; homes: number },
   grade: AptLocationGrade,
   assignment?: AptReviewedSchoolAssignment,
+  outlineReference?: string,
 ): AptLocationGrade {
   if (assignment?.method !== 'full-compound-gis-overlap' || assignment.edition !== '2026-09-20'
       || assignment.coverage !== 'single-zone' || assignment.zones.length !== 1
-      || !Object.hasOwn(rows, complex.id)) return grade;
-  const row = rows[complex.id];
+  ) return grade;
+  const osm = hasAptOsmAssignedBoundary(complex.id) ? osmRows[complex.id] : undefined;
+  if (osm && (assignment.boundarySource !== 'osm' || assignment.zones[0].zoneId !== osm.zoneId
+      || outlineReference !== osm.row[7])) return grade;
+  const row = osm?.row ?? (Object.hasOwn(rows, complex.id) ? rows[complex.id] : undefined);
   if (!row) return grade;
   const [lawd, parcel, homes, schoolId, name, metres, source] = row;
   if (complex.lawd !== lawd || complex.parcel !== parcel || complex.homes !== homes

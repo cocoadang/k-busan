@@ -62,7 +62,7 @@ import officialStock from './aptOfficialRepresentativeStock.json';
 import { aptLivingArea } from './aptLivingAreas';
 import { aptSchoolBoundaryGrade, selectAptReviewedSchool } from './aptSchoolBoundaryDistances';
 import { aptSchoolEnrollmentNotice } from './aptSchoolEnrollmentNotice';
-import { applyAptOfficialAssignedBoundary } from './aptOfficialAssignedBoundary';
+import { applyAptOfficialAssignedBoundary, hasAptOsmAssignedBoundary } from './aptOfficialAssignedBoundary';
 import { applyAptRepresentativeSchoolDistance } from './aptRepresentativeSchoolDistance';
 
 type Grade = AptLocationGrade;
@@ -541,7 +541,9 @@ function aptPublicComplex(complex: Omit<Complex, 'seedSalesJson'>) {
   fullGrades[5] = applyAptRepresentativeSchoolDistance(complex.id, fullGrades[5], schoolEnrollment2027,
     outlined && 'outlineReference' in outlined ? outlined.outlineReference : undefined);
   if (!schoolEnrollment2027) {
-    fullGrades[5] = applyAptOfficialAssignedBoundary({ ...complex, homes }, fullGrades[5], reviewedSchoolAssignment);
+    const osmOutline = hasAptOsmAssignedBoundary(complex.id) ? publicMapOutline(complex) : undefined;
+    fullGrades[5] = applyAptOfficialAssignedBoundary({ ...complex, homes }, fullGrades[5], reviewedSchoolAssignment,
+      osmOutline && 'outlineReference' in osmOutline ? osmOutline.outlineReference : undefined);
   }
   return {
     ...complex, homes, address,

@@ -14,6 +14,8 @@ const osmRows: Readonly<Partial<Record<string, { row: Row; schoolVersion: number
     'https://www.openstreetmap.org/way/679155555', 'https://www.openstreetmap.org/way/679155553'], schoolVersion: 3, zoneId: 'Z000106189' },
   A10027267: { row: ['41310', '569-0', 1444, 'B000026779', '산마루초등학교', 176.615,
     'https://www.openstreetmap.org/way/679173492', 'https://www.openstreetmap.org/way/679174581'], schoolVersion: 4, zoneId: 'Z000102423' },
+  A10027574: { row: ['41310', '590-0', 1075, 'B000026779', '산마루초등학교', 277.529,
+    'https://www.openstreetmap.org/way/679173492', 'https://www.openstreetmap.org/way/679174583'], schoolVersion: 4, zoneId: 'Z000102423' },
 };
 
 export const hasAptOsmAssignedBoundary = (id: string) => Object.hasOwn(osmRows, id);

@@ -250,6 +250,126 @@
       "homes": 1057,
       "roadAddress": "경기도 파주시 탄현면 헤이리로 372",
       "source": "https://www.paju.go.kr/user/board/BD_board.view.do?bbsCd=1022&q_ctgCd=4063&seq=20260604172217526"
+    },
+    "A10022268": {
+      "name": "평촌트리지아 아파트",
+      "originalAddress": "경기도 안양동안구 호계동 929-",
+      "homes": 2417,
+      "roadAddress": "경기도 안양시 동안구 귀인로98번길 12, 경기도 안양시 동안구 귀인로 110, 경기도 안양시 동안구 귀인로80번길 193",
+      "source": "https://www.anyang.go.kr/newtown/selectEminwonView.do?key=2558&notAncmtSeCode=01%2C03%2C04&not_ancmt_mgt_no=82558&ofr_pageSize=10&pageIndex=36&pageUnit=10&searchCnd=all"
+    },
+    "A10020422": {
+      "name": "신천역에피트",
+      "originalAddress": "경기도 시흥시 은행동 694-",
+      "homes": 1297,
+      "roadAddress": "경기도 시흥시 시흥대로 1110",
+      "source": "https://info.childcare.go.kr/info_html5/pnis/search/preview/SummaryInfoSlPu.jsp?STCODE_POP=41390000845&flag=YJ",
+      "basis": "verified-building"
+    },
+    "A10020879": {
+      "name": "힐스테이트 몬테로이2단지",
+      "originalAddress": "경기도 용인처인구 모현읍 왕산리 954-",
+      "homes": 1318,
+      "roadAddress": "경기도 용인시 처인구 모현읍 왕산로 14",
+      "source": "https://www.yongin.go.kr/water/wttnkManage/BD_selectBildInfo.do?q_bildSn=1902"
+    },
+    "A10021053": {
+      "name": "힐스테이트몬테로이3단지",
+      "originalAddress": "경기도 용인처인구 모현읍 왕산리 -",
+      "homes": 1370,
+      "roadAddress": "경기도 용인시 처인구 모현읍 왕산로 16",
+      "source": "https://www.yongin.go.kr/home/child/c_rest/rest03.jsp",
+      "basis": "verified-building"
+    },
+    "A10021127": {
+      "name": "힐스테이트 몬테로이1단지",
+      "originalAddress": "경기도 용인처인구 모현읍 왕산리 -",
+      "homes": 1043,
+      "roadAddress": "경기도 용인시 처인구 모현읍 왕산로 13",
+      "source": "https://www.yongin.go.kr/home/child/c_rest/rest03.jsp",
+      "basis": "verified-building"
+    },
+    "A10022387": {
+      "name": "힐스테이트용인고진역1단지",
+      "originalAddress": "경기도 용인처인구 고림동 659-8",
+      "homes": 1345,
+      "roadAddress": "경기도 용인시 처인구 고림로162번길 15",
+      "source": "https://www.mcst.go.kr/slibrary/library/detail/2512210003",
+      "basis": "verified-building"
+    },
+    "A10022404": {
+      "name": "힐스테이트용인고진역2단지아파트",
+      "originalAddress": "경기도 용인처인구 고림동 88-",
+      "homes": 1358,
+      "roadAddress": "경기도 용인시 처인구 고림로162번길 39",
+      "source": "https://www.yongin.go.kr/user/bbs/BD_selectBbs.do?q_bbsCode=1001&q_bbscttSn=20241122180750858",
+      "basis": "verified-building"
+    },
+    "A10022399": {
+      "name": "힐스테이트 봉담 프라이드시티",
+      "originalAddress": "경기도 화성효행구 봉담읍 내리 882-",
+      "homes": 2333,
+      "roadAddress": "경기도 화성시 효행구 봉담읍 삼봉안길 76",
+      "source": "https://www.hscity.go.kr/www/partInfo/femaleFamily/Welfare3/Welfare3_1.jsp",
+      "basis": "verified-building"
+    },
+    "A10022402": {
+      "name": "봉담자이프라이드시티",
+      "originalAddress": "경기도 화성효행구 봉담읍 내리 871-",
+      "homes": 1701,
+      "roadAddress": "경기도 화성시 효행구 봉담읍 삼봉안길 30",
+      "source": "https://www.hscity.go.kr/www/partInfo/femaleFamily/Welfare3/Welfare3_1.jsp",
+      "basis": "verified-building"
+    },
+    "A10022548": {
+      "name": "동탄2신동포레 경기행복주택",
+      "originalAddress": "경기도 화성동탄구 신동 638-",
+      "homes": 1500,
+      "roadAddress": "경기도 화성시 동탄구 동탄신리천로2길 66",
+      "source": "https://www.work24.go.kr/wk/a/b/1500/empDetailAuthView.do?infoTypeCd=VALIDATION&infoTypeGroup=tb_workinfoworknet&wantedAuthNo=K180012611090019"
+    },
+    "A10020544": {
+      "name": "힐스테이트초월역",
+      "originalAddress": "경기도 광주시 초월읍 쌍동리 401-,경기도 광주시 초월읍 쌍동리 402-",
+      "homes": 1097,
+      "roadAddress": "경기도 광주시 초월읍 도곡길 27",
+      "source": "https://www.gjcity.go.kr/depart/seniorCenter/list.do?mId=1002020400&token=1781440438934",
+      "basis": "verified-building"
+    },
+    "catalog-5c58251d0b616cf9aba0c1c4": {
+      "name": "수지 진산마을 푸르지오",
+      "originalAddress": "",
+      "homes": 438,
+      "roadAddress": "경기도 용인시 수지구 진산로34번길 24",
+      "source": "https://www.work24.go.kr/wk/a/b/1500/empDetailAuthView.do?infoTypeCd=VALIDATION&infoTypeGroup=tb_workinfoworknet&wantedAuthNo=KJKX002612090019"
+    },
+    "catalog-148a6424fcd5684323df9661": {
+      "name": "광명역푸르지오아파트",
+      "originalAddress": "경기도 광명시 일직동 519",
+      "homes": 640,
+      "roadAddress": "경기도 광명시 양달로 7",
+      "source": "https://www.gm.go.kr/pt/eng/engLw/PTEN0038.jsp"
+    },
+    "catalog-223079372b32ea23086a7d9c": {
+      "name": "광명역파크자이아파트",
+      "originalAddress": "경기도 광명시 일직동 518",
+      "homes": 875,
+      "roadAddress": "경기도 광명시 광명역로 26",
+      "source": "https://www.gm.go.kr/pt/eng/engLw/PTEN0038.jsp"
+    },
+    "catalog-5d8470606313aaf6fafed89a": {
+      "name": "광교센트럴뷰아파트",
+      "originalAddress": "경기도 수원영통구 이의동 1334",
+      "homes": 701,
+      "roadAddress": "경기도 수원시 영통구 센트럴타운로22번길 36",
+      "source": "https://www.work24.go.kr/wk/a/b/1500/empDetailAuthView.do?infoTypeCd=VALIDATION&infoTypeGroup=tb_workinfoworknet&wantedAuthNo=K180012612150078"
+    },
+    "catalog-a8afbd8fbee1fee5b08a5e18": {
+      "name": "판교알파리움2단지",
+      "originalAddress": "경기도 성남분당구 백현동 530",
+      "homes": 514,
+      "roadAddress": "경기도 성남시 분당구 판교역로 145",
+      "source": "https://www.data.go.kr/data/15000796/fileData.do"
     }
   }
 }

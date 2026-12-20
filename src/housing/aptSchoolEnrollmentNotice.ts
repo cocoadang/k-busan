@@ -1,6 +1,6 @@
 /**
- * Official enrollment evidence and separately verified geometry. Neither is
- * consumed as a walk/road-crossing or score input.
+ * Official enrollment evidence and separately verified geometry. Neither is a
+ * verified walk or road-crossing record; geometry may support the fallback score.
  */
 type NoticeProvenance = {
   academicYear: number;
@@ -18,7 +18,8 @@ type AssignedSchoolNotice = NoticeProvenance & {
     metres: number;
     projection: 'EPSG:5186';
     checkedOn: string;
-    apartmentBoundarySource: 'gov24';
+    apartmentBoundarySource: 'gov24' | 'osm';
+    apartmentBoundaryReference?: string;
     schoolBoundarySource: string;
     schoolBoundaryVersion: number;
     schoolIdentitySource: string;
@@ -107,12 +108,63 @@ const yangjuSchoolNotices: Readonly<Record<string, {
   } },
 };
 
+const suwonNotice = {
+  academicYear: 2027,
+  confirmedAcademicYears: [2027],
+  publishedOn: '2026-11-06',
+  noticeNumber: '게시번호 599484',
+  noticeUrl: 'https://www.goesw.kr/goesw/na/ntt/selectNttInfo.do?bbsId=11021&mi=18851&nttSn=599484',
+  addressJoinUrl: 'https://www.goesw.kr/upload/goesw/na/bbs_11021/2026/12/450d404b-9b90-432b-8cb3-8d61d5c2986c.xlsx',
+  coverage: 'residential-buildings',
+} as const;
+
+function suwonMappedBoundary(metres: number, apartmentWay: number, schoolWay: number, schoolVersion: number) {
+  return {
+    basis: 'mapped-boundary-to-boundary',
+    metres,
+    projection: 'EPSG:5186',
+    checkedOn: '2026-12-20',
+    apartmentBoundarySource: 'osm',
+    apartmentBoundaryReference: 'https://www.openstreetmap.org/way/' + apartmentWay,
+    schoolBoundarySource: 'https://www.openstreetmap.org/way/' + schoolWay,
+    schoolBoundaryVersion: schoolVersion,
+    schoolIdentitySource: 'https://schoolzone.emac.kr/publicData/publicDataList.do',
+  } as const;
+}
+
+// Final sheet: physical building scopes, not inferred by distance or name alone.
+const suwonSchoolNotices: Readonly<Record<string, {
+  lawd: string; parcel: string; homes: number; notice: AssignedSchoolNotice;
+}>> = {
+  A10022987: { lawd: '41111', parcel: '640-0', homes: 1063, notice: { ...suwonNotice,
+    school: { id: 'B000003639', name: '수일초등학교' },
+    buildings: Array.from({ length: 11 }, (_, index) => 101 + index),
+    boundaryDistance: suwonMappedBoundary(439.630, 893128793, 469494748, 10),
+  } },
+  A44071603: { lawd: '41111', parcel: '861-0', homes: 1586, notice: { ...suwonNotice,
+    school: { id: 'B000003619', name: '수성초등학교' },
+    buildings: Array.from({ length: 17 }, (_, index) => 201 + index),
+    boundaryDistance: suwonMappedBoundary(250.280, 200586424, 200586420, 7),
+  } },
+  A10022723: { lawd: '41113', parcel: '861-0', homes: 1150, notice: { ...suwonNotice,
+    school: { id: 'B000003647', name: '당수초등학교' },
+    buildings: Array.from({ length: 6 }, (_, index) => 201 + index),
+    boundaryDistance: suwonMappedBoundary(877.212, 1525518368, 1566353793, 1),
+  } },
+};
+
 type ComplexIdentity = { id: string; lawd: string; parcel: string; homes: number };
 
 export function aptSchoolEnrollmentNotice(
   complex: ComplexIdentity, academicYear: number, building?: number,
 ): AptSchoolEnrollmentNotice | undefined {
   if (academicYear !== 2027) return undefined;
+  const suwon = Object.hasOwn(suwonSchoolNotices, complex.id) ? suwonSchoolNotices[complex.id] : undefined;
+  if (suwon) {
+    if (complex.lawd !== suwon.lawd || complex.parcel !== suwon.parcel || complex.homes !== suwon.homes
+        || (building !== undefined && !suwon.notice.buildings?.includes(building))) return undefined;
+    return structuredClone(suwon.notice);
+  }
   if (complex.lawd === '41630') {
     const row = Object.hasOwn(yangjuSchoolNotices, complex.id) ? yangjuSchoolNotices[complex.id] : undefined;
     if (!row || complex.parcel !== row.parcel || complex.homes !== row.homes

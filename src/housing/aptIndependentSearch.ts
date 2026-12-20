@@ -535,7 +535,11 @@ function aptPublicComplex(complex: Omit<Complex, 'seedSalesJson'>) {
   const fullGrades = applyAptSchoolProximity(
     applyAptHexAccess(locationEvidence, (hexAccess as unknown as Record<string, AptHexAccess>)[complex.id]), complex.id,
   );
-  fullGrades[5] = applyAptRepresentativeSchoolDistance(complex.id, fullGrades[5], schoolEnrollment2027);
+  const outlined = schoolEnrollment2027 && schoolEnrollment2027.coverage !== 'split-zone'
+    && schoolEnrollment2027.boundaryDistance?.apartmentBoundarySource === 'osm'
+    ? publicMapOutline(complex) : undefined;
+  fullGrades[5] = applyAptRepresentativeSchoolDistance(complex.id, fullGrades[5], schoolEnrollment2027,
+    outlined && 'outlineReference' in outlined ? outlined.outlineReference : undefined);
   if (!schoolEnrollment2027) {
     fullGrades[5] = applyAptOfficialAssignedBoundary({ ...complex, homes }, fullGrades[5], reviewedSchoolAssignment);
   }

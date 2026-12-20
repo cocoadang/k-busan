@@ -45,3 +45,34 @@ test('a display-rounded boundary does not change its score threshold across a de
     distanceBasis: 'boundary' as const, schoolDistanceMetres: 275.01, pending: '차도 횡단 미확인' };
   assert.equal(schoolScore(barelyOutside), 6);
 });
+
+test('Suwon final assignments replace a different school, preserve an eligible verified walk and use existing scoring', () => {
+  const cases = [
+    [{id:'A10022987', lawd:'41111', parcel:'640-0', homes:1063}, 101, '수일초등학교', 'B000003639', 439.630, 4, '파장초등학교'],
+    [{id:'A44071603', lawd:'41111', parcel:'861-0', homes:1586}, 201, '수성초등학교', 'B000003619', 250.280, 7, '조원초등학교'],
+    [{id:'A10022723', lawd:'41113', parcel:'861-0', homes:1150}, 201, '당수초등학교', 'B000003647', 877.212, 1, '수원금곡초등학교'],
+  ] as const;
+  for (const [complex, building, name, sid, metres, points, wrong] of cases) {
+    const notice = aptSchoolEnrollmentNotice(complex, 2027, building);
+    assert.ok(notice && notice.coverage === 'residential-buildings');
+    assert.equal(notice.school.id, sid);
+    assert.equal(aptSchoolEnrollmentNotice(complex, 2026), undefined);
+    assert.equal(aptSchoolEnrollmentNotice(complex, 2027, 999), undefined);
+    assert.equal(aptSchoolEnrollmentNotice({...complex, homes: complex.homes - 1}, 2027), undefined);
+    const differentSchool = { grade:5, label: wrong + ' · 경계 직선거리 0.46m', schoolProximity: 'near-five' as const };
+    const outline = notice.boundaryDistance?.apartmentBoundaryReference;
+    assert.ok(outline);
+    assert.equal(applyAptRepresentativeSchoolDistance(complex.id, differentSchool, notice, 'different perimeter'), differentSchool);
+    const metric = applyAptRepresentativeSchoolDistance(complex.id, differentSchool, notice, outline);
+    assert.equal(metric.distanceBasis, 'boundary');
+    assert.equal(metric.schoolDistanceMetres, metres);
+    assert.ok(metric.label?.startsWith(name + ' · '));
+    assert.equal(metric.schoolProximity, undefined);
+    assert.equal(metric.crossings, undefined);
+    assert.equal(schoolScore(metric), points);
+    const unverified = {grade:4, label:name + ' · 최단 보행망 300m 추정'};
+    assert.equal(applyAptRepresentativeSchoolDistance(complex.id, unverified, notice, outline).schoolDistanceMetres, metres);
+    const verified = {grade: 4, label:name + ' · 등록 출입구 기준 · 최단 보행망 340m'};
+    assert.equal(applyAptRepresentativeSchoolDistance(complex.id, verified, notice), verified);
+  }
+});

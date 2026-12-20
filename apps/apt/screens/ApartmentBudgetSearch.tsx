@@ -9,7 +9,7 @@ import { WorkplaceField, type WorkplaceInput } from './AptWorkplaceField';
 import { aptMeasuredOriginGroups, estimateAptMortgage, findAptMatches, parseAptPurchaseCap, type AptSearchFeed, type AptUnitType, type SearchQuery } from '../../../src/housing/aptSearchMatches';
 import type { AptCommute, AptTransitNetwork } from '../../../src/housing/aptTransitRouting';
 import { aptWorkplaceHubForText, kakaoOfficeSelection, restoreAptOfficeOrder } from '../../../src/housing/aptWorkplaceHubs';
-import { verifiedAptCommuteScore, type AptRecommendationTiers } from '../../../src/housing/aptWorkplaceRanking';
+import { aptSearchWeights, verifiedAptCommuteScore, type AptRecommendationTiers } from '../../../src/housing/aptWorkplaceRanking';
 import apartmentDetails from '../../../src/housing/aptCardDetails.json';
 import { aptOfficialComplexFacts } from '../../../src/housing/aptOfficialComplexFacts';
 import { mixedTenureHouseholds, usesMixedTenureResidentialRegister } from '../../../src/housing/aptMixedTenure';
@@ -212,7 +212,7 @@ export function ApartmentSearchResultCard({ match, workplaces, rank }: {
   const showRadar = locationComparison.some(Boolean);
   const components = [
     ['급지', points.tier, tier ? tier.name + ' · ' + tier.rank.toFixed(1) + '급지' : '확인된 생활권 급지 없음'],
-    ['가격', points.price, priceUsesResultMaximum ? '단지 매매가 ÷ 검색 결과의 최고 매매가 × 20점' : '단지 매매가 ÷ 입력한 최대 매매가 × 20점'],
+    ['가격', points.price, priceUsesResultMaximum ? '단지 매매가 ÷ 검색 결과의 최고 매매가 × 30점' : '단지 매매가 ÷ 입력한 최대 매매가 × 30점'],
     ...(workplaces.length ? [['통근', points.commute, '모든 검색 결과에서 공통으로 확인된 회사 경로만 순위에 반영합니다.'] as const] : []),
     ['육각형', points.location, '모든 검색 결과에 공통으로 확인된 항목만 비교합니다.'],
   ] as const;
@@ -228,8 +228,8 @@ export function ApartmentSearchResultCard({ match, workplaces, rank }: {
           {complex.livingArea && <>{complex.livingArea} 생활권 · </>}{complex.homes.toLocaleString('ko-KR')}세대{aptComplexGroup(complex.id) ? ' · 통합 관리' : ''}
         </p>
       </div>
-      {showScore && <div role="group" className="whitespace-nowrap text-right leading-none text-blue-900" aria-label={showMaximum ? `확인 점수 ${formatScore(priority)}점, 확인 항목 배점 ${points.verifiedWeight}점` : `종합 ${formatScore(priority)}점`}>
-        <strong className="text-lg tabular-nums">{formatScore(priority)}</strong><span className="ml-0.5 text-xs">{showMaximum ? `/${points.verifiedWeight}점` : '점'}</span>
+      {showScore && <div role="group" className="whitespace-nowrap text-right leading-none text-blue-900" aria-label={showMaximum ? `확인 점수 ${formatScore(priority)}점, 확인 항목 배점 ${formatScore(points.verifiedWeight)}점` : `종합 ${formatScore(priority)}점`}>
+        <strong className="text-lg tabular-nums">{formatScore(priority)}</strong><span className="ml-0.5 text-xs">{showMaximum ? `/${formatScore(points.verifiedWeight)}점` : '점'}</span>
       </div>}
     </div>
     <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 tabular-nums">
@@ -329,7 +329,7 @@ export default function ApartmentBudgetSearch() {
     const axes=locationComparison.filter(Boolean).length;
     const offices=commuteComparison.filter(Boolean).length;
     if (axes<locationComparison.length) coverageNotes.push(`육각형은 전체 후보의 공통 항목만 반영합니다 (${axes}/${locationComparison.length}개).`);
-    if (offices<commuteComparison.length) coverageNotes.push(`통근은 모든 후보의 경로가 확보된 직장만 반영합니다 (${offices}/${commuteComparison.length}곳).`);
+    if (offices<commuteComparison.length) coverageNotes.push(`통근은 모든 후보의 경로가 확인된 직장만 반영하며, 미반영 직장의 배점은 제외합니다 (${offices}/${commuteComparison.length}곳).`);
   }
 
   async function search(event: FormEvent<HTMLFormElement>) {
@@ -443,6 +443,7 @@ export default function ApartmentBudgetSearch() {
             {salesError && feed && <p role="status" className="mt-1 text-sm text-amber-800">실거래 갱신에 실패해 직전에 불러온 자료를 표시합니다.</p>}
             {query.workplaces.length > 0 && networkError && !measured?.size && <p role="status" className="mt-1 text-sm text-amber-800">지하철 노선망을 불러오지 못해 확인된 항목으로 정렬했습니다. 다시 검색하면 재시도합니다.</p>}
             {!feed && <p role="alert" className="mt-2 text-sm text-red-700">Apt 검색 데이터를 불러오지 못했습니다. 잠시 후 다시 검색해 주세요.</p>}
+            <p className="mt-1 text-xs text-slate-600">기본 배점: 가격 {aptSearchWeights.price} · 급지 {aptSearchWeights.tier} · 육각형 {aptSearchWeights.location} · 통근 {aptSearchWeights.commute}. 확인된 항목의 배점만 합산합니다.</p>
             {coverageNotes.length > 0 && <p className="mt-1 text-xs text-slate-600">{coverageNotes.join(' ')}</p>}
             {matches.length ? <ol start={firstRank} className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {shown.map((match, index) => <Fragment key={match.complex.id}>

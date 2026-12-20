@@ -274,13 +274,16 @@ function MortgageEstimate() {
     ? estimateAptMortgage(principal, Number(rate), Number(years)) : null;
   const inputClass = 'min-w-0 w-full rounded-lg border border-slate-300 p-2.5 text-base';
   return (
-    <fieldset className="min-w-0 rounded-xl border border-slate-200 bg-white px-4 py-3 sm:px-5">
-      <legend className="px-1 text-sm font-semibold">주택담보대출 원리금 계산</legend>
+    <fieldset className="min-w-0" onKeyDown={event => {
+      // These local calculator fields must not implicitly submit the apartment search.
+      if (event.key === 'Enter' && event.target instanceof HTMLInputElement && !event.nativeEvent.isComposing) event.preventDefault();
+    }}>
+      <legend className="sr-only">주택담보대출 원리금 계산</legend>
       <label className="grid gap-1 text-sm font-semibold">대출금 (억 원)
         <input className={inputClass} inputMode="decimal" placeholder="예: 3.5" value={loan} onChange={event => setLoan(event.target.value)} />
       </label>
       <details className="mt-2 text-sm">
-        <summary className="min-h-8 cursor-pointer text-slate-700">계산 조건 · 연 {rate || '—'}% · {years || '—'}년</summary>
+        <summary className="min-h-9 cursor-pointer pt-2 text-slate-700">계산 조건 · 연 {rate || '—'}% · {years || '—'}년</summary>
         <div className="grid grid-cols-2 gap-2">
           <label className="grid min-w-0 gap-1">고정금리 (연 %)
             <input className={inputClass} inputMode="decimal" value={rate} onChange={event => setRate(event.target.value)} />
@@ -290,7 +293,7 @@ function MortgageEstimate() {
           </label>
         </div>
       </details>
-      <div className="mt-2 text-sm" aria-live="polite">
+      <div className="mt-1 text-sm" aria-live="polite">
         {estimate ? <p><strong>월 원리금 {estimate.monthly.toLocaleString('ko-KR', { maximumFractionDigits: 2 })}만 원</strong> · 총이자 {formatScore(estimate.totalInterest)}만 원</p>
           : loan.trim() ? <p className="text-red-700">대출금과 계산 조건을 확인해 주세요. 금리는 0~100%, 기간은 1~50년입니다.</p> : null}
       </div>
@@ -419,11 +422,12 @@ export default function ApartmentBudgetSearch() {
 
   return (
     <div className="space-y-4">
-      <form onSubmit={search} className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-2 sm:items-end sm:p-5">
-        <label className="grid min-w-0 gap-1 text-sm font-semibold sm:col-span-full">최대 매매가 (억 원)
+      <form onSubmit={search} className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-2 sm:items-start sm:p-5">
+        <label className="grid min-w-0 gap-1 text-sm font-semibold">최대 매매가 (억 원)
           <input className="min-w-0 rounded-lg border border-slate-300 p-2.5 text-base" inputMode="decimal"
             placeholder="비워 두면 상한 없음" value={budget} aria-invalid={priceError} onChange={event => { setBudget(event.target.value); setPriceError(false); }} />
         </label>
+        <MortgageEstimate />
         {priceError && <p role="alert" className="text-sm text-red-700 sm:col-span-full">최대 매매가는 0보다 큰 금액으로, 소수점 넷째 자리까지 입력해 주세요.</p>}
         {workplaces.map((value, index) => <div key={index} className="min-w-0 self-start"><WorkplaceField number={index + 1} value={value} onChange={next => {
           setWorkplaces(values => values.map((current, i) => i === index ? next : current));
@@ -432,7 +436,6 @@ export default function ApartmentBudgetSearch() {
         {workplaceError && <p role="alert" className="text-sm text-red-700 sm:col-span-full">입력한 회사의 위치를 찾아 선택해 주세요.</p>}
         <button type="submit" disabled={loading} className="col-span-full min-h-11 rounded-lg bg-blue-700 px-6 py-3 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-60 sm:justify-self-start">아파트 찾기</button>
       </form>
-      <MortgageEstimate />
       {query && <div aria-live="polite">
         {loading ? <p role="status">저장된 단지와 실거래를 불러오고 있습니다.</p> : (
           <section aria-labelledby="apartment-search-results" className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">

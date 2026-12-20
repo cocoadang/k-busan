@@ -26,7 +26,8 @@ const patterns: readonly Pattern[] = [
   ['드파인', 'SK에코플랜트', 9, /드파인/],
   ['SK뷰', 'SK에코플랜트', 9, /sk(?:뷰|view)|에스케이뷰|sk에코플랜트|에스케이에코플랜트/],
   ['아이파크', 'HDC현대산업개발', 10, /아이파크|(?:^|[^a-z])ipark(?=$|[^a-z])|(?:hdc)?현대산업개발/],
-  ['포레나', '한화 건설부문', 11, /포레나|한화건설|한화꿈에그린/],
+  ['포레나', '한화 건설부문', 11, /포레나|한화건설/],
+  ['꿈에그린', '한화 건설부문', 11, /꿈에그린/],
   ['호반베르디움', '호반건설', 12, /호반(?:베르디움|써밋|서밋|건설)/],
   ['DL건설', 'DL건설', 13, /dl건설|디엘건설/],
   ['엘리프', '계룡건설산업', 14, /엘리프|계룡건설/],
@@ -58,7 +59,8 @@ const patterns: readonly Pattern[] = [
 
 const consortiumAliases: Readonly<Record<string, string>> = {
   sk건설: 'SK에코플랜트', 포스코건설: '포스코이앤씨', 대림산업: 'DL이앤씨',
-  삼성건설: '삼성물산', 지에스건설: 'GS건설', 현대산업개발: 'HDC현대산업개발',
+  삼성건설: '삼성물산', 삼성물산주택부문: '삼성물산', 한화건설: '한화 건설부문',
+  계룡건설: '계룡건설산업', 지에스건설: 'GS건설', 현대산업개발: 'HDC현대산업개발',
 };
 const contractorNameKey = (value: string) => value.normalize('NFKC').toLowerCase()
   .replace(/주식회사|\(주\)|[\s().-]+/g, '');
@@ -108,7 +110,18 @@ export function aptBrandNameGrade(name: string, registeredBuilders?: string | nu
         source: legacy[1],
       };
     }
-    return { grade: 1, score: 0, label: '단지명에서 확인된 브랜드 없음' };
+    const registered = consortium[0];
+    if (registered) {
+      const { owner, rank } = registered;
+      return {
+        grade: 5 - [3, 10, 20, 50].filter(limit => rank > limit).length,
+        score: scoreAptContractorRank(rank),
+        label: `${owner} 시공 · ${rank}위`,
+        source: kaptSource,
+        summary: '등록 시공사의 2026년 시공능력평가 기준',
+      };
+    }
+    return { grade: 1, score: 0, label: '단지명·시공사 자료에서 확인된 브랜드 없음' };
   }
   const [brand, owner, rank] = first;
   return { grade: 5 - [3, 10, 20, 50].filter(limit => rank > limit).length,

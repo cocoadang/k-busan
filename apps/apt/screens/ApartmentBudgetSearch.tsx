@@ -33,15 +33,12 @@ export const formatPrice = (price: number) => {
 type CardDetails = { floorAreaRatio?: number; coverageRatio?: number; parkingPerHome?: number; rentalShare?: number };
 const detailsById: Record<string, CardDetails> = apartmentDetails;
 
-export function aptConstructionLabel(approvalDate?: string | null, now = new Date()) {
-  const approvalYear = approvalDate?.match(/^(\d{4})(?:-|$)/)?.[1];
-  if (!approvalYear) return null;
-  const year = Number(new Intl.DateTimeFormat('en', { year: 'numeric', timeZone: 'Asia/Seoul' }).format(now));
-  const age = year - Number(approvalYear);
-  return age < 0 ? null : `${approvalYear}년 준공 · ${age}년 경과`;
+export function aptCompletionYearLabel(approvalDate?: string | null) {
+  const year = approvalDate?.match(/^(\d{4})(?:-|$)/)?.[1];
+  return year ? `${year}년 준공` : null;
 }
 
-export function ApartmentFacts({ complex, ageLabel = aptConstructionLabel(complex.approvalDate) }: { complex: Complex; ageLabel?: string | null }) {
+export function ApartmentFacts({ complex }: { complex: Complex }) {
   const official = aptOfficialComplexFacts(complex.id);
   const details = { ...detailsById[complex.id], ...complex.details, ...official };
   const mixed = mixedTenureHouseholds(complex.id);
@@ -51,7 +48,6 @@ export function ApartmentFacts({ complex, ageLabel = aptConstructionLabel(comple
   const ratio = (value?: number) =>
     value != null && details.ratioBasis ? percent(value) + ' · ' + details.ratioBasis : percent(value);
   const facts = [
-    ['연식', ageLabel ?? '—'],
     ['용적률', ratio(details.floorAreaRatio)],
     ['건폐율', ratio(details.coverageRatio)],
     ['세대당 주차', details?.parkingPerHome == null ? '—' : details.parkingPerHome.toLocaleString('ko-KR', { maximumFractionDigits: 2 }) + '대'],
@@ -216,7 +212,7 @@ export function ApartmentSearchResultCard({ match, workplaces, rank }: {
 }) {
   const { complex, listing: [, area, price], commutes, points, priceUsesResultMaximum, priority, tier, locationComparison } = match;
   const name = aptDisplayName(complex);
-  const ageLabel = aptConstructionLabel(complex.approvalDate);
+  const completion = aptCompletionYearLabel(complex.approvalDate);
   const showScore = points.verifiedWeight > 0;
   const showMaximum = points.verifiedWeight < 100;
   const top = showScore && rank <= 3;
@@ -237,7 +233,7 @@ export function ApartmentSearchResultCard({ match, workplaces, rank }: {
           <a className="min-w-0 break-keep py-0.5 text-blue-800 [overflow-wrap:anywhere] hover:underline" href={`/?view=map&complex=${encodeURIComponent(complex.id)}&area=${area}`}>{name}</a>
         </h3>
         <p className="mt-0.5 text-xs tabular-nums text-slate-600">
-          {complex.homes.toLocaleString('ko-KR')}세대{ageLabel && ' · ' + ageLabel}
+          {complex.homes.toLocaleString('ko-KR')}세대{completion && ' · ' + completion}
         </p>
       </div>
       {showScore && <div role="group" className="whitespace-nowrap text-right leading-none text-blue-900" aria-label={showMaximum ? `확인 점수 ${formatScore(priority)}점, 확인 항목 배점 ${formatScore(points.verifiedWeight)}점` : `종합 ${formatScore(priority)}점`}>

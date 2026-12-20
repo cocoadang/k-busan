@@ -658,9 +658,9 @@ export function catalogAptSearchSidecar(
   const recordedSaleIds:string[]=[];
   // Published city records disagree with the catalog household scope; do not
   // attach any price or rank until identity/phase is reconciled.
-  const identityHolds=Object.fromEntries([
+  const identityHolds=Object.fromEntries(([
     ['A13402305',396,643], ['A13813006',285,438], ['A12009304',554,704],
-  ].filter(([id])=>catalogIds.has(String(id))).map(([id,officialHomes,catalogHomes])=>[id,{
+  ] as const).filter(([id])=>catalogIds.has(id)).map(([id,officialHomes,catalogHomes])=>[id,{
     officialHomes,catalogHomes,source:'https://openapt.seoul.go.kr/openApt/index.do?aptCode='+id,
   }]));
   for(const {id,details} of directory) {

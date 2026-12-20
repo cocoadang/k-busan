@@ -56,7 +56,7 @@ function ComplexMap({ complexes, selected, onSelect, peaks, preserveViewport, on
   complexes: Complex[]; peaks:RecentMarketPeaks; selected: Complex | undefined; onSelect: (id: string, shape?: CatalogBoundary, anchor?: DOMRect, name?: string) => void;
   preserveViewport?: boolean; onMapMotion: (id:string,point:MascotPoint,name?:string) => void;
   previewSequence?:number;
-  onWalkOutline: (id:string, polygons:MascotPolygons) => void;
+  onWalkOutline: (id:string, polygons:MascotPolygons, interior?:MascotPoint) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
@@ -191,13 +191,12 @@ function ComplexMap({ complexes, selected, onSelect, peaks, preserveViewport, on
     if (!preserveViewport) onMapMotion(selectedId,instance.latLngToContainerPoint(aptOutlineLabelPoint(selected.outline,selected.outlineSource)??selected.coordinates),aptDisplayName(selected));
     const controller = new AbortController();
     let outline: L.Polygon | undefined;
+    let projectWalk: (()=>void) | undefined;
     function showOutline(polygons: Awaited<ReturnType<typeof loadAptComplexOutline>>) {
       if (!polygons.length || controller.signal.aborted || map.current !== instance) return;
-      if (preserveViewport && aptMascotBoundary(cadastral.current.get(selectedId) ?? selected.outlineSource))
-        onWalkOutline(selectedId,polygons.map(polygon=>polygon.map(ring=>ring.map(point=>instance.latLngToContainerPoint(point)))));
       const interim = isAptReferenceOutline(selected?.outlineSource);
       outline = L.polygon(polygons, { color: interim ? aptProjectAreaColor : '#1d4ed8', weight: 3, ...(interim ? { dashArray: '6 4' } : {}), fillOpacity: interim ? 0.04 : 0.10, interactive: false }).addTo(instance);
-      const middle=aptOutlineLabelPoint(polygons, selected?.outlineSource);
+      const middle=aptOutlineLabelPoint(polygons, cadastral.current.get(selectedId) ?? selected.outlineSource);
       const dot=markers.current.get(selectedId);
       if (middle && !preserveViewport) {
         const actual = dot ?? supplementalPins.current.get(selectedId);
@@ -211,6 +210,13 @@ function ComplexMap({ complexes, selected, onSelect, peaks, preserveViewport, on
       if (!preserveViewport) {
         instance.fitBounds(outline.getBounds(), { padding: [24, 24], maxZoom: 17, animate: false });
         onMapMotion(selectedId,instance.latLngToContainerPoint(middle??selected.coordinates!),aptDisplayName(selected));
+      }
+      if (aptMascotBoundary(cadastral.current.get(selectedId) ?? selected.outlineSource)) {
+        projectWalk=()=>onWalkOutline(selectedId,
+          polygons.map(polygon=>polygon.map(ring=>ring.map(point=>instance.latLngToContainerPoint(point)))),
+          middle ? instance.latLngToContainerPoint(middle) : undefined);
+        instance.on('moveend resize',projectWalk);
+        projectWalk();
       }
     }
     const cached = selected.outline ?? outlines.current.get(selected.id);
@@ -228,6 +234,7 @@ function ComplexMap({ complexes, selected, onSelect, peaks, preserveViewport, on
       .catch(() => { /* Keep the selected map marker when boundary data is unavailable. */ });
     return () => {
       controller.abort(); outline?.remove();
+      if(projectWalk)instance.off('moveend resize',projectWalk);
       if(selectedPinFallback.current?.id===selectedId){
         selectedPinFallback.current.pin.remove();
         selectedPinFallback.current=undefined;
@@ -366,13 +373,17 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
   const reanchorPreview = useRef((id:string,point:MascotPoint,name?:string) => {
     const host=mapHost.current;
     if(host) setPreview(current=>current?.id===id && (current.x!==point.x || current.y!==point.y || !current.stationary)
-      ? {...current,...point,width:host.clientWidth,height:host.clientHeight,stationary:true}
+      ? {...current,...point,width:host.clientWidth,height:host.clientHeight,stops:undefined,stationary:true}
       : !current && name ? {...point,width:host.clientWidth,height:host.clientHeight,id,name,key:previewKey.current,stationary:true} : current);
   }).current;
-  const onWalkOutline = useRef((id:string, polygons:MascotPolygons)=>{
+  const onWalkOutline = useRef((id:string, polygons:MascotPolygons, interior?:MascotPoint)=>{
     const host=mapHost.current;
-    if(host) setPreview(current=>current?.id===id && !current.stops
-      ? {...current,stops:aptPinWalk(current,polygons,host.clientWidth,host.clientHeight)} : current);
+    if(host) setPreview(current=>{
+      if(current?.id!==id || current.stops) return current;
+      const width=host.clientWidth,height=host.clientHeight;
+      const stops=aptPinWalk(current,polygons,width,height,interior);
+      return {...current,width,height,stops,stationary:stops.length===0};
+    });
   }).current;
   const select = useRef((id: string, feature?: CatalogBoundary, pin?: DOMRect, name?: string) => {
     setPreserveViewport(true);

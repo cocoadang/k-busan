@@ -1,0 +1,13 @@
+{
+  "source": "https://www.data.go.kr/data/15066795/fileData.do",
+  "report": "https://www.ii.re.kr/storage/report/BB0000046251.pdf#page=143",
+  "reportTable": "4-54",
+  "statisticalYear": 2023,
+  "method": "historical-regional-weekday-mean",
+  "rawSha256": "91710474ceaa0085818fe824fd419c790cfdee00010971571522d9d55cd9f433",
+  "dayType": "weekday",
+  "kmh": {
+    "서울": 14.2,
+    "경기": 21.6
+  }
+}

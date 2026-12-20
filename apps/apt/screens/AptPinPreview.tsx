@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { AptLocationGrade } from '../../../src/housing/aptLocationScores';
-import { aptMascotAdvance, aptMascotPathLength, aptMascotPhasePosition, type MascotPoint } from './aptPinWalk';
+import { aptMascotAdvance, aptMascotBoundaryScale, type MascotPolygons, aptMascotPathLength, aptMascotPhasePosition, type MascotPoint } from './aptPinWalk';
 
 const DIALOGUE_INTERVAL_MS = 5_000;
 
@@ -90,7 +90,7 @@ export function aptPinDialogue({name,homes,schoolName,school,station,terrain,ter
   return lines;
 }
 
-export function AptPinPreview({anchor,stops,segmentLengths,stationary,hidden,...facts}:PinFacts & {anchor:AptPinAnchor;stops?:MascotPoint[];segmentLengths?:number[];stationary?:boolean;hidden?:boolean}) {
+export function AptPinPreview({anchor,stops,segmentLengths,stationary,hidden,screenBoundary,...facts}:PinFacts & {anchor:AptPinAnchor;stops?:MascotPoint[];segmentLengths?:number[];stationary?:boolean;hidden?:boolean;screenBoundary?:MascotPolygons}) {
   const root=useRef<HTMLDivElement>(null);
   const bubble=useRef<HTMLDivElement>(null);
   const phase=useRef(0); // This preview is keyed by complex selection, not viewport.
@@ -111,6 +111,8 @@ export function AptPinPreview({anchor,stops,segmentLengths,stationary,hidden,...
       const half=Math.min(126,Math.max(0,width/2-8));
       const dx=Math.max(half+8,Math.min(width-half-8,point.x))-point.x;
       node.style.transform=`translate3d(${point.x}px,${point.y}px,0)`;
+      if(screenBoundary) node.style.setProperty('--apt-mascot-scale',String(aptMascotBoundaryScale(point,screenBoundary)));
+      else node.style.removeProperty('--apt-mascot-scale');
       const offscreen=String(point.x<0||point.y<0||point.x>width||point.y>height);
       const below=String(point.y<82);
       if(node.dataset.offscreen!==offscreen)node.dataset.offscreen=offscreen;
@@ -138,7 +140,7 @@ export function AptPinPreview({anchor,stops,segmentLengths,stationary,hidden,...
     update();
     preference.addEventListener('change',update);
     return ()=>{window.cancelAnimationFrame(frame);preference.removeEventListener('change',update);};
-  },[stops,segmentLengths,x,y,width,height,stationary,hidden,bubbleFocused]);
+  },[stops,segmentLengths,x,y,width,height,stationary,hidden,screenBoundary,bubbleFocused]);
   const lineCount=lines.length;
   useEffect(()=>{
     if(paused || lineCount<2)return;

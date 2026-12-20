@@ -158,5 +158,6 @@ test('only changing the selected complex remounts its animation phase',()=>{
   assert.match(market,/<Fragment key=\{preview.key\}><AptPinPreview/);
   assert.match(market,/current\.geoPath\.map\(projection\.project\)/);
   assert.match(preview,/const phase=useRef\(0\)/);
-  assert.doesNotMatch(preview,/phase\.current\s*=\s*0/);
+  assert.doesNotMatch(preview,/phase\.current\s*=\s*0|elapsed\.current|aptMascotPosition\(/);
+  assert.match(preview,/const walking=onPath&&!stationary&&!preference\.matches&&!bubbleFocused/);
 });

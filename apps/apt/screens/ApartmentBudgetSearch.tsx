@@ -307,29 +307,48 @@ const mapCandidateSections = [
   ['outside-budget','전용 40~60㎡ 확인 거래가 예산 밖'],
   ['no-comparable-area','전용 40~60㎡ 확인 거래 없음'],
   ['no-sale','확인된 매매 거래 없음'],
+  ['identity-hold','단지 범위 대조 필요'],
   ['rental','임대 전용'],
 ] as const;
 
-function MapSearchCandidates({rows}:{rows:AptMapSearchCandidate<Complex>[]}) {
-  if(!rows.length)return null;
-  return <div className="mt-4 space-y-2">
-    {mapCandidateSections.map(([reason,title])=>{
+const mapSearchAxisLabels=['브랜드','역세권','세대수','연식','지형','초등학교'];
+
+function MapSearchCandidates({rows,directory}:{rows:AptMapSearchCandidate<Complex>[];directory:Complex[]}) {
+  const [lookup,setLookup]=useState('');
+  if(!directory.length)return null;
+  const normalize=(value:string)=>value.toLowerCase().replace(/\s+/g,'');
+  const term=normalize(lookup);
+  const found=term ? directory.filter(complex=>[complex.name,complex.address,complex.id].some(value=>normalize(value).includes(term))) : [];
+  return <details className="mt-4 rounded-lg border border-slate-200 p-3">
+    <summary className="cursor-pointer text-sm font-semibold text-slate-900">전체 단지 · 지도 보기</summary>
+    <label className="mt-3 grid gap-1 text-xs font-semibold">단지명 또는 주소
+      <input className={inputClass} value={lookup} onChange={event=>setLookup(event.target.value)} />
+    </label>
+    {term ? (found.length ? <ul className="mt-2 grid gap-1 sm:grid-cols-2">
+      {found.map(complex=><li key={complex.id} className="min-w-0 border-t border-slate-100 px-1 py-2 text-xs">
+        <a href={'/?view=map&complex='+encodeURIComponent(complex.id)} className="break-keep font-semibold text-blue-800 underline-offset-2 hover:underline">{complex.name} 지도 보기</a>
+        <p className="break-words text-slate-600">{complex.address}</p>
+      </li>)}
+    </ul> : <p className="mt-2 text-xs text-slate-600">이름이나 주소와 일치하는 단지가 없습니다.</p>) :
+    <div className="mt-3 space-y-2">{mapCandidateSections.map(([reason,title])=>{
       const items=rows.filter(row=>row.reason===reason).sort((a,b)=>a.complex.name.localeCompare(b.complex.name,'ko'));
       if(!items.length)return null;
       return <details key={reason} className="rounded-lg border border-slate-200 p-3">
         <summary className="cursor-pointer text-sm font-semibold text-slate-900">{title} {items.length}곳</summary>
         <ul className="mt-2 grid gap-1 sm:grid-cols-2">
-          {items.map(({complex,listing,usesOlderSale})=><li key={complex.id} className="min-w-0 border-t border-slate-100 px-1 py-2 text-xs">
+          {items.map(({complex,listing,usesOlderSale,missingAxes,identityHold})=><li key={complex.id} className="min-w-0 border-t border-slate-100 px-1 py-2 text-xs">
             <a href={'/?view=map&complex='+encodeURIComponent(complex.id)} className="break-keep font-semibold text-blue-800 underline-offset-2 hover:underline">
               {complex.name} <span className="font-normal">지도 보기</span>
             </a>
             <p className="break-words text-slate-600">{complex.address}</p>
+            {missingAxes&&<p className="mt-0.5 text-slate-600">비교 자료 부족: {missingAxes.map(axis=>mapSearchAxisLabels[axis]).join(' · ')}</p>}
+            {identityHold&&<p className="mt-0.5 text-slate-600"><a href={identityHold.source} className="underline">서울시 자료</a>와 지도 목록의 세대수 범위가 달라 가격 비교에서 제외했습니다.</p>}
             {listing&&<p className="mt-0.5 text-slate-700">{usesOlderSale?'이전 실거래':'실거래'} · {listing[0]} · {listing[1]}㎡ · {(listing[2]/10_000).toLocaleString('ko-KR',{maximumFractionDigits:4})}억 원</p>}
           </li>)}
         </ul>
       </details>;
-    })}
-  </div>;
+    })}</div>}
+  </details>;
 }
 
 export default function ApartmentBudgetSearch() {
@@ -349,7 +368,7 @@ export default function ApartmentBudgetSearch() {
   const [loading, setLoading] = useState(false);
   const [priceError, setPriceError] = useState(false);
   const tiers = tierFeed && feed?.revision === tierFeed.revision ? tierFeed.tiers : undefined;
-  const candidateCoverage = useMemo(() => query ? appendAptMapSearchCandidates(query,feed,feed?.mapSearch) : null, [query,feed]);
+  const candidateCoverage = useMemo(() => query ? appendAptMapSearchCandidates<Complex>(query,feed,feed?.mapSearch) : null, [query,feed]);
   const matches = useMemo(() => query ? findAptMatches<Complex>(query, candidateCoverage?.feed??null, network, measured, tiers) : [], [query, candidateCoverage, network, measured, tiers]);
   const pageCount = Math.ceil(matches.length / pageSize);
   const firstRank = (page - 1) * pageSize + 1;
@@ -416,7 +435,7 @@ export default function ApartmentBudgetSearch() {
     }
     await Promise.all(requests);
     if (sales && kakaoOffices.coordinates.length) {
-      const candidates = findAptMatches<Complex>(nextQuery, appendAptMapSearchCandidates(nextQuery,sales,sales.mapSearch).feed, transit, undefined, ranked && ranked.revision === sales.revision ? ranked.tiers : undefined)
+      const candidates = findAptMatches<Complex>(nextQuery, appendAptMapSearchCandidates<Complex>(nextQuery,sales,sales.mapSearch).feed, transit, undefined, ranked && ranked.revision === sales.revision ? ranked.tiers : undefined)
         .filter(({ complex }) => Array.isArray(complex.coordinates)).slice(0, 8);
       if (candidates.length) {
         try {
@@ -472,9 +491,6 @@ export default function ApartmentBudgetSearch() {
             {salesError && feed && <p role="status" className="mt-1 text-sm text-amber-800">실거래 갱신에 실패해 직전에 불러온 자료를 표시합니다.</p>}
             {query.workplaces.length > 0 && networkError && !measured?.size && <p role="status" className="mt-1 text-sm text-amber-800">지하철 노선망을 불러오지 못해 확인된 항목으로 정렬했습니다. 다시 검색하면 재시도합니다.</p>}
             {!feed && <p role="alert" className="mt-2 text-sm text-red-700">Apt 검색 데이터를 불러오지 못했습니다. 잠시 후 다시 검색해 주세요.</p>}
-            {feed?.mapSearch && candidateCoverage?.feed && <p className="mb-3 text-sm text-slate-700">
-              검색 대상 {((candidateCoverage.feed.directory.length)+(candidateCoverage.unranked.length)).toLocaleString('ko-KR')}곳 · 추천 {matches.length.toLocaleString('ko-KR')}곳
-            </p>}
             {matches.length ? shownGroups.map(group => <section key={group.key || 'all'} className="first:mt-0 [&:not(:first-child)]:mt-4">
               {groupKeys.length > 1 && group.rows[0].points.verifiedWeight !== 100 && <h3 className="mb-2 text-sm font-semibold text-slate-900">
                 {`${group.rows[0].points.commute === null ? '통근 제외' : '통근 포함'} 순위 (확인 배점 ${formatScore(group.rows[0].points.verifiedWeight)}점)`}
@@ -493,7 +509,8 @@ export default function ApartmentBudgetSearch() {
               <button type="button" disabled={page === pageCount} onClick={() => setPage(page + 1)}
                 className="rounded border border-slate-300 px-3 py-1.5 disabled:opacity-40">다음</button>
             </nav>}
-            {candidateCoverage && <MapSearchCandidates rows={candidateCoverage.unranked} />}
+            {candidateCoverage?.feed && feed?.mapSearch && <MapSearchCandidates rows={candidateCoverage.unranked}
+              directory={[...candidateCoverage.feed.directory,...candidateCoverage.unranked.map(row=>row.complex)]} />}
           </section>
         )}
       </div>}

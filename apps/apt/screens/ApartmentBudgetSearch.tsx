@@ -9,7 +9,7 @@ import { WorkplaceField, type WorkplaceInput } from './AptWorkplaceField';
 import { aptMeasuredOriginGroups, estimateAptMortgage, findAptMatches, parseAptPurchaseCap, type AptSearchFeed, type AptUnitType, type SearchQuery } from '../../../src/housing/aptSearchMatches';
 import type { AptCommute, AptTransitNetwork } from '../../../src/housing/aptTransitRouting';
 import { aptWorkplaceHubForText, kakaoOfficeSelection, restoreAptOfficeOrder } from '../../../src/housing/aptWorkplaceHubs';
-import { aptSearchWeights, verifiedAptCommuteScore, type AptRecommendationTiers } from '../../../src/housing/aptWorkplaceRanking';
+import { aptSearchWeights, rankingAptCommuteScore, verifiedAptCommuteScore, type AptRecommendationTiers } from '../../../src/housing/aptWorkplaceRanking';
 import apartmentDetails from '../../../src/housing/aptCardDetails.json';
 import { aptOfficialComplexFacts } from '../../../src/housing/aptOfficialComplexFacts';
 import { mixedTenureHouseholds, usesMixedTenureResidentialRegister } from '../../../src/housing/aptMixedTenure';
@@ -39,8 +39,9 @@ function commuteDetails(trip: AptCommute | null, includedInRanking: boolean) {
     }
   }
   if (trip.comparedEntrances && trip.comparedEntrances > 1) times.push(`출입구 ${trip.comparedEntrances}곳 비교`);
-  const score = verifiedAptCommuteScore(trip);
-  times.push(score ? `통근 ${formatScore(score.points)}점${includedInRanking ? '' : ' · 순위 미반영'}`
+  const score = rankingAptCommuteScore(trip);
+  const evidence = score && !verifiedAptCommuteScore(trip) ? ' · 자료 기반 추정' : '';
+  times.push(score ? `통근 ${formatScore(score.points)}점${evidence}${includedInRanking ? '' : ' · 순위 미반영'}`
     : trip.centerFallback ? '단지 중심점 기준 · 점수 제외'
       : trip.source === 'kakao' ? '승차 횟수 미확인 · 점수 제외' : '추정 경로 · 점수 제외');
   return times.join(' · ');
@@ -213,7 +214,7 @@ export function ApartmentSearchResultCard({ match, workplaces, rank }: {
   const components = [
     ['급지', points.tier, tier ? tier.name + ' · ' + tier.rank.toFixed(1) + '급지' : '확인된 생활권 급지 없음'],
     ['가격', points.price, priceUsesResultMaximum ? '단지 매매가 ÷ 검색 결과의 최고 매매가 × 30점' : '단지 매매가 ÷ 입력한 최대 매매가 × 30점'],
-    ...(workplaces.length ? [['통근', points.commute, '모든 검색 결과에서 공통으로 확인된 회사 경로만 순위에 반영합니다.'] as const] : []),
+    ...(workplaces.length ? [['통근', points.commute, '모든 후보에 실측 또는 자료 기반 추정 경로가 있는 직장만 반영합니다.'] as const] : []),
     ['육각형', points.location, '모든 검색 결과에 공통으로 확인된 항목만 비교합니다.'],
   ] as const;
   const scoredComponents = components.flatMap(([label, value, title]) => value === null ? [] : [[label, value, title] as const]);
@@ -323,13 +324,24 @@ export default function ApartmentBudgetSearch() {
   const pageCount = Math.ceil(matches.length / pageSize);
   const firstRank = (page - 1) * pageSize + 1;
   const shown = matches.slice(firstRank - 1, page * pageSize);
+  const commuteCompleteCount = matches.filter(match => match.commuteCohort === 'complete').length;
+  const groupKeys = [...new Set(matches.map(match => match.coverageMask))];
+  const shownGroups = groupKeys.flatMap(key => {
+    const start = shown.findIndex(match => match.coverageMask === key);
+    if (start < 0) return [];
+    const first = matches.findIndex(match => match.coverageMask === key);
+    return [{ key, rank: firstRank + start - first, rows: shown.filter(match => match.coverageMask === key) }];
+  });
   const coverageNotes: string[] = [];
   if (matches.length) {
     const {locationComparison,commuteComparison}=matches[0];
     const axes=locationComparison.filter(Boolean).length;
     const offices=commuteComparison.filter(Boolean).length;
     if (axes<locationComparison.length) coverageNotes.push(`육각형은 전체 후보의 공통 항목만 반영합니다 (${axes}/${locationComparison.length}개).`);
-    if (offices<commuteComparison.length) coverageNotes.push(`통근은 모든 후보의 경로가 확인된 직장만 반영하며, 미반영 직장의 배점은 제외합니다 (${offices}/${commuteComparison.length}곳).`);
+    if (matches.some(row => row.commutes.some((route, index) => commuteComparison[index] && route?.estimate)))
+      coverageNotes.push('통근 점수에 철도망과 거리·속도·대기시간 기준으로 계산한 추정 경로가 포함됩니다.');
+    if (commuteCompleteCount) coverageNotes.push(`통근 포함 ${commuteCompleteCount}개 · 통근 자료 부족 ${matches.length - commuteCompleteCount}개. 배점이 같은 자료를 가진 단지만 같은 순위에서 비교합니다.`);
+    else if (offices<commuteComparison.length) coverageNotes.push(`통근은 모든 후보에 자료가 있는 직장만 반영하며, 경로가 없는 직장의 배점은 제외합니다 (${offices}/${commuteComparison.length}곳).`);
   }
 
   async function search(event: FormEvent<HTMLFormElement>) {
@@ -445,11 +457,19 @@ export default function ApartmentBudgetSearch() {
             {!feed && <p role="alert" className="mt-2 text-sm text-red-700">Apt 검색 데이터를 불러오지 못했습니다. 잠시 후 다시 검색해 주세요.</p>}
             <p className="mt-1 text-xs text-slate-600">기본 배점: 가격 {aptSearchWeights.price} · 급지 {aptSearchWeights.tier} · 육각형 {aptSearchWeights.location} · 통근 {aptSearchWeights.commute}. 확인된 항목의 배점만 합산합니다.</p>
             {coverageNotes.length > 0 && <p className="mt-1 text-xs text-slate-600">{coverageNotes.join(' ')}</p>}
-            {matches.length ? <ol start={firstRank} className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {shown.map((match, index) => <Fragment key={match.complex.id}>
-                <ApartmentSearchResultCard match={match} workplaces={query.workplaces} rank={firstRank + index} />
-              </Fragment>)}
-            </ol> : feed && <p className="mt-4 text-sm text-slate-700">가격과 전용면적 조건에 맞는 거래가 없습니다.</p>}
+            {matches.length ? shownGroups.map(group => <section key={group.key || 'all'} className="mt-4">
+              {groupKeys.length > 1 && <h3 className="text-sm font-semibold text-slate-900">
+                {group.rows[0].points.verifiedWeight === 100
+                  ? '종합 순위 (100점)'
+                  : `${group.rows[0].points.commute === null ? '통근 제외' : '통근 포함'} 순위 (확인 배점 ${formatScore(group.rows[0].points.verifiedWeight)}점)`}
+                {group.rows[0].points.tier === null ? ' · 급지 자료 없음' : ''}
+              </h3>}
+              <ol start={group.rank} className="mt-2 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {group.rows.map((match, index) => <Fragment key={match.complex.id}>
+                  <ApartmentSearchResultCard match={match} workplaces={query.workplaces} rank={group.rank + index} />
+                </Fragment>)}
+              </ol>
+            </section>) : feed && <p className="mt-4 text-sm text-slate-700">가격과 전용면적 조건에 맞는 거래가 없습니다.</p>}
             {pageCount > 1 && <nav className="mt-5 flex items-center justify-center gap-4 text-sm" aria-label="검색 결과 페이지">
               <button type="button" disabled={page === 1} onClick={() => setPage(page - 1)}
                 className="rounded border border-slate-300 px-3 py-1.5 disabled:opacity-40">이전</button>

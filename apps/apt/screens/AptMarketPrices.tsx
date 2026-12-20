@@ -73,7 +73,7 @@ export default function AptMarketPrices({ id, preferredArea, marketOnly }: { id:
   const rows = excludeUnusuallyLowSales(id, history?.rows ?? []).sort((a, b) => b[0].localeCompare(a[0]));
   const asks = [...(history?.asks ?? [])].sort((a, b) => a.price - b.price);
   const areas = [...new Set([...rows.map(row => row[1]), ...asks.map(row => row.area)])].sort((a,b) => a-b);
-  const area = selected ?? (preferredArea != null && areas.includes(preferredArea) ? preferredArea : asks[0]?.area ?? rows[0]?.[1]);
+  const area = selected ?? (preferredArea != null && areas.includes(preferredArea) ? preferredArea : rows[0]?.[1] ?? asks[0]?.area);
   const filtered = rows.filter(row => row[1] === area && row[0] >= start);
   const cutoff = new Date(now.getTime() - 14 * 86_400_000).toISOString().slice(0, 10);
   const matchingAsks = asks.filter(row => row.area === area);
@@ -119,7 +119,7 @@ export default function AptMarketPrices({ id, preferredArea, marketOnly }: { id:
       </label>}
     </div>
     <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
-      <div className="rounded-lg bg-blue-50 p-2"><dt>최근 실거래 {Math.min(3, filtered.length)}건 중앙값</dt><dd className="mt-1 font-bold text-blue-900">{actual === null ? '자료 없음' : formatPrice(Math.round(actual))}</dd></div>
+      <div className="rounded-lg bg-blue-50 p-2"><dt>{actual === null ? '해당 면적 실거래' : `최근 실거래 ${Math.min(3, filtered.length)}건 중앙값`}</dt><dd className="mt-1 font-bold text-blue-900">{actual === null ? (error ? '실거래 조회 실패' : history ? '기간 내 거래 없음' : '실거래 확인 중') : formatPrice(Math.round(actual))}</dd></div>
       <div className="rounded-lg bg-orange-50 p-2"><dt>확인 호가 {listings.length ? listings.length + '건' : ''}</dt><dd className="mt-1 font-bold text-orange-900">{listings.length ? [...new Set([listings[0].price, listings[listings.length - 1].price])].map(formatPrice).join(' ~ ') : !history ? (error ? '호가 조회 실패' : '호가 확인 중') : olderAsks.length ? '최근 14일 확인 호가 없음' : asks.length ? '이 면적의 확인 매물 없음' : '확인된 매물 자료 없음'}</dd>
         {gap !== null && <dd className="mt-1">실거래 중앙값 대비 {gap > 0 ? '+' : ''}{gap.toFixed(1)}%</dd>}
       </div>

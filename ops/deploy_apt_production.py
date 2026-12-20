@@ -340,6 +340,40 @@ def verify_guri_final_school_boundaries(rows):
                 f"Guri assigned-school mapped-boundary fallback mismatch for {apt_id}")
 
 
+CURRENT_REVIEWED_OUTLINE_SCHOOLS = {
+    "A10022675": ("고양장항초등학교", 305.944, 6, 1292773374, 1408524615),
+    "A10023864": ("원중초등학교", 247.771, 7, 656168717, 468974814),
+    "A10024362": ("초롱초등학교", 27.896, 8, 890141414, 890560591),
+    "A41383141": ("운정초등학교", 276.135, 6, 641490970, 641490972),
+    "A41383137": ("지산초등학교", 143.764, 8, 641948054, 499659321),
+    "A41383125": ("운광초등학교", 40.657, 8, 641490965, 499659322),
+    "A10026535": ("동탄목동초등학교", 190.837, 8, 614136534, 614136529),
+}
+
+
+def verify_current_reviewed_outline_schools(rows):
+    published = {apt_id for apt_id, row in rows.items()
+                 if (row.get("schoolEnrollment2027") or {}).get("currentAssignmentSource")}
+    require(published == CURRENT_REVIEWED_OUTLINE_SCHOOLS.keys(),
+            f"Unexpected current reviewed outline school cohort: {sorted(published)}")
+    for apt_id, (school, distance, score, apartment_way, school_way) in CURRENT_REVIEWED_OUTLINE_SCHOOLS.items():
+        row = rows[apt_id]
+        notice = row["schoolEnrollment2027"]
+        geometry = notice["boundaryDistance"]
+        campus = f"https://www.openstreetmap.org/way/{school_way}"
+        require(notice["school"]["name"] == school and notice["academicYear"] == 2027
+                and notice["confirmedAcademicYears"] == [2026, 2027]
+                and geometry["apartmentBoundaryReference"] == f"https://www.openstreetmap.org/way/{apartment_way}"
+                and geometry["schoolBoundarySource"] == campus and geometry["metres"] == distance,
+                f"Current school notice and geometry mismatch for {apt_id}")
+        metric = row["grades"][5]
+        require(metric.get("distanceBasis") == "boundary" and metric.get("schoolDistanceMetres") == distance
+                and metric.get("score") == score and metric.get("source") == campus
+                and metric.get("crossings") is None and not metric.get("adjacentSchool")
+                and not metric.get("schoolProximity") and "통학로·횡단 미확인" in metric.get("label", ""),
+                f"Current school score is not the verified geometry fallback for {apt_id}")
+
+
 def verify_official_school_zone_matches(rows, evidence):
     provenance = evidence["provenance"]
     complexes = evidence["complexes"]
@@ -348,7 +382,7 @@ def verify_official_school_zone_matches(rows, evidence):
             "Official school-zone snapshot has an unexpected source coverage count")
     expected = {
         apt_id for apt_id, (lawd, parcel, homes, _, _) in complexes.items()
-        if apt_id not in SUWON_FINAL_2027 and apt_id not in GWANGMYEONG_FINAL_2027 and apt_id not in GURI_FINAL_2027 and apt_id in rows and rows[apt_id]["lawd"] == lawd and rows[apt_id]["parcel"] == parcel
+        if apt_id not in SUWON_FINAL_2027 and apt_id not in GWANGMYEONG_FINAL_2027 and apt_id not in GURI_FINAL_2027 and apt_id not in CURRENT_REVIEWED_OUTLINE_SCHOOLS and apt_id in rows and rows[apt_id]["lawd"] == lawd and rows[apt_id]["parcel"] == parcel
         and rows[apt_id]["homes"] == homes
     }
     published = {
@@ -586,7 +620,7 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
         require(kind == "touch" and distance == 0 or kind == "near-five" and 0 < distance <= 5
                 or kind == "near" and 5 < distance < 10,
                 f"School geometry evidence has invalid distance for {apt_id}")
-        if apt_id in by_id and apt_id not in reviewed_eight and apt_id not in SUWON_FINAL_2027:
+        if apt_id in by_id and apt_id not in reviewed_eight and apt_id not in SUWON_FINAL_2027 and apt_id not in CURRENT_REVIEWED_OUTLINE_SCHOOLS:
             grade = by_id[apt_id]["grades"][5]
             road = school_roads.get(apt_id)
             expected_kind = "near-five-road" if road else kind
@@ -844,6 +878,8 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     verify_gwangmyeong_final_school_assignments(map_by_id)
     verify_guri_final_school_boundaries(by_id)
     verify_guri_final_school_boundaries(map_by_id)
+    verify_current_reviewed_outline_schools(by_id)
+    verify_current_reviewed_outline_schools(map_by_id)
     school_zone_evidence = json.loads((Path(__file__).resolve().parents[1] /
                                         "src/housing/aptOfficialSchoolZoneMatch.20260920.json").read_text(encoding="utf-8"))
     search_school_zones = verify_official_school_zone_matches(by_id, school_zone_evidence)

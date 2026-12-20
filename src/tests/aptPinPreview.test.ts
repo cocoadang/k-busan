@@ -4,7 +4,7 @@ import {createElement} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {readFileSync} from 'node:fs';
 import {AptPinPreview,aptPinAnchor,aptPinDialogue,aptPinSchoolDialogue} from '../../apps/apt/screens/AptPinPreview';
-import {aptMascotBoundary,aptMascotPosition,aptPinWalk} from '../../apps/apt/screens/aptPinWalk';
+import {aptMascotAdvance,aptMascotBoundary,aptMascotPathContained,aptMascotPhasePosition,aptMascotPosition,aptMascotSegmentLengths,aptPinWalk} from '../../apps/apt/screens/aptPinWalk';
 
 const rectangle=(left:number,top:number,right:number,bottom:number)=>[
   {x:left,y:top},{x:right,y:top},{x:right,y:bottom},{x:left,y:bottom},
@@ -128,4 +128,35 @@ test('the visible motion loops through the same safe segments without cutting ac
   const distance=path.slice(1).reduce((sum,p,i)=>sum+Math.hypot(p.x-path[i].x,p.y-path[i].y),0);
   const afterLoop=aptMascotPosition(path,2*distance/.025);
   assert.ok(Math.hypot(afterLoop.x-path[0].x,afterLoop.y-path[0].y)<1e-6);
+});
+
+test('pan and zoom reproject the same outbound and return walk phase, rather than returning to its start',()=>{
+  const path=[{x:30,y:70},{x:70,y:70},{x:70,y:110}];
+  const lengths=aptMascotSegmentLengths(path);
+  const transforms=[
+    (p:{x:number;y:number})=>({x:p.x-83,y:p.y+42}),
+    (p:{x:number;y:number})=>({x:2*p.x+42,y:3*p.y-17}),
+  ];
+  for(const phase of [.2,.8,1.15,1.7]){
+    const before=aptMascotPhasePosition(path,phase,lengths);
+    for(const project of transforms){
+      const after=aptMascotPhasePosition(path.map(project),phase,lengths), expected=project(before);
+      assert.ok(Math.hypot(after.x-expected.x,after.y-expected.y)<1e-8);
+      assert.notDeepEqual(after,project(path[0]));
+    }
+  }
+  assert.equal(aptMascotAdvance(.5,800,80),.75);
+  assert.equal(aptMascotAdvance(.5,800,160),.625);
+  assert.equal(aptMascotPathContained(path,[[rectangle(20,60,90,120)]]),true);
+  assert.equal(aptMascotPathContained(path,[[rectangle(20,60,90,120),rectangle(56,65,63,80)]]),false);
+});
+
+test('only changing the selected complex remounts its animation phase',()=>{
+  const file=(name:string)=>readFileSync('apps/apt/screens/'+name,'utf8');
+  const market=file('ApartmentMarketMap.tsx'),preview=file('AptPinPreview.tsx');
+  assert.match(market,/current\?\.id===id \? current : \{[^\n]+key:\+\+previewKey\.current\}/);
+  assert.match(market,/<Fragment key=\{preview.key\}><AptPinPreview/);
+  assert.match(market,/current\.geoPath\.map\(projection\.project\)/);
+  assert.match(preview,/const phase=useRef\(0\)/);
+  assert.doesNotMatch(preview,/phase\.current\s*=\s*0/);
 });

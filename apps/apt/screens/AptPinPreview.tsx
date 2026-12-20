@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { AptLocationGrade } from '../../../src/housing/aptLocationScores';
-import { aptMascotAdvance, aptMascotPathLength, aptMascotPhasePosition, type MascotPoint } from './aptPinWalk';
+import { aptMascotAdvance, aptMascotBoundaryScale, type MascotPolygons, aptMascotPathLength, aptMascotPhasePosition, type MascotPoint } from './aptPinWalk';
 
 const DIALOGUE_INTERVAL_MS = 5_000;
 
@@ -90,7 +90,7 @@ export function aptPinDialogue({name,homes,schoolName,school,station,terrain,ter
   return lines;
 }
 
-export function AptPinPreview({anchor,stops,segmentLengths,stationary,...facts}:PinFacts & {anchor:AptPinAnchor;stops?:MascotPoint[];segmentLengths?:number[];stationary?:boolean}) {
+export function AptPinPreview({anchor,stops,segmentLengths,stationary,hidden,screenBoundary,...facts}:PinFacts & {anchor:AptPinAnchor;stops?:MascotPoint[];segmentLengths?:number[];stationary?:boolean;hidden?:boolean;screenBoundary?:MascotPolygons}) {
   const root=useRef<HTMLDivElement>(null);
   const bubble=useRef<HTMLDivElement>(null);
   const phase=useRef(0); // This preview is keyed by complex selection, not viewport.
@@ -111,6 +111,8 @@ export function AptPinPreview({anchor,stops,segmentLengths,stationary,...facts}:
       const half=Math.min(126,Math.max(0,width/2-8));
       const dx=Math.max(half+8,Math.min(width-half-8,point.x))-point.x;
       node.style.transform=`translate3d(${point.x}px,${point.y}px,0)`;
+      if(screenBoundary) node.style.setProperty('--apt-mascot-scale',String(aptMascotBoundaryScale(point,screenBoundary)));
+      else node.style.removeProperty('--apt-mascot-scale');
       const offscreen=String(point.x<0||point.y<0||point.x>width||point.y>height);
       const below=String(point.y<82);
       if(node.dataset.offscreen!==offscreen)node.dataset.offscreen=offscreen;
@@ -129,7 +131,7 @@ export function AptPinPreview({anchor,stops,segmentLengths,stationary,...facts}:
       window.cancelAnimationFrame(frame);
       previous=0;
       const onPath=!!path && length>0;
-      const walking=onPath&&!stationary&&!preference.matches&&!bubbleFocused;
+      const walking=onPath&&!hidden&&!stationary&&!preference.matches&&!bubbleFocused;
       node.dataset.walking=String(walking);
       paint(onPath&&(!preference.matches||phase.current>0)
         ? aptMascotPhasePosition(path!,phase.current,segmentLengths) : anchorPoint);
@@ -138,7 +140,7 @@ export function AptPinPreview({anchor,stops,segmentLengths,stationary,...facts}:
     update();
     preference.addEventListener('change',update);
     return ()=>{window.cancelAnimationFrame(frame);preference.removeEventListener('change',update);};
-  },[stops,segmentLengths,x,y,width,height,stationary,bubbleFocused]);
+  },[stops,segmentLengths,x,y,width,height,stationary,hidden,screenBoundary,bubbleFocused]);
   const lineCount=lines.length;
   useEffect(()=>{
     if(paused || lineCount<2)return;
@@ -146,7 +148,7 @@ export function AptPinPreview({anchor,stops,segmentLengths,stationary,...facts}:
     return ()=>window.clearInterval(clock);
   },[paused,lineCount]);
   const line=lines[spoken % lines.length];
-  return <div ref={root} className="apt-pin-preview" aria-label="두숨이 단지 안내" onFocus={event=>setBubbleFocused(event.target.matches(':focus-visible'))} onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget))setBubbleFocused(false);}}>
+  return <div ref={root} className="apt-pin-preview" style={hidden ? {visibility:'hidden'} : undefined} aria-hidden={hidden || undefined} aria-label="두숨이 단지 안내" onFocus={event=>setBubbleFocused(event.target.matches(':focus-visible'))} onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget))setBubbleFocused(false);}}>
     <img aria-hidden="true" alt="" className="apt-pin-mascot" width="42" height="40"
       src="/assets/dsoom-lime-mascot-v1.webp" draggable={false}/>
     <div ref={bubble} className="apt-pin-bubble">

@@ -26,6 +26,22 @@ function interiorPolygon(point:MascotPoint, polygons:MascotPolygons) {
   return polygons.find(([outer,...holes])=>outer?.length>=3 && inside(point,outer) && !holes.some(hole=>inside(point,hole)));
 }
 
+export const aptMascotPointContained = (point:MascotPoint, polygons:MascotPolygons) => !!interiorPolygon(point,polygons);
+
+// Conservative radius includes the 42×40 sprite, its gait and shadow around its feet.
+export function aptMascotBoundaryScale(point:MascotPoint, polygons:MascotPolygons) {
+  const polygon=interiorPolygon(point,polygons);
+  if (!polygon) return 0;
+  let distance=50;
+  for (const ring of polygon) for (let i=0;i<ring.length;i++) {
+    const a=ring[i],b=ring[(i+1)%ring.length],dx=b.x-a.x,dy=b.y-a.y;
+    const span=dx*dx+dy*dy;
+    const t=span ? Math.max(0,Math.min(1,((point.x-a.x)*dx+(point.y-a.y)*dy)/span)) : 0;
+    distance=Math.min(distance,Math.hypot(point.x-a.x-t*dx,point.y-a.y-t*dy));
+  }
+  return Math.max(0,Math.min(1,(distance-1)/49));
+}
+
 function segmentContained(a:MascotPoint,b:MascotPoint,polygon:MascotPolygons[number]) {
   const [outer,...holes]=polygon;
   return inside(b,outer) && !holes.some(hole=>inside(b,hole)) && polygon.every(ring=>ring.every((c,i)=>{

@@ -1,4 +1,4 @@
-import { aptMascotBoundary, type MascotPoint, type MascotPolygons, type MascotProjection } from './aptPinWalk';
+import { aptMascotBoundary, aptMascotZoomVisible, type MascotPoint, type MascotPolygons, type MascotProjection } from './aptPinWalk';
 import { aptRentalMapLabel } from '../../../src/housing/aptRentalMap';
 import { aptRecentMarketPin, aptRecentMarketPinText, aptMarketStart, aptMarketStartZoom } from './aptRecentMarketPin';
 import { type RecentMarketPeaks } from '../../../src/housing/aptRecentMarketPeaks';
@@ -87,10 +87,10 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailu
   selected?: (ComplexPoint & { coordinates: Point }) | undefined;
   onSelect: (id: string, shape?: CatalogBoundary, anchor?: DOMRect, name?: string) => void;
   preserveViewport?: boolean;
-  onMapMotion: (id:string,point:MascotPoint,name?:string,projection?:MascotProjection) => void;
+  onMapMotion: (id:string,point:MascotPoint,name?:string,projection?:MascotProjection,farZoom?:boolean) => void;
   onMotionStart: () => void;
   previewSequence?:number;
-  onWalkOutline: (id:string, polygons:MascotPolygons, interior:MascotPoint|undefined, projection:MascotProjection) => void;
+  onWalkOutline: (id:string, polygons:MascotPolygons, interior:MascotPoint|undefined, projection:MascotProjection,farZoom:boolean) => void;
   onFailure: () => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
@@ -210,7 +210,7 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailu
       sdk.event.addListener(map,'idle',updateCatalog);
       const reanchor=()=>{
         const active=initialSelection.current;
-        if(active)onMapMotion(active.id,map.getProjection().containerPointFromCoords(point(aptOutlineLabelPoint(active.outline,active.outlineSource)??active.coordinates)),undefined,kakaoMascotProjection(map,sdk));
+        if(active)onMapMotion(active.id,map.getProjection().containerPointFromCoords(point(aptOutlineLabelPoint(active.outline,active.outlineSource)??active.coordinates)),undefined,kakaoMascotProjection(map,sdk),!aptMascotZoomVisible('kakao',map.getLevel()));
       };
       sdk.event.addListener(map,'zoom_start',onMotionStart);
       sdk.event.addListener(map,'dragstart',onMotionStart);
@@ -247,7 +247,7 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailu
     const map = activeMap.current;
     if (!map || !selected) return;
     const position = new sdk.LatLng(...(aptOutlineLabelPoint(selected.outline, selected.outlineSource) ?? selected.coordinates));
-    if (!preserveViewport) { map.setCenter(position); map.setLevel(3); onMapMotion(selected.id,map.getProjection().containerPointFromCoords(position),aptDisplayName(selected)); }
+    if (!preserveViewport) { map.setCenter(position); map.setLevel(3); onMapMotion(selected.id,map.getProjection().containerPointFromCoords(position),aptDisplayName(selected),undefined,!aptMascotZoomVisible('kakao',map.getLevel())); }
     const controller = new AbortController();
     const shapes: Overlay[] = [];
     let projectWalk: (()=>void) | undefined;
@@ -293,14 +293,14 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailu
       if (!preserveViewport) {
         map.setBounds(bounds, 24);
         if (map.getLevel() < 3) map.setLevel(3);
-        onMapMotion(selected.id,map.getProjection().containerPointFromCoords(middle ? new sdk.LatLng(...middle) : position),aptDisplayName(selected));
+        onMapMotion(selected.id,map.getProjection().containerPointFromCoords(middle ? new sdk.LatLng(...middle) : position),aptDisplayName(selected),undefined,!aptMascotZoomVisible('kakao',map.getLevel()));
       }
       if (aptMascotBoundary(outlineSource, /^A\d{8}$/.test(selected.id) && polygons===selected.outline)) {
         projectWalk=()=>{
           const projection=map.getProjection();
           onWalkOutline(selected.id,
             polygons.map(polygon=>polygon.map(ring=>ring.map(([lat,lng])=>projection.containerPointFromCoords(new sdk.LatLng(lat,lng))))),
-            middle ? projection.containerPointFromCoords(new sdk.LatLng(...middle)) : undefined,kakaoMascotProjection(map,sdk));
+            middle ? projection.containerPointFromCoords(new sdk.LatLng(...middle)) : undefined,kakaoMascotProjection(map,sdk),!aptMascotZoomVisible('kakao',map.getLevel()));
         };
         sdk.event.addListener(map,'idle',projectWalk);
         projectWalk();

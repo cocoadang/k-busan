@@ -4,7 +4,7 @@ import {createElement} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {readFileSync} from 'node:fs';
 import {AptPinPreview,aptPinAnchor,aptPinDialogue,aptPinSchoolDialogue} from '../../apps/apt/screens/AptPinPreview';
-import {aptMascotAdvance,aptMascotBoundary,aptMascotDisplay,aptMascotPathContained,aptMascotPhasePosition,aptMascotPosition,aptMascotSegmentLengths,aptPinWalk} from '../../apps/apt/screens/aptPinWalk';
+import {aptMascotAdvance,aptMascotBoundary,aptMascotDisplay,aptMascotZoomVisible,aptMascotPathContained,aptMascotPhasePosition,aptMascotPosition,aptMascotSegmentLengths,aptPinWalk} from '../../apps/apt/screens/aptPinWalk';
 
 const rectangle=(left:number,top:number,right:number,bottom:number)=>[
   {x:left,y:top},{x:right,y:top},{x:right,y:bottom},{x:left,y:bottom},
@@ -166,7 +166,7 @@ test('only changing the selected complex remounts its animation phase',()=>{
   assert.match(market,/current\.geoPath\.map\(projection\.project\)/);
   assert.match(preview,/const phase=useRef\(0\)/);
   assert.doesNotMatch(preview,/phase\.current\s*=\s*0|elapsed\.current|aptMascotPosition\(/);
-  assert.match(preview,/const walking=onPath&&!hidden&&!stationary&&!preference\.matches&&!bubbleFocused/);
+  assert.ok(preview.includes('const walking=onPath&&!hidden&&(!stationary||!!screenBoundary)&&!preference.matches&&!bubbleFocused'));
 });
 
 test('the unsettled preview is hidden and the settled sprite fits the displayed boundary',()=>{
@@ -174,40 +174,66 @@ test('the unsettled preview is hidden and the settled sprite fits the displayed 
   assert.match(html,/style="visibility:hidden" aria-hidden="true"/);
 });
 
-test('pinch keeps a full-size mascot, parks it safely, then resumes the original phase',()=>{
-  const anchor={x:110,y:141};
-  const paths=[{x:144,y:136},{x:176,y:136},{x:190,y:145}];
+
+test('pinch hides the complete preview when zoomed out and leaves the close-up size unchanged',()=>{
+  assert.deepEqual([3,5,3].map(level=>aptMascotZoomVisible('kakao',level)),[true,false,true]);
+  assert.deepEqual([17,14,17].map(level=>aptMascotZoomVisible('leaflet',level)),[true,false,true]);
+  const small=[[rectangle(102,109,150,161)]];
   const view=[360,600] as const;
-  const full=[[rectangle(80,50,265,225)]];
-  assert.equal(aptMascotDisplay(anchor,paths,full,...view).walk,true);
-  // A moved/scaled route still fits as points, but the whole body would not.
-  const nearEdge=[[rectangle(95,85,202,215)]];
-  const parked=aptMascotDisplay(anchor,paths,nearEdge,...view);
-  assert.equal(parked.walk,false);
-  assert.equal(parked.portrait,false);
-  assert.equal(aptMascotPathContained([parked.point,{x:parked.point.x+47,y:parked.point.y}],nearEdge),true);
-  assert.equal(aptMascotPathContained([parked.point,{x:parked.point.x-47,y:parked.point.y}],nearEdge),true);
-  assert.notDeepEqual(parked.point,anchor);
-  const phase=.69;
-  assert.equal(aptMascotDisplay(anchor,paths,full,...view).walk,true);
-  assert.notDeepEqual(aptMascotPhasePosition(paths,phase),paths[0]);
-  const tiny=[[rectangle(102,109,150,161)]];
-  const portrait=aptMascotDisplay(anchor,paths,tiny,...view);
-  assert.equal(portrait.walk,false);
-  assert.equal(portrait.portrait,true);
-  assert.ok(portrait.point.x>102&&portrait.point.x<150&&portrait.point.y>109&&portrait.point.y<161);
-  assert.equal(aptMascotDisplay(anchor,paths,[[rectangle(500,500,650,650)]],...view).hidden,true);
-  const css=readFileSync('apps/apt/screens/aptPinPreview.css','utf8');
-  const preview=readFileSync('apps/apt/screens/AptPinPreview.tsx','utf8');
-  assert.doesNotMatch(css+preview,/apt-mascot-scale|aptMascotBoundaryScale/);
-  assert.match(css,/\.apt-pin-portrait\{[^}]*width:42px;height:40px/);
-  assert.match(preview,/const onPath=display\.walk && !!path && length>0/);
+  assert.equal(aptMascotDisplay({x:110,y:141},undefined,small,...view).hidden,true);
+  const html=renderToStaticMarkup(createElement(AptPinPreview,{anchor:{x:20,y:20,width:250,height:400},name:'래미안원베일리',hidden:true}));
+  assert.match(html,/style="visibility:hidden" aria-hidden="true"/);
+  assert.match(html,/class="apt-pin-mascot" width="42" height="40"/);
+  const file=(name:string)=>readFileSync('apps/apt/screens/'+name,'utf8');
+  assert.doesNotMatch(file('AptPinPreview.tsx')+file('aptPinPreview.css'),/apt-pin-portrait|apt-mascot-scale/);
+  assert.match(file('AptKakaoMap.tsx'),/aptMascotZoomVisible\('kakao',map\.getLevel\(\)\)/);
+  assert.match(file('ApartmentMarketMap.tsx'),/aptMascotZoomVisible\('leaflet',instance\.getZoom\(\)\)/);
 });
 
-test('parked anchor and full body do not cross a hollow or concave displayed boundary',()=>{
+test('short safe walk replaces a near-edge route and the normal phase survives reprojection',()=>{
+  const anchor={x:110,y:141};
+  const route=[{x:144,y:136},{x:176,y:136},{x:190,y:145}];
+  const view=[360,600] as const;
+  const full=[[rectangle(65,40,265,225)]];
+  assert.equal(aptMascotDisplay(anchor,route,full,...view).path,route);
+  const nearEdge=[[rectangle(96,85,202,213)]];
+  const checked=aptMascotDisplay(anchor,route,nearEdge,...view).path;
+  assert.ok(checked);
+  assert.notEqual(checked,route);
+  assert.ok(aptMascotPathContained(checked,nearEdge));
+  const phase=.69;
+  assert.notDeepEqual(aptMascotPhasePosition(checked,phase),checked[0]);
+  assert.deepEqual(aptMascotPhasePosition(aptMascotDisplay(anchor,route,full,...view).path!,phase),aptMascotPhasePosition(route,phase));
+  assert.equal(aptMascotDisplay(anchor,route,[[rectangle(500,700,650,850)]],...view).hidden,true);
+});
+
+test('the actual Wonbailey outline admits a short contained full-size walk in desktop/mobile views',()=>{
+  // Public /api/apt/directory A10023043 outline, with a local affine CSS-pixel projection.
+  const ring=[[37.5079198,126.995556],[37.5052935,126.9974366],[37.5043625,126.9980714],
+    [37.5043006,126.9982034],[37.5049957,127.0005639],[37.5052256,127.0006958],
+    [37.5091103,126.9988827],[37.5092971,126.9987676],[37.5079198,126.995556]];
+  for(const [width,height] of [[393,650],[1280,760]]){
+    const pixelsPerMetre=.8;
+    const project=([lat,lon]:number[])=>({x:width/2+(lon-126.99795)*88400*pixelsPerMetre,y:height/2-(lat-37.5068)*111000*pixelsPerMetre});
+    const outline=[[ring.map(project)]];
+    const point=project([37.508006,126.996732]);
+    const original=aptPinWalk(point,outline,width,height,project([37.5068,126.99795]));
+    const display=aptMascotDisplay(point,original,outline,width,height);
+    assert.ok(display.path,'near-edge pin must not force a stationary mascot');
+    for(let phase=0;phase<2;phase+=.025){
+      const {x,y}=aptMascotPhasePosition(display.path,phase);
+      for(const offset of [{x:0,y:0},{x:-25,y:-47},{x:25,y:-47},{x:-25,y:7},{x:25,y:7}]){
+        assert.ok(aptMascotPathContained([{x:x+offset.x,y:y+offset.y},{x:x+offset.x+.01,y:y+offset.y}],outline));
+      }
+    }
+  }
+});
+
+test('a fallback walking path respects holes and does not use an offscreen or narrow edge',()=>{
   const shell=rectangle(0,0,210,205),hole=rectangle(92,60,109,160);
-  const placement=aptMascotDisplay({x:121,y:112},[{x:121,y:112},{x:145,y:110}],[[shell,hole]],300,600);
-  assert.equal(placement.walk,false);
-  assert.equal(placement.portrait,false);
-  assert.ok(placement.point.x>156 || placement.point.x<45 || placement.point.y<13);
+  const polygons=[[shell,hole]];
+  const placement=aptMascotDisplay({x:121,y:112},[{x:121,y:112},{x:145,y:110}],polygons,300,600);
+  assert.ok(placement.path);
+  assert.ok(aptMascotPathContained(placement.path,polygons));
+  for(const {x,y} of placement.path) assert.ok(x>134 || x<67 || y-47>160 || y+7<60);
 });

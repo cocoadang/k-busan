@@ -28,10 +28,15 @@ function verifiedWalkForSchool(metric: AptLocationGrade, schoolNames: ReadonlySe
 }
 
 export function applyAptRepresentativeSchoolDistance(
-  id: string, base: AptLocationGrade, notice?: AptSchoolEnrollmentNotice,
+  id: string, base: AptLocationGrade, notice?: AptSchoolEnrollmentNotice, outlineReference?: string,
 ): AptLocationGrade {
-  if (!notice || base.schoolProximity || base.distanceBasis === 'boundary-touch' ||
-      (base.adjacentSchool && base.crossings === 0)) return base;
+  if (!notice) return base;
+  const hasVerifiedGeometry = notice.coverage !== 'split-zone' && notice.boundaryDistance?.apartmentBoundarySource === 'osm';
+  const explicitlyAssigned = hasVerifiedGeometry && base.label?.split(' · ')[0] === notice.school.name;
+  // Do not let proximity to a different school override an exact assigned-school record.
+  if ((!hasVerifiedGeometry || explicitlyAssigned) &&
+      (base.schoolProximity || base.distanceBasis === 'boundary-touch' ||
+        (base.adjacentSchool && base.crossings === 0))) return base;
   let chosen: MappedBoundary | undefined;
   if (notice.coverage === 'split-zone') {
     if (id !== 'A10025188' || notice.zones.length !== elCentroBoundaries.length) return base;
@@ -42,8 +47,9 @@ export function applyAptRepresentativeSchoolDistance(
     if (candidates.length !== notice.zones.length) return base;
     chosen = [...candidates].sort((a, b) => a.metres - b.metres)[0];
   } else {
-    if (!notice.boundaryDistance || id !== 'A10020620') return base;
+    if (!notice.boundaryDistance || (id !== 'A10020620' && !hasVerifiedGeometry)) return base;
     if (verifiedWalkForSchool(base, new Set([notice.school.name]))) return base;
+    if (hasVerifiedGeometry && notice.boundaryDistance.apartmentBoundaryReference !== outlineReference) return base;
     chosen = { schoolId: notice.school.id, name: notice.school.name, metres: notice.boundaryDistance.metres,
       source: notice.boundaryDistance.schoolBoundarySource };
   }

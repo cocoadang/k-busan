@@ -154,7 +154,7 @@ export const Phase3Dashboard: React.FC = () => {
         <nav
           id="main-navigation-tabs"
           className="flex min-w-0 items-center overflow-x-auto scrollbar-none sm:gap-1"
-          aria-label="정비사업 분석 메뉴"
+          aria-label="정비사업 메뉴"
           role="tablist"
         >
           {MAIN_TABS.map(({ id, label, Icon }) => (
@@ -191,7 +191,7 @@ export const Phase3Dashboard: React.FC = () => {
             최신 데이터를 불러오지 못해 기본 수록 자료로 표시 중입니다.
           </div>
         )}
-        {activeTab === 'housing' && <Suspense fallback={<TabLoading label="지도·시세" />}><HousingMapView events={events} /></Suspense>}
+        {activeTab === 'housing' && <Suspense fallback={<TabLoading label="지도" />}><HousingMapView events={events} /></Suspense>}
         {activeTab === 'timeline' && (
           <Suspense fallback={<TabLoading label="진행이력" />}>
             <ProjectTimelineView

@@ -266,6 +266,10 @@ const newOutlineSchoolRows: Readonly<Partial<Record<string, ReviewedOutlineSchoo
   A10026535: ['41597', '', 1195, 'hwaseong', 'NEIS:J10:7679419', '동탄목동초등학교', 190.837, 614136534, 614136529, 3, '비교표 행 268–269의 2026·2027 열: A46 4차 2121–2138동'],
 };
 
+export function hasAptReviewedOutlineSchoolCandidate(id: string) {
+  return Object.hasOwn(newOutlineSchoolRows, id);
+}
+
 export function aptReviewedOutlineSchoolNotice(
   complex: ComplexIdentity, outlineReference?: string,
 ): AssignedSchoolNotice | undefined {

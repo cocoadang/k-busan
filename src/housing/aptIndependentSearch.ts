@@ -68,7 +68,7 @@ import { isAptReferenceExpansion } from './aptReferenceExpansion';
 import officialStock from './aptOfficialRepresentativeStock.json';
 import { aptLivingArea } from './aptLivingAreas';
 import { aptSchoolBoundaryGrade, selectAptReviewedSchool } from './aptSchoolBoundaryDistances';
-import { aptSchoolEnrollmentNotice } from './aptSchoolEnrollmentNotice';
+import { aptReviewedOutlineSchoolNotice, aptSchoolEnrollmentNotice } from './aptSchoolEnrollmentNotice';
 import { applyAptOfficialAssignedBoundary } from './aptOfficialAssignedBoundary';
 import { applyAptRepresentativeSchoolDistance } from './aptRepresentativeSchoolDistance';
 
@@ -536,7 +536,11 @@ function aptPublicComplex(complex: Omit<Complex, 'seedSalesJson'>) {
     selectAptReviewedSchool(locationEvidence[5], reviewedAptSchoolGrade(complex.id)), complex.id,
   );
   const livingArea = aptLivingArea(complex.id, complex.lawd);
-  const schoolEnrollment2027 = aptSchoolEnrollmentNotice({ ...complex, homes }, 2027);
+  const primaryGeometry = publicMapOutline(complex);
+  const displayGeometry = primaryGeometry ?? reviewedDisplayOutline({ ...complex, homes });
+  const outlineReference = displayGeometry && 'outlineReference' in displayGeometry ? displayGeometry.outlineReference : undefined;
+  const schoolEnrollment2027 = aptSchoolEnrollmentNotice({ ...complex, homes }, 2027)
+    ?? aptReviewedOutlineSchoolNotice({ ...complex, homes }, outlineReference);
   const schoolDistanceNotice = schoolEnrollment2027?.coverage !== 'split-zone' && schoolEnrollment2027?.assignmentOnly
     ? undefined : schoolEnrollment2027;
   const reviewedSchoolAssignment = schoolDistanceNotice ? undefined
@@ -546,7 +550,7 @@ function aptPublicComplex(complex: Omit<Complex, 'seedSalesJson'>) {
   );
   const outlined = schoolEnrollment2027 && schoolEnrollment2027.coverage !== 'split-zone'
     && schoolEnrollment2027.boundaryDistance?.apartmentBoundarySource === 'osm'
-    ? publicMapOutline(complex) : undefined;
+    ? (schoolEnrollment2027.currentAssignmentSource ? displayGeometry : primaryGeometry) : undefined;
   fullGrades[5] = applyAptRepresentativeSchoolDistance(complex.id, fullGrades[5], schoolDistanceNotice,
     outlined && 'outlineReference' in outlined ? outlined.outlineReference : undefined);
   if (!schoolDistanceNotice) {
@@ -578,6 +582,10 @@ function publicMapOutline(complex: Pick<Complex, 'id' | 'outlineJson'>) {
   return reviewedAptMapOutline(complex.id) ?? verifiedAptBatchBoundary(complex.id);
 }
 
+function reviewedDisplayOutline(display: Parameters<typeof reviewedAnsanMapReference>[0]) {
+  return reviewedAnsanMapReference(display) ?? reviewedPajuGoyangMapReference(display) ?? reviewedAnsanHwaseongMapReference(display) ?? reviewedGyeonggiReviewedMapReference(display) ?? reviewedSuwonGwangjuMapReference(display) ?? reviewedAdditionalPajuMapReference(display) ?? reviewedAdditionalGoyangMapReference(display);
+}
+
 export function createAptDirectoryHandler(makeDb = firestore): RequestHandler {
   let cached: { expiresAt: number; data: Promise<unknown> } | undefined;
   let db: Firestore | undefined;
@@ -587,7 +595,7 @@ export function createAptDirectoryHandler(makeDb = firestore): RequestHandler {
         ...manifest, directory: complexes.map(({ seedSalesJson: _seed, buildingWalks: _walks, ...complex }) => {
           const { outlineJson, ...display } = aptPublicComplex(complex);
           const geometry = publicMapOutline({ id: complex.id, outlineJson });
-          return { ...display, ...(geometry ?? reviewedAnsanMapReference(display) ?? reviewedPajuGoyangMapReference(display) ?? reviewedAnsanHwaseongMapReference(display) ?? reviewedGyeonggiReviewedMapReference(display) ?? reviewedSuwonGwangjuMapReference(display) ?? reviewedAdditionalPajuMapReference(display) ?? reviewedAdditionalGoyangMapReference(display)) };
+          return { ...display, ...(geometry ?? reviewedDisplayOutline(display)) };
         }),
       }));
       cached = { expiresAt: Date.now() + 300_000, data };

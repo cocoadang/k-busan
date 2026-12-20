@@ -1,4 +1,5 @@
 import { aptMascotBoundary, aptMascotPathContained, aptMascotSegmentLengths, aptPinWalk, type MascotGeoPoint, type MascotPoint, type MascotPolygons, type MascotProjection } from './aptPinWalk';
+import { aptLeafletMascotProjection } from './aptLeafletMascotProjection';
 import { AptPinPreview, type AptPinAnchor, aptPinAnchor } from './AptPinPreview';
 import { aptRecentMarketPin, aptRecentMarketPinText, aptMarketStart, aptMarketStartZoom } from './aptRecentMarketPin';
 import { recentMarketPeakBasis, type RecentMarketPeak, type RecentMarketPeaks } from '../../../src/housing/aptRecentMarketPeaks';
@@ -54,11 +55,6 @@ const projectStyle = L.divIcon({
   html: '<span class="block size-4 rotate-45 rounded-sm border-2 border-white bg-violet-700 shadow-sm" aria-hidden="true"></span>',
   iconSize: [16, 16],
   iconAnchor: [8, 8],
-});
-
-const leafletMascotProjection=(map:L.Map):MascotProjection=>({
-  project:point=>map.latLngToContainerPoint(point),
-  unproject:point=>{const {lat,lng}=map.containerPointToLatLng(L.point(point.x,point.y));return [lat,lng];},
 });
 
 function ComplexMap({ complexes, selected, onSelect, peaks, preserveViewport, onMapMotion, onWalkOutline, previewSequence }: {
@@ -165,14 +161,16 @@ function ComplexMap({ complexes, selected, onSelect, peaks, preserveViewport, on
     instance.on('moveend',updateCatalog);
     const reanchor = () => {
       const active=selection.current;
-      if(active && usablePoint(active)) onMapMotion(active.id,instance.latLngToContainerPoint(aptOutlineLabelPoint(active.outline,active.outlineSource)??active.coordinates),undefined,leafletMascotProjection(instance));
+      if(active && usablePoint(active)) onMapMotion(active.id,instance.latLngToContainerPoint(aptOutlineLabelPoint(active.outline,active.outlineSource)??active.coordinates),undefined,aptLeafletMascotProjection(instance));
     };
     instance.on('move zoom',reanchor);
     map.current = instance;
     markers.current = items;
     const target = selection.current;
     if (!preserveViewport && target && usablePoint(target)) instance.setView(aptOutlineLabelPoint(target.outline, target.outlineSource) ?? target.coordinates, 17, { animate: false });
-    const resize = new ResizeObserver(() => instance.invalidateSize({ animate: false }));
+    const resize = new ResizeObserver(() => {
+      if (map.current === instance) instance.invalidateSize({ animate: false });
+    });
     resize.observe(host.current);
     updateCatalog();
     return () => {
@@ -224,7 +222,7 @@ function ComplexMap({ complexes, selected, onSelect, peaks, preserveViewport, on
         /^A\d{8}$/.test(selectedId) && polygons===selected.outline)) {
         projectWalk=()=>onWalkOutline(selectedId,
           polygons.map(polygon=>polygon.map(ring=>ring.map(point=>instance.latLngToContainerPoint(point)))),
-          middle ? instance.latLngToContainerPoint(middle) : undefined, leafletMascotProjection(instance));
+          middle ? instance.latLngToContainerPoint(middle) : undefined, aptLeafletMascotProjection(instance));
         instance.on('moveend resize',projectWalk);
         projectWalk();
       }

@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { aptCommutePlanner, type AptTransitNetwork } from '../src/housing/aptTransitRouting';
 import { aptWorkplaceHubs } from '../src/housing/aptWorkplaceHubs';
 import { straightLineKm, type AptCoordinates } from '../src/housing/aptWorkplaceRanking';
@@ -13,6 +14,9 @@ type BusFeeder = {
 };
 type Inputs = {
   railEdition: string;
+  railNetworkSha256?: string;
+  sources?: unknown;
+  speed?: unknown;
   status: 'offline-candidates-not-ranking';
   origins: Record<string, { modeledFeederOptions?: BusFeeder[] }>;
 };
@@ -70,10 +74,17 @@ if (process.argv[1]?.endsWith('compose_apt_bus_rail_candidates.ts')) {
   const [rawBus,rawRail] = process.argv.slice(2);
   if (!rawBus || !rawRail) throw new Error('Expected offline GBIS candidate JSON and exact rail graph JSON paths');
   const feed = JSON.parse(readFileSync(rawBus,'utf8')) as Inputs;
-  const rail = JSON.parse(readFileSync(rawRail,'utf8')) as AptTransitNetwork;
+  const railBuffer = readFileSync(rawRail);
+  if (feed.railNetworkSha256 !== createHash('sha256').update(railBuffer).digest('hex')) {
+    throw new Error('The rail file must be the exact bytes used to generate the bus transfer candidate indexes');
+  }
+  const rail = JSON.parse(railBuffer.toString('utf8')) as AptTransitNetwork;
   console.log(JSON.stringify({
     status:'offline-model-not-measured-not-ranking',
     railEdition:rail.updatedOn,
+    railNetworkSha256:feed.railNetworkSha256,
+    topologySources:feed.sources,
+    historicalSpeedSource:feed.speed,
     origins:composeOfflineBusRailCandidates(feed,rail),
   }));
 }

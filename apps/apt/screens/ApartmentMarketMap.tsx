@@ -20,7 +20,7 @@ import { aptComplexGroup, aptDisplayName } from '../../../src/housing/aptComplex
 import { mixedTenureOwnershipId, mixedTenureHouseholds } from '../../../src/housing/aptMixedTenure';
 import 'leaflet/dist/leaflet.css';
 import './aptPinPreview.css';
-import { ApartmentFacts, LocationRadar, SchoolEnrollmentNote, RepresentativeSchoolDetail, type Complex } from './ApartmentBudgetSearch';
+import { ApartmentFacts, LocationRadar, CatalogJointSchoolNote, SchoolEnrollmentNote, RepresentativeSchoolDetail, type Complex } from './ApartmentBudgetSearch';
 import { aptRentalMapLabel, type RentalMapLabel } from '../../../src/housing/aptRentalMap';
 import AptMarketPrices from './AptMarketPrices';
 import { RaemianSurFloorPlans } from './RaemianSurFloorPlans';
@@ -283,6 +283,7 @@ function MarketDetails({ complex, preferredArea, facts, catalogOnly, catalogMark
     {!catalogOnly && !usablePoint(complex) && <p className="mt-1 text-xs text-slate-600">지도 위치 확인 중</p>}
     {(!complex.marketOnly || mixed) && <ApartmentFacts complex={complex} />}
     <LocationRadar grades={displayGrades} />
+    <CatalogJointSchoolNote notice={complex.catalogJointSchool2027} />
     {complex.schoolEnrollment2027?.coverage !== 'split-zone' && complex.schoolEnrollment2027?.displayDistance &&
       <SchoolEnrollmentNote notice={complex.schoolEnrollment2027} representative={displayGrades[5]} />}
     <RepresentativeSchoolDetail grade={displayGrades[5]} notice={complex.schoolEnrollment2027} reviewed={complex.reviewedSchoolAssignment} />

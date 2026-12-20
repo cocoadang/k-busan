@@ -1,5 +1,6 @@
 import { aptMascotBoundary, aptMascotPathContained, aptMascotPointContained, aptMascotSegmentLengths, aptPinWalk, type MascotGeoPoint, type MascotPoint, type MascotPolygons, type MascotProjection } from './aptPinWalk';
 import { aptLeafletMascotProjection } from './aptLeafletMascotProjection';
+import { AptMarketStationReference } from './AptMarketStationReference';
 import { AptPinPreview, type AptPinAnchor, aptPinAnchor } from './AptPinPreview';
 import { aptRecentMarketPin, aptRecentMarketPinText, aptMarketStart, aptMarketStartZoom } from './aptRecentMarketPin';
 import { recentMarketPeakBasis, type RecentMarketPeak, type RecentMarketPeaks } from '../../../src/housing/aptRecentMarketPeaks';
@@ -16,7 +17,7 @@ import { aptMapRadar } from '../../../src/housing/aptMapRadar';
 import { hasVerifiedAptMarketBackfill } from '../../../src/housing/aptMarketBackfillAvailability';
 import { fetchAptCatalogMapExtras, type AptCatalogMapExtras } from '../../../src/housing/aptCatalogMapDetails';
 import { aptCatalogMapMarkers, catalogVerifiedPoint, catalogBoundaryRecordForSelection, canonicalAptMapId, canonicalAptMapPoints, verifiedAptParcelCorrections,type CorrectedAptParcel, type CatalogBoundary, type CatalogVerifiedPoint } from '../../../src/housing/aptCatalogBoundaryTiles';
-import { type AptLocationGrade } from '../../../src/housing/aptLocationScores';
+import { readAptLocationScore, type AptLocationGrade } from '../../../src/housing/aptLocationScores';
 import { aptComplexGroup, aptDisplayName } from '../../../src/housing/aptComplexNames';
 import { mixedTenureOwnershipId, mixedTenureHouseholds } from '../../../src/housing/aptMixedTenure';
 import 'leaflet/dist/leaflet.css';
@@ -286,6 +287,7 @@ function MarketDetails({ complex, preferredArea, facts, catalogOnly, catalogMark
     {!catalogOnly && !usablePoint(complex) && <p className="mt-1 text-xs text-slate-600">지도 위치 확인 중</p>}
     {(!complex.marketOnly || mixed) && <ApartmentFacts complex={complex} />}
     <LocationRadar grades={displayGrades} />
+    {complex.marketOnly && readAptLocationScore(displayGrades[1]) === null && <AptMarketStationReference complex={complex} />}
     {complex.schoolEnrollment2027?.coverage !== 'split-zone' && complex.schoolEnrollment2027?.displayDistance &&
       <SchoolEnrollmentNote notice={complex.schoolEnrollment2027} representative={displayGrades[5]} />}
     <RepresentativeSchoolDetail grade={displayGrades[5]} notice={complex.schoolEnrollment2027} reviewed={complex.reviewedSchoolAssignment} />

@@ -1,0 +1,2076 @@
+{
+  "checkedOn": "2026-12-20",
+  "officialEdition": "2025-08-05",
+  "officialSource": "https://data.seoul.go.kr/dataList/OA-22449/L/1/datasetView.do",
+  "officialSha256": "52058af19bdd4e7f2c13e979ba19b7dcfd31adfeb3af675b29a74991328c8ae2",
+  "osmEdition": "2026-12-19",
+  "osmSource": "https://www.openstreetmap.org/copyright",
+  "licence": "ODbL-1.0",
+  "basis": "map-detail-display-only",
+  "records": {
+    "catalog-3f0ba9c357f994860440a34d": {
+      "address": "서울특별시 강서구 방화대로47가길 22",
+      "coordinates": [
+        37.5773423,
+        126.8141297
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "9d69ea12110d81de4a006e7e032ff261717c9337b3063f6129041d763d1ef0a7",
+      "basis": "boundary",
+      "metres": 43.8,
+      "station": "방화",
+      "ref": "1",
+      "node": 3403554784,
+      "exitCoordinates": [
+        37.5772412,
+        126.8130675
+      ],
+      "officialLines": [
+        [
+          "5",
+          "강서구"
+        ]
+      ]
+    },
+    "catalog-bf79f5cd4a124e9781120899": {
+      "address": "서울특별시 서대문구 통일로25길 30",
+      "coordinates": [
+        37.583006,
+        126.947545
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "8398317f36ff3da5c8eb26c78823df167f208337fce4e2d58d8ff1cdadb9d571",
+      "basis": "boundary",
+      "metres": 69.9,
+      "station": "무악재",
+      "ref": "4",
+      "node": 1831648737,
+      "exitCoordinates": [
+        37.5824007,
+        126.9502078
+      ],
+      "officialLines": [
+        [
+          "3",
+          "서대문구"
+        ]
+      ]
+    },
+    "catalog-598ce860ac986c697efa8996": {
+      "address": "서울특별시 노원구 월계동 85-7 일원",
+      "coordinates": [
+        37.6192601,
+        127.0653469
+      ],
+      "outlineSource": "sales_plan",
+      "outlineDigest": "01fcf24cf82f52988ece8d193f89510c27de1f6740450422a9e842391dd9c65a",
+      "basis": "boundary",
+      "metres": 238.3,
+      "station": "석계",
+      "ref": "2",
+      "node": 3401296538,
+      "exitCoordinates": [
+        37.6152725,
+        127.0666264
+      ],
+      "officialLines": [
+        [
+          "6",
+          "노원구"
+        ]
+      ]
+    },
+    "catalog-9ac9aa45354121a7ec9768e8": {
+      "address": "서울특별시 용산구 독서당로 111 (한남동)",
+      "coordinates": [
+        37.536971796,
+        127.009490193
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "aaa633c3f09b92408eb94592cae903c51231746301b684006fbc875dd78b8d8b",
+      "basis": "boundary",
+      "metres": 588.4,
+      "station": "옥수",
+      "ref": "6",
+      "node": 3403605123,
+      "exitCoordinates": [
+        37.541789200000004,
+        127.0169675
+      ],
+      "officialLines": [
+        [
+          "3",
+          "성동구"
+        ]
+      ]
+    },
+    "catalog-ed08ad7506a7e1e8598ceb58": {
+      "address": "서울특별시 성동구 왕십리로 137 (성수동1가 721)",
+      "coordinates": [
+        37.550610188,
+        127.043074288
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "d9a9d54cb686a08638e716b33ec98b9148997c90d640a9d3034882b2b16110dc",
+      "basis": "boundary",
+      "metres": 331.9,
+      "station": "뚝섬",
+      "ref": "1",
+      "node": 3408545513,
+      "exitCoordinates": [
+        37.547656,
+        127.0464046
+      ],
+      "officialLines": [
+        [
+          "2",
+          "성동구"
+        ]
+      ]
+    },
+    "catalog-b231daf20a57763f90676041": {
+      "address": "서울특별시 마포구 토정로31길 23 (용강동 502)",
+      "coordinates": [
+        37.542343024,
+        126.94186895
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "b9242fb91816c6880e46723c73780a00341af008a1a23ddad2b491d80683e207",
+      "basis": "boundary",
+      "metres": 360.9,
+      "station": "마포",
+      "ref": "1",
+      "node": 3403218763,
+      "exitCoordinates": [
+        37.5395519,
+        126.94538010000001
+      ],
+      "officialLines": [
+        [
+          "5",
+          "마포구"
+        ]
+      ]
+    },
+    "catalog-dfe784369b7870d6f6594287": {
+      "address": "서울특별시 송파구 위례광장로 230 (장지동 884)",
+      "coordinates": [
+        37.479510362,
+        127.14370843
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "999d90e480bf97d60688e239dfceef8c8824c2d8809250162826f78b32740e33",
+      "basis": "boundary",
+      "metres": 1333.7,
+      "station": "거여",
+      "ref": "6",
+      "node": 3401426675,
+      "exitCoordinates": [
+        37.4926978,
+        127.14434800000001
+      ],
+      "officialLines": [
+        [
+          "5",
+          "송파구"
+        ]
+      ]
+    },
+    "catalog-4f6f3a9d3d2ef9b60cee35bd": {
+      "address": "서울특별시 강남구 영동대로 640 (삼성동 87)",
+      "coordinates": [
+        37.51828726,
+        127.059339837
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "ba531e91b74b67909208b807940c9e1e14117ebadb034018f63992d809970fa4",
+      "basis": "boundary",
+      "metres": 81.7,
+      "station": "청담",
+      "ref": "1",
+      "node": 3401324801,
+      "exitCoordinates": [
+        37.519688900000006,
+        127.05760240000001
+      ],
+      "officialLines": [
+        [
+          "7",
+          "강남구"
+        ]
+      ]
+    },
+    "catalog-cb4a44570dcb0c26ff987b41": {
+      "address": "서울특별시 서초구 방배천로18길 11 (방배동 424-28)",
+      "coordinates": [
+        37.483623145,
+        126.98444668
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "539fd31db8c86e7ae6f23369066810ec5a0cc3faaac01c6985822b1e0f18832d",
+      "basis": "boundary",
+      "metres": 133.5,
+      "station": "이수",
+      "ref": "7",
+      "node": 3401296506,
+      "exitCoordinates": [
+        37.484719000000005,
+        126.9818659
+      ],
+      "officialLines": [
+        [
+          "7",
+          "동작구"
+        ]
+      ]
+    },
+    "catalog-f8df8c9b99dc5e7a0b45b9e8": {
+      "address": "서울특별시 강남구 선릉로 206 (대치동 670)",
+      "coordinates": [
+        37.49279311,
+        127.055744497
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "f8e60113805e775a3ff12cc3798e498fa43cacd65f161c3ce945fdd6fc9dc056",
+      "basis": "boundary",
+      "metres": 3.4,
+      "station": "도곡",
+      "ref": "2",
+      "node": 1925380575,
+      "exitCoordinates": [
+        37.4912867,
+        127.05575180000001
+      ],
+      "officialLines": [
+        [
+          "3",
+          "강남구"
+        ]
+      ]
+    },
+    "catalog-1e10034f25519559aaced0be": {
+      "address": "서울특별시 강남구 언주로 123 (도곡동 464)",
+      "coordinates": [
+        37.486889893,
+        127.048897042
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "3b69edb0aa7907929c03b8424208a8b240563507509400160c5269d37ca0e534",
+      "basis": "boundary",
+      "metres": 71,
+      "station": "매봉",
+      "ref": "3",
+      "node": 3404836885,
+      "exitCoordinates": [
+        37.4866674,
+        127.0466253
+      ],
+      "officialLines": [
+        [
+          "3",
+          "강남구"
+        ]
+      ]
+    },
+    "catalog-011c416a41c2867d486fb52f": {
+      "address": "서울특별시 강남구 언주로 117 (도곡동 465)",
+      "coordinates": [
+        37.485327357,
+        127.049383425
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "9e2dd26056605307db58e31e25d648a572c5ddbc94ce15a88ed0a35d516cc189",
+      "basis": "boundary",
+      "metres": 180.7,
+      "station": "매봉",
+      "ref": "3",
+      "node": 3404836885,
+      "exitCoordinates": [
+        37.4866674,
+        127.0466253
+      ],
+      "officialLines": [
+        [
+          "3",
+          "강남구"
+        ]
+      ]
+    },
+    "catalog-d913290f73f5956ad513e9e6": {
+      "address": "서울특별시 강남구 일원로 127 (일원동 735)",
+      "coordinates": [
+        37.482434714,
+        127.08538038
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "562d55ae458d60c6faec77f5e174ef6712dfac1c874427d5cba470e42cfef426",
+      "basis": "boundary",
+      "metres": 0.5,
+      "station": "일원",
+      "ref": "4",
+      "node": 3404838212,
+      "exitCoordinates": [
+        37.483311900000004,
+        127.08523290000001
+      ],
+      "officialLines": [
+        [
+          "3",
+          "강남구"
+        ]
+      ]
+    },
+    "catalog-c511b6c4f4fca9135e3fc1d2": {
+      "address": "서울특별시 강남구 일원로14길 25 (일원동 719)",
+      "coordinates": [
+        37.483869281,
+        127.080870529
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "f97149c93eb5e9fa9a85775dc945b08a5d283747f348f407be5cf947289845ef",
+      "basis": "boundary",
+      "metres": 150.1,
+      "station": "일원",
+      "ref": "6",
+      "node": 3404838211,
+      "exitCoordinates": [
+        37.4840333,
+        127.08351610000001
+      ],
+      "officialLines": [
+        [
+          "3",
+          "강남구"
+        ]
+      ]
+    },
+    "catalog-20a159f0fa87a65ee2816a9e": {
+      "address": "서울특별시 강남구 광평로19길 15 (일원동 716)",
+      "coordinates": [
+        37.484851225,
+        127.085276833
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "acecced6731c7ec78f3af7efeee0cfe272e110577a1e45174ea143d5f84cd9a7",
+      "basis": "boundary",
+      "metres": 11.1,
+      "station": "일원",
+      "ref": "2",
+      "node": 3404838208,
+      "exitCoordinates": [
+        37.4837567,
+        127.08512460000001
+      ],
+      "officialLines": [
+        [
+          "3",
+          "강남구"
+        ]
+      ]
+    },
+    "catalog-dc34a53bdb8803c9caa0f8cd": {
+      "address": "서울특별시 광진구 아차산로36길 39 (자양동 783-1)",
+      "coordinates": [
+        37.536344639,
+        127.074602577
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "bc6c4fcecc251d03c113c90a48cdf173cbd45f7e5a18d5fa3edfb2689a87064b",
+      "basis": "boundary",
+      "metres": 405.8,
+      "station": "건대입구",
+      "ref": "4",
+      "node": 11465385629,
+      "exitCoordinates": [
+        37.540027300000006,
+        127.07102640000001
+      ],
+      "officialLines": [
+        [
+          "7",
+          "광진구"
+        ]
+      ]
+    },
+    "catalog-932953896e235819aa0690b4": {
+      "address": "서울특별시 은평구 통일로 796 (불광동 643)",
+      "coordinates": [
+        37.616531578,
+        126.926686062
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "88578870d9e80d3c81236923922f61fae53c33e2a23255d0665fcb5a7873a4cd",
+      "basis": "boundary",
+      "metres": 357.5,
+      "station": "연신내",
+      "ref": "3",
+      "node": 3401440833,
+      "exitCoordinates": [
+        37.6186523,
+        126.92171040000001
+      ],
+      "officialLines": [
+        [
+          "3",
+          "은평구"
+        ]
+      ]
+    },
+    "catalog-fc1a2d6641c1a50626368985": {
+      "address": "서울특별시 강서구 금낭화로23길 8 (방화동 817)",
+      "coordinates": [
+        37.579602941,
+        126.812182135
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "b6dbb1fdbe074c7ebbb8d0aea0731db36b487c9a17895fc719cb8ed04eac5400",
+      "basis": "boundary",
+      "metres": 160.3,
+      "station": "방화",
+      "ref": "4",
+      "node": 3403554787,
+      "exitCoordinates": [
+        37.5774435,
+        126.81228060000001
+      ],
+      "officialLines": [
+        [
+          "5",
+          "강서구"
+        ]
+      ]
+    },
+    "catalog-597d91cadcae0e21dfaa7323": {
+      "address": "서울특별시 강서구 방화대로45길 32 (방화동 875)",
+      "coordinates": [
+        37.574702375,
+        126.814975784
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "5bf0d81e6082cc0459726875d877f8e3597f00672a31bdf58fdf49b7222dd905",
+      "basis": "boundary",
+      "metres": 250.4,
+      "station": "방화",
+      "ref": "2",
+      "node": 3403554785,
+      "exitCoordinates": [
+        37.5771285,
+        126.8127752
+      ],
+      "officialLines": [
+        [
+          "5",
+          "강서구"
+        ]
+      ]
+    },
+    "catalog-28b2de8cad6dd8b23d8a9ed4": {
+      "address": "서울특별시 성동구 금호로 17 (금호동4가)",
+      "coordinates": [
+        37.546159168,
+        127.024043603
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "b2731b68cd568b42a76542f726ccdec1e0aacd62267a4a29fb1eca06863af261",
+      "basis": "boundary",
+      "metres": 620.1,
+      "station": "금호",
+      "ref": "2",
+      "node": 3413945329,
+      "exitCoordinates": [
+        37.5482351,
+        127.0163411
+      ],
+      "officialLines": [
+        [
+          "3",
+          "성동구"
+        ]
+      ]
+    },
+    "catalog-26195dd51c0459efd4401a04": {
+      "address": "서울특별시 영등포구 국제금융로7길 20 (여의도동)",
+      "coordinates": [
+        37.522151293,
+        126.93368433
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "0b64ca76eb83f879efa6318c358c4c93af75e076ccef6d1cc85fe05ddadf9ec0",
+      "basis": "boundary",
+      "metres": 365.4,
+      "station": "여의나루",
+      "ref": "4",
+      "node": 3403232531,
+      "exitCoordinates": [
+        37.5265718,
+        126.93275770000001
+      ],
+      "officialLines": [
+        [
+          "5",
+          "영등포구"
+        ]
+      ]
+    },
+    "catalog-ee208827c1cdb130d1197e35": {
+      "address": "서울특별시 강남구 남부순환로 2803 (도곡동 91-5)",
+      "coordinates": [
+        37.489778702,
+        127.050650628
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "fb0a4901dbab7c4fff48aac26d21cb53dde6bc6e5793bddc0814d956439e7dd8",
+      "basis": "boundary",
+      "metres": 289.5,
+      "station": "도곡",
+      "ref": "1",
+      "node": 1925380572,
+      "exitCoordinates": [
+        37.4909151,
+        127.05487830000001
+      ],
+      "officialLines": [
+        [
+          "3",
+          "강남구"
+        ]
+      ]
+    },
+    "catalog-7f6ea24477a4fbe781a01da4": {
+      "address": "서울특별시 강동구 고덕로 240 (명일동 44)",
+      "coordinates": [
+        37.553738812,
+        127.152109107
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "c9d3e1eddca37001e5194c59cbcbd22eda3e71105d6d2b9ed69f1edb81c4e224",
+      "basis": "boundary",
+      "metres": 20.7,
+      "station": "고덕",
+      "ref": "5",
+      "node": 3401477823,
+      "exitCoordinates": [
+        37.554828,
+        127.1534244
+      ],
+      "officialLines": [
+        [
+          "5",
+          "강동구"
+        ]
+      ]
+    },
+    "catalog-82c58beaec2eb8d0c0f57cfc": {
+      "address": "서울특별시 강동구 고덕로62길 76 (명일동 42)",
+      "coordinates": [
+        37.551154159,
+        127.151918929
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "35c2bcf952d7c1fc8679b3c8409d1e44c6957ef0b55b134611fdf2c9abd4c158",
+      "basis": "boundary",
+      "metres": 262.7,
+      "station": "고덕",
+      "ref": "5",
+      "node": 3401477823,
+      "exitCoordinates": [
+        37.554828,
+        127.1534244
+      ],
+      "officialLines": [
+        [
+          "5",
+          "강동구"
+        ]
+      ]
+    },
+    "catalog-2fdf5c205fa93a91516632e4": {
+      "address": "서울특별시 서대문구 이화여대8길 62 (북아현동 1009)",
+      "coordinates": [
+        37.559179083,
+        126.950108921
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "7984f04d57d62088f0b7781c806cfd79b0a371de10578351741202db71edd813",
+      "basis": "boundary",
+      "metres": 320.4,
+      "station": "이대",
+      "ref": "4",
+      "node": 3404904821,
+      "exitCoordinates": [
+        37.556871900000004,
+        126.9461923
+      ],
+      "officialLines": [
+        [
+          "2",
+          "서대문구"
+        ]
+      ]
+    },
+    "catalog-164d8a01c2580a3dd9abdf3c": {
+      "address": "서울특별시 강동구 올림픽로91길 30 (암사동 675)",
+      "coordinates": [
+        37.548849981,
+        127.12536705
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "ed0b05320a8925341aa5ff807d11599c276454ed9f2e1fdff583ff7a68d79b62",
+      "basis": "boundary",
+      "metres": 140.4,
+      "station": "암사",
+      "ref": "3",
+      "node": 3396455842,
+      "exitCoordinates": [
+        37.5499182,
+        127.1273266
+      ],
+      "officialLines": [
+        [
+          "8",
+          "강동구"
+        ]
+      ]
+    },
+    "catalog-f62fb402d90fbeb653c2c356": {
+      "address": "서울특별시 강남구 영동대로128길 15 (삼성동 79)",
+      "coordinates": [
+        37.5199747,
+        127.0596517
+      ],
+      "outlineSource": "osm",
+      "outlineDigest": "d7fcedb01965fc980d45f71f70256963b175b30b03585901911999ea03d7e125",
+      "basis": "boundary",
+      "metres": 106.5,
+      "station": "청담",
+      "ref": "1",
+      "node": 3401324801,
+      "exitCoordinates": [
+        37.519688900000006,
+        127.05760240000001
+      ],
+      "officialLines": [
+        [
+          "7",
+          "강남구"
+        ]
+      ]
+    },
+    "catalog-640b38f5bf67d0fd900fa6f7": {
+      "address": "서울특별시 영등포구 여의나루로 7 (여의도동 28)",
+      "coordinates": [
+        37.520651,
+        126.9207006
+      ],
+      "outlineSource": "osm",
+      "outlineDigest": "5f43fba78ad802504e6c16ef6b9e7e0815d242a8cd14848d2573f94c51446e12",
+      "basis": "boundary",
+      "metres": 134.1,
+      "station": "여의도",
+      "ref": "1",
+      "node": 3396415979,
+      "exitCoordinates": [
+        37.521522600000004,
+        126.92373110000001
+      ],
+      "officialLines": [
+        [
+          "5",
+          "영등포구"
+        ]
+      ]
+    },
+    "catalog-2d1712769a6cd8421f0c4a91": {
+      "address": "서울특별시 성동구 독서당로 156 (옥수동 220-1)",
+      "coordinates": [
+        37.539739836,
+        127.014157788
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "16d73fa19118b1626df5982869e3ecdc85913dd2a5a779750a2e04fc53186020",
+      "basis": "boundary",
+      "metres": 170.1,
+      "station": "옥수",
+      "ref": "6",
+      "node": 3403605123,
+      "exitCoordinates": [
+        37.541789200000004,
+        127.0169675
+      ],
+      "officialLines": [
+        [
+          "3",
+          "성동구"
+        ]
+      ]
+    },
+    "catalog-3dc7839829b50407a5a49d6b": {
+      "address": "서울특별시 용산구 서빙고로 67·69 (용산동5가 24·24-1)",
+      "coordinates": [
+        37.524278,
+        126.970685
+      ],
+      "outlineSource": "osm",
+      "outlineDigest": "8b2e42576ede2a808818723224d7ed8c0b313cc0de585a69ce700c694f89ec9a",
+      "basis": "boundary",
+      "metres": 0,
+      "station": "이촌",
+      "ref": "1",
+      "node": 3403175973,
+      "exitCoordinates": [
+        37.5228632,
+        126.9733281
+      ],
+      "officialLines": [
+        [
+          "4",
+          "용산구"
+        ]
+      ]
+    },
+    "catalog-ad373f34aca1895cbc5976dc": {
+      "address": "서울특별시 용산구 서빙고로 35 (한강로3가 63-389)",
+      "coordinates": [
+        37.525164,
+        126.969498
+      ],
+      "outlineSource": "osm",
+      "outlineDigest": "6f21922719af7b2c607f75286fe42862dd26a2b26daa06e9e44cf47143dc91ad",
+      "basis": "boundary",
+      "metres": 319.2,
+      "station": "신용산",
+      "ref": "2",
+      "node": 3403175968,
+      "exitCoordinates": [
+        37.5284457,
+        126.96752000000001
+      ],
+      "officialLines": [
+        [
+          "4",
+          "용산구"
+        ]
+      ]
+    },
+    "catalog-3e85dabbaed18e2298e62ec7": {
+      "address": "서울특별시 마포구 토정로31길 24 (용강동 508)",
+      "coordinates": [
+        37.541663869,
+        126.943227994
+      ],
+      "outlineSource": "osm",
+      "outlineDigest": "1cad972d9d5ace5544b6531650c655ce5f95cc3202fb15a9a539f385f96ef92c",
+      "basis": "boundary",
+      "metres": 154.9,
+      "station": "마포",
+      "ref": "2",
+      "node": 3403218762,
+      "exitCoordinates": [
+        37.5400051,
+        126.9461181
+      ],
+      "officialLines": [
+        [
+          "5",
+          "마포구"
+        ]
+      ]
+    },
+    "catalog-b322aac0280f35453c4ee2ad": {
+      "address": "서울특별시 성동구 고산자로2길 71",
+      "coordinates": [
+        37.5576522,
+        127.037622
+      ],
+      "outlineSource": "sales_plan",
+      "outlineDigest": "52c31a48a2e84b5bf809ddc2205a337270742e1806d5fb392fdcd0e5bc693e4d",
+      "basis": "boundary",
+      "metres": 304.8,
+      "station": "왕십리",
+      "ref": "6-1",
+      "node": 3403004995,
+      "exitCoordinates": [
+        37.5610281,
+        127.03762510000001
+      ],
+      "officialLines": [
+        [
+          "2",
+          "성동구"
+        ]
+      ]
+    },
+    "catalog-f5fe1acece67ceed18e9c35b": {
+      "address": "서울특별시 성동구 한림말길 50 (옥수동 100)",
+      "coordinates": [
+        37.540028,
+        127.016339
+      ],
+      "outlineSource": "osm",
+      "outlineDigest": "f5494687b8948e992348fd8e427ca2524d69217b11b699bac3b682df73ba9f3d",
+      "basis": "boundary",
+      "metres": 40.2,
+      "station": "옥수",
+      "ref": "3",
+      "node": 3403605128,
+      "exitCoordinates": [
+        37.5412063,
+        127.01758960000001
+      ],
+      "officialLines": [
+        [
+          "3",
+          "성동구"
+        ]
+      ]
+    },
+    "catalog-d8e2509bda8bbb42f085de41": {
+      "address": "서울특별시 강동구 상암로 225",
+      "coordinates": [
+        37.5472116,
+        127.1477263
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "79912e9ece33cfa5d0071e972923304632c27f5d472fad611ec5441abd8ec4e0",
+      "basis": "boundary",
+      "metres": 250.4,
+      "station": "굽은다리",
+      "ref": "3",
+      "node": 3401477829,
+      "exitCoordinates": [
+        37.5459679,
+        127.14322290000001
+      ],
+      "officialLines": [
+        [
+          "5",
+          "강동구"
+        ]
+      ]
+    },
+    "catalog-369cafb253a99731a0156f53": {
+      "address": "서울특별시 서대문구 북아현로1길 50",
+      "coordinates": [
+        37.56021181,
+        126.952120777
+      ],
+      "outlineSource": "seoul_kras",
+      "outlineDigest": "0a483d945f9e769c5203b7cc5bea0d590e7940b80e449235bc14a958245d4951",
+      "basis": "boundary",
+      "metres": 262.4,
+      "station": "아현",
+      "ref": "1",
+      "node": 3404904761,
+      "exitCoordinates": [
+        37.5575921,
+        126.95594310000001
+      ],
+      "officialLines": [
+        [
+          "2",
+          "서대문구"
+        ]
+      ]
+    },
+    "catalog-80de6b2cca05dba7cdc30af2": {
+      "address": "서울특별시 영등포구 신길로28길 25",
+      "coordinates": [
+        37.503191,
+        126.913341
+      ],
+      "outlineSource": "seoul_kras",
+      "outlineDigest": "11cb523dbc322e096bed4c1da8be2404bba9d5b3506d65285171703083ddd750",
+      "basis": "boundary",
+      "metres": 271.3,
+      "station": "신풍",
+      "ref": "6",
+      "node": 3401287159,
+      "exitCoordinates": [
+        37.5001635,
+        126.9111742
+      ],
+      "officialLines": [
+        [
+          "7",
+          "영등포구"
+        ]
+      ]
+    },
+    "A10023099": {
+      "address": "서울특별시 광진구 뚝섬로 467",
+      "coordinates": [
+        37.5378925,
+        127.0627946
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "9baf718f6dfb036cf2b7d2f60e6106c3dd5f08dfcf867bd93ef34f0c60e0aa9e",
+      "basis": "boundary",
+      "metres": 518.6,
+      "station": "건대입구",
+      "ref": "6",
+      "node": 3401331719,
+      "exitCoordinates": [
+        37.5405559,
+        127.06839550000001
+      ],
+      "officialLines": [
+        [
+          "2",
+          "광진구"
+        ]
+      ]
+    },
+    "A10020081": {
+      "address": "서울특별시 동대문구 제기로 109",
+      "coordinates": [
+        37.5870922,
+        127.0444551
+      ],
+      "outlineSource": "sales_plan",
+      "outlineDigest": "eb4c2dcaa6c9928067f191c66d3f15e92170eea3e12caf84ab88318bd3212ca9",
+      "basis": "boundary",
+      "metres": 676.4,
+      "station": "청량리",
+      "ref": "3",
+      "node": 3404991233,
+      "exitCoordinates": [
+        37.5808564,
+        127.04594630000001
+      ],
+      "officialLines": [
+        [
+          "1",
+          "동대문구"
+        ]
+      ]
+    },
+    "catalog-ac34d79510a8d843bcd11809": {
+      "address": "서울특별시 성북구 장위동 25-55 일원",
+      "coordinates": [
+        37.615806,
+        127.058852
+      ],
+      "outlineSource": "sales_plan",
+      "outlineDigest": "c63177835e3eeeba037e0706ff7e7a08c25f094f067a4360496f348366ef0622",
+      "basis": "boundary",
+      "metres": 152,
+      "station": "석계",
+      "ref": "7",
+      "node": 3401296542,
+      "exitCoordinates": [
+        37.6144085,
+        127.06513570000001
+      ],
+      "officialLines": [
+        [
+          "6",
+          "성북구"
+        ]
+      ]
+    },
+    "catalog-0308dd405ac56483572347af": {
+      "address": "서울특별시 종로구 평동 233",
+      "coordinates": [
+        37.568711342,
+        126.965968038
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "5b0a8d206e5e39a113a99d79e87af124fe202589e3176e6db6a09b2ffddf4260",
+      "basis": "boundary",
+      "metres": 155,
+      "station": "서대문",
+      "ref": "3",
+      "node": 3403203398,
+      "exitCoordinates": [
+        37.566360800000005,
+        126.9666954
+      ],
+      "officialLines": [
+        [
+          "5",
+          "종로구"
+        ]
+      ]
+    },
+    "catalog-154e8ea3eb153754a761266a": {
+      "address": "서울특별시 동작구 사당로23길 112 (사당동)",
+      "coordinates": [
+        37.488521618,
+        126.973247528
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "023c32596dc8cdd5a7035f572cd042a5d9edd00976ebeccd6aa4f2ab75b23b18",
+      "basis": "boundary",
+      "metres": 354,
+      "station": "남성",
+      "ref": "4",
+      "node": 3401294938,
+      "exitCoordinates": [
+        37.4843447,
+        126.97220130000001
+      ],
+      "officialLines": [
+        [
+          "7",
+          "동작구"
+        ]
+      ]
+    },
+    "catalog-1839052fc54bfa19dd666c84": {
+      "address": "서울특별시 강서구 양천로6길 28 (방화동)",
+      "coordinates": [
+        37.570674147,
+        126.807145817
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "0feec0cbea296cdffd74381c5af298e012c620e4490eeb519cba41d4566f5874",
+      "basis": "boundary",
+      "metres": 19.8,
+      "station": "개화산",
+      "ref": "1",
+      "node": 3403547102,
+      "exitCoordinates": [
+        37.5720933,
+        126.8062718
+      ],
+      "officialLines": [
+        [
+          "5",
+          "강서구"
+        ]
+      ]
+    },
+    "catalog-1916c46bb9f2a7f776bc6d75": {
+      "address": "서울특별시 동작구 양녕로 220 (상도동)",
+      "coordinates": [
+        37.500702451,
+        126.946753594
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "876b593c3a9882fc5446e08263411177e9118bfa14c27d0c64b878b7a4f7bab4",
+      "basis": "boundary",
+      "metres": 132.4,
+      "station": "상도",
+      "ref": "1",
+      "node": 3401294930,
+      "exitCoordinates": [
+        37.5028601,
+        126.947697
+      ],
+      "officialLines": [
+        [
+          "7",
+          "동작구"
+        ]
+      ]
+    },
+    "catalog-1dad99426cc50deab3f90db1": {
+      "address": "서울특별시 은평구 은평로 240 (응암동)",
+      "coordinates": [
+        37.599499598,
+        126.934498631
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "43be714668ab30603ba79884cd31c624df57ccc390b0fa5fca976f72b4ffec29",
+      "basis": "boundary",
+      "metres": 16.6,
+      "station": "녹번",
+      "ref": "3",
+      "node": 3403538900,
+      "exitCoordinates": [
+        37.600793,
+        126.9354122
+      ],
+      "officialLines": [
+        [
+          "3",
+          "은평구"
+        ]
+      ]
+    },
+    "catalog-2fdf0cdd5fcf5096759c04dc": {
+      "address": "서울특별시 영등포구 국제금융로 39 (여의도동)",
+      "coordinates": [
+        37.524100583,
+        126.92981729
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "b18976603f2e4f4e53e309be6fe8888c551470653dc0a5b7fe3801b1fb1d859f",
+      "basis": "boundary",
+      "metres": 311.5,
+      "station": "여의나루",
+      "ref": "1",
+      "node": 3403232530,
+      "exitCoordinates": [
+        37.5269648,
+        126.9322458
+      ],
+      "officialLines": [
+        [
+          "5",
+          "영등포구"
+        ]
+      ]
+    },
+    "catalog-34d03df2c5526c987fce3200": {
+      "address": "서울특별시 은평구 통일로 610 (녹번동)",
+      "coordinates": [
+        37.601743309,
+        126.936822028
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "128f3e008e2a5ca01288f4571213aebd9d431d36f4d8ce852ce337b7a71c2bcc",
+      "basis": "boundary",
+      "metres": 16.7,
+      "station": "녹번",
+      "ref": "1",
+      "node": 3403538897,
+      "exitCoordinates": [
+        37.6015493,
+        126.93564850000001
+      ],
+      "officialLines": [
+        [
+          "3",
+          "은평구"
+        ]
+      ]
+    },
+    "catalog-363f79b7db6549153033b23d": {
+      "address": "경기도 성남시 수정구 희망로 531 (신흥동)",
+      "coordinates": [
+        37.449515978,
+        127.151816176
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "c6141e5823eef4da081db8bb84d7df5d34e5ac80bea7b7ce52565c8b35dce2f2",
+      "basis": "boundary",
+      "metres": 481.3,
+      "station": "단대오거리",
+      "ref": "5",
+      "node": 3401171642,
+      "exitCoordinates": [
+        37.4454067,
+        127.1563105
+      ],
+      "officialLines": [
+        [
+          "8",
+          "성남시"
+        ]
+      ]
+    },
+    "catalog-3c52641af5fb62f9ebdca293": {
+      "address": "서울특별시 은평구 불광로2길 7 (불광동)",
+      "coordinates": [
+        37.611774981,
+        126.93418186
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "a6b2d9d6161fe9dc5ded6d41b18aabf51e8875972789ee5d152d01ae9e4b2432",
+      "basis": "boundary",
+      "metres": 242.3,
+      "station": "불광",
+      "ref": "9",
+      "node": 3401440821,
+      "exitCoordinates": [
+        37.6109658,
+        126.9298995
+      ],
+      "officialLines": [
+        [
+          "6",
+          "은평구"
+        ]
+      ]
+    },
+    "catalog-41841e89aed422deb3836011": {
+      "address": "서울특별시 강남구 압구정로 113 (압구정동)",
+      "coordinates": [
+        37.523722316,
+        127.018962569
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "20051effc998ad6b53040c3cc4aafc1ed7695d8d69b1e2fd7657ebfb9b3f36db",
+      "basis": "boundary",
+      "metres": 677.5,
+      "station": "압구정",
+      "ref": "4",
+      "node": 3403630027,
+      "exitCoordinates": [
+        37.5255692,
+        127.02825030000001
+      ],
+      "officialLines": [
+        [
+          "3",
+          "강남구"
+        ]
+      ]
+    },
+    "catalog-4e4fd8591d77bf1a60579fc8": {
+      "address": "서울특별시 송파구 양산로4길 8 (거여동)",
+      "coordinates": [
+        37.489237733,
+        127.143830017
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "2ebb1e13ddcb7237dcaff4eaa9b7af26acc19aaf0835077a402ac84ceb27b164",
+      "basis": "boundary",
+      "metres": 310,
+      "station": "거여",
+      "ref": "6",
+      "node": 3401426675,
+      "exitCoordinates": [
+        37.4926978,
+        127.14434800000001
+      ],
+      "officialLines": [
+        [
+          "5",
+          "송파구"
+        ]
+      ]
+    },
+    "catalog-51e83fbe3b4d4fd840dc5c9b": {
+      "address": "서울특별시 강동구 천호대로 1050 (성내동)",
+      "coordinates": [
+        37.536407852,
+        127.128211203
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "d598c2ab28487f8a3cf6033cc486bfe1106c30448291352c5ebece04ad3378c5",
+      "basis": "boundary",
+      "metres": 300.8,
+      "station": "천호",
+      "ref": "5",
+      "node": 3396455851,
+      "exitCoordinates": [
+        37.5382553,
+        127.12504170000001
+      ],
+      "officialLines": [
+        [
+          "5",
+          "강동구"
+        ]
+      ]
+    },
+    "catalog-5d74e47161b6e725d8e9cf50": {
+      "address": "서울특별시 서초구 잠원로 117 (잠원동)",
+      "coordinates": [
+        37.514615702,
+        127.007157171
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "1e9d0cdee34c9f201b009be2b132fdcc84f3188c7f850cb31e10aeddbc55e848",
+      "basis": "boundary",
+      "metres": 355.9,
+      "station": "잠원",
+      "ref": "3",
+      "node": 3403630038,
+      "exitCoordinates": [
+        37.512807200000005,
+        127.0109944
+      ],
+      "officialLines": [
+        [
+          "3",
+          "서초구"
+        ]
+      ]
+    },
+    "catalog-6141e06d2a6a12de9c905eae": {
+      "address": "서울특별시 강남구 청담동 134-38",
+      "coordinates": [
+        37.523601254,
+        127.05719516
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "7e52fba4081ea878567e2a5e3d4d757ae43c17ad102aa213830ffea3e9d2df9c",
+      "basis": "boundary",
+      "metres": 220.1,
+      "station": "청담",
+      "ref": "14",
+      "node": 3401324802,
+      "exitCoordinates": [
+        37.520447600000004,
+        127.05718610000001
+      ],
+      "officialLines": [
+        [
+          "7",
+          "강남구"
+        ]
+      ]
+    },
+    "catalog-61a0011004d5d8fff4a4f235": {
+      "address": "서울특별시 관악구 은천로33길 5 (봉천동)",
+      "coordinates": [
+        37.487204878,
+        126.950991114
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "c45cf32017bada171b2e318406e7c764ffe43bd75b103c2f462cd9b214ffa6fa",
+      "basis": "boundary",
+      "metres": 543.3,
+      "station": "서울대입구",
+      "ref": "6",
+      "node": 3404830008,
+      "exitCoordinates": [
+        37.4816395,
+        126.95269150000001
+      ],
+      "officialLines": [
+        [
+          "2",
+          "관악구"
+        ]
+      ]
+    },
+    "catalog-65fbce84c68c2779a93d7b1d": {
+      "address": "서울특별시 동대문구 서울시립대로 14 (답십리동)",
+      "coordinates": [
+        37.572371212,
+        127.045986251
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "2ecbb58e392136925a87601040cc2cc8bc21bc496193e724cda897e44c6147c2",
+      "basis": "boundary",
+      "metres": 201.9,
+      "station": "신답",
+      "ref": "1",
+      "node": 3404934163,
+      "exitCoordinates": [
+        37.569855700000005,
+        127.04736220000001
+      ],
+      "officialLines": [
+        [
+          "2",
+          "성동구"
+        ]
+      ]
+    },
+    "catalog-6721714fa666fb74ace10503": {
+      "address": "서울특별시 서대문구 홍은중앙로3길 9 (홍은동)",
+      "coordinates": [
+        37.598019132,
+        126.945444549
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "4bacd4c1826905944aa798abacfb047829a7698c9503ac87455860d004b0cbb0",
+      "basis": "boundary",
+      "metres": 748.8,
+      "station": "녹번",
+      "ref": "2",
+      "node": 3403538901,
+      "exitCoordinates": [
+        37.600681300000005,
+        126.9360944
+      ],
+      "officialLines": [
+        [
+          "3",
+          "은평구"
+        ]
+      ]
+    },
+    "catalog-67b5201a85a883c0960d8c04": {
+      "address": "서울특별시 송파구 양산로4길 16 (거여동)",
+      "coordinates": [
+        37.488887648,
+        127.145318056
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "5eb69e3b3dcc9f532c965b41e7efc1648152ed0f864c66cd65a7212b8f26afa6",
+      "basis": "boundary",
+      "metres": 348.5,
+      "station": "거여",
+      "ref": "6",
+      "node": 3401426675,
+      "exitCoordinates": [
+        37.4926978,
+        127.14434800000001
+      ],
+      "officialLines": [
+        [
+          "5",
+          "송파구"
+        ]
+      ]
+    },
+    "catalog-67ff1c1902a78a8e0ac4f7c0": {
+      "address": "서울특별시 강동구 천호대로 1077 (천호동)",
+      "coordinates": [
+        37.537234263,
+        127.131967612
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "222d25bc51e94c4207d26e8b79e3ad6dd1fc82099bf43d5f2cc03c06858e1ee2",
+      "basis": "boundary",
+      "metres": 2,
+      "station": "강동",
+      "ref": "1",
+      "node": 3401499299,
+      "exitCoordinates": [
+        37.5361604,
+        127.1322107
+      ],
+      "officialLines": [
+        [
+          "5",
+          "강동구"
+        ]
+      ]
+    },
+    "catalog-6a96ff690620a8e0087fd06d": {
+      "address": "서울특별시 은평구 불광로 64 (불광동)",
+      "coordinates": [
+        37.612947869,
+        126.933257383
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "6d0b6634989fad00b227b4bfbf78c5aec83d4897f78b5c6eebfc47d0d90ad39c",
+      "basis": "boundary",
+      "metres": 260.6,
+      "station": "불광",
+      "ref": "9",
+      "node": 3401440821,
+      "exitCoordinates": [
+        37.6109658,
+        126.9298995
+      ],
+      "officialLines": [
+        [
+          "6",
+          "은평구"
+        ]
+      ]
+    },
+    "catalog-7442b20dad0737218db7df6a": {
+      "address": "서울특별시 강남구 광평로10길 6 (일원동)",
+      "coordinates": [
+        37.481890067,
+        127.077510609
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "1d2a80b38e61139fdfd4ed1704d0cb6bd3d0d172b723e40b1d723bd5c28c66d4",
+      "basis": "boundary",
+      "metres": 364.7,
+      "station": "일원",
+      "ref": "6",
+      "node": 3404838211,
+      "exitCoordinates": [
+        37.4840333,
+        127.08351610000001
+      ],
+      "officialLines": [
+        [
+          "3",
+          "강남구"
+        ]
+      ]
+    },
+    "catalog-9526f2b22cb93c57ca270f75": {
+      "address": "서울특별시 성동구 금호로 15 (금호동4가)",
+      "coordinates": [
+        37.544755887,
+        127.022456676
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "ff0ef4126309aa6a2b4481c486c461978701d08e505a09e2e4911ac3b9346270",
+      "basis": "boundary",
+      "metres": 391.8,
+      "station": "옥수",
+      "ref": "1",
+      "node": 3403605124,
+      "exitCoordinates": [
+        37.5420857,
+        127.01743780000001
+      ],
+      "officialLines": [
+        [
+          "3",
+          "성동구"
+        ]
+      ]
+    },
+    "catalog-97735913f4ecd57db8a8da45": {
+      "address": "서울특별시 강남구 광평로10길 15 (일원동)",
+      "coordinates": [
+        37.482127156,
+        127.081017416
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "80ad2ce450c6c756e2d56b5cd654cb7b75cd7303c0f5513d5ec50e67389947c2",
+      "basis": "boundary",
+      "metres": 92.3,
+      "station": "일원",
+      "ref": "5",
+      "node": 3404838213,
+      "exitCoordinates": [
+        37.4832647,
+        127.084816
+      ],
+      "officialLines": [
+        [
+          "3",
+          "강남구"
+        ]
+      ]
+    },
+    "catalog-9b17ced866d082309d2f3cfd": {
+      "address": "서울특별시 서대문구 이화여대길 50-12 (대현동)",
+      "coordinates": [
+        37.559518501,
+        126.947958571
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "56cae143c63436afe1bee169cef7a6f099e685df8ab0715759db04f0904464ef",
+      "basis": "boundary",
+      "metres": 203.1,
+      "station": "이대",
+      "ref": "3",
+      "node": 3404904820,
+      "exitCoordinates": [
+        37.5570497,
+        126.9459597
+      ],
+      "officialLines": [
+        [
+          "2",
+          "서대문구"
+        ]
+      ]
+    },
+    "catalog-9e7c69413f7f46664d541546": {
+      "address": "서울특별시 마포구 토정로 158 (하중동)",
+      "coordinates": [
+        37.544817317,
+        126.928531489
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "d77f962d77e74fef8035ee79d067b303142c099b1e01cc83eb211f1c61671ae4",
+      "basis": "boundary",
+      "metres": 245.2,
+      "station": "광흥창",
+      "ref": "6",
+      "node": 3401440068,
+      "exitCoordinates": [
+        37.5472534,
+        126.9310818
+      ],
+      "officialLines": [
+        [
+          "6",
+          "마포구"
+        ]
+      ]
+    },
+    "catalog-a7caad5bc6e9b1b0a2c02058": {
+      "address": "서울특별시 서초구 잠원로 60 (잠원동)",
+      "coordinates": [
+        37.51014214,
+        127.008401526
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "455a446f6bafaf50fcf15211e07a6887eef476669ce104ed6e4ea34317e36f6f",
+      "basis": "boundary",
+      "metres": 171.3,
+      "station": "반포",
+      "ref": "4",
+      "node": 3401312753,
+      "exitCoordinates": [
+        37.5078911,
+        127.0102396
+      ],
+      "officialLines": [
+        [
+          "7",
+          "서초구"
+        ]
+      ]
+    },
+    "catalog-aaaa54d1bc7995c8c0ac4e8f": {
+      "address": "서울특별시 양천구 중앙로29길 11 (신정동)",
+      "coordinates": [
+        37.516523265,
+        126.852946405
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "4db361ee7b432c7997ee0486560030ecdffee1b42c553b5c544f0721714ab9fc",
+      "basis": "boundary",
+      "metres": 219.2,
+      "station": "신정네거리",
+      "ref": "1",
+      "node": 3403611853,
+      "exitCoordinates": [
+        37.5192489,
+        126.85316320000001
+      ],
+      "officialLines": [
+        [
+          "2",
+          "양천구"
+        ]
+      ]
+    },
+    "catalog-aecf06461efb62b6673357ab": {
+      "address": "서울특별시 동작구 성대로 164 (상도동)",
+      "coordinates": [
+        37.49753779,
+        126.939060273
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "11276a66ed3e0be54d4a057254b1ceb51310f5b567b80b8054e44ec9e56451e3",
+      "basis": "boundary",
+      "metres": 632.7,
+      "station": "장승배기",
+      "ref": "3",
+      "node": 3401292646,
+      "exitCoordinates": [
+        37.5042245,
+        126.93813220000001
+      ],
+      "officialLines": [
+        [
+          "7",
+          "동작구"
+        ]
+      ]
+    },
+    "catalog-af471889833315ca254cf9c2": {
+      "address": "서울특별시 서대문구 통일로 319 (홍제동)",
+      "coordinates": [
+        37.578420834,
+        126.951460818
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "2e141af92b1214a98c7609776073ec796b4d9dc0159932a070cfee307432cb6e",
+      "basis": "boundary",
+      "metres": 351.5,
+      "station": "무악재",
+      "ref": "3",
+      "node": 1831648736,
+      "exitCoordinates": [
+        37.582090400000006,
+        126.9503581
+      ],
+      "officialLines": [
+        [
+          "3",
+          "서대문구"
+        ]
+      ]
+    },
+    "catalog-ba85d020d0665b971dbf9884": {
+      "address": "서울특별시 성동구 성수일로4길 26 (성수동2가)",
+      "coordinates": [
+        37.541234341,
+        127.052138925
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "8dd5637d9b76609c583d5542367b33c835ca9ec333c41d4f42456181676df16e",
+      "basis": "boundary",
+      "metres": 382.2,
+      "station": "성수",
+      "ref": "4",
+      "node": 3404887384,
+      "exitCoordinates": [
+        37.5447446,
+        127.0550065
+      ],
+      "officialLines": [
+        [
+          "2",
+          "성동구"
+        ]
+      ]
+    },
+    "catalog-be7753b48518f0977bf97827": {
+      "address": "서울특별시 마포구 독막로42길 2 (염리동)",
+      "coordinates": [
+        37.543325991,
+        126.945184426
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "73d87d5fb8721a804c4d6908a9576dcb6dc1683e8353a34764e467f13b04c1bb",
+      "basis": "boundary",
+      "metres": 274.7,
+      "station": "마포",
+      "ref": "2",
+      "node": 3403218762,
+      "exitCoordinates": [
+        37.5400051,
+        126.9461181
+      ],
+      "officialLines": [
+        [
+          "5",
+          "마포구"
+        ]
+      ]
+    },
+    "catalog-bfc52d7f45a1f6eceeb5a681": {
+      "address": "서울특별시 성북구 보문로26길 17 (보문동1가)",
+      "coordinates": [
+        37.587208751,
+        127.019565301
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "967e9ad798ef815bac055c468b3314d3d7df8bbb0c53bcf4d3aca98af5a2d9cc",
+      "basis": "boundary",
+      "metres": 36,
+      "station": "보문",
+      "ref": "4",
+      "node": 3401296577,
+      "exitCoordinates": [
+        37.5854772,
+        127.0196576
+      ],
+      "officialLines": [
+        [
+          "6",
+          "성북구"
+        ]
+      ]
+    },
+    "catalog-c4901254e5eab4e1031984c1": {
+      "address": "서울특별시 마포구 현석동 225",
+      "coordinates": [
+        37.54321139,
+        126.935550983
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "88de61130c8f8d0c6b821db0c58379824396b0ecf650035a105a17aaef494a8a",
+      "basis": "boundary",
+      "metres": 362.4,
+      "station": "광흥창",
+      "ref": "4",
+      "node": 3401440066,
+      "exitCoordinates": [
+        37.5473263,
+        126.93323720000001
+      ],
+      "officialLines": [
+        [
+          "6",
+          "마포구"
+        ]
+      ]
+    },
+    "catalog-d03ee9a530e60e14b839f3f5": {
+      "address": "서울특별시 종로구 동망산길 47 (숭인동)",
+      "coordinates": [
+        37.580977262,
+        127.015927683
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "ad24cd0a1d1133b00003056f7fa472bb03044bb4d9744101bab3c71432568bbb",
+      "basis": "boundary",
+      "metres": 31.4,
+      "station": "창신",
+      "ref": "3",
+      "node": 3401296581,
+      "exitCoordinates": [
+        37.579945800000004,
+        127.01539520000001
+      ],
+      "officialLines": [
+        [
+          "6",
+          "종로구"
+        ]
+      ]
+    },
+    "catalog-e30fda3b1d3b4dc050eceb2f": {
+      "address": "경기도 성남시 중원구 광명로 206 (중앙동)",
+      "coordinates": [
+        37.440745929,
+        127.151542353
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "aad922378c8bb23e18fa88b48193b061aa00107efb92e3c81dea9aff94ad01f7",
+      "basis": "boundary",
+      "metres": 189.1,
+      "station": "신흥",
+      "ref": "1",
+      "node": 3401171645,
+      "exitCoordinates": [
+        37.440844500000004,
+        127.1480576
+      ],
+      "officialLines": [
+        [
+          "8",
+          "성남시"
+        ]
+      ]
+    },
+    "catalog-e358b731595a05205fa061ed": {
+      "address": "서울특별시 서초구 서초중앙로24길 33 (서초동)",
+      "coordinates": [
+        37.496644939,
+        127.017214134
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "922b108016214b76ab5c2e78c482c63c1673e5d1ce09d7c24ee37af2f8da0c53",
+      "basis": "boundary",
+      "metres": 190.1,
+      "station": "교대",
+      "ref": "4",
+      "node": 3403630049,
+      "exitCoordinates": [
+        37.4943523,
+        127.01542830000001
+      ],
+      "officialLines": [
+        [
+          "2",
+          "서초구"
+        ]
+      ]
+    },
+    "catalog-e7f98fc8d9562c9ed7f49bcb": {
+      "address": "서울특별시 마포구 마포대로24길 16 (아현동)",
+      "coordinates": [
+        37.553014031,
+        126.958517136
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "f87b8c1bb3e9d545195928b6e4bcd1d3e0e24a3065d72984a34255c809fa5785",
+      "basis": "boundary",
+      "metres": 35.8,
+      "station": "애오개",
+      "ref": "3",
+      "node": 3403210161,
+      "exitCoordinates": [
+        37.553251700000004,
+        126.95678780000001
+      ],
+      "officialLines": [
+        [
+          "5",
+          "마포구"
+        ]
+      ]
+    },
+    "catalog-f19b8c2e66b4817688cb3b7b": {
+      "address": "서울특별시 서대문구 통일로 510 (홍은동)",
+      "coordinates": [
+        37.593382707,
+        126.94161707
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "c61acd1bd489d2d48ed1ad20985fe81686475f68549b9c6d1c432a187fe53528",
+      "basis": "boundary",
+      "metres": 328.8,
+      "station": "홍제",
+      "ref": "1",
+      "node": 3403538902,
+      "exitCoordinates": [
+        37.5893801,
+        126.9436665
+      ],
+      "officialLines": [
+        [
+          "3",
+          "서대문구"
+        ]
+      ]
+    },
+    "catalog-fa9336b6ef61283292c3380d": {
+      "address": "서울특별시 용산구 이촌로64길 15 (이촌동)",
+      "coordinates": [
+        37.519947539,
+        126.971107285
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "af48b899182f33a2b6d268e3974abdc998b535725162656ed62cc3b2b4294ce0",
+      "basis": "boundary",
+      "metres": 246.4,
+      "station": "이촌",
+      "ref": "4",
+      "node": 3403175978,
+      "exitCoordinates": [
+        37.5222836,
+        126.97341030000001
+      ],
+      "officialLines": [
+        [
+          "4",
+          "용산구"
+        ]
+      ]
+    },
+    "catalog-ff3eb283f5c4103dc642f834": {
+      "address": "서울특별시 은평구 불광로2길 33 (불광동)",
+      "coordinates": [
+        37.612646738,
+        126.937009548
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "62016654b80b280d4393803532dd10c27d4673823b82474e9e58066de0866663",
+      "basis": "boundary",
+      "metres": 488,
+      "station": "불광",
+      "ref": "9",
+      "node": 3401440821,
+      "exitCoordinates": [
+        37.6109658,
+        126.9298995
+      ],
+      "officialLines": [
+        [
+          "6",
+          "은평구"
+        ]
+      ]
+    },
+    "A13302001": {
+      "address": "서울특별시 성동구 무학로 50",
+      "coordinates": [
+        37.568791369,
+        127.031794448
+      ],
+      "outlineSource": "osm",
+      "outlineDigest": "fa132899944131b90d6bbed0d7873554e04b1be14da774b4a3a113d2454c0d87",
+      "basis": "boundary",
+      "metres": 355.8,
+      "station": "상왕십리",
+      "ref": "1",
+      "node": 3404901178,
+      "exitCoordinates": [
+        37.5647399,
+        127.02914910000001
+      ],
+      "officialLines": [
+        [
+          "2",
+          "성동구"
+        ]
+      ]
+    },
+    "A13373301": {
+      "address": "서울특별시 성동구 마장로 137",
+      "coordinates": [
+        37.569386631,
+        127.024707253
+      ],
+      "outlineSource": "osm",
+      "outlineDigest": "dc47568bca5258332563b0127af9b6fca87c518cf10fab0d9bd5a635ba6ae274",
+      "basis": "boundary",
+      "metres": 383.6,
+      "station": "신당",
+      "ref": "2",
+      "node": 3401297206,
+      "exitCoordinates": [
+        37.5657732,
+        127.02058330000001
+      ],
+      "officialLines": [
+        [
+          "2",
+          "중구"
+        ]
+      ]
+    },
+    "A13402305": {
+      "address": "서울특별시 강동구 성안로25길 6",
+      "coordinates": [
+        37.538669853,
+        127.135285138
+      ],
+      "outlineSource": null,
+      "outlineDigest": null,
+      "basis": "anchor",
+      "metres": 360.5,
+      "station": "강동",
+      "ref": "2",
+      "node": 3401499300,
+      "exitCoordinates": [
+        37.5358601,
+        127.1332361
+      ],
+      "officialLines": [
+        [
+          "5",
+          "강동구"
+        ]
+      ]
+    },
+    "A13813006": {
+      "address": "서울특별시 송파구 양재대로72길 15",
+      "coordinates": [
+        37.509461452,
+        127.129255068
+      ],
+      "outlineSource": null,
+      "outlineDigest": null,
+      "basis": "anchor",
+      "metres": 266.1,
+      "station": "방이",
+      "ref": "1",
+      "node": 3401442202,
+      "exitCoordinates": [
+        37.508818000000005,
+        127.12635510000001
+      ],
+      "officialLines": [
+        [
+          "5",
+          "송파구"
+        ]
+      ]
+    },
+    "A13402002": {
+      "address": "서울특별시 강동구 천호대로 1055",
+      "coordinates": [
+        37.5381545,
+        127.130007
+      ],
+      "outlineSource": null,
+      "outlineDigest": null,
+      "basis": "anchor",
+      "metres": 294.7,
+      "station": "강동",
+      "ref": "1",
+      "node": 3401499299,
+      "exitCoordinates": [
+        37.5361604,
+        127.1322107
+      ],
+      "officialLines": [
+        [
+          "5",
+          "강동구"
+        ]
+      ]
+    },
+    "A12009304": {
+      "address": "서울특별시 서대문구 세검정로 134",
+      "coordinates": [
+        37.5951028,
+        126.9523764
+      ],
+      "outlineSource": null,
+      "outlineDigest": null,
+      "basis": "anchor",
+      "metres": 997.2,
+      "station": "홍제",
+      "ref": "1",
+      "node": 3403538902,
+      "exitCoordinates": [
+        37.5893801,
+        126.9436665
+      ],
+      "officialLines": [
+        [
+          "3",
+          "서대문구"
+        ]
+      ]
+    }
+  }
+}

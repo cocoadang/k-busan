@@ -274,7 +274,7 @@ function MortgageEstimate() {
     ? estimateAptMortgage(principal, Number(rate), Number(years)) : null;
   const inputClass = 'min-w-0 w-full rounded-lg border border-slate-300 p-2.5 text-base';
   return (
-    <fieldset className="col-span-full min-w-0 rounded-lg border border-slate-200 p-3">
+    <fieldset className="min-w-0 rounded-xl border border-slate-200 bg-white px-4 py-3 sm:px-5">
       <legend className="px-1 text-sm font-semibold">주택담보대출 원리금 계산</legend>
       <label className="grid gap-1 text-sm font-semibold">대출금 (억 원)
         <input className={inputClass} inputMode="decimal" placeholder="예: 3.5" value={loan} onChange={event => setLoan(event.target.value)} />
@@ -430,9 +430,9 @@ export default function ApartmentBudgetSearch() {
           setWorkplaceError(false);
         }} /></div>)}
         {workplaceError && <p role="alert" className="text-sm text-red-700 sm:col-span-full">입력한 회사의 위치를 찾아 선택해 주세요.</p>}
-        <MortgageEstimate />
         <button type="submit" disabled={loading} className="col-span-full min-h-11 rounded-lg bg-blue-700 px-6 py-3 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-60 sm:justify-self-start">아파트 찾기</button>
       </form>
+      <MortgageEstimate />
       {query && <div aria-live="polite">
         {loading ? <p role="status">저장된 단지와 실거래를 불러오고 있습니다.</p> : (
           <section aria-labelledby="apartment-search-results" className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">

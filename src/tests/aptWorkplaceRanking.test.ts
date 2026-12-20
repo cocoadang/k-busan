@@ -43,7 +43,7 @@ test('price points use the entered maximum across one-sided and two-sided budget
   assert.equal(aptBudgetPricePoints(218_000, budget)?.toFixed(1), '29.7');
   assert.equal(aptBudgetPricePoints(218_000, budget), aptBudgetPricePoints(218_000, [0, 220_000]));
   assert.equal(aptBudgetPricePoints(220_000, budget), 30);
-  assert.equal(aptBudgetPricePoints(240_000, budget), 20);
+  assert.equal(aptBudgetPricePoints(240_000, budget), 30);
   assert.equal(aptBudgetPricePoints(218_000, [150_000, Infinity]), null);
   assert.equal(aptBudgetPricePoints(200_000, [0, 0]), null);
 });

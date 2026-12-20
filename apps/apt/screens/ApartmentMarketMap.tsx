@@ -26,6 +26,10 @@ import { RaemianSurFloorPlans } from './RaemianSurFloorPlans';
 import floorPlanCatalog from '../../../src/housing/largeApartmentCatalog.json';
 import { aptProjectTimelineUrl, aptRedevelopmentPlaces } from '../../../src/housing/aptRedevelopmentPlaces';
 
+// Exact IDs validated against the currently published catalogue tile inventory.
+// No new geometry or name-based joins.
+const auditedTileBoundaryIds = new Set(`A44176609 A44376001 A43106004 A42122002 A10019972 A10020401 A10023729 A10028126 A45015006 A48301003 A10027395 A10027927 A41204002 A41207003 A41222305 A41031505 A41036017 A41078301 A10027438 A10023863 A10024093 A10024195 A10025331 A10027148 A47206005 A47274216 A47274217 A47294817 A47294820 A44722001 A44772903 A43574905 A43575904 A44671901 A10023985 A10026308 A10026683 A41311001 A41382602 A41383123 A41383125 A41383126 A41383127 A41383133 A41383137 A41383141 A41390109 A45682101 A10025919 A10026155 A10027488 A41506017 A41574406 A41576912 A47172601 A10026793 A44592104 A44592105 A10020247 A44516022 A10020154 A10022654 A10026963 A10026991 A48208003 A48782312`.split(' '));
+
 function usablePoint(complex: Complex): complex is Complex & { coordinates: [number, number] } {
   const point = complex.coordinates;
   return Array.isArray(point) && point.length === 2 && point.every(Number.isFinite)
@@ -453,6 +457,17 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
     return ()=>{current=false;};
   },[selectedId]);
   const liveSelection = visibleDirectory.find(complex => complex.id === selectedId);
+  const [boundTile, setBoundTile] = useState<{ row: CatalogBoundary; coordinates: [number, number] }>();
+  useEffect(() => {
+    if (!liveSelection || liveSelection.outline?.length || !usablePoint(liveSelection) ||
+        parcelCorrections[liveSelection.id]?.[1] === null || !auditedTileBoundaryIds.has(liveSelection.id) || (shape?.[0] === liveSelection.id && shape[4].length)) return;
+    let current = true;
+    const coordinates = liveSelection.coordinates;
+    void catalogBoundaryRecordForSelection(liveSelection.id, coordinates).then(row => {
+      if (current && row) setBoundTile({ row, coordinates });
+    });
+    return () => { current = false; };
+  }, [liveSelection, shape, parcelCorrections]);
   const [terrainResult,setTerrainResult] = useState<{id:string;grade?:AptLocationGrade}>();
   useEffect(() => {
     if (!selectedId) return;
@@ -492,9 +507,19 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
         ? {coordinates:[officialPoint[1],officialPoint[2]],outline:officialPoint[6] ?? [],...(officialPoint[6]?.length ? {outlineSource:officialPoint[7] ?? 'vworld' as const} : {}),...(officialPoint[3] ? {details:{rentalShare:100}} : {})}
         : selectedParcel?.[1] ? {coordinates:selectedParcel[1]} : supplementalMapData ? {coordinates:supplementalMapData[0]} : {}),
   } : undefined, [selectedId, facts, shape, supplementalMapData, selectedParcel, officialPoint]);
-  const selected = useMemo(() => liveSelection && shape?.[0]===liveSelection.id && !liveSelection.outline
-    ? {...liveSelection,coordinates:shape[2],outline:shape[4],outlineSource:shape[5] ?? 'vworld'}
-    : liveSelection ?? catalogSelection,[liveSelection,shape,catalogSelection]);
+  const selected = useMemo(() => {
+    if (!liveSelection || liveSelection.outline?.length) return liveSelection ?? catalogSelection;
+    const audited = auditedTileBoundaryIds.has(liveSelection.id);
+    if (parcelCorrections[liveSelection.id]?.[1] === null || (liveSelection.outline && !audited)) return liveSelection;
+    if (shape?.[0] === liveSelection.id && shape[4].length) {
+      return {...liveSelection,coordinates:audited && liveSelection.coordinates ? liveSelection.coordinates : shape[2],
+        outline:shape[4],outlineSource:shape[5] ?? 'vworld' as const};
+    }
+    if (boundTile?.row[0] === liveSelection.id && boundTile.coordinates === liveSelection.coordinates) {
+      return {...liveSelection,outline:boundTile.row[4],outlineSource:boundTile.row[5] ?? 'vworld' as const};
+    }
+    return liveSelection;
+  }, [liveSelection,shape,catalogSelection,boundTile,parcelCorrections]);
   const schoolNotice=selected?.schoolEnrollment2027;
   const reviewedSchool=selected?.reviewedSchoolAssignment;
   const confirmedPreviewSchool=schoolNotice ? schoolNotice.coverage==='whole-verified-compound' ? schoolNotice.school.name : undefined

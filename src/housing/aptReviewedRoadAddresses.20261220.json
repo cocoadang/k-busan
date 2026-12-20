@@ -213,6 +213,43 @@
       "roadAddress": "경기도 오산시 죽담로 11",
       "source": "https://info.childcare.go.kr/info_html5/pnis/search/MapSlL.jsp?STCODE=41370000272&popGb=popMap",
       "basis": "verified-building"
+    },
+    "A10020259": {
+      "name": "물향기마을10단지 운정중앙역 하우스디",
+      "originalAddress": "경기도 파주시 동패동 2287",
+      "homes": 1012,
+      "roadAddress": "경기도 파주시 청석로 140",
+      "source": "https://tour.paju.go.kr/user/board/BD_board.view.do?bbsCd=1022&q_ctgCd=4063&seq=20260303090222390",
+      "corroboratingSource": "https://www.k-apt.go.kr/bid/bidDetail.do?bidNum=20260929093841231"
+    },
+    "A10020916": {
+      "name": "물향기마을11단지",
+      "originalAddress": "경기도 파주시 동패동 520-1",
+      "homes": 1078,
+      "roadAddress": "경기도 파주시 운정중앙로 20",
+      "source": "https://www.k-apt.go.kr/bid/bidDetail.do?bidNum=20260511115429160"
+    },
+    "A10020595": {
+      "name": "파주호반써밋이스트파크",
+      "originalAddress": "경기도 파주시 와동동 1664-478",
+      "homes": 1110,
+      "roadAddress": "경기도 파주시 별하람로 63",
+      "source": "https://www.paju.go.kr/user/board/BD_board.view.do?bbsCd=1022&q_ctgCd=4063&seq=20260901181513067"
+    },
+    "A10022411": {
+      "name": "파주문산역2차 동문디이스트 아파트",
+      "originalAddress": "경기도 파주시 문산읍 선유리 1420-",
+      "homes": 1503,
+      "roadAddress": "경기도 파주시 문산읍 통일로 1753",
+      "source": "https://www.nocktown.com/web-front/pmdm2/",
+      "corroboratingSource": "https://irts.molit.go.kr/usr/cmn/main/home/RtecsLreaSearch.do?pageIndex=2308"
+    },
+    "A10020651": {
+      "name": "e편한세상헤이리",
+      "originalAddress": "경기도 파주시 탄현면 축현리 1050-",
+      "homes": 1057,
+      "roadAddress": "경기도 파주시 탄현면 헤이리로 372",
+      "source": "https://www.paju.go.kr/user/board/BD_board.view.do?bbsCd=1022&q_ctgCd=4063&seq=20260604172217526"
     }
   }
 }

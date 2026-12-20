@@ -68,7 +68,7 @@ import { isAptReferenceExpansion } from './aptReferenceExpansion';
 import officialStock from './aptOfficialRepresentativeStock.json';
 import { aptLivingArea } from './aptLivingAreas';
 import { aptSchoolBoundaryGrade, selectAptReviewedSchool } from './aptSchoolBoundaryDistances';
-import { aptReviewedOutlineSchoolNotice, aptSchoolEnrollmentNotice } from './aptSchoolEnrollmentNotice';
+import { aptReviewedOutlineSchoolNotice, aptSchoolEnrollmentNotice, hasAptReviewedOutlineSchoolCandidate } from './aptSchoolEnrollmentNotice';
 import { applyAptOfficialAssignedBoundary } from './aptOfficialAssignedBoundary';
 import { applyAptRepresentativeSchoolDistance } from './aptRepresentativeSchoolDistance';
 
@@ -536,11 +536,14 @@ function aptPublicComplex(complex: Omit<Complex, 'seedSalesJson'>) {
     selectAptReviewedSchool(locationEvidence[5], reviewedAptSchoolGrade(complex.id)), complex.id,
   );
   const livingArea = aptLivingArea(complex.id, complex.lawd);
-  const primaryGeometry = publicMapOutline(complex);
-  const displayGeometry = primaryGeometry ?? reviewedDisplayOutline({ ...complex, homes });
+  const publishedNotice = aptSchoolEnrollmentNotice({ ...complex, homes }, 2027);
+  const reviewDisplay = !publishedNotice && hasAptReviewedOutlineSchoolCandidate(complex.id);
+  const primaryGeometry = reviewDisplay || (publishedNotice && publishedNotice.coverage !== 'split-zone'
+    && publishedNotice.boundaryDistance?.apartmentBoundarySource === 'osm') ? publicMapOutline(complex) : undefined;
+  const displayGeometry = reviewDisplay ? primaryGeometry ?? reviewedDisplayOutline({ ...complex, homes }) : undefined;
   const outlineReference = displayGeometry && 'outlineReference' in displayGeometry ? displayGeometry.outlineReference : undefined;
-  const schoolEnrollment2027 = aptSchoolEnrollmentNotice({ ...complex, homes }, 2027)
-    ?? aptReviewedOutlineSchoolNotice({ ...complex, homes }, outlineReference);
+  const schoolEnrollment2027 = publishedNotice
+    ?? (reviewDisplay ? aptReviewedOutlineSchoolNotice({ ...complex, homes }, outlineReference) : undefined);
   const schoolDistanceNotice = schoolEnrollment2027?.coverage !== 'split-zone' && schoolEnrollment2027?.assignmentOnly
     ? undefined : schoolEnrollment2027;
   const reviewedSchoolAssignment = schoolDistanceNotice ? undefined

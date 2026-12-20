@@ -1,3 +1,4 @@
+import { reviewedAnsanMapReference } from './aptAnsanMapReference';
 import naesonOutlines from './apt-map-outlines/canonical-naeson-dec10.json';
 import naesonComparisons from './aptTierNaesonReview.json';
 import ownerComparisons from './aptTierGyeonggiOwnerDec10.json';
@@ -579,7 +580,8 @@ export function createAptDirectoryHandler(makeDb = firestore): RequestHandler {
       const data = readDirectory(db ??= makeDb()).then(({ manifest, complexes }) => ({
         ...manifest, directory: complexes.map(({ seedSalesJson: _seed, buildingWalks: _walks, ...complex }) => {
           const { outlineJson, ...display } = aptPublicComplex(complex);
-          return { ...display, ...publicMapOutline({ id: complex.id, outlineJson }) };
+          const geometry = publicMapOutline({ id: complex.id, outlineJson });
+          return { ...display, ...(geometry ?? reviewedAnsanMapReference(display)) };
         }),
       }));
       cached = { expiresAt: Date.now() + 300_000, data };

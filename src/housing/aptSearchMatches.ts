@@ -92,6 +92,10 @@ export function findAptMatches<T extends SearchableComplex>(
   // were checked by the route provider. Keep the original routes for each card.
   const commuteComparison = offices.map((_, index) => candidates.every(candidate =>
     rankingAptCommuteScore(candidate.commutes[index] ?? null) !== null));
+  const completeForEachWorkplace = (routes: (AptCommute | null)[]) => offices.length > 0
+    && offices.every((_, i) => rankingAptCommuteScore(routes[i] ?? null) !== null);
+  const completeCount = candidates.filter(candidate => completeForEachWorkplace(candidate.commutes)).length;
+  const separateCommuteCohorts = completeCount > 0 && completeCount < candidates.length;
   const locationComparison = Array.from({ length: aptRankingHexAxisCount }, (_, axis) =>
     candidates.length > 0 && candidates.every(candidate => candidate.locationScores[axis] !== null));
   const priceUsesResultMaximum = query.maximum === Infinity;
@@ -100,10 +104,14 @@ export function findAptMatches<T extends SearchableComplex>(
     : query.maximum;
   return candidates.map(({ locationScores, ...candidate }) => {
     const tier = tiers?.[candidate.complex.id];
-    const rankingCommutes = candidate.commutes.map((route, index) => commuteComparison[index] ? route : null);
+    const commuteCohort: 'complete' | 'partial' | null = separateCommuteCohorts
+      ? (completeForEachWorkplace(candidate.commutes) ? 'complete' : 'partial') : null;
+    const rankingComparison = commuteCohort ? offices.map(() => commuteCohort === 'complete') : commuteComparison;
+    const rankingCommutes = candidate.commutes.map((route, index) => rankingComparison[index] ? route : null);
     const points = aptPriorityBreakdown(rankingCommutes, candidate.price, [query.minimum, priceMaximum],
       locationScores.map((score, axis) => locationComparison[axis] ? score : null), tier?.rank);
     const priority = (points.price ?? 0) + (points.tier ?? 0) + (points.location ?? 0) + (points.commute ?? 0);
-    return { ...candidate, tier, points, priceUsesResultMaximum, priority, commuteComparison, locationComparison };
-  }).sort((a, b) => b.priority - a.priority || a.price - b.price || a.complex.name.localeCompare(b.complex.name, 'ko'));
+    return { ...candidate, tier, points, priceUsesResultMaximum, priority, commuteComparison: rankingComparison, locationComparison, commuteCohort };
+  }).sort((a, b) => Number(b.commuteCohort === 'complete') - Number(a.commuteCohort === 'complete')
+    || b.priority - a.priority || a.price - b.price || a.complex.name.localeCompare(b.complex.name, 'ko'));
 }

@@ -324,6 +324,12 @@ export default function ApartmentBudgetSearch() {
   const pageCount = Math.ceil(matches.length / pageSize);
   const firstRank = (page - 1) * pageSize + 1;
   const shown = matches.slice(firstRank - 1, page * pageSize);
+  const commuteCompleteCount = matches.filter(match => match.commuteCohort === 'complete').length;
+  const shownGroups = (commuteCompleteCount ? ['complete','partial'] as const : [null]).flatMap(cohort => {
+    const start = shown.findIndex(match => match.commuteCohort === cohort);
+    return start < 0 ? [] : [{ cohort, rank: firstRank + start - (cohort === 'partial' ? commuteCompleteCount : 0),
+      rows: shown.filter(match => match.commuteCohort === cohort) }];
+  });
   const coverageNotes: string[] = [];
   if (matches.length) {
     const {locationComparison,commuteComparison}=matches[0];
@@ -332,7 +338,8 @@ export default function ApartmentBudgetSearch() {
     if (axes<locationComparison.length) coverageNotes.push(`육각형은 전체 후보의 공통 항목만 반영합니다 (${axes}/${locationComparison.length}개).`);
     if (matches.some(row => row.commutes.some((route, index) => commuteComparison[index] && route?.estimate)))
       coverageNotes.push('통근 점수에 철도망과 거리·속도·대기시간 기준으로 계산한 추정 경로가 포함됩니다.');
-    if (offices<commuteComparison.length) coverageNotes.push(`통근은 모든 후보에 자료가 있는 직장만 반영하며, 경로가 없는 직장의 배점은 제외합니다 (${offices}/${commuteComparison.length}곳).`);
+    if (commuteCompleteCount) coverageNotes.push(`통근 포함 ${commuteCompleteCount}개 · 통근 자료 부족 ${matches.length - commuteCompleteCount}개. 두 목록은 따로 순위를 매깁니다.`);
+    else if (offices<commuteComparison.length) coverageNotes.push(`통근은 모든 후보에 자료가 있는 직장만 반영하며, 경로가 없는 직장의 배점은 제외합니다 (${offices}/${commuteComparison.length}곳).`);
   }
 
   async function search(event: FormEvent<HTMLFormElement>) {
@@ -448,11 +455,15 @@ export default function ApartmentBudgetSearch() {
             {!feed && <p role="alert" className="mt-2 text-sm text-red-700">Apt 검색 데이터를 불러오지 못했습니다. 잠시 후 다시 검색해 주세요.</p>}
             <p className="mt-1 text-xs text-slate-600">기본 배점: 가격 {aptSearchWeights.price} · 급지 {aptSearchWeights.tier} · 육각형 {aptSearchWeights.location} · 통근 {aptSearchWeights.commute}. 확인된 항목의 배점만 합산합니다.</p>
             {coverageNotes.length > 0 && <p className="mt-1 text-xs text-slate-600">{coverageNotes.join(' ')}</p>}
-            {matches.length ? <ol start={firstRank} className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {shown.map((match, index) => <Fragment key={match.complex.id}>
-                <ApartmentSearchResultCard match={match} workplaces={query.workplaces} rank={firstRank + index} />
-              </Fragment>)}
-            </ol> : feed && <p className="mt-4 text-sm text-slate-700">가격과 전용면적 조건에 맞는 거래가 없습니다.</p>}
+            {matches.length ? shownGroups.map(group => <section key={group.cohort ?? 'all'} className="mt-4">
+              {group.cohort && <h3 className="text-sm font-semibold text-slate-900">{group.cohort === 'complete'
+                ? '통근 포함 순위 (최대 100점)' : '통근 제외 순위 (최대 80점)'}</h3>}
+              <ol start={group.rank} className="mt-2 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {group.rows.map((match, index) => <Fragment key={match.complex.id}>
+                  <ApartmentSearchResultCard match={match} workplaces={query.workplaces} rank={group.rank + index} />
+                </Fragment>)}
+              </ol>
+            </section>) : feed && <p className="mt-4 text-sm text-slate-700">가격과 전용면적 조건에 맞는 거래가 없습니다.</p>}
             {pageCount > 1 && <nav className="mt-5 flex items-center justify-center gap-4 text-sm" aria-label="검색 결과 페이지">
               <button type="button" disabled={page === 1} onClick={() => setPage(page - 1)}
                 className="rounded border border-slate-300 px-3 py-1.5 disabled:opacity-40">이전</button>

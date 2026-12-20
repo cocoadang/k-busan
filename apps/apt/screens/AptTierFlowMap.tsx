@@ -1,23 +1,73 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import L from 'leaflet';
-import 'leaflet/dist/leaflet.css';
+import { Minus, Plus } from 'lucide-react';
 import { type TierFlow } from '../../../src/housing/aptTierFlow';
 import { flowMapLocations, flowMapMarker, flowIndexBands } from '../../../src/housing/aptTierFlowMapBands';
+import { loadAptKakaoMaps } from './AptKakaoMap';
 
-const attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>';
-const initialSize:[number,number]=[22,22];
+type Maps = NonNullable<Awaited<ReturnType<typeof loadAptKakaoMaps>>>;
+type MapView = InstanceType<Maps['Map']>;
+type Overlay = InstanceType<Maps['CustomOverlay']>;
+type FlowMarker = {overlay:Overlay;button:HTMLButtonElement;dot:HTMLSpanElement;visible:boolean};
+const closest = 1;
+const farthest = 12;
+const clampLevel = (level:number) => Math.max(closest,Math.min(farthest,level));
+const zoomButtonClass = 'grid size-9 place-items-center bg-white text-slate-800 hover:bg-slate-100 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-blue-700';
 
-export default function AptTierFlowMap({data,focus}:{
-  data:TierFlow;focus:number;
-}) {
+function bindRightDragZoom(element:HTMLElement,map:MapView,sdk:Maps) {
+  let drag:{id:number;y:number;level:number;anchor:InstanceType<Maps['LatLng']>;captured:boolean}|null=null;
+  let suppressMenuUntil=0;
+  const start=(event:PointerEvent)=>{
+    if (event.button!==2 || event.pointerType==='touch') return;
+    const {left,top}=element.getBoundingClientRect();
+    const anchor=map.getProjection().coordsFromContainerPoint(new sdk.Point(event.clientX-left,event.clientY-top));
+    drag={id:event.pointerId,y:event.clientY,level:map.getLevel(),anchor,captured:false};
+  };
+  const move=(event:PointerEvent)=>{
+    if (!drag || event.pointerId!==drag.id) return;
+    const delta=drag.y-event.clientY;
+    if (!drag.captured && Math.abs(delta)>=8) {
+      element.setPointerCapture(event.pointerId);
+      drag.captured=true;
+    }
+    if (!drag.captured) return;
+    event.preventDefault();
+    const level=clampLevel(drag.level-Math.trunc(delta/50));
+    if (level!==map.getLevel()) map.setLevel(level,{anchor:drag.anchor});
+  };
+  const end=(event:PointerEvent)=>{
+    if (event.pointerId!==drag?.id) return;
+    if (drag.captured) suppressMenuUntil=performance.now()+350;
+    drag=null;
+  };
+  const contextMenu=(event:MouseEvent)=>{
+    if (drag?.captured || performance.now()<suppressMenuUntil) event.preventDefault();
+  };
+  element.addEventListener('pointerdown',start);
+  element.addEventListener('pointermove',move);
+  element.addEventListener('contextmenu',contextMenu);
+  window.addEventListener('pointerup',end);
+  window.addEventListener('pointercancel',end);
+  return ()=>{
+    element.removeEventListener('pointerdown',start);
+    element.removeEventListener('pointermove',move);
+    element.removeEventListener('contextmenu',contextMenu);
+    window.removeEventListener('pointerup',end);
+    window.removeEventListener('pointercancel',end);
+  };
+}
+
+export default function AptTierFlowMap({data,focus}:{data:TierFlow;focus:number}) {
   const host=useRef<HTMLDivElement>(null);
+  const activeMap=useRef<MapView|null>(null);
+  const markerNodes=useRef(new Map<string,FlowMarker>());
   const [selected,setSelected]=useState<string|null>(null);
-  const layer=useRef<L.LayerGroup|null>(null);
-  const markerNodes=useRef(new Map<string,{marker:L.Marker;dot:HTMLSpanElement;tooltip:HTMLSpanElement}>());
+  const [sdk,setSdk]=useState<Maps|null>(null);
+  const [status,setStatus]=useState<'loading'|'ready'|'failed'>('loading');
   const locations=useMemo(()=>flowMapLocations(data),[data]);
   const period=data.periods[focus];
   const selectedData=selected ? flowMapMarker(data,selected,focus) : null;
   const selectedArea=selected ? data.areas[selected] : undefined;
+  const selectedSamples=selectedArea?.periodSamples?.[focus] ?? [];
   const selectedRight=selectedArea?.rightPeriods?.[focus];
   const rightName=selectedArea?.rightSample?.[1];
   const rightObservations=selectedArea?.rightObservations?.[focus];
@@ -26,111 +76,98 @@ export default function AptTierFlowMap({data,focus}:{
     return point ? [{kind,index:point[0].toLocaleString('ko-KR',{minimumFractionDigits:1,maximumFractionDigits:1})}] : [];
   });
   const showsRights=Boolean(data.areas['둔촌']?.rightPeriods?.[focus]);
-  const fallbackName=selectedArea?.fallbackPeriods?.includes(focus)
-    ? selectedArea.periodSamples?.[focus]?.[0]?.[1] : undefined;
 
   useEffect(()=>{
-    if (!host.current || locations.length===0) return;
-    const map=L.map(host.current,{scrollWheelZoom:true,boxZoom:true,dragging:true,touchZoom:true,zoomControl:false,minZoom:7,maxZoom:18});
-    const markers=L.layerGroup().addTo(map);
-    layer.current=markers;
+    let live=true;
+    void loadAptKakaoMaps().then(maps=>{
+      if (!live) return;
+      if (maps) setSdk(maps);
+      else setStatus('failed');
+    });
+    return ()=>{live=false;};
+  },[]);
+
+  useEffect(()=>{
+    const element=host.current;
+    if (!element || !sdk || !locations.length) return;
     const records=markerNodes.current;
-    const surface=host.current;
-    let zoomDrag:{id:number;y:number;zoom:number;at:L.Point;captured:boolean} | null=null;
-    const startZoom=(ev:PointerEvent)=>{
-      if (ev.button!==2 || ev.pointerType==='touch' || (ev.target as HTMLElement).closest('.leaflet-control')) return;
-      const {left,top}=surface.getBoundingClientRect();
-      zoomDrag={id:ev.pointerId,y:ev.clientY,zoom:map.getZoom(),at:L.point(ev.clientX-left,ev.clientY-top),captured:false};
-    };
-    const dragZoom=(ev:PointerEvent)=>{
-      if (!zoomDrag || ev.pointerId!==zoomDrag.id) return;
-      const delta=zoomDrag.y-ev.clientY;
-      if (!zoomDrag.captured && Math.abs(delta)>=8) {
-        surface.setPointerCapture(ev.pointerId);
-        zoomDrag.captured=true;
+    let observer:ResizeObserver|undefined;
+    let removeZoomListener=()=>{};
+    let removeRightDrag=()=>{};
+    try {
+      const map=new sdk.Map(element,{center:new sdk.LatLng(...locations[0].coordinates),level:9});
+      activeMap.current=map;
+      map.setMinLevel(closest);
+      map.setMaxLevel(farthest);
+      const bounds=new sdk.LatLngBounds();
+      for (const {name,coordinates} of locations) {
+        const position=new sdk.LatLng(...coordinates);
+        bounds.extend(position);
+        const button=document.createElement('button');
+        button.type='button';
+        button.className='apt-flow-map-marker grid size-6 cursor-pointer place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-950';
+        button.dataset.flowArea=name;
+        button.addEventListener('click',()=>setSelected(prev=>prev===name ? null : name));
+        const dot=document.createElement('span');
+        dot.className='pointer-events-none block rounded-full border-[1.5px] border-slate-800 shadow-sm';
+        dot.setAttribute('aria-hidden','true');
+        button.append(dot);
+        const overlay=new sdk.CustomOverlay({position,content:button,clickable:true,zIndex:30,xAnchor:0.5,yAnchor:0.5});
+        records.set(name,{overlay,button,dot,visible:false});
       }
-      if (!zoomDrag.captured) return;
-      ev.preventDefault();
-      const zoom=Math.max(map.getMinZoom(), Math.min(map.getMaxZoom(), zoomDrag.zoom+Math.trunc(delta/50)));
-      if(zoom!==map.getZoom()) map.setZoomAround(zoomDrag.at,zoom,{animate:false});
-    };
-    let suppressMenuUntil=0;
-    const stopZoom=(ev:PointerEvent)=>{
-      if(ev.pointerId!==zoomDrag?.id)return;
-      if(zoomDrag.captured) suppressMenuUntil=performance.now()+350;
-      zoomDrag=null;
-    };
-    const contextMenu=(ev:MouseEvent)=>{
-      if(zoomDrag?.captured || performance.now()<suppressMenuUntil)ev.preventDefault();
-    };
-    surface.addEventListener('pointerdown',startZoom);
-    surface.addEventListener('pointermove',dragZoom);
-    window.addEventListener('pointerup',stopZoom);
-    window.addEventListener('pointercancel',stopZoom);
-    surface.addEventListener('contextmenu',contextMenu);
-    // Attribution is visible in the map; no guessed living-area polygons are drawn.
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution}).addTo(map);
-    map.attributionControl.setPrefix(false);
-    L.control.zoom({position:'topright',zoomInTitle:'지도 확대',zoomOutTitle:'지도 축소'}).addTo(map);
-    map.fitBounds(L.latLngBounds(locations.map(p=>p.coordinates)),{padding:[25,25],maxZoom:12});
-    for (const {name,coordinates} of locations) {
-      const dot=document.createElement('span');
-      dot.className='block rounded-full border-[1.5px] border-slate-800 shadow-sm';
-      dot.setAttribute('aria-hidden','true');
-      const tooltip=document.createElement('span');
-      tooltip.textContent=name;
-      const marker=L.marker(coordinates,{
-        icon:L.divIcon({className:'apt-flow-map-marker',html:dot,iconSize:initialSize,iconAnchor:[11,11]}),
-        keyboard:true,riseOnHover:true,
-      });
-      marker.bindTooltip(tooltip,{direction:'top',offset:[0,-11]});
-      marker.on('click',()=>setSelected(prev=>prev===name?null:name));
-      marker.on('add',()=>{
-        const el=marker.getElement();
-        if (!el) return;
-        el.dataset.flowArea=name;
-        el.style.display='grid';
-        el.style.placeItems='center';
-        el.addEventListener('keydown',event=>{
-          if (event.key===' ') {event.preventDefault();marker.fire('click');}
+      if (locations.length>1) map.setBounds(bounds,32,48,32,32);
+      const sizeDots=()=>{
+        const size=Math.min(20,10+Math.max(0,10-map.getLevel())*2);
+        for (const {dot} of records.values()) {
+          dot.style.width=`${size}px`;
+          dot.style.height=`${size}px`;
+        }
+      };
+      sizeDots();
+      sdk.event.addListener(map,'zoom_changed',sizeDots);
+      removeZoomListener=()=>sdk.event.removeListener(map,'zoom_changed',sizeDots);
+      removeRightDrag=bindRightDragZoom(element,map,sdk);
+      let width=element.clientWidth;
+      let height=element.clientHeight;
+      if (typeof ResizeObserver!=='undefined') {
+        observer=new ResizeObserver(()=>{
+          if (width===element.clientWidth && height===element.clientHeight) return;
+          width=element.clientWidth;
+          height=element.clientHeight;
+          const center=map.getCenter();
+          map.relayout();
+          const after=map.getCenter();
+          if (Math.abs(center.getLat()-after.getLat())>1e-9 || Math.abs(center.getLng()-after.getLng())>1e-9) map.setCenter(center);
         });
-      });
-      records.set(name,{marker,dot,tooltip});
-    }
-    const sizeDots=()=>{
-      const size=Math.min(20,10+Math.max(0,map.getZoom()-9)*2);
-      for (const {dot} of records.values()) {
-        dot.style.width=size+'px';
-        dot.style.height=size+'px';
+        observer.observe(element);
       }
-    };
-    sizeDots();
-    map.on('zoomend',sizeDots);
-    const resize=typeof ResizeObserver!=='undefined' ? new ResizeObserver(()=>map.invalidateSize({pan:false,debounceMoveend:true})) : null;
-    resize?.observe(host.current);
+      setStatus('ready');
+    } catch {
+      setStatus('failed');
+    }
     return ()=>{
-      surface.removeEventListener('pointerdown',startZoom);
-      surface.removeEventListener('pointermove',dragZoom);
-      window.removeEventListener('pointerup',stopZoom);
-      window.removeEventListener('pointercancel',stopZoom);
-      surface.removeEventListener('contextmenu',contextMenu);
-      resize?.disconnect();
-      layer.current=null;
+      observer?.disconnect();
+      removeZoomListener();
+      removeRightDrag();
+      for (const {overlay} of records.values()) overlay.setMap(null);
       records.clear();
-      map.remove();
+      activeMap.current=null;
+      element.replaceChildren();
     };
-  },[locations]);
+  },[locations,sdk]);
 
   useEffect(()=>{
-    const markers=layer.current;
-    if (!markers) return;
-    for (const [name,{marker,dot,tooltip}] of markerNodes.current) {
+    const map=activeMap.current;
+    if (!map || status!=='ready') return;
+    for (const [name,item] of markerNodes.current) {
       const {band,label}=flowMapMarker(data,name,focus);
-      if (band.id==='missing') {
-        if (markers.hasLayer(marker)) markers.removeLayer(marker);
-        continue;
+      const visible=band.id!=='missing';
+      if (visible!==item.visible) {
+        item.overlay.setMap(visible ? map : null);
+        item.visible=visible;
       }
-      if (!markers.hasLayer(marker)) markers.addLayer(marker);
+      if (!visible) continue;
+      const {button,dot,overlay}=item;
       const right=data.areas[name]?.rightPeriods?.[focus];
       const accessibleLabel=right ? `${label} · ${right} 기준` : label;
       const isSelected=selected===name;
@@ -138,18 +175,20 @@ export default function AptTierFlowMap({data,focus}:{
       dot.style.outline=isSelected?'3px solid #0f172a':'';
       dot.style.outlineOffset=isSelected?'2px':'';
       dot.style.borderStyle=right ? 'dashed' : 'solid';
-      tooltip.textContent=accessibleLabel;
-      marker.setZIndexOffset(isSelected?2_000:0);
-      const el=marker.getElement();
-      if (el) {
-        el.dataset.indexBand=band.id;
-        el.setAttribute('aria-label',accessibleLabel);
-        if (right) el.dataset.rightKind=right; else delete el.dataset.rightKind;
-        el.setAttribute('aria-pressed',String(isSelected));
-      }
+      button.title=accessibleLabel;
+      button.dataset.indexBand=band.id;
+      button.setAttribute('aria-label',accessibleLabel);
+      button.setAttribute('aria-pressed',String(isSelected));
+      if (right) button.dataset.rightKind=right; else delete button.dataset.rightKind;
+      overlay.setZIndex(isSelected ? 40 : 30);
     }
     if (selectedData?.band.id==='missing') setSelected(null);
-  },[data,focus,selected,selectedData?.band.id]);
+  },[data,focus,selected,selectedData?.band.id,status]);
+
+  function zoomBy(delta:number) {
+    const map=activeMap.current;
+    if (map) map.setLevel(clampLevel(map.getLevel()+delta));
+  }
 
   return <section aria-labelledby="flow-index-map" className="space-y-2 rounded-2xl border border-slate-200 bg-white p-3 sm:px-5 sm:py-3">
     <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
@@ -161,8 +200,14 @@ export default function AptTierFlowMap({data,focus}:{
         {period.verifiedAsOf&&<span className="ms-1.5">일반 매매 원본 조회 {period.verifiedFrom!==period.verifiedAsOf&&period.verifiedFrom ? period.verifiedFrom+'~' : ''}{period.verifiedAsOf} · 정정 가능</span>}
       </p>
     </div>
-    {locations.length>0 ? <div ref={host} role="region" aria-label="생활권 실거래 상대지수 지도" className="isolate h-[clamp(16rem,calc(100dvh-17rem),52rem)] w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-100"/> :
-      <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-600">지도로 표시할 생활권 좌표가 아직 없습니다.</p>}
+    {locations.length>0 ? <div className="relative isolate h-[clamp(16rem,calc(100dvh-17rem),52rem)] w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
+      {status==='failed' ? <p role="alert" className="p-4 text-sm text-slate-700">카카오 지도를 불러오지 못했습니다.</p> :
+        <div ref={host} role="region" aria-label="생활권 실거래 상대지수 지도" aria-busy={status==='loading'} data-map-provider="kakao" className="absolute inset-0"/>}
+      {status==='ready'&&<div role="group" aria-label="지도 확대·축소" className="absolute end-2 top-2 z-10 grid overflow-hidden rounded-md border border-slate-300 shadow-sm">
+        <button type="button" aria-label="지도 확대" title="지도 확대" className={zoomButtonClass+' border-b border-slate-200'} onClick={()=>zoomBy(-1)}><Plus aria-hidden="true" className="size-4"/></button>
+        <button type="button" aria-label="지도 축소" title="지도 축소" className={zoomButtonClass} onClick={()=>zoomBy(1)}><Minus aria-hidden="true" className="size-4"/></button>
+      </div>}
+    </div> : <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-600">지도로 표시할 생활권 좌표가 아직 없습니다.</p>}
     <div aria-label="상대지수 범례" className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] leading-tight text-slate-700">
       <span className="font-bold">{data.anchor}=100</span>
       {flowIndexBands.map(b=><span key={b.id} className="inline-flex items-center gap-1 whitespace-nowrap">
@@ -170,13 +215,23 @@ export default function AptTierFlowMap({data,focus}:{
       {showsRights&&<span className="inline-flex items-center gap-1"><span aria-hidden="true" className="size-3 rounded-full border border-dashed border-slate-700"/>권리 거래</span>}
       <a className="whitespace-nowrap underline underline-offset-2" href={data.sources.molit}>국토부 실거래</a>
     </div>
-    {selected && selectedData && selectedData.band.id!=='missing'&&<div className="flex flex-wrap items-center gap-x-2 rounded-lg bg-slate-50 px-3 py-2 text-sm" aria-live="polite">
-      <strong>{selected}</strong><span className="tabular-nums text-slate-700">{selectedData.indexText}</span>
-      {selectedRight&&<span className="text-xs text-slate-600">{selectedRight} 기준</span>}
-      {rightDetails.length>0&&<span className="basis-full text-xs text-slate-600">
-        {rightName} 권리 거래 참고: {rightDetails.map(({kind,index})=>`${kind} ${index}`).join(' · ')}
-      </span>}
-      {fallbackName&&<span className="text-xs text-slate-500">{fallbackName} · 최고 ㎡당 실거래 기준</span>}
+    {selected && selectedData && selectedData.band.id!=='missing'&&<div className="space-y-1.5 rounded-lg bg-slate-50 px-3 py-2 text-sm" aria-live="polite">
+      <div className="flex flex-wrap items-baseline gap-x-2">
+        <strong>{selected}</strong><span className="tabular-nums text-slate-700">{selectedData.indexText}</span>
+        {selectedRight&&<span className="text-xs text-slate-600">{selectedRight} 기준</span>}
+      </div>
+      {selectedSamples.length>0&&<div>
+        <h3 className="text-xs font-semibold text-slate-700">대표 단지 {selectedSamples.length}곳</h3>
+        <ol aria-label="선택 시점 대표 단지" className="mt-1 grid gap-x-5 gap-y-1 text-xs sm:grid-cols-2 xl:grid-cols-3">
+          {selectedSamples.map(([id,name,homes])=><li key={id} className="min-w-0">
+            <span className="font-semibold text-slate-900">{name}</span>
+            {homes>0&&<span className="ms-1.5 whitespace-nowrap tabular-nums text-slate-600">{homes.toLocaleString('ko-KR')}세대</span>}
+          </li>)}
+        </ol>
+      </div>}
+      {rightDetails.length>0&&<p className="text-xs text-slate-600">
+        {rightName} 권리 거래 참고 · {rightDetails.map(({kind,index})=>`${kind} ${index}`).join(' · ')}
+      </p>}
     </div>}
   </section>;
 }

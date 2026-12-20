@@ -89,3 +89,19 @@ The checked-in legacy market snapshot remains intact. Rebuilding without verifie
 Use at most one authoritative receipt per region/month. A new receipt replaces every legacy row for that region/month, including revised reports, canceled reports and deletions. The entire set of selectable windows is rebuilt; private audit lists receipts and affected windows. New windows require six consecutive, independently receipted months for all three regions, and a same-window observed 압구정 benchmark. Unverified partitions cannot advance the date. Preserve historic slider cadence and append verified quarter-end points plus the latest eligible observed point. A dated UI note is shown only for a window with receipts for every included month/region. It shows the range of those actual extraction dates and explicitly allows correction. No legacy 조회 기준일 is inferred from commit, build, or deployment dates.
 
 For a revised Flow base, also rebuild the Poreon overlay with its exact corresponding private benchmark audit, `--recent-molit-receipt <private-rights-receipt.json>` and the authoritative full Seoul rights CSV for 2025-12-01 through the last base period end (inclusive). The rights receipt has equivalent query evidence with `dataset:"apartment_rights"` and an exact CSV row count/hash. The publisher checks the base and rights revisions pair. Rights are computed independently by observed contract kind (입주권/분양권) in each window; the ordinary-sale series and 압구정 denominator are unmodified. The detailed Poreon readout can show both if observed, even when normal sales exist. The existing dashed map marker remains a separate gap indicator. Legacy assets continue to use their existing 16 observed rights windows; no new transactions are inferred.
+
+
+### Historical representatives and the Kakao map
+
+The Kakao map preserves its viewport as the date changes. Select a living-area marker to see the representatives and household counts for that exact price window. The area pin uses the established living-area coordinates.
+
+`apt-tier-flow-reviewed-history-20261220.json` supplements the observed V5 asset. A review row binds the date range, anchor transaction count, and observed asset digest to a previously empty living-area observation. The publisher ranks verified local complexes with at least 400 households and ordinary sales from 59 m² by their peak sale price per square metre in the selected date range. It chooses up to five comparable representatives, uses household weights and the same-window Apgujeong benchmark, and publishes only the relative index and sample. Exact historical identity keeps a former complex and the later redevelopment as separate observations.
+
+The initial review uses Seoul's MOLIT-linked transaction extracts for Bangbae and Apgujeong and the MOLIT Gwacheon district extract for January and February 2006. The Gwacheon evidence is in `apt-flow-historical-gwacheon-200602.json`. The raw source copies and contract-level audit are operations inputs. The public companion contains only the relative observations, representative lists, and base verification fields.
+
+To rebuild the review, install `xlrd` in the analysis environment and keep the original annual Seoul files named `gangnam-11000-YYYY.xls` and `bangbae-YYYY.xls` for 2006–2013. The first command checks the exact Apgujeong identity and transaction count against each published period and writes a private benchmark receipt. The second generates the public companion.
+
+```sh
+python ops/apt_flow_historical_apgujeong.py --seoul-exports <apgujeong-xls-directory> --out <private-benchmark.json>
+python ops/publish_apt_flow_history.py --seoul-exports <bangbae-xls-directory> --anchors <private-benchmark.json>
+```

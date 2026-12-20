@@ -29,7 +29,7 @@ export function aptCatalogLocationGrades(homes: number | null, approvalDate: str
   const validHomes = homes !== null && Number.isInteger(homes) && homes > 0;
   const unknown = (): AptLocationGrade => ({ grade: null, label: '확인 전' });
   const metrics = Array.from({ length: 6 }, unknown);
-  if (name !== undefined) metrics[0] = aptBrandNameGrade(name, undefined, id);
+  if (name !== undefined) metrics[0] = aptBrandNameGrade(name, undefined, id, approvalDate);
   const grades = scoreAptLocation(metrics, validHomes ? homes : 0, age);
   grades[2] = validHomes
     ? { grade: null, score: grades[2].score, label: homes.toLocaleString('ko-KR') + '세대', source: 'K-apt' }

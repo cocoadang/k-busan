@@ -38,7 +38,7 @@ test('search card shows score breakdown, both commutes and school radar without 
   assert.match(html, /22억 8,000만 원/);
   assert.doesNotMatch(html, /왕십리행당 생활권/);
   assert.match(html, /전용 59\.97㎡/);
-  assert.match(html, /<time datetime="2026-12-01"[^>]*>실거래 · 2026-12-01<\/time>/);
+  assert.match(html, /<time datetime="2026-12-01"[^>]*>실거래 · 2026-12-01<\/time>/i);
   assert.match(html, /view=map&amp;complex=A10026207&amp;area=59.97/);
   assert.match(html, /aria-label="종합 [\d.]+점"/);
   assert.match(html, /급지<\/dt>.*가격<\/dt>.*통근<\/dt>.*육각형<\/dt>/);

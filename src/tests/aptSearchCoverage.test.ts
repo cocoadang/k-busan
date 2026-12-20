@@ -103,7 +103,7 @@ test('provider evidence is preserved while estimates and incomplete boardings do
   const [verified] = findAptMatches(query, feed, network, new Map([[id, [exact]]]));
   assert.deepEqual(verified.commutes, [exact]);
   assert.ok(verified.priority > measured.priority);
-  assert.equal(verified.points.verifiedWeight - measured.points.verifiedWeight, 30);
+  assert.equal(verified.points.verifiedWeight - measured.points.verifiedWeight, 20);
 
   const walk = { mode: 'walk', source: 'kakao', minutes: 10, km: 0.75 } as const;
   const [walkOnly] = findAptMatches(query, feed, undefined, new Map([[id, [walk]]]));

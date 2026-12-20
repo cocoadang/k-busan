@@ -99,17 +99,18 @@ export function compareAptCommutes(a: CommuteTime & { km: number }, b: CommuteTi
 
 export type AptRecommendationTier = { name: string; rank: number };
 export type AptRecommendationTiers = Readonly<Partial<Record<string, AptRecommendationTier>>>;
+export const aptSearchWeights = { price: 30, tier: 30, location: 20, commute: 20 } as const;
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
 
 export function aptBudgetPricePoints(price: number, [, maximum]: readonly [number, number]) {
   if (!Number.isFinite(price) || price <= 0 || !Number.isFinite(maximum) || maximum <= 0) return null;
-  return 20 * clamp01(price / maximum);
+  return aptSearchWeights.price * clamp01(price / maximum);
 }
 
 export function aptLivingRankPoints(rank?: number) {
   if (rank === undefined || !Number.isFinite(rank) || rank < 1) return null;
-  // Fixed interpretation of the Apt living-tier scale (1.0 → 20; 5.0+ → 0).
-  return 20 * clamp01((5 - rank) / 4);
+  // Fixed interpretation of the Apt living-tier scale (1.0 → 30; 5.0+ → 0).
+  return aptSearchWeights.tier * clamp01((5 - rank) / 4);
 }
 
 export const aptRankingHexAxisCount = 6;
@@ -126,7 +127,7 @@ export function aptPriorityBreakdown(
   tierRank?: number,
 ) {
   const checkedAxes = locationScores.slice(0, aptRankingHexAxisCount).filter(validAptRankingAxisScore);
-  const [locationWeight, commuteWeight] = routes.length === 0 ? [60, 0] : [30, 30];
+  const { location: locationWeight, commute: commuteWeight } = aptSearchWeights;
   const axisWeight = locationWeight / aptRankingHexAxisCount;
   const location = checkedAxes.length
     ? axisWeight * checkedAxes.reduce((sum, score) => sum + score, 0) / maxAptLocationScore
@@ -141,7 +142,7 @@ export function aptPriorityBreakdown(
   const pricePoints = aptBudgetPricePoints(price, priceRange);
   const tier = aptLivingRankPoints(tierRank);
   return { price: pricePoints, tier, location, commute,
-    verifiedWeight: checkedAxes.length * axisWeight + verifiedCommuteWeight + (tier === null ? 0 : 20) + (pricePoints === null ? 0 : 20) };
+    verifiedWeight: locationWeight * checkedAxes.length / aptRankingHexAxisCount + verifiedCommuteWeight + (tier === null ? 0 : aptSearchWeights.tier) + (pricePoints === null ? 0 : aptSearchWeights.price) };
 }
 
 export function aptPriority(...args: Parameters<typeof aptPriorityBreakdown>) {

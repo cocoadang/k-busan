@@ -24,7 +24,7 @@ test('budget search uses the highest qualifying sale from 40㎡ through 60㎡ an
   assert.equal(findAptMatches({ minimum: 60_000, maximum: 70_000, workplaces: [] }, feed).length, 0);
 });
 
-test('without a ceiling the highest qualifying listing determines the 20-point price score', () => {
+test('without a ceiling the highest qualifying listing determines the 30-point price score', () => {
   const query = { minimum: 75_000, maximum: Infinity, workplaces: [] };
   const lower = { ...directory[0], id: 'lower', grades: [] };
   const smaller = { ...directory[0], id: 'smaller', grades: [] };
@@ -33,7 +33,7 @@ test('without a ceiling the highest qualifying listing determines the 20-point p
     prices: { ...prices, lower: [['2026-12-02', 59.9, 79_200, 5]], smaller: [['2026-12-02', 39, 100_000, 5]] },
   });
   assert.deepEqual(results.map(row => [row.complex.id, row.price, row.points.price]),
-    [['candidate', 88_000, 20], ['lower', 79_200, 18]]);
+    [['candidate', 88_000, 30], ['lower', 79_200, 27]]);
 });
 
 test('each Apt redevelopment marker has its own registered project and timeline route', () => {
@@ -97,20 +97,20 @@ test('the full eligible cohort uses only common axes and common per-workplace ro
   const common = [true,true,true,true,true,false];
   const noOffices=findAptMatches(options,searchFeed,null,undefined,tiers);
   assert.deepEqual(noOffices.map(row=>row.locationComparison),[common,common]);
-  assert.deepEqual(noOffices.map(row=>row.points.location),[20,20]);
-  assert.deepEqual(noOffices.map(row=>row.points.verifiedWeight),[90,90]);
+  assert.deepEqual(noOffices.map(row=>row.points.location),[20 / 3,20 / 3]);
+  assert.deepEqual(noOffices.map(row=>row.points.verifiedWeight),[60+20*5/6,60+20*5/6]);
   assert.equal(noOffices[0].complex.grades[5].score,10); // Detail evidence is not erased.
   assert.equal(noOffices[1].complex.grades[5].score,null);
 
   const one=findAptMatches({...options,workplaces:[office]},searchFeed,null,
     new Map([['a',[verified(5)]],['b',[estimated]]]),tiers);
-  assert.deepEqual(one.map(x=>[x.points.location,x.points.commute,x.points.verifiedWeight]),[[10,null,65],[10,null,65]]);
+  assert.deepEqual(one.map(x=>[x.points.location,x.points.commute,x.points.verifiedWeight]),[[20/3,null,60+20*5/6],[20/3,null,60+20*5/6]]);
   assert.deepEqual(one[0].commuteComparison,[false]);
   assert.equal(one[0].commutes[0]?.minutes,5);
 
   const two=findAptMatches({...options,workplaces:[office,{...office,number:2}]},searchFeed,null,
     new Map([['a',[verified(5),verified(5)]],['b',[verified(5),partial]]]),tiers);
-  assert.deepEqual(two.map(x=>[x.points.location,x.points.commute,x.points.verifiedWeight]),[[10,15,80],[10,15,80]]);
+  assert.deepEqual(two.map(x=>[x.points.location,x.points.commute,x.points.verifiedWeight]),[[20/3,10,70+20*5/6],[20/3,10,70+20*5/6]]);
   assert.deepEqual(two[0].commuteComparison,[true,false]);
   assert.equal(two[1].commutes[1]?.minutes,8);
 });
@@ -124,7 +124,7 @@ test('single Apt purchase cap accepts blank or an exact positive integer 만원'
   }
   const result = findAptMatches({ minimum: 0, maximum: parseAptPurchaseCap('8')!, workplaces: [] }, feed);
   assert.equal(result[0].price, 80_000);
-  assert.equal(result[0].points.price, 20);
+  assert.equal(result[0].points.price, 30);
   assert.equal(findAptMatches({ minimum: 0, maximum: parseAptPurchaseCap('7.9999')!, workplaces: [] }, feed)[0].price, 75_000);
 });
 

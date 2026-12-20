@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { ApartmentSearchResultCard, RepresentativeSchoolDetail, SchoolEnrollmentNote, type Complex } from '../../apps/apt/screens/ApartmentBudgetSearch';
+import ApartmentBudgetSearch, { ApartmentSearchResultCard, RepresentativeSchoolDetail, SchoolEnrollmentNote, type Complex } from '../../apps/apt/screens/ApartmentBudgetSearch';
 import { findAptMatches, type SearchQuery } from '../housing/aptSearchMatches';
 import type { AptCommute, AptTransitNetwork } from '../housing/aptTransitRouting';
 import { aptSchoolEnrollmentNotice } from '../housing/aptSchoolEnrollmentNotice';
@@ -51,7 +51,7 @@ test('search card shows score breakdown, both commutes and school radar without 
 test('an unknown commute is omitted and no workplace shows only applicable scores', () => {
   const partial = render(workplaces, [route, null]);
   assert.doesNotMatch(partial, /회사 2|경로 미확인/);
-  assert.match(partial, /확인 항목 배점 65점/);
+  assert.match(partial, /확인 항목 배점 60점/);
   assert.doesNotMatch(partial, /급지<\/dt>/);
   const html = render([]);
   assert.doesNotMatch(html, /회사별 통근|통근<\/dt>/);
@@ -147,7 +147,7 @@ test('ranking hides unavailable score components and axes but keeps available de
   const visible = findAptMatches({minimum:0,maximum:250000,workplaces:[]},
     {directory:[a,b],prices:{[a.id]:[[...listing]],[b.id]:[[...listing]]}}).find(row=>row.complex.id===a.id)!;
   const html = renderToStaticMarkup(createElement(ApartmentSearchResultCard, {match:visible,rank:1,workplaces:[]}));
-  assert.match(html, /확인 항목 배점 70점/);
+  assert.match(html, /확인 항목 배점 46.7점/);
   assert.doesNotMatch(html, /초등학교 [^"]*\/10|<text[^>]*>초 |급지<\/dt>|미확인/);
   assert.match(html, /학교 · 247m/);
   assert.doesNotMatch(html, /직선거리|거리 출처/);
@@ -157,8 +157,8 @@ test('ranking hides unavailable score components and axes but keeps available de
     {directory:[unknown],prices:{[unknown.id]:[[...listing]]}});
   const priceCard = renderToStaticMarkup(createElement(ApartmentSearchResultCard, {match:priceOnly,rank:1,workplaces}));
   assert.match(priceCard, /1위/);
-  assert.match(priceCard, /aria-label="확인 점수 20점, 확인 항목 배점 20점"/);
-  assert.match(priceCard, /가격<\/dt><dd[^>]*>20점/);
+  assert.match(priceCard, /aria-label="확인 점수 30점, 확인 항목 배점 30점"/);
+  assert.match(priceCard, /가격<\/dt><dd[^>]*>30점/);
   assert.match(priceCard, /검색 결과의 최고 매매가/);
   assert.doesNotMatch(priceCard, /6각형|경로 미확인|미확인/);
 });
@@ -186,4 +186,14 @@ test('a missing or mismatched representative preserves one verified single assig
     createElement(RepresentativeSchoolDetail,{notice,grade:legacy})));
   assert.match(noticeHtml,/내손초등학교/);
   assert.doesNotMatch(noticeHtml,/서울고덕초등학교|66m/);
+});
+
+test('the purchase cap and loan calculator share the single Apt search form', () => {
+  const html = renderToStaticMarkup(createElement(ApartmentBudgetSearch));
+  const forms = [...html.matchAll(/<form[\s\S]*?<\/form>/g)];
+  assert.equal(forms.length, 1);
+  const form = forms[0][0];
+  assert.match(form, /sm:grid-cols-2/);
+  assert.match(form, /최대 매매가 \(억 원\)[\s\S]*대출금 \(억 원\)[\s\S]*계산 조건[\s\S]*아파트 찾기/);
+  assert.match(form, /검색 순위에 반영되지 않습니다/);
 });

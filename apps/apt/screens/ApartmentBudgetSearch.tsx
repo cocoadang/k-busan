@@ -9,7 +9,7 @@ import { WorkplaceField, type WorkplaceInput } from './AptWorkplaceField';
 import { aptMeasuredOriginGroups, estimateAptMortgage, findAptMatches, parseAptPurchaseCap, type AptSearchFeed, type AptUnitType, type SearchQuery } from '../../../src/housing/aptSearchMatches';
 import type { AptCommute, AptTransitNetwork } from '../../../src/housing/aptTransitRouting';
 import { aptWorkplaceHubForText, kakaoOfficeSelection, restoreAptOfficeOrder } from '../../../src/housing/aptWorkplaceHubs';
-import { verifiedAptCommuteScore, type AptRecommendationTiers } from '../../../src/housing/aptWorkplaceRanking';
+import { aptSearchWeights, verifiedAptCommuteScore, type AptRecommendationTiers } from '../../../src/housing/aptWorkplaceRanking';
 import apartmentDetails from '../../../src/housing/aptCardDetails.json';
 import { aptOfficialComplexFacts } from '../../../src/housing/aptOfficialComplexFacts';
 import { mixedTenureHouseholds, usesMixedTenureResidentialRegister } from '../../../src/housing/aptMixedTenure';
@@ -212,7 +212,7 @@ export function ApartmentSearchResultCard({ match, workplaces, rank }: {
   const showRadar = locationComparison.some(Boolean);
   const components = [
     ['급지', points.tier, tier ? tier.name + ' · ' + tier.rank.toFixed(1) + '급지' : '확인된 생활권 급지 없음'],
-    ['가격', points.price, priceUsesResultMaximum ? '단지 매매가 ÷ 검색 결과의 최고 매매가 × 20점' : '단지 매매가 ÷ 입력한 최대 매매가 × 20점'],
+    ['가격', points.price, priceUsesResultMaximum ? '단지 매매가 ÷ 검색 결과의 최고 매매가 × 30점' : '단지 매매가 ÷ 입력한 최대 매매가 × 30점'],
     ...(workplaces.length ? [['통근', points.commute, '모든 검색 결과에서 공통으로 확인된 회사 경로만 순위에 반영합니다.'] as const] : []),
     ['육각형', points.location, '모든 검색 결과에 공통으로 확인된 항목만 비교합니다.'],
   ] as const;
@@ -228,8 +228,8 @@ export function ApartmentSearchResultCard({ match, workplaces, rank }: {
           {complex.livingArea && <>{complex.livingArea} 생활권 · </>}{complex.homes.toLocaleString('ko-KR')}세대{aptComplexGroup(complex.id) ? ' · 통합 관리' : ''}
         </p>
       </div>
-      {showScore && <div role="group" className="whitespace-nowrap text-right leading-none text-blue-900" aria-label={showMaximum ? `확인 점수 ${formatScore(priority)}점, 확인 항목 배점 ${points.verifiedWeight}점` : `종합 ${formatScore(priority)}점`}>
-        <strong className="text-lg tabular-nums">{formatScore(priority)}</strong><span className="ml-0.5 text-xs">{showMaximum ? `/${points.verifiedWeight}점` : '점'}</span>
+      {showScore && <div role="group" className="whitespace-nowrap text-right leading-none text-blue-900" aria-label={showMaximum ? `확인 점수 ${formatScore(priority)}점, 확인 항목 배점 ${formatScore(points.verifiedWeight)}점` : `종합 ${formatScore(priority)}점`}>
+        <strong className="text-lg tabular-nums">{formatScore(priority)}</strong><span className="ml-0.5 text-xs">{showMaximum ? `/${formatScore(points.verifiedWeight)}점` : '점'}</span>
       </div>}
     </div>
     <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 tabular-nums">
@@ -274,13 +274,16 @@ function MortgageEstimate() {
     ? estimateAptMortgage(principal, Number(rate), Number(years)) : null;
   const inputClass = 'min-w-0 w-full rounded-lg border border-slate-300 p-2.5 text-base';
   return (
-    <fieldset className="min-w-0 rounded-xl border border-slate-200 bg-white px-4 py-3 sm:px-5">
-      <legend className="px-1 text-sm font-semibold">주택담보대출 원리금 계산</legend>
+    <fieldset className="min-w-0" onKeyDown={event => {
+      // These local calculator fields must not implicitly submit the apartment search.
+      if (event.key === 'Enter' && event.target instanceof HTMLInputElement && !event.nativeEvent.isComposing) event.preventDefault();
+    }}>
+      <legend className="sr-only">주택담보대출 원리금 계산</legend>
       <label className="grid gap-1 text-sm font-semibold">대출금 (억 원)
         <input className={inputClass} inputMode="decimal" placeholder="예: 3.5" value={loan} onChange={event => setLoan(event.target.value)} />
       </label>
       <details className="mt-2 text-sm">
-        <summary className="min-h-8 cursor-pointer text-slate-700">계산 조건 · 연 {rate || '—'}% · {years || '—'}년</summary>
+        <summary className="min-h-9 cursor-pointer pt-2 text-slate-700">계산 조건 · 연 {rate || '—'}% · {years || '—'}년</summary>
         <div className="grid grid-cols-2 gap-2">
           <label className="grid min-w-0 gap-1">고정금리 (연 %)
             <input className={inputClass} inputMode="decimal" value={rate} onChange={event => setRate(event.target.value)} />
@@ -290,7 +293,7 @@ function MortgageEstimate() {
           </label>
         </div>
       </details>
-      <div className="mt-2 text-sm" aria-live="polite">
+      <div className="mt-1 text-sm" aria-live="polite">
         {estimate ? <p><strong>월 원리금 {estimate.monthly.toLocaleString('ko-KR', { maximumFractionDigits: 2 })}만 원</strong> · 총이자 {formatScore(estimate.totalInterest)}만 원</p>
           : loan.trim() ? <p className="text-red-700">대출금과 계산 조건을 확인해 주세요. 금리는 0~100%, 기간은 1~50년입니다.</p> : null}
       </div>
@@ -326,7 +329,7 @@ export default function ApartmentBudgetSearch() {
     const axes=locationComparison.filter(Boolean).length;
     const offices=commuteComparison.filter(Boolean).length;
     if (axes<locationComparison.length) coverageNotes.push(`육각형은 전체 후보의 공통 항목만 반영합니다 (${axes}/${locationComparison.length}개).`);
-    if (offices<commuteComparison.length) coverageNotes.push(`통근은 모든 후보의 경로가 확보된 직장만 반영합니다 (${offices}/${commuteComparison.length}곳).`);
+    if (offices<commuteComparison.length) coverageNotes.push(`통근은 모든 후보의 경로가 확인된 직장만 반영하며, 미반영 직장의 배점은 제외합니다 (${offices}/${commuteComparison.length}곳).`);
   }
 
   async function search(event: FormEvent<HTMLFormElement>) {
@@ -419,11 +422,12 @@ export default function ApartmentBudgetSearch() {
 
   return (
     <div className="space-y-4">
-      <form onSubmit={search} className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-2 sm:items-end sm:p-5">
-        <label className="grid min-w-0 gap-1 text-sm font-semibold sm:col-span-full">최대 매매가 (억 원)
+      <form onSubmit={search} className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-2 sm:items-start sm:p-5">
+        <label className="grid min-w-0 gap-1 text-sm font-semibold">최대 매매가 (억 원)
           <input className="min-w-0 rounded-lg border border-slate-300 p-2.5 text-base" inputMode="decimal"
             placeholder="비워 두면 상한 없음" value={budget} aria-invalid={priceError} onChange={event => { setBudget(event.target.value); setPriceError(false); }} />
         </label>
+        <MortgageEstimate />
         {priceError && <p role="alert" className="text-sm text-red-700 sm:col-span-full">최대 매매가는 0보다 큰 금액으로, 소수점 넷째 자리까지 입력해 주세요.</p>}
         {workplaces.map((value, index) => <div key={index} className="min-w-0 self-start"><WorkplaceField number={index + 1} value={value} onChange={next => {
           setWorkplaces(values => values.map((current, i) => i === index ? next : current));
@@ -432,7 +436,6 @@ export default function ApartmentBudgetSearch() {
         {workplaceError && <p role="alert" className="text-sm text-red-700 sm:col-span-full">입력한 회사의 위치를 찾아 선택해 주세요.</p>}
         <button type="submit" disabled={loading} className="col-span-full min-h-11 rounded-lg bg-blue-700 px-6 py-3 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-60 sm:justify-self-start">아파트 찾기</button>
       </form>
-      <MortgageEstimate />
       {query && <div aria-live="polite">
         {loading ? <p role="status">저장된 단지와 실거래를 불러오고 있습니다.</p> : (
           <section aria-labelledby="apartment-search-results" className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
@@ -440,6 +443,7 @@ export default function ApartmentBudgetSearch() {
             {salesError && feed && <p role="status" className="mt-1 text-sm text-amber-800">실거래 갱신에 실패해 직전에 불러온 자료를 표시합니다.</p>}
             {query.workplaces.length > 0 && networkError && !measured?.size && <p role="status" className="mt-1 text-sm text-amber-800">지하철 노선망을 불러오지 못해 확인된 항목으로 정렬했습니다. 다시 검색하면 재시도합니다.</p>}
             {!feed && <p role="alert" className="mt-2 text-sm text-red-700">Apt 검색 데이터를 불러오지 못했습니다. 잠시 후 다시 검색해 주세요.</p>}
+            <p className="mt-1 text-xs text-slate-600">기본 배점: 가격 {aptSearchWeights.price} · 급지 {aptSearchWeights.tier} · 육각형 {aptSearchWeights.location} · 통근 {aptSearchWeights.commute}. 확인된 항목의 배점만 합산합니다.</p>
             {coverageNotes.length > 0 && <p className="mt-1 text-xs text-slate-600">{coverageNotes.join(' ')}</p>}
             {matches.length ? <ol start={firstRank} className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {shown.map((match, index) => <Fragment key={match.complex.id}>

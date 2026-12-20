@@ -208,17 +208,17 @@ test('the purchase cap and loan calculator share the single Apt search form', ()
 
 test('mixed-management name, home count, sale and route data survive ranked and unranked card formatting', () => {
   const id='A13984005';
-  const school={grade:4,score:8,label:'서울한천초등학교 · 경계 직선거리 142m',
+  const school={grade:5,score:10,label:'서울한천초등학교 · 단지 경계와 맞닿음 · © OpenStreetMap contributors',
     source:'https://www.openstreetmap.org/way/548930503'};
-  const candidate: Complex={...complex,id,name:'관리 원본 명칭',homes:685,grades:[...complex.grades.slice(0,5),school]};
-  const price=['2026-11-17',50.14,99500,5] as const;
+  const candidate: Complex={...complex,id,name:'월계시영고층',homes:3930,grades:[...complex.grades.slice(0,5),school]};
+  const price=['2026-11-17',50.14,99500,10] as const;
   const [match]=findAptMatches({minimum:0,maximum:100000,workplaces:[]},
     {directory:[candidate],prices:{[id]:[[...price]]}});
   assert.deepEqual(match.listing.slice(0,3),price.slice(0,3));
   const ranked=renderToStaticMarkup(createElement(ApartmentSearchResultCard,{match,rank:1,workplaces:[]}));
   assert.match(ranked,/월계미성아파트/);
-  assert.match(ranked,/685세대/);
-  assert.match(ranked,/초등학교 8\/10/);
+  assert.match(ranked,/3,930세대/);
+  assert.match(ranked,/초등학교 10\/10/);
   assert.doesNotMatch(ranked,/통합 관리|서울한천초등학교|548930503/);
   assert.match(renderToStaticMarkup(createElement(RepresentativeSchoolDetail,{grade:school})),/openstreetmap.org\/way\/548930503.*서울한천초등학교/);
 

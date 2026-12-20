@@ -530,7 +530,9 @@ function aptPublicComplex(complex: Omit<Complex, 'seedSalesJson'>) {
   );
   const livingArea = aptLivingArea(complex.id, complex.lawd);
   const schoolEnrollment2027 = aptSchoolEnrollmentNotice({ ...complex, homes }, 2027);
-  const reviewedSchoolAssignment = schoolEnrollment2027 ? undefined
+  const schoolDistanceNotice = schoolEnrollment2027?.coverage !== 'split-zone' && schoolEnrollment2027?.assignmentOnly
+    ? undefined : schoolEnrollment2027;
+  const reviewedSchoolAssignment = schoolDistanceNotice ? undefined
     : reviewedAptSchoolAssignment(complex.id) ?? aptOfficialSchoolZoneMatch({ ...complex, homes });
   const fullGrades = applyAptSchoolProximity(
     applyAptHexAccess(locationEvidence, (hexAccess as unknown as Record<string, AptHexAccess>)[complex.id]), complex.id,
@@ -538,15 +540,15 @@ function aptPublicComplex(complex: Omit<Complex, 'seedSalesJson'>) {
   const outlined = schoolEnrollment2027 && schoolEnrollment2027.coverage !== 'split-zone'
     && schoolEnrollment2027.boundaryDistance?.apartmentBoundarySource === 'osm'
     ? publicMapOutline(complex) : undefined;
-  fullGrades[5] = applyAptRepresentativeSchoolDistance(complex.id, fullGrades[5], schoolEnrollment2027,
+  fullGrades[5] = applyAptRepresentativeSchoolDistance(complex.id, fullGrades[5], schoolDistanceNotice,
     outlined && 'outlineReference' in outlined ? outlined.outlineReference : undefined);
-  if (!schoolEnrollment2027) {
+  if (!schoolDistanceNotice) {
     fullGrades[5] = applyAptOfficialAssignedBoundary({ ...complex, homes }, fullGrades[5], reviewedSchoolAssignment);
   }
   return {
     ...complex, homes, address,
     ...(schoolEnrollment2027 ? { schoolEnrollment2027 } : {}),
-    ...(reviewedSchoolAssignment ? { reviewedSchoolAssignment } : {}),
+    ...(!schoolEnrollment2027 && reviewedSchoolAssignment ? { reviewedSchoolAssignment } : {}),
     ...(livingArea ? { livingArea } : {}),
     ...(coordinates ? { coordinates } : {}),
     details: { ...complex.details, ...official, rentalShare: official.rentalShare ?? complex.details?.rentalShare },

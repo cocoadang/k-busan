@@ -47,5 +47,8 @@ test('the newer Alpha1 final names 보평초 without overwriting its separately 
   assert.equal(alpha1.school.id,'B000003743');
   assert.equal(alpha1.displayDistance?.metres,673.481);
   assert.ok(alpha2);
-  assert.equal(alpha2.schoolEnrollment2027,undefined);
+  const alpha2Notice = alpha2.schoolEnrollment2027;
+  assert.ok(alpha2Notice && alpha2Notice.coverage !== 'split-zone');
+  assert.equal(alpha2Notice.school.id,'B000003746');
+  assert.equal(alpha2Notice.displayDistance,undefined);
 });

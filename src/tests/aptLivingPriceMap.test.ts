@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { aptLivingAssignment, aptLivingCenters, aptLivingDistance, aptLivingRepresentativeSeparation, aptLivingPriceColor, aptLivingPriceMonths, aptLivingPriceRank, aptLivingPriceRows, aptRepresentativeMedian, aptLivingRankText, aptReferenceLivingPlaces, type AptSmallReferenceRow, type AptTierVerifiedRow } from '../housing/aptLivingPriceMap';
+import { aptLivingAssignment, aptLivingCenters, aptLivingDistance, aptLivingRepresentativeSeparation, aptLivingRepresentativePriceRatio, aptLivingRepresentativeHouseholdRatio, aptLivingPriceColor, aptLivingPriceMonths, aptLivingPriceRank, aptLivingPriceRows, aptRepresentativeMedian, aptLivingRankText, aptReferenceLivingPlaces, type AptSmallReferenceRow, type AptTierVerifiedRow } from '../housing/aptLivingPriceMap';
 import expansionComparables from '../housing/aptExpansionComparables.json';
 import type { Sale } from '../housing/aptBudgetSales';
 
@@ -924,6 +924,25 @@ test('only five mutually nearby located non-rental complexes contribute to a pro
   assert.ok(aptLivingDistance(priced[3].coordinates!,priced[4].coordinates!)>aptLivingRepresentativeSeparation);
   assert.ok(!Object.hasOwn(result.recommendationTiers,'rental'));
   assert.equal(row.eligibleComplexes,8);
+});
+
+test('finds five comparable priced representatives even if the highest-priced or biggest candidate is incompatible', () => {
+  const choices = [
+    ['expensive',1000,330_000],
+    ['too large',7200,176_000],
+    ['one',1000,170_000], ['two',1100,166_000], ['three',1000,155_000],
+    ['four',850,142_000], ['five',900,139_000],
+  ] as const;
+  const directory=choices.map(([id,homes])=>({...make(id,'송파구','잠실동'),homes}));
+  const result=aptLivingPriceRows({
+    directory, prices:Object.fromEntries(choices.map(([id,,price])=>[id,trades(59,price,1)])),
+    months:month, priceBasis:'highest-unit-price', minimumHouseholds:400, householdWeight:true,
+    representativeSeparationMetres:aptLivingRepresentativeSeparation,
+    representativePriceRatio:aptLivingRepresentativePriceRatio,
+    representativeHouseholdRatio:aptLivingRepresentativeHouseholdRatio,
+  }).rows.find(row=>row.name==='잠실')!;
+  assert.deepEqual(result.rankedComparisons.map(row=>row.id),['one','two','three','four','five']);
+  assert.equal(result.candidateComplexes,7);
 });
 
 test('distance uses the resolved displayed representative center and excludes known rental references', () => {

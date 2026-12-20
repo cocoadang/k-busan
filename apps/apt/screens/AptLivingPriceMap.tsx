@@ -332,7 +332,7 @@ export function AptTierRepresentativeList({ rows, unpriced = [], price, active }
         <span aria-hidden="true" className="pt-px text-center font-semibold tabular-nums text-slate-500">{index+1}</span>
         <span className="min-w-0 break-words font-medium text-slate-900">
           {(s.id ?? s.marketId) ? <a className="text-blue-800 underline" href={`/?view=map&complex=${encodeURIComponent((s.id ?? s.marketId)!)}`}>{s.name}</a> : s.name}
-          <span className="ms-1.5 inline-block font-normal text-slate-600">{s.homes ? s.homes.toLocaleString('ko-KR')+'세대, ' : ''}59㎡ 환산</span>
+          {s.homes ? <span className="ms-1.5 inline-block font-normal text-slate-600">{s.homes.toLocaleString('ko-KR')}세대</span> : null}
         </span>
         <strong className={tierPriceClass + " self-start"} data-tier-price="complex">{aptLivingPriceText(s.price)}</strong>
       </li>)}

@@ -809,11 +809,18 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     require(tier_recommendations["revision"] == tier_map["revision"]
             and not (rental_ids & set(tier_recommendations["tiers"])),
             "Rental-only apartments must not receive a recommendation tier")
-    require(tier_map.get("representativeSeparationMetres") == 2000,
-            "Apt tiers must publish the 2 km limit")
+    require(tier_map.get("representativeSeparationMetres") == 2000
+            and tier_map.get("representativePriceRatio") == 1.75
+            and tier_map.get("representativeHouseholdRatio") == 6.5,
+            "Apt tiers must publish the distance, price, and household limits")
     for name, tier in tier_rows.items():
         representatives = tier["rankedComparisons"] + tier.get("unpricedRepresentatives", [])
         points = [row.get("coordinates") for row in representatives]
+        priced = tier["rankedComparisons"]
+        require(all(max(a["price"], b["price"]) <= min(a["price"], b["price"]) * 1.75 + 1
+                    and max(a["homes"], b["homes"]) <= min(a["homes"], b["homes"]) * 6.5
+                    for a, b in combinations(priced, 2)),
+                f"Apt tier {name} uses representatives with dissimilar prices or household counts")
         require(len(representatives) <= 5
                 and all(isinstance(p, list) and len(p) == 2 for p in points)
                 and all(metres_between(a, b) <= 2000 for a, b in combinations(points, 2))
@@ -895,6 +902,17 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
             reps = tier_rows[name]["rankedComparisons"]
             require({c["name"] for c in reps} == names and all(c.get("coordinates") for c in reps),
                     f"Apt tier {name} is missing requested representative names or map pins")
+    if tier_map["months"][0] <= "202512" and tier_map["months"][-1] >= "202611":
+        reviewed_additions = {
+            "분당": {"A46390707", "catalog-2e6580fa3a6b9fdfad7b16ae", "catalog-336a2e7f79da7ec8937aa7c8",
+                     "catalog-6dc7b27f22b588727fb09ac0", "catalog-ebf5c9af670cda436f2ab4e4"},
+            "하안": {"A42374401", "A42385005", "A42384503", "A42385302", "A42384502"},
+        }
+        for area, expected in reviewed_additions.items():
+            reps = tier_rows[area]["rankedComparisons"]
+            require({c.get("id") or c.get("marketId") for c in reps} == expected
+                    and all(c.get("outline") and c.get("coordinates") for c in reps),
+                    f"Reviewed {area} representatives must each have a valid price, exact link and boundary")
     for name, tier in tier_rows.items():
         points = [c["coordinates"] for c in tier["rankedComparisons"] if c.get("coordinates")]
         if points:
@@ -1057,6 +1075,14 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
         require(not (set(reviewed) & set(review_data)), "Duplicate reviewed Apt market IDs")
         review_data.update(reviewed)
     by_catalog = {row["id"]: row for row in catalog_ref["directory"]}
+    detailed_complexes = map_by_id.keys() | by_catalog.keys()
+    missing_details = [
+        (area, row["name"])
+        for area, tier in tier_rows.items()
+        for row in tier["rankedComparisons"]
+        if (row.get("id") or row.get("marketId")) not in detailed_complexes or not row.get("outline")
+    ]
+    require(not missing_details, f"Apt tier representatives missing a detail link or outline: {missing_details}")
     new_owner_groups = {
         "광명": ({"A10020377", "A10023536", "A10021702", "A10024531", "A10022961"}, {"A42376401"}),
         "염창": ({"A15805303"}, set()),
@@ -1177,11 +1203,20 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
             "Gwangmyeong Central IPark or Yeomchang Winner trade and outline did not verify")
     verified_point_index = json.loads(read(origin, "/apt-catalog-points/20261209.json"))
     points = verified_point_index["points"]
+    reviewed_point_details = {
+        "catalog-e47c95bce3449012f9c26e3f",
+        "catalog-cf757824b47cfcdc6acefabc",
+        "catalog-9ec142425bd2cbfffb8ee6dd",
+        "catalog-f5d8c52c7be11db789c6fa3c",
+        "catalog-ec6920a5e95b331a43f3b3d7",
+    }
     require(len(points) == 176 and sum(row[3] for row in points.values()) == 13
-            and not (points.keys() & (by_id.keys() | by_catalog.keys()))
+            and not (points.keys() & by_id.keys())
+            and (points.keys() & by_catalog.keys()) == reviewed_point_details
+            and all(not points[key][3] and by_catalog[key].get("outline") for key in reviewed_point_details)
             and verified_point_index["source"].startswith("https://data.seoul.go.kr/")
             and verified_point_index["gyeonggiSource"] == "https://www.data.go.kr/data/15045882/fileData.do",
-            "Verified point-only map inventory overlaps existing listings")
+            "Verified map points must only overlap their reviewed detailed records")
     owner_tier_changes = {
         "서현": ("효자촌(현대)", None, "catalog-1e919067ebbcf599f1e6c236"),
         "명일": ("삼익맨션", "강동헤리티지자이", "catalog-d8e2509bda8bbb42f085de41"),
@@ -1195,22 +1230,16 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
         matches = [q for q in ranking if q["name"] == name]
         require(len(matches) == 1 and (matches[0].get("id") or matches[0].get("marketId")) == apt_id
                 and all(q["name"] != removed for q in ranking), f"Requested Apt tier edit missing or duplicated: {area}")
-    tiereone = tier_rows["정자"].get("unpricedRepresentatives", [])
-    require(len(tiereone) == 1 and tiereone[0].get("name") == "더샵 분당티에르원"
-            and tiereone[0].get("homes") == 873 and tiereone[0].get("price", -1) is None
-            and tiereone[0].get("parcel") == "정자동 88"
-            and tiereone[0].get("outlineSource") == "sales_plan"
-            and tiereone[0].get("outline")
-            and tiereone[0].get("supply", {}).get("bands") == [[66,191000,197400],[74,223000,231800],[84,243000,268400]]
-            and tiereone[0].get("projectReference", "").startswith("https://www.khba.or.kr/")
-            and all(q["name"] not in {"더샵 분당파크리버", "미켈란쉐르빌", "더샵 분당티에르원"}
-                    for q in tier_rows["정자"]["rankedComparisons"])
-            and by_catalog.get("catalog-4f99483ac50b7beee7799446", {}).get("name") == "더샵 분당파크리버",
-            "Tiere One must replace Park River only on Jeongja's representative list without an inferred price")
     tiereone_history = json.loads(read(origin, "/api/apt/market-history?complex=catalog-28d332097b302b33ffd531077"))
-    require(tiereone_history.get("rows") == [] and not tiereone_history.get("rightsRows")
-            and tiereone_history["noticeSupply"] == tiereone[0]["supply"],
-            "Tiere One original supply must remain separate from transactions")
+    require(all(q["name"] != "더샵 분당티에르원" for q in tier_rows["정자"].get("unpricedRepresentatives", []))
+            and all(q["name"] not in {"더샵 분당파크리버", "미켈란쉐르빌"}
+                    for q in tier_rows["정자"]["rankedComparisons"])
+            and by_catalog.get("catalog-4f99483ac50b7beee7799446", {}).get("name") == "더샵 분당파크리버"
+            and (tiereone_history.get("rows") or tiereone_history.get("rightsRows")
+                 or all(q["name"] != "더샵 분당티에르원" for q in tier_rows["정자"]["rankedComparisons"]))
+            and tiereone_history.get("noticeSupply", {}).get("bands") ==
+                [[66,191000,197400],[74,223000,231800],[84,243000,268400]],
+            "Tiere One must stay off Jeongja's tier list without a transaction; retain original supply in map details")
     xi = next(q for q in tier_rows["답십리"]["rankedComparisons"] if q.get("marketId") == "catalog-3eb342de667d836b8744596a")
     require(not xi.get("projectReference") and xi.get("outline") and xi.get("outlineSource") == "housing_plan",
             "Seongdong Xi business link was not removed or site-plan outline is missing")

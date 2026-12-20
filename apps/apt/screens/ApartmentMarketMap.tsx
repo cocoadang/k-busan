@@ -1,3 +1,4 @@
+import { aptMapDisplaysSchoolNotice } from '../../../src/housing/aptSchoolEnrollmentNotice';
 import { aptMascotBoundary, aptMascotPathContained, aptMascotPointContained, aptMascotSegmentLengths, aptPinWalk, type MascotGeoPoint, type MascotPoint, type MascotPolygons, type MascotProjection } from './aptPinWalk';
 import { aptLeafletMascotProjection } from './aptLeafletMascotProjection';
 import { AptPinPreview, type AptPinAnchor, aptPinAnchor } from './AptPinPreview';
@@ -287,7 +288,7 @@ function MarketDetails({ complex, preferredArea, facts, catalogOnly, catalogMark
     {(!complex.marketOnly || mixed) && <ApartmentFacts complex={complex} />}
     <LocationRadar grades={displayGrades} />
     <CatalogJointSchoolNote notice={complex.catalogJointSchool2027} />
-    {complex.schoolEnrollment2027?.coverage !== 'split-zone' && complex.schoolEnrollment2027?.displayDistance &&
+    {aptMapDisplaysSchoolNotice(complex.schoolEnrollment2027,complex.marketOnly) &&
       <SchoolEnrollmentNote notice={complex.schoolEnrollment2027} representative={displayGrades[5]} />}
     <RepresentativeSchoolDetail grade={displayGrades[5]} notice={complex.schoolEnrollment2027} reviewed={complex.reviewedSchoolAssignment} />
     {construction && <p className="mt-1 text-xs text-slate-600"><a className="underline" href={construction.reference}>{construction.label}</a> · 계획 기준</p>}

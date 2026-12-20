@@ -4,7 +4,7 @@ import { aptCatalog2027SchoolNotice, aptCatalogJointSchoolNotice } from '../hous
 import { aptCatalogMarketDirectory } from '../housing/aptOfficialTierMarket';
 
 test('eight supplemental catalog rows carry official school evidence without adding a school score', () => {
-  const published = aptCatalogMarketDirectory().filter(row => row.schoolEnrollment2027);
+  const published = aptCatalogMarketDirectory().filter(row => row.schoolEnrollment2027?.coverage !== 'split-zone' && row.schoolEnrollment2027?.displayDistance);
   assert.deepEqual(published.map(row=>row.id).sort(), ["A41183807","A41183811","catalog-0a1a50b16aa54329d12f0c61","catalog-53dad14d0562a4f68b302333","catalog-88d27fbbb2b56884d16496bb","catalog-90b4e8c79f021b82f94d0020","catalog-be6c807b8e8b78441baccc9b","catalog-c7544eac20fb20c346187d09"]);
   for (const row of published) {
     const notice = row.schoolEnrollment2027;

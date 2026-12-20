@@ -139,6 +139,46 @@ def frontend_entry(origin, page="/"):
     return entry[1]
 
 
+# Only follow the static same-origin imports emitted by Vite. In particular,
+# __vite__mapDeps and import() also name lazy screens outside the finder.
+APT_STATIC_MODULE_IMPORT = re.compile(
+    r"""(?:^|[;\n])\s*import\s*(?:(?:[\w$*,{}\s]+?)\s*from\s*)?"""
+    r"""["'](?:\./|/assets/)([a-zA-Z0-9_.-]+\.js)["']"""
+)
+
+
+def apt_static_module_graph(origin, entry, source):
+    modules = {entry: source}
+    pending = [entry]
+    while pending:
+        path = pending.pop()
+        for name in APT_STATIC_MODULE_IMPORT.findall(modules[path]):
+            child = "/assets/" + name
+            if child not in modules:
+                require(len(modules) < 64, "Apt static module graph exceeded the verification limit")
+                modules[child] = read(origin, child).decode()
+                pending.append(child)
+    return modules
+
+
+def verify_apt_finder_ui(origin, entry, source):
+    for label in ("아파트 찾기", "최대 매매가 (억 원)", "회사 위치", "아파트 목록"):
+        require(label in source, "Apt max-price search entry is missing: " + label)
+    modules = apt_static_module_graph(origin, entry, source)
+    for href, label in (("/", "내집검색"), ("/?view=map", "지도"), ("/?view=redevelopment", "정비사업")):
+        # Require the exact link and label on the same menu object, not an
+        # unrelated description containing just "지도" or "정비사업".
+        menu_item = re.compile(
+            r"""\{(?=[^{}]*\bhref\s*:\s*["']""" + re.escape(href)
+            + r"""["'])(?=[^{}]*\blabel\s*:\s*["']""" + re.escape(label) + r"""["'])[^{}]*\}"""
+        )
+        require(any(menu_item.search(module) for module in modules.values()),
+                "Apt navigation link is missing: " + label + " (" + href + ")")
+    for label in ("주택담보대출 원리금 계산", "대출금 (억 원)", "예상 월 납입액"):
+        require(all(label not in module for module in modules.values()),
+                "Removed Apt mortgage calculator UI still appears in a static finder module: " + label)
+
+
 def has_school_evidence(grade):
     if grade.get("grade") is None:
         return "횡단" in (grade.get("pending") or "")
@@ -457,11 +497,7 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     require("단지계획" in redevelopment_bundle and "아파트 찾기" not in redevelopment_bundle,
             "The redevelopment entry is missing or includes the Apt search UI")
     bundle = read(origin, apt_entry).decode()
-    require(all(label in bundle for label in (
-        "내집검색", "지도", "정비사업", "아파트 찾기", "최대 매매가 (억 원)", "회사 위치", "아파트 목록",
-    )), "Apt navigation or max-price search UI is missing")
-    require(all(label not in bundle for label in ("주택담보대출 원리금 계산", "대출금 (억 원)", "예상 월 납입액")),
-            "Removed Apt mortgage calculator UI still appears in the search bundle")
+    verify_apt_finder_ui(origin, apt_entry, bundle)
     require(all(label not in bundle for label in ("최소 매매가", "매매가 범위")),
             "Removed Apt minimum price or sale-price range filter is still present")
     require(all(text not in bundle for text in (

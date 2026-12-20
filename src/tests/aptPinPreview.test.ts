@@ -4,7 +4,7 @@ import {createElement} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {readFileSync} from 'node:fs';
 import {AptPinPreview,aptPinAnchor,aptPinDialogue,aptPinSchoolDialogue} from '../../apps/apt/screens/AptPinPreview';
-import {aptMascotAdvance,aptMascotBoundary,aptMascotPathContained,aptMascotPhasePosition,aptMascotPosition,aptMascotSegmentLengths,aptPinWalk} from '../../apps/apt/screens/aptPinWalk';
+import {aptMascotAdvance,aptMascotBoundary,aptMascotBoundaryScale,aptMascotPathContained,aptMascotPhasePosition,aptMascotPosition,aptMascotSegmentLengths,aptPinWalk} from '../../apps/apt/screens/aptPinWalk';
 
 const rectangle=(left:number,top:number,right:number,bottom:number)=>[
   {x:left,y:top},{x:right,y:top},{x:right,y:bottom},{x:left,y:bottom},
@@ -61,8 +61,11 @@ test('both map engines project only checked outlines and retain viewport in prev
   assert.match(kakao,/if \(!preserveViewport\) \{\s*map\.setBounds/);
   assert.match(leaf,/latLngToContainerPoint/);
   assert.match(kakao,/projection\.containerPointFromCoords/);
-  assert.match(leaf,/instance\.on\('move zoom',reanchor\)/);
-  assert.match(kakao,/addListener\(map,'bounds_changed',reanchor\)/);
+  assert.match(leaf,/instance\.on\('movestart zoomstart',onMotionStart\)/);
+  assert.match(leaf,/instance\.on\('moveend',reanchor\)/);
+  assert.match(kakao,/addListener\(map,'zoom_start',onMotionStart\)/);
+  assert.match(kakao,/addListener\(map,'bounds_changed',onMotionStart\)/);
+  assert.match(kakao,/addListener\(map,'idle',reanchor\)/);
   assert.match(leaf,/const closeDetails = \(\) => setDetailOpen\(false\)/);
   assert.doesNotMatch(leaf,/onDetails|hidePreview/);
   assert.match(file('aptPinPreview.css'),/\.apt-pin-mascot\{[^}]*width:42px;height:40px;max-width:none/);
@@ -159,5 +162,14 @@ test('only changing the selected complex remounts its animation phase',()=>{
   assert.match(market,/current\.geoPath\.map\(projection\.project\)/);
   assert.match(preview,/const phase=useRef\(0\)/);
   assert.doesNotMatch(preview,/phase\.current\s*=\s*0|elapsed\.current|aptMascotPosition\(/);
-  assert.match(preview,/const walking=onPath&&!stationary&&!preference\.matches&&!bubbleFocused/);
+  assert.match(preview,/const walking=onPath&&!hidden&&!stationary&&!preference\.matches&&!bubbleFocused/);
+});
+
+test('the unsettled preview is hidden and the settled sprite fits the displayed boundary',()=>{
+  const html=renderToStaticMarkup(createElement(AptPinPreview,{anchor:{x:20,y:20,width:250,height:400},name:'래미안원베일리',hidden:true}));
+  assert.match(html,/style="visibility:hidden" aria-hidden="true"/);
+  assert.equal(aptMascotBoundaryScale({x:60,y:60},[[rectangle(0,0,120,120)]]),1);
+  assert.ok(aptMascotBoundaryScale({x:10,y:60},[[rectangle(0,0,120,120)]])<0.2);
+  assert.equal(aptMascotBoundaryScale({x:60,y:60},[[rectangle(0,0,120,120),rectangle(40,40,80,80)]]),0);
+  assert.equal(aptMascotBoundaryScale({x:20,y:20},[[rectangle(100,100,220,220)]]),0);
 });

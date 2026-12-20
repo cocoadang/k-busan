@@ -82,6 +82,7 @@ export function SchoolEnrollmentNote({ notice, reviewed, representative }: {
     <p>
       배정 초등학교 ({years}학년도){!hasRepresentativeSchoolDetail(representative,notice) && ': ' + notice.school.name}
       {' · '}<a className="underline" href={notice.noticeUrl}>교육지원청 통학구역 안내</a>
+      {notice.currentAssignmentSource && <> · <a className="underline" href={notice.currentAssignmentSource}>2026학년도 근거</a></>}
     </p>
     {distance && <p><a className="underline" href={distance.source}>
       {distance.basis === 'mapped-boundaries' ? '지도 경계 간 직선거리' : '대표점 간 직선거리(참고)'} {Math.round(distance.metres)}m

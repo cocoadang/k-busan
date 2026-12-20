@@ -54,3 +54,32 @@ test('El Centro has two district zones without a whole-estate assignment, buildi
   for (const building of [101, 201]) assert.equal(aptSchoolEnrollmentNotice(elCentro, 2027, building), undefined);
   assert.equal(aptSchoolEnrollmentNotice({ ...elCentro, parcel: '487-21' }, 2027), undefined);
 });
+
+test('2027 Gwangmyeong final worksheet applies exact compound-only enrollment metadata without measured distance', () => {
+  const cases = [
+    ['A10020862', '790-2', 3344, '광명초등학교'], ['A10020377', '88-14', 1957, '광명초등학교'],
+    ['A10022961', '42-42', 1187, '광명남초등학교'], ['A10021702', '789-1', 1051, '광일초등학교'],
+    ['A10020260', '105-0', 1490, '광명북초등학교'], ['A10020623', '235-0', 3804, '도덕초등학교'],
+    ['A10023884', '639-1', 1313, '도덕초등학교'], ['A42370302', '637-0', 1264, '안현초등학교'],
+    ['A10023536', '322-0', 1335, '광문초등학교'], ['A42371502', '1373-0', 1354, '충현초등학교'],
+    ['A10026455', '513-0', 1430, '빛가온초등학교'], ['A10025825', '517-0', 1005, '빛가온초등학교'],
+    ['A10025038', '512-0', 1500, '빛가온초등학교'],
+  ] as const;
+  for (const [id, parcel, homes, school] of cases) {
+    const identity = { id, parcel, homes, lawd: '41210' };
+    const notice = aptSchoolEnrollmentNotice(identity, 2027);
+    assert.ok(notice?.coverage === 'whole-verified-compound');
+    assert.equal(notice.assignmentOnly, true);
+    assert.equal(notice.school.name, school);
+    assert.deepEqual(notice.confirmedAcademicYears, [2027]);
+    assert.equal(notice.boundaryDistance, undefined);
+    assert.match(notice.noticeUrl, /nttSn=1263189$/);
+    assert.equal(aptSchoolEnrollmentNotice(identity, 2027, 101), undefined);
+    assert.equal(aptSchoolEnrollmentNotice(identity, 2026), undefined);
+    assert.equal(aptSchoolEnrollmentNotice({ ...identity, homes: homes + 1 }, 2027), undefined);
+    assert.equal(aptSchoolEnrollmentNotice({ ...identity, parcel: parcel + '0' }, 2027), undefined);
+  }
+  for (const [id, parcel, homes] of [['A10024531', '787-4', 2104], ['A10020329', '9-8', 3585], ['A42374402', '864-0', 2815]] as const) {
+    assert.equal(aptSchoolEnrollmentNotice({ id, parcel, homes, lawd: '41210' }, 2027), undefined);
+  }
+});

@@ -28,18 +28,62 @@ function interiorPolygon(point:MascotPoint, polygons:MascotPolygons) {
 
 export const aptMascotPointContained = (point:MascotPoint, polygons:MascotPolygons) => !!interiorPolygon(point,polygons);
 
-// Conservative radius includes the 42×40 sprite, its gait and shadow around its feet.
-export function aptMascotBoundaryScale(point:MascotPoint, polygons:MascotPolygons) {
+// Conservative envelope for the complete 42×40 sprite, gait, and shadow.
+// Keep CSS size fixed: clearance decides where we can stand or walk, not size.
+const MASCOT_CLEARANCE = 48;
+
+function aptMascotClearance(point:MascotPoint, polygons:MascotPolygons) {
   const polygon=interiorPolygon(point,polygons);
   if (!polygon) return 0;
-  let distance=50;
+  let distance=Infinity;
   for (const ring of polygon) for (let i=0;i<ring.length;i++) {
     const a=ring[i],b=ring[(i+1)%ring.length],dx=b.x-a.x,dy=b.y-a.y;
     const span=dx*dx+dy*dy;
     const t=span ? Math.max(0,Math.min(1,((point.x-a.x)*dx+(point.y-a.y)*dy)/span)) : 0;
     distance=Math.min(distance,Math.hypot(point.x-a.x-t*dx,point.y-a.y-t*dy));
   }
-  return Math.max(0,Math.min(1,(distance-1)/49));
+  return distance;
+}
+
+export function aptMascotDisplay(anchor:MascotPoint, path:readonly MascotPoint[]|undefined,
+  polygons:MascotPolygons|undefined, width:number, height:number) {
+  if(!polygons)return {point:anchor,walk:!!path,portrait:false};
+  const onScreen=({x,y}:MascotPoint)=>x>=0 && x<=width && y>=0 && y<=height;
+  const spriteOnScreen=({x,y}:MascotPoint)=>x>=24 && x<=width-24 && y>=45 && y<=height-7;
+  const fits=(p:MascotPoint)=>spriteOnScreen(p) && aptMascotClearance(p,polygons)>=MASCOT_CLEARANCE;
+  // Samples are at most 8 CSS px apart. Distance to the edge changes by at
+  // most the displacement, so +4 px clearance guarantees the whole segment.
+  if (path && path.every(spriteOnScreen) && aptMascotPathContained(path,polygons) &&
+      path.slice(1).every((b,i)=>{
+    const a=path[i],steps=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/8));
+    for(let j=0;j<=steps;j++){
+      const t=j/steps,p={x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t};
+      if(aptMascotClearance(p,polygons)<MASCOT_CLEARANCE+4)return false;
+    }
+    return true;
+  }))return {point:path[0],walk:true,portrait:false};
+  let bestPoint:MascotPoint|undefined, bestDistance=0, spritePoint:MascotPoint|undefined, spriteDistance=0;
+  const consider=(point:MascotPoint)=>{
+    if(!onScreen(point))return;
+    const distance=aptMascotClearance(point,polygons);
+    if(distance>bestDistance){bestPoint=point;bestDistance=distance;}
+    if(distance>spriteDistance && fits(point)){spritePoint=point;spriteDistance=distance;}
+  };
+  consider(anchor);
+  if(spritePoint)return {point:spritePoint,walk:false,portrait:false};
+  for (const point of path??[])consider(point);
+  for (const [outer] of polygons) {
+    if (!outer?.length)continue;
+    let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity;
+    for(const {x,y} of outer){left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);}
+    left=Math.max(0,left);right=Math.min(width,right);top=Math.max(0,top);bottom=Math.min(height,bottom);
+    if(right<=left||bottom<=top)continue;
+    for(let y=1;y<=7;y++)for(let x=1;x<=7;x++)consider({x:left+x*(right-left)/8,y:top+y*(bottom-top)/8});
+  }
+  if(spritePoint)return {point:spritePoint,walk:false,portrait:false};
+  // If the lot is smaller than the sprite, keep a full-size portrait in the
+  // speech bubble, not a walking body that crosses the outlined boundary.
+  return {point:bestPoint??anchor,walk:false,portrait:!!bestPoint,hidden:!bestPoint};
 }
 
 function segmentContained(a:MascotPoint,b:MascotPoint,polygon:MascotPolygons[number]) {

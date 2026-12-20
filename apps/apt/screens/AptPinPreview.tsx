@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { AptLocationGrade } from '../../../src/housing/aptLocationScores';
-import { aptMascotAdvance, aptMascotBoundaryScale, type MascotPolygons, aptMascotPathLength, aptMascotPhasePosition, type MascotPoint } from './aptPinWalk';
+import { aptMascotAdvance, aptMascotDisplay, type MascotPolygons, aptMascotPathLength, aptMascotPhasePosition, type MascotPoint } from './aptPinWalk';
 
 const DIALOGUE_INTERVAL_MS = 5_000;
 
@@ -107,20 +107,19 @@ export function AptPinPreview({anchor,stops,segmentLengths,stationary,hidden,scr
     let frame=0, previous=0;
     const path=stops?.length && stops.length>1 ? stops : undefined;
     const length=path ? aptMascotPathLength(path) : 0;
+    const display=aptMascotDisplay({x,y},path,screenBoundary,width,height);
     const paint=(point:MascotPoint)=>{
       const half=Math.min(126,Math.max(0,width/2-8));
       const dx=Math.max(half+8,Math.min(width-half-8,point.x))-point.x;
       node.style.transform=`translate3d(${point.x}px,${point.y}px,0)`;
-      if(screenBoundary) node.style.setProperty('--apt-mascot-scale',String(aptMascotBoundaryScale(point,screenBoundary)));
-      else node.style.removeProperty('--apt-mascot-scale');
-      const offscreen=String(point.x<0||point.y<0||point.x>width||point.y>height);
+      const offscreen=String(!!display.hidden||point.x<0||point.y<0||point.x>width||point.y>height);
       const below=String(point.y<82);
       if(node.dataset.offscreen!==offscreen)node.dataset.offscreen=offscreen;
       if(node.dataset.below!==below)node.dataset.below=below;
       speech.style.left=`${dx}px`;
       speech.style.setProperty('--apt-pin-tail',`clamp(14px, calc(50% - ${dx}px), calc(100% - 14px))`);
     };
-    const anchorPoint={x,y};
+    const anchorPoint=display.point;
     const tick=(now:number)=>{
       if(previous) phase.current=aptMascotAdvance(phase.current,Math.min(now-previous,64),length);
       previous=now;
@@ -130,7 +129,8 @@ export function AptPinPreview({anchor,stops,segmentLengths,stationary,hidden,scr
     const update=()=>{
       window.cancelAnimationFrame(frame);
       previous=0;
-      const onPath=!!path && length>0;
+      const onPath=display.walk && !!path && length>0;
+      node.dataset.portrait=String(display.portrait);
       const walking=onPath&&!hidden&&!stationary&&!preference.matches&&!bubbleFocused;
       node.dataset.walking=String(walking);
       paint(onPath&&(!preference.matches||phase.current>0)
@@ -152,6 +152,8 @@ export function AptPinPreview({anchor,stops,segmentLengths,stationary,hidden,scr
     <img aria-hidden="true" alt="" className="apt-pin-mascot" width="42" height="40"
       src="/assets/dsoom-lime-mascot-v1.webp" draggable={false}/>
     <div ref={bubble} className="apt-pin-bubble">
+      <img aria-hidden="true" alt="" className="apt-pin-portrait" width="42" height="40"
+        src="/assets/dsoom-lime-mascot-v1.webp" draggable={false}/>
       {lineCount>1 ? <button type="button" className="apt-pin-bubble-copy min-w-0 break-keep [overflow-wrap:anywhere] text-xs font-semibold"
         aria-pressed={paused} title={paused?'말풍선 자동 전환 재생':'말풍선 자동 전환 일시정지'} onClick={()=>setPaused(p=>!p)}>
         {line}<span className="sr-only"> (말풍선 자동 전환 일시정지)</span>

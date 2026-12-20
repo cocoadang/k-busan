@@ -4,7 +4,7 @@ import {createElement} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {readFileSync} from 'node:fs';
 import {AptPinPreview,aptPinAnchor,aptPinDialogue,aptPinSchoolDialogue} from '../../apps/apt/screens/AptPinPreview';
-import {aptMascotAdvance,aptMascotBoundary,aptMascotBoundaryScale,aptMascotPathContained,aptMascotPhasePosition,aptMascotPosition,aptMascotSegmentLengths,aptPinWalk} from '../../apps/apt/screens/aptPinWalk';
+import {aptMascotAdvance,aptMascotBoundary,aptMascotDisplay,aptMascotPathContained,aptMascotPhasePosition,aptMascotPosition,aptMascotSegmentLengths,aptPinWalk} from '../../apps/apt/screens/aptPinWalk';
 
 const rectangle=(left:number,top:number,right:number,bottom:number)=>[
   {x:left,y:top},{x:right,y:top},{x:right,y:bottom},{x:left,y:bottom},
@@ -172,8 +172,42 @@ test('only changing the selected complex remounts its animation phase',()=>{
 test('the unsettled preview is hidden and the settled sprite fits the displayed boundary',()=>{
   const html=renderToStaticMarkup(createElement(AptPinPreview,{anchor:{x:20,y:20,width:250,height:400},name:'래미안원베일리',hidden:true}));
   assert.match(html,/style="visibility:hidden" aria-hidden="true"/);
-  assert.equal(aptMascotBoundaryScale({x:60,y:60},[[rectangle(0,0,120,120)]]),1);
-  assert.ok(aptMascotBoundaryScale({x:10,y:60},[[rectangle(0,0,120,120)]])<0.2);
-  assert.equal(aptMascotBoundaryScale({x:60,y:60},[[rectangle(0,0,120,120),rectangle(40,40,80,80)]]),0);
-  assert.equal(aptMascotBoundaryScale({x:20,y:20},[[rectangle(100,100,220,220)]]),0);
+});
+
+test('pinch keeps a full-size mascot, parks it safely, then resumes the original phase',()=>{
+  const anchor={x:110,y:141};
+  const paths=[{x:144,y:136},{x:176,y:136},{x:190,y:145}];
+  const view=[360,600] as const;
+  const full=[[rectangle(80,50,265,225)]];
+  assert.equal(aptMascotDisplay(anchor,paths,full,...view).walk,true);
+  // A moved/scaled route still fits as points, but the whole body would not.
+  const nearEdge=[[rectangle(95,85,202,215)]];
+  const parked=aptMascotDisplay(anchor,paths,nearEdge,...view);
+  assert.equal(parked.walk,false);
+  assert.equal(parked.portrait,false);
+  assert.equal(aptMascotPathContained([parked.point,{x:parked.point.x+47,y:parked.point.y}],nearEdge),true);
+  assert.equal(aptMascotPathContained([parked.point,{x:parked.point.x-47,y:parked.point.y}],nearEdge),true);
+  assert.notDeepEqual(parked.point,anchor);
+  const phase=.69;
+  assert.equal(aptMascotDisplay(anchor,paths,full,...view).walk,true);
+  assert.notDeepEqual(aptMascotPhasePosition(paths,phase),paths[0]);
+  const tiny=[[rectangle(102,109,150,161)]];
+  const portrait=aptMascotDisplay(anchor,paths,tiny,...view);
+  assert.equal(portrait.walk,false);
+  assert.equal(portrait.portrait,true);
+  assert.ok(portrait.point.x>102&&portrait.point.x<150&&portrait.point.y>109&&portrait.point.y<161);
+  assert.equal(aptMascotDisplay(anchor,paths,[[rectangle(500,500,650,650)]],...view).hidden,true);
+  const css=readFileSync('apps/apt/screens/aptPinPreview.css','utf8');
+  const preview=readFileSync('apps/apt/screens/AptPinPreview.tsx','utf8');
+  assert.doesNotMatch(css+preview,/apt-mascot-scale|aptMascotBoundaryScale/);
+  assert.match(css,/\.apt-pin-portrait\{[^}]*width:42px;height:40px/);
+  assert.match(preview,/const onPath=display\.walk && !!path && length>0/);
+});
+
+test('parked anchor and full body do not cross a hollow or concave displayed boundary',()=>{
+  const shell=rectangle(0,0,210,205),hole=rectangle(92,60,109,160);
+  const placement=aptMascotDisplay({x:121,y:112},[{x:121,y:112},{x:145,y:110}],[[shell,hole]],300,600);
+  assert.equal(placement.walk,false);
+  assert.equal(placement.portrait,false);
+  assert.ok(placement.point.x>156 || placement.point.x<45 || placement.point.y<13);
 });

@@ -2,6 +2,7 @@ import { aptSearchSales, isNewerAptSale, type Sale } from './aptBudgetSales';
 import { aptPriorityBreakdown, aptRankingHexAxisCount, validAptRankingAxisScore, isKoreanPoint, rankingAptCommuteScore, verifiedAptCommuteScore, type AptCoordinates, type AptWorkplace, type AptRecommendationTiers } from './aptWorkplaceRanking';
 import { readAptLocationScore, type AptLocationGrade } from './aptLocationScores';
 
+import { aptGbisDisplayCommute } from './aptGbisDisplayEstimate';
 import { aptCommutePlanner, type AptTransitNetwork, type AptCommute } from './aptTransitRouting';
 
 export type SearchQuery = { minimum: number; maximum: number; workplaces: { number: number; place: AptWorkplace }[] };
@@ -150,7 +151,10 @@ export function findAptMatches<T extends SearchableComplex>(
       const value = readAptLocationScore(metric);
       return validAptRankingAxisScore(value) ? value : null;
     });
-    return [{ complex, listing, commutes, price: listing[2], usesOlderSale: Boolean(fallback), locationScores }];
+    // Keep display models out of ranking inputs, comparison cohorts and priority entirely.
+    const gbisDisplayCommutes = query.workplaces.map(({place},index)=> commutes[index]
+      ? null : aptGbisDisplayCommute(network,complex,place));
+    return [{ complex, listing, commutes, gbisDisplayCommutes, price: listing[2], usesOlderSale: Boolean(fallback), locationScores }];
   });
   // Everyone competes on the same workplaces, even when only the first candidates
   // were checked by the route provider. Keep the original routes for each card.

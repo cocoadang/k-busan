@@ -43,6 +43,11 @@ def km(a, b):
     return 2 * 6371.0088 * math.asin(math.sqrt(min(1, h)))
 
 
+def close(a, b, limit):
+    # Cheap conservative prefilter before exact Haversine.
+    return abs(a[0]-b[0]) <= limit/110 and abs(a[1]-b[1]) <= limit/86
+
+
 def min_of_day(value):
     m = re.fullmatch(r"(\d{1,2}):(\d{2})", value or "")
     if not m:
@@ -104,8 +109,8 @@ def directions(sequences, routes, stops):
 
 def trip_candidates(origins, stops, paths, rail, speed=None, depart=480):
     # A straight-line proximity search is an explicitly modeled access leg, not a verified path.
-    near_rail = {k for k,p in stops.items() if any(km(p,r) <= .25 for r in rail)}
-    endpoint = {name: {k for k,p in stops.items() if km(p,h) <= .64} for name,h in HUBS.items()}
+    near_rail = {k for k,p in stops.items() if any(close(p,r,.25) and km(p,r) <= .25 for r in rail)}
+    endpoint = {name: {k for k,p in stops.items() if close(p,h,.64) and km(p,h) <= .64} for name,h in HUBS.items()}
     endpoint["rail-feeder"] = near_rail
     index = {name: collections.defaultdict(list) for name in endpoint}
     for route, name, direction, stops_on_route, headway, first, last in paths:
@@ -130,7 +135,7 @@ def trip_candidates(origins, stops, paths, rail, speed=None, depart=480):
                                                    time[i] if speed else None))
     for origin in origins:
         point = origin["coordinates"]
-        access = {k: 1.25*gap for k,p in stops.items() if (gap := km(point,p)) <= .64}
+        access = {k: 1.25*gap for k,p in stops.items() if close(point,p,.64) and (gap := km(point,p)) <= .64}
         result = {}
         for dest, choices in index.items():
             best = None

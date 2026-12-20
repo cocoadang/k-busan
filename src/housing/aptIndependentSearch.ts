@@ -19,6 +19,8 @@ import { addAptGtxA } from './aptGtxA';
 import { addAptLine1South } from './aptLine1South';
 import { addAptShinbundangRideTimes } from './aptShinbundang';
 import type { AptTransitNetwork } from './aptTransitRouting';
+import type { AptGbisDisplayBundle } from './aptGbisDisplayEstimate';
+import gbisCommutes from './aptGbisCommuteDisplay.20261220.json';
 import { createHash } from 'node:crypto';
 import { Firestore, type DocumentSnapshot } from '@google-cloud/firestore';
 import type { RequestHandler } from 'express';
@@ -1115,7 +1117,11 @@ export function createAptTransitNetworkHandler(makeDb = firestore): RequestHandl
       const payload = snapshot.get('payloadJson');
       if (typeof payload !== 'string') throw Error('APT_TRANSIT_NETWORK_NOT_READY');
       res.setHeader('Cache-Control', 'public, max-age=600, s-maxage=1800');
-      res.json(addAptLine1South(addAptShinbundangRideTimes(addAptGtxA(JSON.parse(payload) as AptTransitNetwork))));
+      const network = addAptLine1South(addAptShinbundangRideTimes(addAptGtxA(JSON.parse(payload) as AptTransitNetwork)));
+      const graphHash = createHash('sha256').update(JSON.stringify(network)).digest('hex');
+      const bundle = gbisCommutes as unknown as AptGbisDisplayBundle;
+      res.json(graphHash === bundle.railNetworkSha256 && network.updatedOn === bundle.railEdition
+        ? { ...network, gbisDisplayEstimates:bundle } : network);
     } catch {
       res.status(503).json({ error: 'APT_TRANSIT_NETWORK_UNAVAILABLE' });
     } finally {

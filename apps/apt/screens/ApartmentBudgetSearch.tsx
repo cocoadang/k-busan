@@ -207,12 +207,12 @@ type AptSearchMatch = ReturnType<typeof findAptMatches<Complex>>[number];
 export function ApartmentSearchResultCard({ match, workplaces, rank }: {
   match: AptSearchMatch; workplaces: SearchQuery['workplaces']; rank: number;
 }) {
-  const { complex, listing: [, area, price], commutes, points, priceUsesResultMaximum, priority, tier, locationComparison } = match;
+  const { complex, listing: [, area, price], commutes, gbisDisplayCommutes, points, priceUsesResultMaximum, priority, tier, locationComparison } = match;
   const name = aptDisplayName(complex);
   const showScore = points.verifiedWeight > 0;
   const showMaximum = points.verifiedWeight < 100;
   const top = showScore && rank <= 3;
-  const showRoutes = commutes.some(Boolean);
+  const showRoutes = commutes.some(Boolean) || gbisDisplayCommutes?.some(Boolean);
   const showRadar = locationComparison.some(Boolean);
   const components = [
     ['급지', points.tier, tier ? tier.name + ' · ' + tier.rank.toFixed(1) + '급지' : '확인된 생활권 급지 없음'],
@@ -246,7 +246,7 @@ export function ApartmentSearchResultCard({ match, workplaces, rank }: {
     {(showRoutes || showRadar) && <div className={`mt-2 grid min-w-0 items-center gap-y-1 border-t border-slate-200 pt-1.5 ${showRoutes && showRadar ? '@[21rem]:grid-cols-[minmax(0,1fr)_8rem] @[21rem]:gap-x-2' : ''}`}>
       {showRoutes && <dl aria-label="회사별 통근" className="grid min-w-0 gap-1.5 text-xs">
         {workplaces.map(({ number, place }, index) => {
-          const trip = commutes[index];
+          const trip = commutes[index] ?? gbisDisplayCommutes?.[index];
           if (!trip) return null;
           return <div key={number} className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
             <dt title={place.address || place.label} className="whitespace-nowrap font-semibold text-slate-800">
@@ -254,7 +254,9 @@ export function ApartmentSearchResultCard({ match, workplaces, rank }: {
             </dt>
             <dd className="flex flex-wrap items-baseline gap-x-1.5">
               <span className="whitespace-nowrap font-semibold tabular-nums text-blue-800">{`약 ${Math.round(trip.minutes)}분`}</span>
-              <span className="text-slate-600">{commuteMode[trip.mode]}{trip.source === 'kakao' && !trip.centerFallback ? '' : ' · 추정'}</span>
+              {trip.source === 'gbis-display-only'
+                ? <span className="text-slate-600" title={`평일 오전 8시 기준 모형 · 경기버스정보 ${trip.gbisSnapshot} · ${trip.speedYear}년 지역 평균속도 · 보행 경로 미검증`}>{commuteMode[trip.mode]} · 자료 기반 추정 · 점수 제외</span>
+                : <span className="text-slate-600">{commuteMode[trip.mode]}{trip.source === 'kakao' && !trip.centerFallback ? '' : ' · 추정'}</span>}
             </dd>
           </div>;
         })}

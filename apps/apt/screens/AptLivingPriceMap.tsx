@@ -3,7 +3,7 @@ import { Search, X } from 'lucide-react';
 import { loadAptKakaoMaps } from './AptKakaoMap';
 import { aptOutlineLabelPoint, isAptReferenceOutline, loadAptComplexOutline, outlineAttribution, type AptOutline, type AptOutlineSource } from '../../../src/housing/aptComplexOutline';
 import {
-  aptLivingPriceColor, aptLivingMinimumHouseholds, aptLivingPriceText, aptRepresentativeBandText, aptLivingRankText, type AptLivingPriceResult,
+  aptLivingPriceColor, aptLivingMinimumHouseholds, aptLivingPriceText, aptRepresentativeBandText, aptLivingRankText, hasAptTierRepresentatives, type AptLivingPriceResult,
 } from '../../../src/housing/aptLivingPriceMap';
 
 type PriceFeed = Omit<AptLivingPriceResult, 'rows'> & { rows: Row[] };
@@ -402,7 +402,7 @@ export default function AptLivingPriceMap() {
       if (!response.ok) throw Error('LIVING_PRICE_UNAVAILABLE');
       const data: PriceFeed = await response.json();
       if (!Array.isArray(data.rows) || !Array.isArray(data.months) || !data.rows.length) throw Error('INVALID_LIVING_PRICES');
-      if (!stop.signal.aborted) setFeed(data);
+      if (!stop.signal.aborted) setFeed({...data,rows:data.rows.filter(hasAptTierRepresentatives)});
     }).catch(()=>{if (!stop.signal.aborted) setError(true);});
     return ()=>stop.abort();
   },[attempt]);
@@ -455,6 +455,7 @@ export default function AptLivingPriceMap() {
           </section>}
         </section>}
         <input type="search" aria-label="생활권 이름 검색" placeholder="생활권 이름 검색" value={query} onChange={e=>setQuery(e.target.value)} className={`w-full shrink-0 rounded-md border border-slate-300 bg-white px-2 py-2 text-sm lg:order-first lg:block ${mobileSearch ? 'block overflow-visible' : 'hidden'}`}/>
+        {!!list?.length && <p role="status" className={`mt-2 px-2 text-xs tabular-nums text-slate-600 lg:block ${mobileSearch ? 'block' : 'hidden'}`}>생활권 {list.length.toLocaleString('ko-KR')}곳</p>}
         <ul aria-label="생활권 급지 목록" className={`mt-2 min-h-0 shrink-0 space-y-1 lg:block lg:flex-1 lg:shrink lg:overflow-y-auto lg:overscroll-contain lg:[scrollbar-gutter:stable] ${mobileSearch ? 'block' : 'hidden'}`}>
           {list?.map(row=>{
             const band=aptLivingPriceColor(row.score,result.highestScore);

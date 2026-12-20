@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { aptLivingAssignment, aptLivingCenters, aptLivingDistance, aptLivingRepresentativeSeparation, aptLivingRepresentativePriceRatio, aptLivingRepresentativeHouseholdRatio, aptLivingPriceColor, aptLivingPriceMonths, aptLivingPriceRank, aptLivingPriceRows, aptMetropolitanSaleWindowMonths, aptRepresentativeMedian, aptLivingRankText, aptReferenceLivingPlaces, type AptSmallReferenceRow, type AptTierVerifiedRow } from '../housing/aptLivingPriceMap';
+import { aptLivingAssignment, aptLivingCenters, aptLivingDistance, aptLivingRepresentativeSeparation, aptLivingRepresentativePriceRatio, aptLivingRepresentativeHouseholdRatio, aptLivingPriceColor, aptLivingPriceMonths, aptLivingPriceRank, aptLivingPriceRows, aptMetropolitanSaleWindowMonths, aptRepresentativeMedian, aptLivingRankText, aptReferenceLivingPlaces, hasAptTierRepresentatives, type AptSmallReferenceRow, type AptTierVerifiedRow } from '../housing/aptLivingPriceMap';
 import expansionComparables from '../housing/aptExpansionComparables.json';
 import { areas as metropolitanAreas } from '../../ops/apt-flow-metropolitan-zones-20261209.json';
 import type { Sale } from '../housing/aptBudgetSales';
@@ -64,6 +64,11 @@ test('fills only missing metropolitan prices from the latest eligible older six-
   assert.equal(row('고양장항').price,null);
   assert.equal(row('고양장항').score,null);
   assert.deepEqual(row('고양장항').anchor,centers.고양장항);
+  const visible = new Set(result.rows.filter(hasAptTierRepresentatives).map(zone=>zone.name));
+  assert.ok(visible.has('킨텍스') && visible.has('탄현'));
+  assert.equal(row('성수').assignedMembers.length,0);
+  assert.ok(visible.has('성수'));
+  assert.ok(!visible.has('고양장항'));
 });
 
 test('chooses the most observed clean representative band even if every complex has 59㎡ sales',()=>{

@@ -29,10 +29,81 @@ type SearchableComplex = {
   id: string;
   name: string;
   coordinates?: [number, number];
-  grades: Pick<AptLocationGrade, 'grade' | 'score' | 'pending'>[];
+  grades: Pick<AptLocationGrade, 'grade' | 'score' | 'pending' | 'source' | 'label'>[];
+  details?: { rentalShare?: number };
 };
 
 export type AptSearchFeed<T> = { directory: T[]; prices: Record<string, Sale[]>; fallbackPrices?: Record<string, Sale> };
+
+
+// The search and supplemental candidates share the same prices, area and
+// latest-per-precise-size criteria. An older price is never a second try at the cap.
+function selectListing(id:string, sales:Sale[], older:Sale|undefined, query:SearchQuery) {
+  const byArea=new Map<number,Sale>();
+  for(const sale of aptSearchSales(id,sales)) {
+    const prior=byArea.get(sale[1]);
+    if(!prior || isNewerAptSale(sale,prior))byArea.set(sale[1],sale);
+  }
+  const fallback=byArea.size===0 ? older : undefined;
+  const comparable=fallback?[fallback]:[...byArea.values()];
+  const [listing]=comparable.filter(sale=>sale[2]>=query.minimum && sale[2]<=query.maximum)
+    .sort((a,b)=>b[2]-a[2] || a[1]-b[1]);
+  return {listing,fallback,hasComparable:comparable.length>0};
+}
+
+export type AptMapSearchFeed<T> = {
+  directory:T[];
+  prices:Record<string,Sale[]>;
+  fallbackPrices:Record<string,Sale>;
+  recordedSaleIds:string[];
+};
+
+type MapCandidateReason = 'rental' | 'no-sale' | 'no-comparable-area' | 'outside-budget' | 'insufficient-metrics';
+export type AptMapSearchCandidate<T> = {
+  complex:T; reason:MapCandidateReason; listing?:Sale; missingAxes?:number[]; usesOlderSale?:boolean;
+};
+
+export function appendAptMapSearchCandidates<T extends SearchableComplex>(
+  query:SearchQuery, operating:AptSearchFeed<T>|null, mapFeed:AptMapSearchFeed<T>|undefined,
+) {
+  if(!operating || !mapFeed)return {feed:operating,unranked:[] as AptMapSearchCandidate<T>[],matched:0};
+  const seen=new Set(operating.directory.map(row=>row.id));
+  const recorded=new Set(mapFeed.recordedSaleIds);
+  const ranked:T[]=[], unranked:AptMapSearchCandidate<T>[]=[];
+  const prices:Record<string,Sale[]>={}, fallbackPrices:Record<string,Sale>={};
+  for(const complex of mapFeed.directory) {
+    const id=complex.id;
+    if(seen.has(id))continue;
+    seen.add(id);
+    if(complex.details?.rentalShare===100) { unranked.push({complex,reason:'rental'}); continue; }
+    const older=mapFeed.fallbackPrices[id];
+    const {listing,fallback,hasComparable}=selectListing(id,mapFeed.prices[id]??[],older&&aptSearchSales(id,[older])[0],query);
+    if(!listing) {
+      unranked.push({complex,reason:hasComparable?'outside-budget':recorded.has(id)?'no-comparable-area':'no-sale'});
+      continue;
+    }
+    // A new row with incomplete location evidence must not eliminate a common
+    // scoring axis for the otherwise comparable original search cohort.
+    const missingAxes=Array.from({length:aptRankingHexAxisCount},(_,axis)=>axis).filter(axis=>{
+      const metric=complex.grades[axis];
+      if(!metric || (axis===1 && metric.pending?.startsWith('경로 재확인 필요')))return true;
+      const score=readAptLocationScore(metric);
+      const knownNoBrand=axis===0 && score===0 && metric.label==='단지명에서 확인된 브랜드 없음';
+      return !validAptRankingAxisScore(score) || !(metric.source || knownNoBrand);
+    });
+    if(missingAxes.length) {
+      unranked.push({complex,reason:'insufficient-metrics',listing,missingAxes,usesOlderSale:!!fallback});
+      continue;
+    }
+    ranked.push(complex);
+    if(mapFeed.prices[id]?.length)prices[id]=mapFeed.prices[id];
+    if(fallback)fallbackPrices[id]=fallback;
+  }
+  return {feed:ranked.length?{
+    ...operating,directory:[...operating.directory,...ranked],
+    prices:{...operating.prices,...prices},fallbackPrices:{...operating.fallbackPrices,...fallbackPrices},
+  }:operating, unranked, matched:ranked.length};
+}
 
 // Pack the existing provider's origin budget without treating the center as an entrance.
 export function aptMeasuredOriginGroups(complexes: { coordinates: AptCoordinates; routeEntrances?: AptCoordinates[] }[]) {
@@ -57,17 +128,7 @@ export function findAptMatches<T extends SearchableComplex>(
   const offices = query.workplaces.map(({ place }) => place.coordinates);
   const plan = offices.length && network ? aptCommutePlanner(network, offices) : null;
   const candidates = feed.directory.flatMap(complex => {
-    const byArea = new Map<number, Sale>();
-    for (const sale of aptSearchSales(complex.id, feed.prices[complex.id] ?? [])) {
-      const area = sale[1];
-      const prior = byArea.get(area);
-      if (!prior || isNewerAptSale(sale, prior)) byArea.set(area, sale);
-    }
-    const fallback = byArea.size === 0 ? feed.fallbackPrices?.[complex.id] : undefined;
-    const comparable = fallback ? [fallback] : [...byArea.values()];
-    const [listing] = comparable
-      .filter(sale => sale[2] >= query.minimum && sale[2] <= query.maximum)
-      .sort((a, b) => b[2] - a[2] || a[1] - b[1]);
+    const {listing,fallback}=selectListing(complex.id,feed.prices[complex.id]??[],feed.fallbackPrices?.[complex.id],query);
     if (!listing) return [];
     const point = complex.coordinates;
     const estimates = plan && isKoreanPoint(point) ? plan(point) : offices.map(() => null);

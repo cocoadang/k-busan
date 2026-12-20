@@ -212,7 +212,7 @@ export function ApartmentSearchResultCard({ match, workplaces, rank }: {
   const showScore = points.verifiedWeight > 0;
   const showMaximum = points.verifiedWeight < 100;
   const top = showScore && rank <= 3;
-  const showRoutes = commutes.some(Boolean) || gbisDisplayCommutes.some(Boolean);
+  const showRoutes = commutes.some(Boolean) || gbisDisplayCommutes?.some(Boolean);
   const showRadar = locationComparison.some(Boolean);
   const components = [
     ['급지', points.tier, tier ? tier.name + ' · ' + tier.rank.toFixed(1) + '급지' : '확인된 생활권 급지 없음'],
@@ -246,7 +246,7 @@ export function ApartmentSearchResultCard({ match, workplaces, rank }: {
     {(showRoutes || showRadar) && <div className={`mt-2 grid min-w-0 items-center gap-y-1 border-t border-slate-200 pt-1.5 ${showRoutes && showRadar ? '@[21rem]:grid-cols-[minmax(0,1fr)_8rem] @[21rem]:gap-x-2' : ''}`}>
       {showRoutes && <dl aria-label="회사별 통근" className="grid min-w-0 gap-1.5 text-xs">
         {workplaces.map(({ number, place }, index) => {
-          const trip = commutes[index] ?? gbisDisplayCommutes[index];
+          const trip = commutes[index] ?? gbisDisplayCommutes?.[index];
           if (!trip) return null;
           return <div key={number} className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
             <dt title={place.address || place.label} className="whitespace-nowrap font-semibold text-slate-800">

@@ -606,8 +606,12 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     require(by_id["A13704104"]["grades"][0]["score"] == 9
             and by_id["A10023043"]["grades"][0]["score"] == 10
             and any(row["grades"][0]["score"] == 0
-                    and "단지명에서 확인된 브랜드 없음" in (row["grades"][0].get("label") or "") for row in directory),
+                    and "단지명·시공사 자료에서 확인된 브랜드 없음" in (row["grades"][0].get("label") or "") for row in directory),
             "Named brand scoring is missing")
+    require(by_id["A13084804"]["grades"][0]["score"] == 7
+            and by_id["A13376906"]["grades"][0]["score"] == 7
+            and by_id["A13375902"]["grades"][0]["score"] == 10,
+            "Registered builders are missing from legacy complex brand scores")
     uberfield_brand = by_id["A10024433"]["grades"][0]
     require(uberfield_brand.get("score") == 7
             and "롯데건설·SK에코플랜트 공동시공" in (uberfield_brand.get("label") or ""),

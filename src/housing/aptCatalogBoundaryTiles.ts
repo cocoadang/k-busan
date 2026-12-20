@@ -66,7 +66,7 @@ export async function verifiedAptParcelCorrections(): Promise<Record<string,Corr
   return (await catalogBoundaryIndex()).correctedParcels ?? {};
 }
 
-export async function catalogBoundaries(bounds: CatalogBounds): Promise<CatalogBoundary[]> {
+export async function catalogBoundaries(bounds: CatalogBounds, exactId?: string): Promise<CatalogBoundary[]> {
   const keys = catalogBoundaryTileIds(bounds);
   if (!keys.length) return [];
   const index = await catalogBoundaryIndex();
@@ -96,18 +96,27 @@ export async function catalogBoundaries(bounds: CatalogBounds): Promise<CatalogB
     }
     return p;
   }));
-  return [...new Map(parts.flat().filter(item=>!index.withdrawn?.includes(item[0]) && boundaryInView(item[3],bounds)).map(item => {
+  const matching = parts.flat().filter(item => !index.withdrawn?.includes(item[0]) && boundaryInView(item[3],bounds)
+    && (!exactId || (index.aliases?.[item[0]] ?? item[0]) === exactId));
+  return [...new Map(matching.map(item => {
     const id=index.aliases?.[item[0]] ?? item[0];
     return [id, id === item[0] ? item : [id, ...item.slice(1)] as CatalogBoundary] as const;
   })).values()].filter(item=>!mixedTenureOwnershipId(item[0]))
-    .sort((a,b)=>a[0].localeCompare(b[0])).slice(0,240);
+    .sort((a,b)=>a[0].localeCompare(b[0])).slice(0,exactId ? 1 : 240);
 }
 
 /** Resolve just the clicked complex. Never substitute a neighbor's shape. */
 export async function catalogBoundaryRecordForSelection(id: string, [lat,lng]: [number,number]): Promise<CatalogBoundary | undefined> {
-  const view: CatalogBounds = [lat-.004,lng-.004,lat+.004,lng+.004];
-  const rows = await catalogBoundaries(view).catch(() => []);
-  return rows.find(row => row[0] === id);
+  try {
+    const canonical = await canonicalAptMapId(id);
+    const index = await catalogBoundaryIndex();
+    const correction = index.correctedParcels?.[canonical];
+    if (correction?.[1] === null) return;
+    const [y,x] = correction?.[1] ?? index.aliasPoints?.[canonical] ?? [lat,lng];
+    const view: CatalogBounds = [y-.004,x-.004,y+.004,x+.004];
+    const [row] = await catalogBoundaries(view, canonical);
+    return row?.[4]?.length ? row : undefined;
+  } catch { return undefined; }
 }
 
 

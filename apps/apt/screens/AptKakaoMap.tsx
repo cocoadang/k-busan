@@ -81,7 +81,7 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailu
   preserveViewport?: boolean;
   onMapMotion: (id:string,point:MascotPoint,name?:string) => void;
   previewSequence?:number;
-  onWalkOutline: (id:string, polygons:MascotPolygons) => void;
+  onWalkOutline: (id:string, polygons:MascotPolygons, interior?:MascotPoint) => void;
   onFailure: () => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
@@ -237,6 +237,7 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailu
     if (!preserveViewport) { map.setCenter(position); map.setLevel(3); onMapMotion(selected.id,map.getProjection().containerPointFromCoords(position),aptDisplayName(selected)); }
     const controller = new AbortController();
     const shapes: Overlay[] = [];
+    let projectWalk: (()=>void) | undefined;
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]);
     let outlineSource = selected.outlineSource;
     const outline = selected.outline ? Promise.resolve(selected.outline) :
@@ -248,13 +249,9 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailu
         });
     void outline.then(polygons => {
       if (signal.aborted || !polygons.length) return;
-      if (preserveViewport && aptMascotBoundary(outlineSource)) {
-        const projection=map.getProjection();
-        onWalkOutline(selected.id,polygons.map(polygon=>polygon.map(ring=>ring.map(([lat,lng])=>projection.containerPointFromCoords(new sdk.LatLng(lat,lng))))));
-      }
       const bounds = new sdk.LatLngBounds();
       bounds.extend(position);
-      const middle = aptOutlineLabelPoint(polygons, selected?.outlineSource);
+      const middle = aptOutlineLabelPoint(polygons, outlineSource);
       if (middle && !preserveViewport) {
         const pinPosition=new sdk.LatLng(...middle);
         const current=catalogPins.current.get(selected.id);
@@ -285,10 +282,21 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailu
         if (map.getLevel() < 3) map.setLevel(3);
         onMapMotion(selected.id,map.getProjection().containerPointFromCoords(middle ? new sdk.LatLng(...middle) : position),aptDisplayName(selected));
       }
+      if (aptMascotBoundary(outlineSource)) {
+        projectWalk=()=>{
+          const projection=map.getProjection();
+          onWalkOutline(selected.id,
+            polygons.map(polygon=>polygon.map(ring=>ring.map(([lat,lng])=>projection.containerPointFromCoords(new sdk.LatLng(lat,lng))))),
+            middle ? projection.containerPointFromCoords(new sdk.LatLng(...middle)) : undefined);
+        };
+        sdk.event.addListener(map,'idle',projectWalk);
+        projectWalk();
+      }
       setHasOutline(true);
     }).catch(() => { /* A missing outline still leaves the complex selected. */ });
     return () => {
       controller.abort();
+      if(projectWalk)sdk.event.removeListener(map,'idle',projectWalk);
       shapes.forEach(shape => shape.setMap(null));
       if(selectedPinFallback.current?.id === selected.id) {
         selectedPinFallback.current.pin.setMap(null);

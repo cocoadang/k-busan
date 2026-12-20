@@ -211,7 +211,8 @@ function ComplexMap({ complexes, selected, onSelect, peaks, preserveViewport, on
         instance.fitBounds(outline.getBounds(), { padding: [24, 24], maxZoom: 17, animate: false });
         onMapMotion(selectedId,instance.latLngToContainerPoint(middle??selected.coordinates!),aptDisplayName(selected));
       }
-      if (aptMascotBoundary(cadastral.current.get(selectedId) ?? selected.outlineSource)) {
+      if (aptMascotBoundary(cadastral.current.get(selectedId) ?? selected.outlineSource,
+        /^A\d{8}$/.test(selectedId) && polygons===selected.outline)) {
         projectWalk=()=>onWalkOutline(selectedId,
           polygons.map(polygon=>polygon.map(ring=>ring.map(point=>instance.latLngToContainerPoint(point)))),
           middle ? instance.latLngToContainerPoint(middle) : undefined);

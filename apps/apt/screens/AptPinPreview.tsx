@@ -1,6 +1,6 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { AptLocationGrade } from '../../../src/housing/aptLocationScores';
-import type { MascotPoint } from './aptPinWalk';
+import { aptMascotPosition, type MascotPoint } from './aptPinWalk';
 
 const DIALOGUE_INTERVAL_MS = 5_000;
 
@@ -91,32 +91,62 @@ export function aptPinDialogue({name,homes,schoolName,school,station,terrain,ter
 }
 
 export function AptPinPreview({anchor,stops,stationary,...facts}:PinFacts & {anchor:AptPinAnchor;stops?:MascotPoint[];stationary?:boolean}) {
-  const [step,setStep]=useState(0);
+  const root=useRef<HTMLDivElement>(null);
+  const bubble=useRef<HTMLDivElement>(null);
+  const elapsed=useRef(0);
   const [spoken,setSpoken]=useState(0);
   const [paused,setPaused]=useState(false);
   const [bubbleFocused,setBubbleFocused]=useState(false);
   const lines=aptPinDialogue(facts);
   if (lines.length===1 && stops?.length) lines.push('단지 안을 같이 둘러볼까?');
-  useEffect(()=>{
-    if(stationary || !stops?.length || bubbleFocused || step>=stops.length || window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-    const clock=window.setTimeout(()=>setStep(s=>s+1), step===0?520:860);
-    return ()=>window.clearTimeout(clock);
-  },[stops,step,bubbleFocused,stationary]);
+  const {x,y,width,height}=anchor;
+  useLayoutEffect(()=>{ elapsed.current=0; },[stops,x,y]);
+  useLayoutEffect(()=>{
+    const node=root.current, speech=bubble.current;
+    if(!node || !speech)return;
+    const preference=window.matchMedia('(prefers-reduced-motion: reduce)');
+    let frame=0, previous=0;
+    const paint=(point:MascotPoint)=>{
+      const half=Math.min(126,Math.max(0,width/2-8));
+      const dx=Math.max(half+8,Math.min(width-half-8,point.x))-point.x;
+      node.style.transform=`translate3d(${point.x}px,${point.y}px,0)`;
+      const offscreen=String(point.x<0||point.y<0||point.x>width||point.y>height);
+      const below=String(point.y<82);
+      if(node.dataset.offscreen!==offscreen)node.dataset.offscreen=offscreen;
+      if(node.dataset.below!==below)node.dataset.below=below;
+      speech.style.left=`${dx}px`;
+      speech.style.setProperty('--apt-pin-tail',`clamp(14px, calc(50% - ${dx}px), calc(100% - 14px))`);
+    };
+    const anchorPoint={x,y};
+    const tick=(now:number)=>{
+      if(previous) elapsed.current+=Math.min(now-previous,64);
+      previous=now;
+      paint(aptMascotPosition(stops!,elapsed.current));
+      frame=window.requestAnimationFrame(tick);
+    };
+    const update=()=>{
+      window.cancelAnimationFrame(frame);
+      previous=0;
+      const onPath=!!stops && stops.length>1 && !stationary && !preference.matches;
+      node.dataset.walking=String(onPath&&!bubbleFocused);
+      paint(onPath?aptMascotPosition(stops!,elapsed.current):anchorPoint);
+      if(onPath&&!bubbleFocused)frame=window.requestAnimationFrame(tick);
+    };
+    update();
+    preference.addEventListener('change',update);
+    return ()=>{window.cancelAnimationFrame(frame);preference.removeEventListener('change',update);};
+  },[stops,x,y,width,height,stationary,bubbleFocused]);
   const lineCount=lines.length;
   useEffect(()=>{
     if(paused || lineCount<2)return;
     const clock=window.setInterval(()=>setSpoken(s=>(s+1)%lineCount),DIALOGUE_INTERVAL_MS);
     return ()=>window.clearInterval(clock);
   },[paused,lineCount]);
-  const point=(stationary?undefined:stops?.[step-1])??anchor;
   const line=lines[spoken % lines.length];
-  const half=Math.min(126,Math.max(0,anchor.width/2-8));
-  const dx=Math.max(half+8,Math.min(anchor.width-half-8,point.x))-point.x;
-  return <div className="apt-pin-preview" style={{left:point.x,top:point.y}} data-offscreen={point.x<0||point.y<0||point.x>anchor.width||point.y>anchor.height} data-below={point.y<82} data-mascot-left={point.x>anchor.width-48}
-    data-step={step} data-stationary={stationary} aria-label="두숨이 단지 안내" onFocus={()=>setBubbleFocused(true)} onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget))setBubbleFocused(false);}}>
+  return <div ref={root} className="apt-pin-preview" aria-label="두숨이 단지 안내" onFocus={event=>setBubbleFocused(event.target.matches(':focus-visible'))} onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget))setBubbleFocused(false);}}>
     <img aria-hidden="true" alt="" className="apt-pin-mascot" width="42" height="40"
       src="/assets/dsoom-lime-mascot-v1.webp" draggable={false}/>
-    <div className="apt-pin-bubble" style={{left:dx,'--apt-pin-tail':`clamp(14px, calc(50% - ${dx}px), calc(100% - 14px))`} as CSSProperties}>
+    <div ref={bubble} className="apt-pin-bubble">
       {lineCount>1 ? <button type="button" className="apt-pin-bubble-copy min-w-0 break-keep [overflow-wrap:anywhere] text-xs font-semibold"
         aria-pressed={paused} title={paused?'말풍선 자동 전환 재생':'말풍선 자동 전환 일시정지'} onClick={()=>setPaused(p=>!p)}>
         {line}<span className="sr-only"> (말풍선 자동 전환 일시정지)</span>

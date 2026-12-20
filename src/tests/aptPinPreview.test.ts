@@ -4,7 +4,7 @@ import {createElement} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {readFileSync} from 'node:fs';
 import {AptPinPreview,aptPinAnchor,aptPinDialogue,aptPinSchoolDialogue} from '../../apps/apt/screens/AptPinPreview';
-import {aptMascotBoundary,aptPinWalk} from '../../apps/apt/screens/aptPinWalk';
+import {aptMascotBoundary,aptMascotPosition,aptPinWalk} from '../../apps/apt/screens/aptPinWalk';
 
 const rectangle=(left:number,top:number,right:number,bottom:number)=>[
   {x:left,y:top},{x:right,y:top},{x:right,y:bottom},{x:left,y:bottom},
@@ -30,8 +30,8 @@ test('single verified dialogue shows no pause control or placeholder',()=>{
 
 test('walk contains two bounded stops and rejects small, absent or non-authoritative boundaries',()=>{
   const broad=aptPinWalk({x:100,y:100},[[rectangle(30,30,200,200)]],360,640);
-  assert.equal(broad.length,2);
-  assert.ok(Math.hypot(broad[0].x-100,broad[0].y-100)>=30);
+  assert.equal(broad.length,3);
+  assert.ok(Math.hypot(broad[1].x-100,broad[1].y-100)>=30);
   assert.deepEqual(aptPinWalk({x:100,y:100},[[rectangle(90,90,110,110)]],360,640),[]);
   assert.deepEqual(aptPinWalk({x:5,y:5},[[rectangle(30,30,200,200)]],360,640),[]);
   const patch=rectangle(99,99,145,145), hole=rectangle(105,99.5,106,145);
@@ -68,7 +68,7 @@ test('both map engines project only checked outlines and retain viewport in prev
   assert.match(file('aptPinPreview.css'),/\.apt-pin-mascot\{[^}]*width:42px;height:40px;max-width:none/);
   assert.match(file('aptPinPreview.css'),/data-apt-sheet-expanded="true".*visibility:hidden/);
   assert.match(file('aptPinPreview.css'),/data-offscreen="true".*pointer-events:none/);
-  assert.match(file('aptPinPreview.css'),/prefers-reduced-motion:reduce.*transition:none/);
+  assert.match(file('aptPinPreview.css'),/prefers-reduced-motion:reduce.*animation:none/);
 });
 
 test('mascot names each destination and distinguishes straight, mapped and estimated distances',()=>{
@@ -111,4 +111,21 @@ test('mascot never presents unrelated distance, uncertain assignment or slope fr
   }),['여기가 예시단지야!','단지 주변 고도차는 7.9m야!']);
   assert.deepEqual(aptPinDialogue({name:'예시단지',terrain:{grade:4,label:'완만 · 공개 지형 자료',source}}),
     ['여기가 예시단지야!','공개 지형 자료에선 완만한 편이야!']);
+});
+
+test('the visible motion loops through the same safe segments without cutting across holes',()=>{
+  const outer=[{x:20,y:40},{x:320,y:40},{x:320,y:125},{x:175,y:125},{x:175,y:280},{x:20,y:280}];
+  const hole=rectangle(90,95,130,155);
+  const path=aptPinWalk({x:100,y:100},[[outer,hole]],375,600,{x:65,y:180});
+  assert.equal(path.length,3);
+  assert.deepEqual(path[0],{x:65,y:180});
+  assert.notDeepEqual(aptMascotPosition(path,1000),path[0]);
+  for(let elapsed=0;elapsed<24_000;elapsed+=16){
+    const {x,y}=aptMascotPosition(path,elapsed);
+    assert.ok(x>20 && y>40 && x<320 && y<280 && (x<175 || y<125));
+    assert.ok(x<90 || x>130 || y<95 || y>155);
+  }
+  const distance=path.slice(1).reduce((sum,p,i)=>sum+Math.hypot(p.x-path[i].x,p.y-path[i].y),0);
+  const afterLoop=aptMascotPosition(path,2*distance/.025);
+  assert.ok(Math.hypot(afterLoop.x-path[0].x,afterLoop.y-path[0].y)<1e-6);
 });

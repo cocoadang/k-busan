@@ -270,3 +270,8 @@ export function aptSchoolEnrollmentNotice(
   }
   return undefined;
 }
+
+/** Catalog-only assignment is visible without a distance, but must not become a grade. */
+export function aptMapDisplaysSchoolNotice(notice:AptSchoolEnrollmentNotice|undefined, marketOnly:boolean|undefined) {
+  return Boolean(notice && notice.coverage !== 'split-zone' && (notice.displayDistance || (marketOnly && notice.assignmentOnly)));
+}

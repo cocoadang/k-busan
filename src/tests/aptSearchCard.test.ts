@@ -108,7 +108,7 @@ test('school detail shared by search and map shows one metric while retaining as
     for (const html of [search, marketDetail]) {
       assert.equal(html.split(visible).length - 1, 1);
       assert.ok(!html.includes(hidden));
-      assert.match(html, /공식 학구도|교육지원청 확정 공고/);
+      assert.match(html, /공식 학구도|교육지원청 통학구역 안내/);
       if (id === 'A10025188') {
         assert.match(html, /주소별 배정이 다릅니다.*인덕원초 · 229m/);
         assert.doesNotMatch(html, /포일초/);

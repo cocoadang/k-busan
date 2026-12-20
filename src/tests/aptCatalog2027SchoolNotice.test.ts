@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { aptCatalog2027SchoolNotice } from '../housing/aptCatalog2027SchoolNotice';
+import { aptCatalog2027SchoolNotice, aptCatalogJointSchoolNotice } from '../housing/aptCatalog2027SchoolNotice';
 import { aptCatalogMarketDirectory } from '../housing/aptOfficialTierMarket';
 
-test('four supplemental catalog rows carry official school evidence without adding a school score', () => {
+test('seven supplemental catalog rows carry official school evidence without adding a school score', () => {
   const published = aptCatalogMarketDirectory().filter(row => row.schoolEnrollment2027);
-  assert.deepEqual(published.map(row=>row.id).sort(), ["A41183807","A41183811","catalog-53dad14d0562a4f68b302333","catalog-90b4e8c79f021b82f94d0020"]);
+  assert.deepEqual(published.map(row=>row.id).sort(), ["A41183807","A41183811","catalog-0a1a50b16aa54329d12f0c61","catalog-53dad14d0562a4f68b302333","catalog-88d27fbbb2b56884d16496bb","catalog-90b4e8c79f021b82f94d0020","catalog-be6c807b8e8b78441baccc9b"]);
   for (const row of published) {
     const notice = row.schoolEnrollment2027;
     assert.ok(notice && notice.coverage !== 'split-zone');
@@ -20,4 +20,21 @@ test('four supplemental catalog rows carry official school evidence without addi
   const m9 = published.find(row=>row.id==='A41183807')?.schoolEnrollment2027;
   assert.ok(m9 && m9.coverage !== 'split-zone');
   assert.deepEqual([m9.displayDistance?.basis, m9.displayDistance?.metres], ['representative-points',130]);
+});
+
+test('two exact whole-compound joint zones retain both choices and use comparable geometry only for distance display', () => {
+  const rows = aptCatalogMarketDirectory().filter(row=>row.catalogJointSchool2027);
+  assert.deepEqual(rows.map(row=>row.id).sort(), ["catalog-5b693594d444e85b51194bf1","catalog-c0c6b388a518471fe27a71d3"]);
+  for (const row of rows) {
+    const n = row.catalogJointSchool2027;
+    assert.ok(n);
+    assert.equal(n.academicYear,2027);
+    assert.equal(n.distanceBasis,'mapped-boundaries');
+    assert.equal(n.options.length,2);
+    assert.equal(n.representativeByDistanceId,n.options[0].id);
+    assert.ok(n.options[0].metres < n.options[1].metres);
+    assert.equal(row.schoolEnrollment2027,undefined);
+    assert.equal(row.grades[5]?.score,null);
+    assert.equal(aptCatalogJointSchoolNotice(row.id,row.address,row.homes+1),undefined);
+  }
 });

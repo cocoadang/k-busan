@@ -27,6 +27,12 @@ export type AptOfficialStock = {
   large:Readonly<Record<string, StockRow>>;
   reference:Readonly<Record<string, StockRow>>;
 };
+export type AptTierRepresentativeLocation = {
+  id?: string;
+  name: string;
+  homes?: number;
+  coordinates?: [number, number];
+};
 type Feed<T extends AptTierComplex> = {
   directory: T[]; prices: Record<string, Sale[]>; months: string[];
   smallReference?: readonly AptSmallReferenceRow[];
@@ -39,6 +45,10 @@ type Feed<T extends AptTierComplex> = {
   representativeLocations?: Readonly<Record<string, number[]>>;
   referencePeaks?: Readonly<Record<number,readonly number[]>>;
   priceBasis?: 'highest-unit-price';
+  excludedRentalIds?: ReadonlySet<string>;
+  representativeSeparationMetres?: number;
+  resolveRepresentativeLocation?: (name: string, candidate: AptTierRepresentativeLocation) => [number, number] | undefined;
+  isRentalRepresentative?: (name: string, candidate: AptTierRepresentativeLocation) => boolean;
 };
 type Definition = [district: string, names: Record<string, string[]>];
 // The labels follow the reference map. A legal dong or a named planning area
@@ -114,6 +124,7 @@ export const aptLivingPriceMinimum = 10;
 export const aptRepresentativeSaleMinimum = 2; // legacy stock-only preview
 export const aptLivingTypeSaleMinimum = 1;
 export const aptLivingRepresentativeLimit = 5;
+export const aptLivingRepresentativeSeparation = 2000;
 export const aptLivingMinimumHouseholds = 400;
 export const aptLivingPriceBandRatio = 1.05;
 
@@ -353,9 +364,16 @@ const tierDisplayNames: Readonly<Record<string,string>> = {
 export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
   const months = [...new Set(feed.months)].sort();
   const window = new Set(months);
-  const centers = feed.centers ?? aptLivingCenters(feed.directory);
+  const rentalIds = feed.excludedRentalIds ?? new Set<string>();
+  const rentalKeys = new Set([
+    ...[...rentalIds].map(id => 'large:' + id),
+    ...[...exactComparisonArchive.complexes, ...reviewedTiers.complexes]
+      .flatMap(row => row.kaptId && rentalIds.has(row.kaptId) ? ['reference:' + row.referenceId] : []),
+  ]);
+  const directory = feed.directory.filter(item => !rentalIds.has(item.id));
+  const centers = feed.centers ?? aptLivingCenters(directory);
   const memberGroups = new Map<string,T[]>();
-  for (const complex of new Map(feed.directory.map(item=>[item.id,item])).values()) {
+  for (const complex of new Map(directory.map(item=>[item.id,item])).values()) {
     const name = aptLivingAssignment(complex,centers);
     if (!name) continue;
     const group = memberGroups.get(name) ?? [];
@@ -368,6 +386,7 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
   const referencePoints = new Map<string,[number, number]>();
   for (const [index,row] of (feed.smallReference ?? []).entries()) {
     const [district,dong,month,identity,,coordinates,referenceName] = row;
+    if (rentalKeys.has('reference:' + identity)) continue;
     if (isAptPoint(coordinates ?? undefined)) referencePoints.set('reference:'+identity,coordinates!);
     if (!window.has(month)) continue;
     if (!referencePlaceByID.has(identity)) {
@@ -386,7 +405,7 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
   const assignedById=new Map([...memberGroups].flatMap(([place,cs])=>cs.map(c=>[c.id,place] as const)));
   for (const row of feed.priceBasis==='highest-unit-price' ? feed.verifiedSupplement ?? [] : []) {
     const [district,dong,key,label,month]=row;
-    if (!window.has(month)) continue;
+    if (rentalKeys.has(key) || !window.has(month)) continue;
     const place=key.startsWith('large:') ? assignedById.get(key.slice(6))
       : referencePlaceByID.get(key.slice(10)) ?? aptLivingAssignment({district,dong,id:key,name:label},centers);
     if (!place) continue;
@@ -401,7 +420,8 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
     const selectionRules: Record<string,ReviewedTierSelectionRule> = {...reviewedTiers.selection as Record<string,ReviewedTierSelectionRule>,...uiwangReview.selection,...naesonReview.selection,...indeogwon.selection,...bisan.selection,평촌:pyeongchon.selection,...gyeonggiOwnerDec10.selection};
     const reviewedSelection = feed.priceBasis==='highest-unit-price' &&
       (feed.minimumHouseholds ?? 0)>=aptLivingMinimumHouseholds ? (selectionRules[place.name] ?? (seoulRefresh.exactComparisons.some(complex=>complex.tier===place.name) ? {} : undefined)) : undefined;
-    const scopedExact = reviewedSelection ? exactComparisonArchive.complexes.filter(complex=>complex.tier===place.name) : [];
+    const scopedExact = reviewedSelection ? exactComparisonArchive.complexes.filter(complex=>
+      complex.tier===place.name && !rentalKeys.has(exactComparisonKey(complex))) : [];
     const canonicalExactKeys = new Set(scopedExact.filter(complex=>
       members.some(member=>member.id===complex.kaptId)).map(exactComparisonKey));
     const exactComparisons = scopedExact.filter(complex=>complex.canonicalRights || complex.canonicalOrdinary || !canonicalExactKeys.has(exactComparisonKey(complex)));
@@ -444,6 +464,7 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
         // Prefer the canonical directory if it later adds the same K-apt identity.
         if (members.some(member=>member.id===complex.kaptId)) continue;
         const key='reference:'+complex.referenceId;
+        if (rentalKeys.has(key)) continue;
         scopedTradeEvidence.set(key,complex);
         for (const [month,area,count,peak] of complex.rows) {
           if (typeof month!=='string' || typeof area!=='number' || typeof count!=='number' || typeof peak!=='number') continue;
@@ -532,7 +553,7 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
       }
       if (place.name==='한강로') for (const t of yongsanTargets) {
         const key=t.aptId ? 'large:'+t.aptId : 'reference:'+t.referenceId;
-        if (!byComplex.has(key)) byComplex.set(key,{key,name:t.name,areas:new Map()});
+        if (!rentalKeys.has(key) && !byComplex.has(key)) byComplex.set(key,{key,name:t.name,areas:new Map()});
       }
     }
     type Candidate=ComplexStats & AreaStat & {areaSource:'official'|'reviewed'|'sales';representativeHomes?:number};
@@ -544,8 +565,17 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
     };
     const minimumHouseholds=feed.minimumHouseholds ?? 0;
     const excludedBySize={belowMinimum:0,unknown:0};
+    const comparisonName = (row: ComplexStats) =>
+      (row.complex?.id ? tierDisplayNames[row.complex.id] : undefined) ?? row.complex?.name ?? row.name ?? '참고 단지';
+    const comparisonLocation = (row: ComplexStats): AptTierRepresentativeLocation => {
+      const point = row.complex?.coordinates ?? scopedTradeEvidence.get(row.key)?.coordinates ??
+        referencePoints.get(row.key) ?? feed.representativeLocations?.[row.key];
+      return { id:row.complex?.id, name:comparisonName(row), homes:registeredHomes(row),
+        coordinates:isAptPoint(point) ? point : undefined };
+    };
     const allCandidates = [...byComplex.values()].flatMap<Candidate>(entry=>{
-      if (reviewedSelection?.exclude?.includes(entry.key) ||
+      if (rentalKeys.has(entry.key) || feed.isRentalRepresentative?.(place.name, comparisonLocation(entry)) ||
+          reviewedSelection?.exclude?.includes(entry.key) ||
           (reviewedSelection?.only && !reviewedSelection.only.includes(entry.key))) return [];
       if (minimumHouseholds>0) {
         const homes=registeredHomes(entry);
@@ -568,17 +598,50 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
     });
     const unit=(row:Candidate)=>highest ? row.peak! : row.sum/row.sales;
     allCandidates.sort((a,b)=>unit(b)-unit(a) || (highest ? (registeredHomes(b) ?? 0)-(registeredHomes(a) ?? 0) : 0) || b.sales-a.sales || a.key.localeCompare(b.key));
-    // Include reviewed comparable complexes, if eligible, then fill any remaining
-    // slots by the same price order. One entry at most for each physical ID group.
+    // Check the displayed centers, not just each candidate's distance to an area
+    // center. Two complexes within 2 km of the center can be 4 km apart.
+    const pointFor = (location: AptTierRepresentativeLocation) =>
+      feed.resolveRepresentativeLocation?.(place.name, location) ?? location.coordinates;
+    const locations = new Map(allCandidates.map(row => {
+      const location = comparisonLocation(row);
+      return [row.key, pointFor(location)] as const;
+    }));
+    const separation = feed.representativeSeparationMetres;
+    const nearby = (point: [number, number] | undefined) => separation === undefined ||
+      (isAptPoint(point) && centersUsed.every(previous => aptLivingDistance(point, previous) <= separation));
     const preferredGroups=reviewedSelection?.include ?? [];
-    const unpricedRepresentatives=reviewedSelection?.unpricedRepresentatives ?? [];
-    const pricedLimit=aptLivingRepresentativeLimit-unpricedRepresentatives.length;
-    const preferred=preferredGroups.flatMap(keys=>{
-      const found=allCandidates.find(entry=>keys.includes(entry.key));
-      return found ? [found] : [];
-    }).slice(0,pricedLimit);
-    const other=allCandidates.filter(entry=>!preferredGroups.some(keys=>keys.includes(entry.key)));
-    const selectedKeys=new Set([...preferred,...other.slice(0,pricedLimit-preferred.length)].map(entry=>entry.key));
+    const groupOf = (candidate: Candidate) => preferredGroups.findIndex(keys => keys.includes(candidate.key));
+    const ordered = [...allCandidates].sort((a,b) => {
+      const order = (row: Candidate) => groupOf(row)<0 ? preferredGroups.length : groupOf(row);
+      return order(a)-order(b);
+    });
+    const selectedKeys = new Set<string>();
+    const selectedGroups = new Set<number>();
+    const centersUsed: [number,number][] = [];
+    let remaining = aptLivingRepresentativeLimit;
+    const add = (candidate: Candidate) => {
+      const point = locations.get(candidate.key);
+      const group = groupOf(candidate);
+      if (!remaining || !nearby(point) || selectedKeys.has(candidate.key) || (group>=0 && selectedGroups.has(group))) return false;
+      selectedKeys.add(candidate.key);
+      if (group>=0) selectedGroups.add(group);
+      if (isAptPoint(point)) centersUsed.push(point);
+      remaining--;
+      return true;
+    };
+    // Keep reviewed unpriced projects visible only when they fit the same
+    // cluster as the first priced representative. Their prices are never used.
+    ordered.some(add);
+    const unpricedRepresentatives = (reviewedSelection?.unpricedRepresentatives ?? []).flatMap(item => {
+      const location = {...item,id:item.marketId};
+      const point = pointFor(location);
+      if (!remaining || !nearby(point) || (item.marketId && rentalIds.has(item.marketId)) ||
+          feed.isRentalRepresentative?.(place.name, location)) return [];
+      if (isAptPoint(point)) centersUsed.push(point);
+      remaining--;
+      return [{...item, coordinates:point}];
+    });
+    ordered.forEach(add);
     const top=allCandidates.filter(entry=>selectedKeys.has(entry.key));
     const complexCount=top.length;
     const deals=top.reduce((n,row)=>n+row.sales,0);
@@ -591,8 +654,7 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
       ? Math.round(top.reduce((n,row)=>n+unit(row)*weight(row),0)) : null;
     const samples=top.flatMap(row=>row.complex ? [{complex:row.complex,sales:row.sales,price:Math.round(unit(row))}] : []);
     const rankedComparisons=top.map(row=>{
-      const point = row.complex?.coordinates ?? scopedTradeEvidence.get(row.key)?.coordinates ?? referencePoints.get(row.key) ?? feed.representativeLocations?.[row.key];
-      return {id:row.complex?.id, coordinates:isAptPoint(point) ? point : undefined, name:(row.complex?.id ? tierDisplayNames[row.complex.id] : undefined) ?? row.complex?.name ?? row.name ?? '참고 단지',
+      return {id:row.complex?.id, coordinates:locations.get(row.key), name:comparisonName(row),
       sales:row.sales,price:Math.round(unit(row)),tradeKind:highest ? row.peakKind ?? 0 : undefined,homes:registeredHomes(row),weight:price!==null && feed.householdWeight ? weight(row) : undefined,representativeArea:row.band,areaSource:row.areaSource,representativeHomes:row.representativeHomes};
     });
     const byBand = (band:SizeBand) => top.filter(row=>bandIdentity(row.band)===bandIdentity(band));
@@ -653,6 +715,7 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
     saleStatistic:feed.priceBasis==='highest-unit-price' ? 'highest-confirmed-sale' as const : undefined,
     minimumArea:feed.priceBasis==='highest-unit-price' ? aptLivingMinimumArea : undefined,
     minimumHouseholds:feed.minimumHouseholds,representativeLimit:aptLivingRepresentativeLimit,
+    representativeSeparationMetres:feed.representativeSeparationMetres,
     minimumTypeSales:feed.priceBasis==='highest-unit-price' ? aptLivingTypeSaleMinimum : undefined};
 }
 export type AptLivingPriceResult = ReturnType<typeof aptLivingPriceRows<AptTierComplex>>;

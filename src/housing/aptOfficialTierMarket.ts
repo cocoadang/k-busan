@@ -98,7 +98,7 @@ export function aptVerifiedRightsProjectLink(area:string, item:Match & {tradeKin
 }
 function catalogGrades(id:string, homes:number, approval:string|null, year:number, name:string, coordinates:Point, outlineSource?: AptOutlineSource) {
   const grades = applyAptApprovedPlanAccess(
-    applyAptPreoccupancyGrade(aptCatalogLocationGrades(homes,approval,year,name), id, approval),
+    applyAptPreoccupancyGrade(aptCatalogLocationGrades(homes,approval,year,name,id), id, approval),
     id, outlineSource,
   );
   const reviewed = reviewedAptNearEightGrade(id);

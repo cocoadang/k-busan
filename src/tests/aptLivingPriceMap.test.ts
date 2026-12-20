@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { aptLivingAssignment, aptLivingCenters, aptLivingPriceColor, aptLivingPriceMonths, aptLivingPriceRank, aptLivingPriceRows, aptRepresentativeMedian, aptLivingRankText, aptReferenceLivingPlaces, type AptSmallReferenceRow, type AptTierVerifiedRow } from '../housing/aptLivingPriceMap';
+import { aptLivingAssignment, aptLivingCenters, aptLivingDistance, aptLivingRepresentativeSeparation, aptLivingPriceColor, aptLivingPriceMonths, aptLivingPriceRank, aptLivingPriceRows, aptRepresentativeMedian, aptLivingRankText, aptReferenceLivingPlaces, type AptSmallReferenceRow, type AptTierVerifiedRow } from '../housing/aptLivingPriceMap';
 import expansionComparables from '../housing/aptExpansionComparables.json';
 import type { Sale } from '../housing/aptBudgetSales';
 
@@ -908,6 +908,42 @@ test('new comparison areas keep the nearby established areas distinct',()=>{
 });
 
 
+test('only five mutually nearby located non-rental complexes contribute to a production tier', () => {
+  const point = (id:string, lng?:number) => ({...make(id,'강남구','도곡동'), homes:650,
+    coordinates: lng===undefined ? undefined : [37.49,lng] as [number,number]});
+  const priced = [point('rental',127.046),point('missing'),point('center',127.045),point('east',127.063),
+    point('west',127.027), point('near1',127.048),point('near2',127.049),point('near3',127.050),point('near4',127.051)];
+  const result = aptLivingPriceRows({
+    directory:priced, prices:Object.fromEntries(priced.map((c,i) => [c.id,trades(59,350000-i*10000,1)])),
+    months:month,priceBasis:'highest-unit-price',minimumHouseholds:400, householdWeight:true,
+    representativeSeparationMetres:aptLivingRepresentativeSeparation, excludedRentalIds:new Set(['rental']),
+  });
+  const row = result.rows.find(t => t.name==='도곡')!;
+  assert.deepEqual(row.rankedComparisons.map(c=>c.id),['center','east','near1','near2','near3']);
+  assert.ok(aptLivingDistance(priced[2].coordinates!,priced[4].coordinates!)<aptLivingRepresentativeSeparation);
+  assert.ok(aptLivingDistance(priced[3].coordinates!,priced[4].coordinates!)>aptLivingRepresentativeSeparation);
+  assert.ok(!Object.hasOwn(result.recommendationTiers,'rental'));
+  assert.equal(row.eligibleComplexes,8);
+});
+
+test('distance uses the resolved displayed representative center and excludes known rental references', () => {
+  const near = {...make('near','강남구','도곡동'),homes:650,coordinates:[37.478,127.048] as [number,number]};
+  const result = aptLivingPriceRows({
+    directory:[near],prices:{near:trades(59,250000,1)},months:month,priceBasis:'highest-unit-price',minimumHouseholds:399,
+    representativeSeparationMetres:aptLivingRepresentativeSeparation,
+    referenceHouseholds:{moved:500,rental:900},smallReference:[
+      ['강남구','도곡동','202611','moved',[[1,230000]],[37.478,127.049],'moved'],
+      ['강남구','도곡동','202611','rental',[[1,330000]],[37.478,127.049],'reference rental'],
+    ],
+    resolveRepresentativeLocation:(_area,item)=>item.name==='moved' ? [37.478,127.090] : item.coordinates,
+    isRentalRepresentative:(_area,item)=>item.name==='reference rental',
+  });
+  const row=result.rows.find(t=>t.name==='도곡')!;
+  assert.deepEqual(row.rankedComparisons.map(c=>c.id),['near']);
+  assert.equal(row.candidateComplexes,2);
+  assert.equal(row.price,250000);
+});
+
 test('the verified price archive gives Godeung distinct eligible smaller complexes without widening apartment search',()=>{
   const result=aptLivingPriceRows({directory:[],prices:{},months:['202512',...Array.from({length:11},(_,i)=>'2026'+String(i+1).padStart(2,'0'))],
     priceBasis:'highest-unit-price',minimumHouseholds:400,householdWeight:true,
@@ -1013,6 +1049,9 @@ test('Jeongja replaces Park River with Tiere One without treating an unverified 
     directory,prices:Object.fromEntries(directory.map(c=>[c.id,trades(59,200000,1)])),
     months:aptLivingPriceMonths(Date.parse('2026-12-09T08:00:00Z')),
     minimumHouseholds:400,householdWeight:true,priceBasis:'highest-unit-price',
+    representativeSeparationMetres:aptLivingRepresentativeSeparation,
+    resolveRepresentativeLocation:(_area,item)=>item.id==='catalog-28d332097b302b33ffd531077'
+      ? [37.36738223,127.11111914] : item.coordinates,
   }).rows.find(row=>row.name==='정자')!;
   assert.equal(r.rankedComparisons.length,4);
   assert.ok(!r.rankedComparisons.some(row=>row.name==='더샵 분당파크리버' || row.name==='더샵 분당티에르원'));

@@ -73,7 +73,23 @@ const reviewedLegacyBuilders: Readonly<Record<string, readonly [string, string]>
   종암sk: ['SK에코플랜트', 'https://kbland.kr/se/c/1826'],
 };
 
-export function aptBrandNameGrade(name: string, registeredBuilders?: string | null): AptLocationGrade {
+// Original sale records identify the contractor without changing the displayed
+// complex name. Keys are the verified complex IDs, never a partial name match.
+const reviewedProjectBuilders: Readonly<Partial<Record<string, readonly [owner: string, evidence: string]>>> = {
+  A10020422: ['HL디앤아이한라', 'https://brand.hldni.com/sub/views/work/work_view?aidx=1ec66e01f0e6fb09f8e47baf99c1c3e'],
+  A10022907: ['DL이앤씨', 'https://www.khba.or.kr/user/isale/isaleInfo.do?busiResuSeq=26&memSeq=1978-0069'],
+  A10025010: ['현대건설', 'https://www.yna.co.kr/view/AKR20170918109400003'],
+  A10025039: ['대우건설', 'https://www.ebn.co.kr/news/articleView.html?idxno=877733'],
+  'catalog-65fbce84c68c2779a93d7b1d': ['한신공영', 'https://www.edaily.co.kr/News/Read?mediaCodeNo=257&newsId=01272646592902008'],
+  'catalog-3c52641af5fb62f9ebdca293': ['현대건설', 'https://kbland.kr/se/c/12582'],
+};
+
+export function aptBrandNameGrade(name: string, registeredBuilders?: string | null, id?: string): AptLocationGrade {
+  const project = id ? reviewedProjectBuilders[id] : undefined;
+  if (project) {
+    const { rank } = rankedOwners.get(contractorNameKey(project[0]))!;
+    return { grade: 5 - [3, 10, 20, 50].filter(limit => rank > limit).length, score: scoreAptContractorRank(rank), source: project[1] };
+  }
   const compact = name.normalize('NFKC').toLowerCase().replace(/[\s·_.-]+/g, '');
   const uberfield = /^과천위버필드(?:아파트)?$/.test(compact);
   const builderNames = (uberfield ? 'SK건설,롯데건설' : registeredBuilders ?? '').split(/[,/·&]|\s+및\s+/);

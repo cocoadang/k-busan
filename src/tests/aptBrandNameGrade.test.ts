@@ -52,6 +52,26 @@ test('registered single contractors and legacy trademarks fill brand-score gaps'
   assert.equal(aptBrandNameGrade('삼성산주공3단지', '대한주택공사').score, 0);
 });
 
+test('documented historical builders score the exact complex with no additional display text', () => {
+  const cases = [
+    ['A10020422', '신천역에피트', 4],
+    ['A10022907', '평촌 센텀퍼스트', 7],
+    ['A10025010', '고덕 아르테온 아파트', 9],
+    ['A10025039', '안산 라프리모', 8],
+    ['catalog-65fbce84c68c2779a93d7b1d', '청계한신휴플러스', 4],
+    ['catalog-3c52641af5fb62f9ebdca293', '북한산현대홈타운', 9],
+  ] as const;
+  for (const [id, name, score] of cases) {
+    const grade = aptBrandNameGrade(name, undefined, id);
+    assert.equal(grade.score, score, id);
+    assert.match(grade.source ?? '', /^https:\/\//);
+    assert.equal(grade.label, undefined);
+    assert.equal(grade.summary, undefined);
+    assert.deepEqual(aptCatalogLocationGrades(725, '2010-08-12', 2026, name, id)[0], grade);
+    assert.equal(aptBrandNameGrade(name, undefined, 'other').score, 0);
+  }
+});
+
 test('unbranded names are explicit zero and stay zero through shared scoring', () => {
   for (const name of ['과천주공', '센트럴파크 써밋', '현대아파트', '삼성아파트', '자이언트빌', '산본 리버뷰']) {
     const grade = aptBrandNameGrade(name);

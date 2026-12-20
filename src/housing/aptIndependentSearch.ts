@@ -4,6 +4,7 @@ import { reviewedAnsanHwaseongMapReference } from './aptAnsanHwaseongMapReferenc
 import { reviewedGyeonggiReviewedMapReference } from './aptGyeonggiReviewedMapReference';
 import { reviewedSuwonGwangjuMapReference } from './aptSuwonGwangjuMapReference';
 import { reviewedAdditionalPajuMapReference } from './aptAdditionalPajuMapReference';
+import { reviewedAdditionalGoyangMapReference } from './aptAdditionalGoyangMapReference';
 import naesonOutlines from './apt-map-outlines/canonical-naeson-dec10.json';
 import naesonComparisons from './aptTierNaesonReview.json';
 import ownerComparisons from './aptTierGyeonggiOwnerDec10.json';
@@ -586,7 +587,7 @@ export function createAptDirectoryHandler(makeDb = firestore): RequestHandler {
         ...manifest, directory: complexes.map(({ seedSalesJson: _seed, buildingWalks: _walks, ...complex }) => {
           const { outlineJson, ...display } = aptPublicComplex(complex);
           const geometry = publicMapOutline({ id: complex.id, outlineJson });
-          return { ...display, ...(geometry ?? reviewedAnsanMapReference(display) ?? reviewedPajuGoyangMapReference(display) ?? reviewedAnsanHwaseongMapReference(display) ?? reviewedGyeonggiReviewedMapReference(display) ?? reviewedSuwonGwangjuMapReference(display) ?? reviewedAdditionalPajuMapReference(display)) };
+          return { ...display, ...(geometry ?? reviewedAnsanMapReference(display) ?? reviewedPajuGoyangMapReference(display) ?? reviewedAnsanHwaseongMapReference(display) ?? reviewedGyeonggiReviewedMapReference(display) ?? reviewedSuwonGwangjuMapReference(display) ?? reviewedAdditionalPajuMapReference(display) ?? reviewedAdditionalGoyangMapReference(display)) };
         }),
       }));
       cached = { expiresAt: Date.now() + 300_000, data };

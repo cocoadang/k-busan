@@ -1,0 +1,9 @@
+# Three additional Goyang map-only reference boundaries
+
+[© OpenStreetMap contributors](https://www.openstreetmap.org/copyright); source rings and derived fixture under ODbL 1.0. Exact names, lot and household scope checked against [official K-apt roster](https://www.k-apt.go.kr/cmmn/introMmentPop.do?bjdCode=41&searchOccuDate=202610&upYn=Y). Display-only, never a cadastral survey or actual route. No score or address changes.
+
+- A10025296 고양삼송LH12단지, 462-7, 1372 households: [source way v8](https://www.openstreetmap.org/way/609388934), 49858.618 m² EPSG:5186; [identity evidence](https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancInfo.do?aisTpCd=07&ccrCnntSysDsCd=03&mi=1026&panId=2015122300009589&srchUppAisTpCd=06&uppAisTpCd=06).
+- A41222304 행신서정마을주공3단지, 1096-0, 1046 households: [source way v9](https://www.openstreetmap.org/way/475886840), 39887.517 m² EPSG:5186; [identity evidence](https://www.k-apt.go.kr/cmmn/introMmentPop.do?bjdCode=41&searchOccuDate=202610&upYn=Y).
+- A41282606 화정은빛마을5단지, 870-0, 2032 households: [source way v16](https://www.openstreetmap.org/way/468979003), 149114.972 m² EPSG:5186; [identity evidence](https://www.k-apt.go.kr/cmmn/introMmentPop.do?bjdCode=41&searchOccuDate=202610&upYn=Y).
+
+All three source rings are closed and valid, contain the exact current Apt anchors, and have zero overlap >0.01 m² with 2/8/11 nearby current outlines, respectively. Cross-checked against preceding Gyeonggi/Suwon/Gwangju/Paju additions. A41282604 is intentionally deferred: K-apt lists both 부영 and 라이프 on the same lot and household count, so exact whole-compound scope needs independent evidence. Earlier geometry takes precedence.

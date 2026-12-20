@@ -131,7 +131,8 @@ export function AptPinPreview({anchor,stops,segmentLengths,stationary,...facts}:
       const onPath=!!path && length>0;
       const walking=onPath&&!stationary&&!preference.matches&&!bubbleFocused;
       node.dataset.walking=String(walking);
-      paint(onPath?aptMascotPosition(stops!,elapsed.current):anchorPoint);
+      paint(onPath&&(!preference.matches||phase.current>0)
+        ? aptMascotPhasePosition(path!,phase.current,segmentLengths) : anchorPoint);
       if(walking)frame=window.requestAnimationFrame(tick);
     };
     update();

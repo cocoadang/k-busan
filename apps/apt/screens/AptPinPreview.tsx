@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { AptLocationGrade } from '../../../src/housing/aptLocationScores';
-import { aptMascotPosition, type MascotPoint } from './aptPinWalk';
+import { aptMascotAdvance, aptMascotPathLength, aptMascotPhasePosition, type MascotPoint } from './aptPinWalk';
 
 const DIALOGUE_INTERVAL_MS = 5_000;
 
@@ -90,22 +90,23 @@ export function aptPinDialogue({name,homes,schoolName,school,station,terrain,ter
   return lines;
 }
 
-export function AptPinPreview({anchor,stops,stationary,...facts}:PinFacts & {anchor:AptPinAnchor;stops?:MascotPoint[];stationary?:boolean}) {
+export function AptPinPreview({anchor,stops,segmentLengths,stationary,...facts}:PinFacts & {anchor:AptPinAnchor;stops?:MascotPoint[];segmentLengths?:number[];stationary?:boolean}) {
   const root=useRef<HTMLDivElement>(null);
   const bubble=useRef<HTMLDivElement>(null);
-  const elapsed=useRef(0);
+  const phase=useRef(0); // This preview is keyed by complex selection, not viewport.
   const [spoken,setSpoken]=useState(0);
   const [paused,setPaused]=useState(false);
   const [bubbleFocused,setBubbleFocused]=useState(false);
   const lines=aptPinDialogue(facts);
   if (lines.length===1 && stops?.length) lines.push('단지 안을 같이 둘러볼까?');
   const {x,y,width,height}=anchor;
-  useLayoutEffect(()=>{ elapsed.current=0; },[stops,x,y]);
   useLayoutEffect(()=>{
     const node=root.current, speech=bubble.current;
     if(!node || !speech)return;
     const preference=window.matchMedia('(prefers-reduced-motion: reduce)');
     let frame=0, previous=0;
+    const path=stops?.length && stops.length>1 ? stops : undefined;
+    const length=path ? aptMascotPathLength(path) : 0;
     const paint=(point:MascotPoint)=>{
       const half=Math.min(126,Math.max(0,width/2-8));
       const dx=Math.max(half+8,Math.min(width-half-8,point.x))-point.x;
@@ -119,23 +120,24 @@ export function AptPinPreview({anchor,stops,stationary,...facts}:PinFacts & {anc
     };
     const anchorPoint={x,y};
     const tick=(now:number)=>{
-      if(previous) elapsed.current+=Math.min(now-previous,64);
+      if(previous) phase.current=aptMascotAdvance(phase.current,Math.min(now-previous,64),length);
       previous=now;
-      paint(aptMascotPosition(stops!,elapsed.current));
+      paint(aptMascotPhasePosition(path!,phase.current,segmentLengths));
       frame=window.requestAnimationFrame(tick);
     };
     const update=()=>{
       window.cancelAnimationFrame(frame);
       previous=0;
-      const onPath=!!stops && stops.length>1 && !stationary && !preference.matches;
-      node.dataset.walking=String(onPath&&!bubbleFocused);
+      const onPath=!!path && length>0;
+      const walking=onPath&&!stationary&&!preference.matches&&!bubbleFocused;
+      node.dataset.walking=String(walking);
       paint(onPath?aptMascotPosition(stops!,elapsed.current):anchorPoint);
-      if(onPath&&!bubbleFocused)frame=window.requestAnimationFrame(tick);
+      if(walking)frame=window.requestAnimationFrame(tick);
     };
     update();
     preference.addEventListener('change',update);
     return ()=>{window.cancelAnimationFrame(frame);preference.removeEventListener('change',update);};
-  },[stops,x,y,width,height,stationary,bubbleFocused]);
+  },[stops,segmentLengths,x,y,width,height,stationary,bubbleFocused]);
   const lineCount=lines.length;
   useEffect(()=>{
     if(paused || lineCount<2)return;

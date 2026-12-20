@@ -12,6 +12,7 @@ from pathlib import Path
 NS = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 GBIS = "https://www.gbis.go.kr/service/adm/banner/download.action?cmd=download&fName="
 SPEED_SOURCE = "https://www.data.go.kr/data/15066795/fileData.do"
+SPEED_REPORT = "https://www.ii.re.kr/storage/report/BB0000046251.pdf#page=143"
 HUBS = {"강남": [37.497925, 127.027602], "여의도": [37.521606, 126.924163],
         "종로": [37.570161, 126.983176], "판교": [37.394359, 127.111155]}
 
@@ -60,18 +61,20 @@ def weekday_headway(value):
 
 
 def area(stop_id):
-    return "서울" if stop_id.startswith("1") else "경기" if stop_id.startswith("2") else None
+    prefix = int(stop_id[:3])
+    return "서울" if 100 <= prefix <= 125 else "경기" if 200 <= prefix <= 299 else None
 
 
 def verified_speed(path):
     if not path:
         return None
     d = json.loads(path.read_text())
-    if (d.get("source") != SPEED_SOURCE or not re.fullmatch(r"\d{4}-\d\d-\d\d", d.get("edition", ""))
+    if (d.get("source") != SPEED_SOURCE or d.get("report") != SPEED_REPORT
+            or d.get("statisticalYear") != 2023 or d.get("method") != "historical-regional-weekday-mean"
             or not re.fullmatch("[a-f0-9]{64}", d.get("rawSha256", ""))
             or d.get("dayType") != "weekday" or set(d.get("kmh", {})) != {"서울", "경기"}
             or not all(type(x) in (float, int) and 5 <= x <= 70 for x in d["kmh"].values())):
-        raise ValueError("expected separately checked KOTSA weekday regional speed, edition and raw CSV hash")
+        raise ValueError("expected independently checked KOTSA regional weekday means, historical year and report hash")
     return d
 
 
@@ -145,6 +148,7 @@ def trip_candidates(origins, stops, paths, rail, speed=None, depart=480):
                                  "routeId": route, "route": name, "direction": direction,
                                  "boardStopId": board, "alightStopId": drop,
                                  "straightStopChainKm": round(route_km, 4),
+                                 "walkBasis": "straight-line-detour-not-a-pedestrian-route",
                                  "initialWalkMinutesModel": round(first_walk, 2),
                                  "terminusWeekdayHeadwayMinutes": [lo,hi]}
                     if full:
@@ -165,7 +169,7 @@ def main():
     p.add_argument("--gbis-dir", type=Path, required=True)
     p.add_argument("--directory", type=Path, action="append", required=True, help="Live directory JSON; may be repeated")
     p.add_argument("--rail-network", type=Path, required=True)
-    p.add_argument("--weekday-kotsa-speed", type=Path, help="Reviewed KOTSA source/edition/rawSha256/dayType/kmh JSON")
+    p.add_argument("--weekday-kotsa-speed", type=Path, help="Reviewed KOTSA historical regional means JSON")
     args = p.parse_args()
     root = args.gbis_dir
     route_files = ["RouteInfo", "RouteStationInfo", "StationInfo"]

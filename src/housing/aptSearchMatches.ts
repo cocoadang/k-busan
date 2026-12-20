@@ -6,6 +6,24 @@ import { aptCommutePlanner, type AptTransitNetwork, type AptCommute } from './ap
 
 export type SearchQuery = { minimum: number; maximum: number; workplaces: { number: number; place: AptWorkplace }[] };
 
+/** 억 원 text to integer 만원; blank means no cap. */
+export function parseAptPurchaseCap(input: string): number | null {
+  const value = input.trim();
+  if (!value) return Infinity;
+  if (!/^(?:\d+(?:\.\d{1,4})?|\.\d{1,4})$/.test(value)) return null;
+  const amount = Math.round(Number(value) * 10_000);
+  return Number.isSafeInteger(amount) && amount > 0 ? amount : null;
+}
+
+export function estimateAptMortgage(principal: number, annualRate: number, years: number) {
+  if (!Number.isSafeInteger(principal) || principal <= 0 || !Number.isFinite(annualRate)
+    || annualRate < 0 || annualRate > 100 || !Number.isInteger(years) || years < 1 || years > 50) return null;
+  const months = years * 12;
+  const rate = annualRate / 1200;
+  const monthly = rate === 0 ? principal / months : principal * rate / -Math.expm1(-months * Math.log1p(rate));
+  return { monthly, totalInterest: Math.max(0, monthly * months - principal) };
+}
+
 export type AptUnitType = { area: number; rooms: number };
 type SearchableComplex = {
   id: string;

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { findAptMatches } from '../housing/aptSearchMatches';
+import { estimateAptMortgage, findAptMatches, parseAptPurchaseCap } from '../housing/aptSearchMatches';
 import type { AptCommute } from '../housing/aptTransitRouting';
 import type { SearchQuery } from '../housing/aptSearchMatches';
 import type { Sale } from '../housing/aptBudgetSales';
@@ -113,4 +113,31 @@ test('the full eligible cohort uses only common axes and common per-workplace ro
   assert.deepEqual(two.map(x=>[x.points.location,x.points.commute,x.points.verifiedWeight]),[[10,15,80],[10,15,80]]);
   assert.deepEqual(two[0].commuteComparison,[true,false]);
   assert.equal(two[1].commutes[1]?.minutes,8);
+});
+
+test('single Apt purchase cap accepts blank or an exact positive integer 만원', () => {
+  assert.equal(parseAptPurchaseCap(' '), Infinity);
+  assert.equal(parseAptPurchaseCap('8.0001'), 80_001);
+  assert.equal(parseAptPurchaseCap('.5'), 5000);
+  for (const invalid of ['0', '-1', '1e1', '1.00001', 'NaN', '9,2', '9007199254740999']) {
+    assert.equal(parseAptPurchaseCap(invalid), null);
+  }
+  const result = findAptMatches({ minimum: 0, maximum: parseAptPurchaseCap('8')!, workplaces: [] }, feed);
+  assert.equal(result[0].price, 80_000);
+  assert.equal(result[0].points.price, 20);
+  assert.equal(findAptMatches({ minimum: 0, maximum: parseAptPurchaseCap('7.9999')!, workplaces: [] }, feed)[0].price, 75_000);
+});
+
+test('mortgage estimates fixed-rate equal monthly payments without ranking inputs', () => {
+  const standard = estimateAptMortgage(10_000, 4, 30);
+  assert.ok(standard);
+  assert.ok(Math.abs(standard.monthly - 47.74153) < 0.0001);
+  assert.ok(Math.abs(standard.totalInterest - (standard.monthly * 360 - 10_000)) < 0.00001);
+  const zero = estimateAptMortgage(10_000, 0, 30);
+  assert.ok(zero);
+  assert.ok(Math.abs(zero.monthly - 27.77778) < 0.0001);
+  assert.equal(zero.totalInterest, 0);
+  for (const [principal, rate, years] of [[0, 4, 30], [10_000, -1, 30], [10_000, NaN, 30], [10_000, 4, 0], [10_000, 4, 30.5]] as const) {
+    assert.equal(estimateAptMortgage(principal, rate, years), null);
+  }
 });

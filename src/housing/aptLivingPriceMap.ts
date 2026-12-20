@@ -845,6 +845,10 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
     minimumTypeSales:feed.priceBasis==='highest-unit-price' ? aptLivingTypeSaleMinimum : undefined};
 }
 export type AptLivingPriceResult = ReturnType<typeof aptLivingPriceRows<AptTierComplex>>;
+export function hasAptTierRepresentatives(row: Pick<AptLivingPriceResult['rows'][number], 'rankedComparisons' | 'unpricedRepresentatives'>) {
+  return row.rankedComparisons.length > 0 || (row.unpricedRepresentatives?.length ?? 0) > 0;
+}
+
 export function aptLivingPriceText(price: number | null) {
   if (price === null) return '표본 부족';
   return `${(Math.floor(price / 100) / 100).toLocaleString('ko-KR',{minimumFractionDigits:1,maximumFractionDigits:2})}억`;

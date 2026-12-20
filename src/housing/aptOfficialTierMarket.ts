@@ -1,3 +1,4 @@
+import { aptCatalog2027SchoolNotice } from './aptCatalog2027SchoolNotice';
 import ownerUiwangFollowup from './apt-map-outlines/market-reviewed-dec10-uiwang-followup.json';
 import ownerSeoulMapLinks from './apt-map-outlines/market-reviewed-dec10-seoul-links.json';
 import ownerDeogeunAndAnyang from './apt-map-outlines/market-reviewed-dec10-deogeun-anyang.json';
@@ -107,8 +108,10 @@ export function aptCatalogMarketDirectory() {
     if (!value) return [];
     const mixed = mixedTenureHouseholds(id);
     const homes = mixed?.homes ?? value.homes;
+    const schoolEnrollment2027 = aptCatalog2027SchoolNotice(id, value.address, homes);
     return [{
       id,name:value.name,address:value.address,homes,coordinates:value.coordinates,
+      ...(schoolEnrollment2027 ? {schoolEnrollment2027} : {}),
       ...(mixed ? {details:{rentalShare:100*mixed.rentalHomes/homes}} : {}),
       approvalDate:value.approvalDate,outline:value.outline,...(value.outline?.length ? {outlineSource:value.outlineSource ?? 'vworld' as const} : {}),marketOnly:true,
       ...(value.outlineReference ? {outlineReference:value.outlineReference} : {}),

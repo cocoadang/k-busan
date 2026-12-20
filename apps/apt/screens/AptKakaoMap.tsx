@@ -35,8 +35,8 @@ type KakaoMaps = {
   Polygon: new (options: { path: Position[][]; strokeColor: string; strokeWeight: number; strokeStyle?: 'shortdash'; fillColor: string; fillOpacity: number; zIndex?: number }) => Overlay;
   event: {
     preventMap(): void;
-    addListener(target: KakaoMap | Overlay, event: 'idle' | 'zoom_changed' | 'zoom_start' | 'click' | 'bounds_changed', fn: () => void): void;
-    removeListener(target: KakaoMap | Overlay, event: 'idle' | 'zoom_changed' | 'zoom_start' | 'click' | 'bounds_changed', fn: () => void): void;
+    addListener(target: KakaoMap | Overlay, event: 'idle' | 'zoom_changed' | 'zoom_start' | 'dragstart' | 'click' | 'bounds_changed', fn: () => void): void;
+    removeListener(target: KakaoMap | Overlay, event: 'idle' | 'zoom_changed' | 'zoom_start' | 'dragstart' | 'click' | 'bounds_changed', fn: () => void): void;
   };
 };
 type ComplexPoint = { id: string; name: string; coordinates?: Point | null; outline?: AptOutline; outlineSource?: AptOutlineSource; outlineReference?: string };
@@ -213,14 +213,14 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailu
         if(active)onMapMotion(active.id,map.getProjection().containerPointFromCoords(point(aptOutlineLabelPoint(active.outline,active.outlineSource)??active.coordinates)),undefined,kakaoMascotProjection(map,sdk));
       };
       sdk.event.addListener(map,'zoom_start',onMotionStart);
-      sdk.event.addListener(map,'bounds_changed',onMotionStart);
+      sdk.event.addListener(map,'dragstart',onMotionStart);
       sdk.event.addListener(map,'idle',reanchor);
       releaseCatalog=()=>{
         renderPrices.current=()=>{};
         ++positionSequence;
         sdk.event.removeListener(map,'idle',updateCatalog);
         sdk.event.removeListener(map,'zoom_start',onMotionStart);
-        sdk.event.removeListener(map,'bounds_changed',onMotionStart);
+        sdk.event.removeListener(map,'dragstart',onMotionStart);
         sdk.event.removeListener(map,'idle',reanchor);
         clearCatalogPins();
       };

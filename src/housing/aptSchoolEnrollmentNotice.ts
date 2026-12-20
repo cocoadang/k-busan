@@ -17,6 +17,9 @@ type AssignedSchoolNotice = NoticeProvenance & {
   school: School;
   /** Assignment evidence only; retain the pre-existing distance/grade path. */
   assignmentOnly?: true;
+  /** Non-ranking evidence for catalog display only. Never supplies a school score. */
+  displayDistance?: { basis:'mapped-boundaries'; metres:number; source:string; apartmentSource:'vworld'|'osm' }
+    | { basis:'representative-points'; metres:number; source:string };
   boundaryDistance?: {
     basis: 'mapped-boundary-to-boundary';
     metres: number;

@@ -102,11 +102,15 @@ export function SchoolEnrollmentNote({ notice, reviewed, representative }: {
       {' · '}<a className="underline" href={notice.zoneGeometrySource}>공식 학구도</a>
     </p>
   </div>;
+  const distance = notice.displayDistance;
   return <div className="mt-1 space-y-0.5 text-xs text-slate-600">
     <p>
       배정 초등학교 ({years}학년도){!hasRepresentativeSchoolDetail(representative,notice) && ': ' + notice.school.name}
       {' · '}<a className="underline" href={notice.noticeUrl}>교육지원청 확정 공고</a>
     </p>
+    {distance && <p><a className="underline" href={distance.source}>
+      {distance.basis === 'mapped-boundaries' ? '지도 경계 간 직선거리' : '대표점 간 직선거리(참고)'} {Math.round(distance.metres)}m
+    </a> · 실제 통학로 아님</p>}
   </div>;
 }
 

@@ -12,3 +12,6 @@
 @media(max-width:1023px){.apt-market-map-results:has(>[data-apt-sheet-expanded="true"])>.apt-pin-preview{z-index:19;visibility:hidden!important}}
 .apt-pin-preview[data-offscreen="true"]{visibility:hidden}
 .apt-pin-preview[data-offscreen="true"] .apt-pin-bubble{pointer-events:none}
+
+[data-apt-camera-moving] .apt-pin-preview{visibility:hidden!important}
+[data-apt-camera-moving] .apt-pin-bubble{pointer-events:none}

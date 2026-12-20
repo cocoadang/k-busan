@@ -20,5 +20,6 @@ test('official household and approval facts cover all collected Seoul and Gyeong
   assert.deepEqual(confirmed.map(x=>x.score),[null,null,4,10,null,null]);
   assert.deepEqual(aptCatalogLocationGrades(null,'2027-01-01',2026).map(x=>x.score),Array(6).fill(null));
   assert.equal(aptCatalogLocationGrades(50,'1990-01-01',2026)[2].score,0);
-  assert.equal(aptCatalogLocationGrades(482,'2010-01-01',2026,'과천힐스테이트')[0].score,9);
+  assert.equal(aptCatalogLocationGrades(482,'2010-01-01',2026,'과천힐스테이트')[0].score,8);
+  assert.equal(aptCatalogLocationGrades(482,'2020-01-01',2026,'과천힐스테이트')[0].score,9);
 });

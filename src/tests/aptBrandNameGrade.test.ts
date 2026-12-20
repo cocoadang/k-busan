@@ -48,8 +48,47 @@ test('registered single contractors and legacy trademarks fill brand-score gaps'
   assert.equal(aptBrandNameGrade('석관두산', '두산건설').score, 4);
   assert.equal(aptBrandNameGrade('전농SK', 'SK건설').score, 7);
   assert.equal(aptBrandNameGrade('옥수삼성', '삼성물산(주)').score, 10);
-  assert.equal(aptBrandNameGrade('송파꿈에그린아파트').score, 6);
+  assert.equal(aptBrandNameGrade('송파꿈에그린아파트').score, 4);
   assert.equal(aptBrandNameGrade('삼성산주공3단지', '대한주택공사').score, 0);
+});
+
+test('legacy trademarks and early Hillstate receive lower scores without adding display text', () => {
+  const cases = [
+    ['장안현대홈타운', '현대건설', '2003-10-28', 6],
+    ['힐스테이트 홈타운', '현대건설', '2007-10-28', 6],
+    ['목동힐스테이트', '현대건설', '2016-05-19', 8],
+    ['북한산힐스테이트3차아파트', undefined, '2010-08-25', 8],
+    ['파주대방노블랜드아파트(1차)', undefined, '2001-08-02', 3],
+    ['쌍용예가', undefined, '2011-06-29', 4],
+  ] as const;
+  for (const [name, builder, approvalDate, score] of cases) {
+    const grade = aptBrandNameGrade(name, builder, undefined, approvalDate);
+    assert.equal(grade.score, score, name);
+    assert.match(grade.source ?? '', /^https:\/\//);
+    assert.equal(grade.label, undefined);
+    assert.equal(grade.summary, undefined);
+  }
+  assert.equal(aptCatalogLocationGrades(1200, '2016-05-19', 2026, '목동힐스테이트')[0].score, 8);
+  assert.equal(aptBrandNameGrade('힐스테이트신촌', '현대건설', undefined, '2020-08-04').score, 9);
+  assert.equal(aptBrandNameGrade('힐스테이트신촌').score, 9);
+  assert.equal(aptBrandNameGrade('힐스테이트신촌', undefined, undefined, 'unknown').score, 9);
+  assert.equal(aptBrandNameGrade('래미안 e편한세상 꿈에그린').score, 10);
+  assert.equal(aptBrandNameGrade('현대홈타운 푸르지오').score, 8);
+});
+
+test('closed historical contractors score one only with matching names and time evidence', () => {
+  const grade = aptBrandNameGrade('정자상록마을우성', '(주)우성건설', undefined, '1994-06-29');
+  assert.equal(grade.score, 1);
+  assert.match(grade.source ?? '', /^https:\/\//);
+  assert.equal(grade.label, undefined);
+  assert.equal(aptBrandNameGrade('관악벽산블루밍', '벽산건설주식회사', undefined, '2005-06-30').score, 1);
+  assert.equal(aptBrandNameGrade('가양7단지', '신화건설 외', undefined, '1992-07-05').score, 1);
+  assert.equal(aptBrandNameGrade('샛별마을', '우성건설, 동보건설', undefined, '1994-06-29').score, 1);
+  assert.equal(aptBrandNameGrade('샛별마을', '우성건설, 금호건설', undefined, '1994-06-29').score, 4);
+  assert.equal(aptBrandNameGrade('우성아파트', '우성건설', undefined, '2019-03-01').score, 0);
+  assert.equal(aptBrandNameGrade('우성아파트', '우성건설').score, 0);
+  assert.equal(aptBrandNameGrade('벽산블루밍', '벽산엔지니어링', undefined, '2021-03-01').score, 0);
+  assert.equal(aptBrandNameGrade('홈타운').score, 0);
 });
 
 test('documented historical builders score the exact complex with no additional display text', () => {
@@ -58,8 +97,8 @@ test('documented historical builders score the exact complex with no additional 
     ['A10022907', '평촌 센텀퍼스트', 7],
     ['A10025010', '고덕 아르테온 아파트', 9],
     ['A10025039', '안산 라프리모', 8],
-    ['catalog-65fbce84c68c2779a93d7b1d', '청계한신휴플러스', 4],
-    ['catalog-3c52641af5fb62f9ebdca293', '북한산현대홈타운', 9],
+    ['catalog-65fbce84c68c2779a93d7b1d', '청계한신휴플러스', 3],
+    ['catalog-3c52641af5fb62f9ebdca293', '북한산현대홈타운', 6],
   ] as const;
   for (const [id, name, score] of cases) {
     const grade = aptBrandNameGrade(name, undefined, id);
@@ -68,7 +107,8 @@ test('documented historical builders score the exact complex with no additional 
     assert.equal(grade.label, undefined);
     assert.equal(grade.summary, undefined);
     assert.deepEqual(aptCatalogLocationGrades(725, '2010-08-12', 2026, name, id)[0], grade);
-    assert.equal(aptBrandNameGrade(name, undefined, 'other').score, 0);
+    const ordinaryGrade = aptBrandNameGrade(name, undefined, 'other').score;
+    assert.equal(ordinaryGrade, id.startsWith('catalog-') ? score : 0);
   }
 });
 

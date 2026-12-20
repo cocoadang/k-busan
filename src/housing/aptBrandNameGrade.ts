@@ -1,6 +1,7 @@
 import { scoreAptContractorRank, type AptLocationGrade } from './aptLocationScores';
 
 const source = 'https://www.molit.go.kr/USR/NEWS/dtl.jsp?id=95092271';
+const hillstateRenewal = 'https://www.hdec.kr/FileContents/NewsPaperAttach/20201113/119316935765704704.pdf#page=10';
 
 // Explicit housing trademarks, full company names, and reviewed legacy complexes. Generic names such as
 // 현대, 삼성, 한양, 써밋, 센트럴, 리버뷰 or historical brand-owner assumptions do not score.
@@ -27,17 +28,16 @@ const patterns: readonly Pattern[] = [
   ['SK뷰', 'SK에코플랜트', 9, /sk(?:뷰|view)|에스케이뷰|sk에코플랜트|에스케이에코플랜트/],
   ['아이파크', 'HDC현대산업개발', 10, /아이파크|(?:^|[^a-z])ipark(?=$|[^a-z])|(?:hdc)?현대산업개발/],
   ['포레나', '한화 건설부문', 11, /포레나|한화건설/],
-  ['꿈에그린', '한화 건설부문', 11, /꿈에그린/],
   ['호반베르디움', '호반건설', 12, /호반(?:베르디움|써밋|서밋|건설)/],
   ['DL건설', 'DL건설', 13, /dl건설|디엘건설/],
   ['엘리프', '계룡건설산업', 14, /엘리프|계룡건설/],
   ['서희스타힐스', '서희건설', 16, /서희(?:스타힐스|건설)/],
   ['제일풍경채', '제일건설', 17, /풍경채|제일건설/],
   ['우미린', '우미건설', 18, /우미린|우미건설/],
-  ['쌍용예가', '쌍용건설', 19, /쌍용(?:예가|더플래티넘|건설)/],
+  ['더 플래티넘', '쌍용건설', 19, /쌍용(?:예가)?(?:더)?플래티넘|쌍용건설/],
   ['해링턴플레이스', '효성중공업', 20, /효성해링턴|효성중공업/],
   ['스위첸', 'KCC건설', 21, /스위첸|kcc건설|케이씨씨건설/],
-  ['디에트르', '대방건설', 22, /디에트르|대방노블랜드|대방건설/],
+  ['디에트르', '대방건설', 22, /디에트르|대방건설/],
   ['하늘채', '코오롱글로벌', 23, /하늘채|코오롱글로벌/],
   ['데시앙', '태영건설', 24, /데시앙|태영건설/],
   ['센트레빌', '동부건설', 25, /센트레빌|동부건설/],
@@ -63,9 +63,33 @@ const consortiumAliases: Readonly<Record<string, string>> = {
   계룡건설: '계룡건설산업', 지에스건설: 'GS건설', 현대산업개발: 'HDC현대산업개발',
 };
 const contractorNameKey = (value: string) => value.normalize('NFKC').toLowerCase()
-  .replace(/주식회사|\(주\)|[\s().-]+/g, '');
+  .replace(/주식회사|\(주\)|^주\)|[\s().-]+/g, '').replace(/건설외(?:\d+개사)?$/, '건설');
 const rankedOwners = new Map(patterns.map(([, owner, rank]) => [contractorNameKey(owner), { owner, rank }]));
 const kaptSource = 'https://www.k-apt.go.kr/web/board/goKaptBasicExcelDownload.do';
+
+const earlierTrademarks = [
+  ['현대건설', /현대(?:\d+차)?홈타운/, 'https://www.hyundaimotorgroup.com/ko/amp/CONT0000000000001802'],
+  ['현대엔지니어링', /엠코타운/, 'https://www.yna.co.kr/view/AKR20140917183600003'],
+  ['한화 건설부문', /꿈에그린/, 'https://www.hwenc.co.kr/pr/newsroom/view.do?board_id=944&pageIndex=1'],
+  ['쌍용건설', /쌍용예가(?!플래티넘)/, 'https://www.yna.co.kr/view/AKR20181017089500003'],
+  ['대방건설', /대방노블랜드/, 'https://www.donga.com/news/amp/all/20210330/106149797/1'],
+  ['한신공영', /한신(?:휴|休)플러스/, 'https://kind.krx.co.kr/external/2025/03/20/000855/20250320003769/11011.htm'],
+] as const;
+
+// Year bounds distinguish the documented former companies from similarly named registrants.
+const closedContractors: Readonly<Partial<Record<string, readonly [lastYear: number, source: string]>>> = {
+  벽산건설: [2014, 'https://www.seoul.co.kr/news/society/law/2014/04/16/20140416800161'],
+  우성건설: [2000, 'https://www.mk.co.kr/news/all/2427602'],
+  동보건설: [2000, 'https://www.mk.co.kr/news/all/2427602'],
+  삼익건설: [2000, 'https://www.fnnews.com/news/200011040518284474'],
+  신화건설: [2000, 'https://www.khan.co.kr/article/200011171443531'],
+};
+
+const rankGrade = (rank: number) => 5 - [3, 10, 20, 50].filter(limit => rank > limit).length;
+const earlierBrandScore = (rank: number) => Math.round(scoreAptContractorRank(rank) * 0.7);
+const adjustedBrand = (score: number, evidence: string): AptLocationGrade => ({
+  grade: 1 + Math.floor(score * 4 / 10), score, source: evidence,
+});
 
 // These older complexes use the contractor name in their registered complex names.
 const reviewedLegacyBuilders: Readonly<Record<string, readonly [string, string]>> = {
@@ -84,24 +108,39 @@ const reviewedProjectBuilders: Readonly<Partial<Record<string, readonly [owner: 
   'catalog-3c52641af5fb62f9ebdca293': ['현대건설', 'https://kbland.kr/se/c/12582'],
 };
 
-export function aptBrandNameGrade(name: string, registeredBuilders?: string | null, id?: string): AptLocationGrade {
+export function aptBrandNameGrade(name: string, registeredBuilders?: string | null, id?: string,
+  approvalDate?: string | null): AptLocationGrade {
+  const compact = name.normalize('NFKC').toLowerCase().replace(/[\s·_.-]+/g, '');
+  const year = approvalDate && /^\d{4}-\d{2}-\d{2}$/.test(approvalDate) ? Number(approvalDate.slice(0, 4)) : undefined;
+  const earlyHillstate = year !== undefined && year < 2019 && /힐스테이트|hillstate/.test(compact);
+  const uberfield = /^과천위버필드(?:아파트)?$/.test(compact);
+  const builderNames = (uberfield ? 'SK건설,롯데건설' : registeredBuilders ?? '').split(/[,/·&]|\s+및\s+/);
+  const builderKeys = [...new Set(builderNames.map(contractorNameKey).filter(Boolean))];
+  const legacyNames = earlierTrademarks.filter(([owner, pattern]) => pattern.test(compact)
+    || (owner === '현대건설' && builderKeys.includes(owner) && /홈타운/.test(compact)));
+  const scoreFor = (owner: string, rank: number) => {
+    const legacy = legacyNames.find(([legacyOwner]) => owner === legacyOwner);
+    if (legacy) return adjustedBrand(earlierBrandScore(rank), legacy[2]);
+    if (earlyHillstate && /^(현대건설|현대엔지니어링)$/.test(owner)) {
+      return adjustedBrand(scoreAptContractorRank(rank) - 1, hillstateRenewal);
+    }
+    return undefined;
+  };
   const project = id ? reviewedProjectBuilders[id] : undefined;
   if (project) {
     const { rank } = rankedOwners.get(contractorNameKey(project[0]))!;
-    return { grade: 5 - [3, 10, 20, 50].filter(limit => rank > limit).length, score: scoreAptContractorRank(rank), source: project[1] };
+    return scoreFor(project[0], rank)
+      ?? { grade: rankGrade(rank), score: scoreAptContractorRank(rank), source: project[1] };
   }
-  const compact = name.normalize('NFKC').toLowerCase().replace(/[\s·_.-]+/g, '');
-  const uberfield = /^과천위버필드(?:아파트)?$/.test(compact);
-  const builderNames = (uberfield ? 'SK건설,롯데건설' : registeredBuilders ?? '').split(/[,/·&]|\s+및\s+/);
-  const consortium = [...new Set(builderNames.map(name => contractorNameKey(name)).filter(Boolean))]
+  const consortium = builderKeys
     .map(key => rankedOwners.get(contractorNameKey(consortiumAliases[key] ?? key)))
     .filter(entry => entry !== undefined)
     .filter((entry, index, all) => all.indexOf(entry) === index)
     .sort((a, b) => a.rank - b.rank);
-  if (consortium.length > 1) {
+  if (consortium.length > 1 && legacyNames.length === 0 && !earlyHillstate) {
     const { rank } = consortium[0];
     return {
-      grade: 5 - [3, 10, 20, 50].filter(limit => rank > limit).length,
+      grade: rankGrade(rank),
       score: scoreAptContractorRank(rank),
       label: consortium.map(({ owner }) => owner).join('·') + ` 공동시공 · ${rank}위`,
       source: uberfield
@@ -113,14 +152,25 @@ export function aptBrandNameGrade(name: string, registeredBuilders?: string | nu
   // For multiple named brands, use the best ranked one. A more specific
   // trademark takes precedence when two rules identify the same company.
   const matches = [...new Map(patterns.filter(([, , , re]) => re.test(compact))
-    .reverse().map(pattern => [pattern[1], pattern])).values()].sort((a, b) => a[2] - b[2]);
-  const first = matches[0];
+    .reverse().map(pattern => [pattern[1], pattern])).values()];
+  const namedScores = matches.map(([brand, owner, rank]) => ({
+    owner, rank, result: scoreFor(owner, rank) ?? {
+      grade: rankGrade(rank), score: scoreAptContractorRank(rank), label: `${brand} · ${owner} · ${rank}위`, source,
+    },
+  }));
+  for (const [owner] of legacyNames) {
+    if (namedScores.some(entry => entry.owner === owner)) continue;
+    const { rank } = rankedOwners.get(contractorNameKey(owner))!;
+    namedScores.push({ owner, rank, result: scoreFor(owner, rank)! });
+  }
+  namedScores.sort((a, b) => b.result.score! - a.result.score! || a.rank - b.rank);
+  const first = namedScores[0];
   if (!first) {
     const legacy = reviewedLegacyBuilders[compact.replace(/아파트$/, '')];
     if (legacy) {
       const { owner, rank } = rankedOwners.get(contractorNameKey(legacy[0]))!;
       return {
-        grade: 5 - [3, 10, 20, 50].filter(limit => rank > limit).length,
+        grade: rankGrade(rank),
         score: scoreAptContractorRank(rank),
         label: `${owner} 시공 · ${rank}위`,
         source: legacy[1],
@@ -130,18 +180,20 @@ export function aptBrandNameGrade(name: string, registeredBuilders?: string | nu
     if (registered) {
       const { owner, rank } = registered;
       return {
-        grade: 5 - [3, 10, 20, 50].filter(limit => rank > limit).length,
+        grade: rankGrade(rank),
         score: scoreAptContractorRank(rank),
         label: `${owner} 시공 · ${rank}위`,
         source: kaptSource,
         summary: '등록 시공사의 2026년 시공능력평가 기준',
       };
     }
-    return { grade: 1, score: 0, label: '단지명·시공사 자료에서 확인된 브랜드 없음' };
+    const historic = builderKeys.map(key => closedContractors[key]).find(entry =>
+      entry !== undefined && year !== undefined && year <= entry[0]);
+    return historic ? adjustedBrand(1, historic[1])
+      : { grade: 1, score: 0, label: '단지명·시공사 자료에서 확인된 브랜드 없음' };
   }
-  const [brand, owner, rank] = first;
-  return { grade: 5 - [3, 10, 20, 50].filter(limit => rank > limit).length,
-    score: scoreAptContractorRank(rank), label: `${brand} · ${owner} · ${rank}위`, source,
-    ...(matches.length > 1 ? { summary: '단지명에 확인된 여러 브랜드 중 시공능력평가 상위 브랜드 기준' } : {}),
-  };
+  if (namedScores.length > 1 && first.result.label) {
+    return { ...first.result, summary: '단지명에 확인된 여러 브랜드 중 점수가 높은 브랜드 기준' };
+  }
+  return first.result;
 }

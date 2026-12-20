@@ -1,0 +1,68 @@
+{
+  "area": "방배",
+  "through": "2013-06",
+  "legalArea": "서초구 방배동",
+  "source": "https://land.seoul.go.kr/land/rtms/transactionInfo.do",
+  "complexes": [
+    {
+      "id": "catalog-87f6c0bbbb7aed46b807c931", "name": "방배1차현대홈타운", "homes": 644,
+      "coordinates": [37.4884684, 126.9839163], "legalLot": "1344", "tradeName": "방배1차현대홈타운", "built": 1999,
+      "registrationSource": "https://openapt.seoul.go.kr/openApt/index.do?aptCode=A13785203",
+      "locationSource": "https://www.modueapt.com/subpage/info.php?idx=4203"
+    },
+    {
+      "id": "historical-1165010100-770-1-1975", "name": "방배삼호1차", "homes": 419,
+      "coordinates": [37.4953663, 126.9876226], "legalLot": "770-1", "tradeName": "삼호1동~3동", "built": 1975,
+      "registrationSource": "https://kbland.kr/se/c/1613",
+      "locationSource": "https://www.modueapt.com/subpage/info.php?idx=4207"
+    },
+    {
+      "id": "catalog-c680a0653b0bbf59c87d1ebd", "name": "래미안방배아트힐", "homes": 588,
+      "coordinates": [37.477677, 127.0051151], "legalLot": "1008-2", "tradeName": "래미안방배아트힐(1008-2)", "built": 2004,
+      "registrationSource": "https://www.k-apt.go.kr/cmmn/introMmentPop.do?bjdCode=11650101&searchOccuDate=201805&upYn=Y",
+      "locationSource": "https://www.modueapt.com/subpage/info.php?idx=4079"
+    },
+    {
+      "id": "catalog-38122f6b8f5bc98d4b643de2", "name": "방배신삼호", "homes": 481,
+      "coordinates": [37.4971516, 126.9897428], "legalLot": "725", "tradeName": "방배신삼호", "built": 1983,
+      "registrationSource": "https://www.k-apt.go.kr/cmmn/introMmentPop.do?bjdCode=11650101&searchOccuDate=201805&upYn=Y",
+      "locationSource": "https://www.aldongsan.com/aptview.php?id=470"
+    },
+    {
+      "id": "catalog-71bf023cd8b6bfa8e8e40e9a", "name": "방배우성", "homes": 468,
+      "coordinates": [37.4744082, 126.9825767], "legalLot": "2525", "tradeName": "방배우성", "built": 1991,
+      "registrationSource": "https://www.k-apt.go.kr/cmmn/introMmentPop.do?bjdCode=11650101&searchOccuDate=201805&upYn=Y",
+      "locationSource": "https://apt.dsoom.com/apt-catalog-map-details/20261208/7.json"
+    },
+    {
+      "id": "catalog-4076a0b47bbd87cc8fc4a346", "name": "방배서리풀e편한세상", "homes": 496,
+      "coordinates": [37.484312, 126.998446], "legalLot": "906-13", "tradeName": "서리풀e편한세상", "built": 2010,
+      "registrationSource": "https://www.k-apt.go.kr/cmmn/introMmentPop.do?bjdCode=11650101&searchOccuDate=201805&upYn=Y",
+      "locationSource": "https://www.aldongsan.com/aptview.php?id=25778"
+    },
+    {
+      "id": "historical-1165010100-1028-1-1980", "name": "방배경남", "homes": 450,
+      "coordinates": [37.4755820210646, 126.99976892004], "legalLot": "1028-1", "tradeName": "경남", "built": 1980,
+      "registrationSource": "https://kbland.kr/se/c/1607",
+      "locationSource": "https://jusoga.com/b/1165010100110280001011421/서울특별시-서초구-방배로-21-방배동-방배그랑자이"
+    },
+    {
+      "id": "historical-1165010100-988-1-1981", "name": "방배신동아", "homes": 493,
+      "coordinates": [37.4811658, 127.0013935], "legalLot": "988-1", "tradeName": "신동아", "built": 1981,
+      "registrationSource": "https://cleanup.seoul.go.kr/cafe/mastr-cleanup-bsnsSumry/execute.do?cafeId=650900000760S41&div=sumry&stepSeCode=102",
+      "locationSource": "https://www.modueapt.com/subpage/info.php?idx=4212"
+    },
+    {
+      "id": "historical-1165010100-1018-1-1981", "name": "방배삼익", "homes": 408,
+      "coordinates": [37.479458, 127.00148], "legalLot": "1018-1", "tradeName": "삼익", "built": 1981,
+      "registrationSource": "https://openapt.seoul.go.kr/openApt/index.do?aptCode=A13785004",
+      "locationSource": "https://www.aldongsan.com/aptview.php?id=467"
+    },
+    {
+      "id": "catalog-506b146029d5eee26001c8f9", "name": "방배임광1·2차", "homes": 418,
+      "coordinates": [37.476908, 127.002419], "legalLot": "1015", "tradeName": "임광", "built": 1985,
+      "registrationSource": "https://www.k-apt.go.kr/cmmn/introMmentPop.do?bjdCode=11650101&searchOccuDate=201805&upYn=Y",
+      "locationSource": "https://www.aldongsan.com/aptview.php?id=472"
+    }
+  ]
+}

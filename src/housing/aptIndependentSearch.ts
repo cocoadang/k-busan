@@ -144,7 +144,7 @@ const terrainSource = 'https://registry.opendata.aws/copernicus-dem/';
 
 function expandedComplex(row: ExpansionRow): Complex {
   const { builder, rental, station, school, schoolZone, railRegistry, relief, reliefRadius, ...identity } = row;
-  const brand = aptBrandNameGrade(row.name, builder, row.id);
+  const brand = aptBrandNameGrade(row.name, builder, row.id, row.approvalDate);
   const locationPending = { grade: null, pending: '위치 근거 확인 필요' };
   const grades: Grades = [
     brand,
@@ -183,7 +183,7 @@ export async function seedAptSearch(db = firestore()) {
     const profile = profileName(String(name), String(dong), String(lawd));
     const [approvalDate = null, builder] = details[String(id)] ?? [];
     const grades: Grades = applyAptLocationEvidence(String(id), getApartmentLocationGrades(profile ?? String(name)));
-    grades[0] = aptBrandNameGrade(String(name), builder, String(id));
+    grades[0] = aptBrandNameGrade(String(name), builder, String(id), approvalDate);
     grades[2] = { ...grades[2], label: Number(homes).toLocaleString('ko-KR') + '세대',
       grade: 1 + [500, 1000, 1500, 2000].filter(limit => Number(homes) >= limit).length, source: directory.source };
     return { id: String(id), region: String(region), lawd: String(lawd), name: String(name), dong: String(dong),
@@ -514,7 +514,7 @@ function reviewedOutline(complex: Pick<Complex, 'id' | 'outlineJson'>) {
 function aptPublicComplex(complex: Omit<Complex, 'seedSalesJson'>) {
   const grades = gradesAsOf(applyAptLocationEvidence(complex.id, complex.grades), complex.approvalDate, complex.grades[3].source);
   grades[0] = aptBrandNameGrade(complex.name, details[complex.id]?.[1]
-    ?? expansionBuilders.get(complex.id), complex.id);
+    ?? expansionBuilders.get(complex.id), complex.id, complex.approvalDate);
   const reviewed = aptVerifiedComplexIdentity(complex.id);
   const parcel = reviewedOutline(complex);
   const mixed = mixedTenureHouseholds(complex.id);

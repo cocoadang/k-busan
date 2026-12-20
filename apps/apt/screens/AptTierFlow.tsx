@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { flowPointAt, unpackTierFlow, tierFlowAsset, poreonRightsAsset, withPoreonFlowRights, type TierFlow } from '../../../src/housing/aptTierFlow';
+import { flowPointAt, unpackTierFlowWithHistory, tierFlowAsset, tierFlowHistoricalReviewAsset, poreonRightsAsset, withPoreonFlowRights, type TierFlow } from '../../../src/housing/aptTierFlow';
 import { flowMapLocations } from '../../../src/housing/aptTierFlowMapBands';
 import AptTierFlowMap from './AptTierFlowMap';
 
@@ -35,11 +35,12 @@ export default function AptTierFlow() {
   useEffect(()=>{
     const abort=new AbortController();
     const signal=AbortSignal.any([abort.signal,AbortSignal.timeout(12_000)]);
-    const get=(path:string)=>fetch(path,{signal}).then(r=>{if(!r.ok) throw Error('APT_TIER_FLOW_UNAVAILABLE');return r.json();});
-    Promise.all([get(tierFlowAsset),get(poreonRightsAsset).catch(()=>null)])
-      .then(([raw,rights])=>{
+    const get=(path:string)=>fetch(path,{signal}).then(r=>{if(!r.ok) throw Error('APT_TIER_FLOW_UNAVAILABLE');return r;});
+    const optional=(path:string)=>get(path).then(r=>r.json()).catch(()=>null);
+    Promise.all([get(tierFlowAsset).then(r=>r.text()),optional(poreonRightsAsset),optional(tierFlowHistoricalReviewAsset)])
+      .then(async ([raw,rights,review])=>{
+        const data=withPoreonFlowRights(await unpackTierFlowWithHistory(raw,review),rights);
         if (abort.signal.aborted) return;
-        const data=withPoreonFlowRights(unpackTierFlow(raw),rights);
         const mapped=flowMapLocations(data).map(({name})=>data.areas[name]);
         const available=data.periods.flatMap((period,i)=>
           !period.anchorMissing && flowPointAt(data.areas[data.anchor],i) && mapped.some(area=>flowPointAt(area,i)) ? [i] : []);

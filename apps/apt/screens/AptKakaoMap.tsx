@@ -14,7 +14,8 @@ type Bounds = { extend(point: Position): void; contain(point: Position): boolean
 type Overlay = { setMap(map: KakaoMap | null): void };
 type KakaoMap = {
   setCenter(point: Position): void;
-  setLevel(level: number): void;
+  getCenter(): Position;
+  setLevel(level: number, options?: { anchor?: Position }): void;
   getLevel(): number;
   getBounds(): Bounds;
   setMinLevel(level: number): void;
@@ -31,7 +32,7 @@ type KakaoMaps = {
   LatLngBounds: new () => Bounds;
   Point: new (x:number,y:number)=>MascotPoint;
   Map: new (element: HTMLElement, options: { center: Position; level: number }) => KakaoMap;
-  CustomOverlay: new (options: { position: Position; content: HTMLElement; clickable: boolean; zIndex: number }) => Overlay & { setPosition(position: Position): void };
+  CustomOverlay: new (options: { position: Position; content: HTMLElement; clickable: boolean; zIndex: number; xAnchor?: number; yAnchor?: number }) => Overlay & { setPosition(position: Position): void; setZIndex(zIndex: number): void };
   Polygon: new (options: { path: Position[][]; strokeColor: string; strokeWeight: number; strokeStyle?: 'shortdash'; fillColor: string; fillOpacity: number; zIndex?: number }) => Overlay;
   event: {
     preventMap(): void;

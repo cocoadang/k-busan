@@ -2,6 +2,7 @@
 import argparse,calendar,csv,datetime as dt,hashlib,json,re,subprocess,unicodedata
 from collections import Counter,defaultdict
 from pathlib import Path
+from apt_flow_historical_stock import HistoricalRepresentative, historical_observation, historical_sample
 from apt_flow_month_receipts import (
  LEGACY_END, REGIONS, affected_windows, flow_receipts, month_bounds,
  rolled_months, selects_partition, source_in_window,
@@ -335,13 +336,13 @@ def to_location(i):
  if not target.get('planningArea'):target['planningArea']=meta.get('livingArea')
  return {**target,'id':i if i.startswith('A') else selector(i),'comparisonId':i}
 assignment=json.loads(subprocess.run(['node','--import','tsx',str(R/'ops/apt_flow_membership.ts')],cwd=R,check=True,text=True,input=json.dumps({'official':primary,'eligible':[to_location(i) for i in matches if metadata[i].get('district') and metadata[i].get('dong')],'fixed':fixed},ensure_ascii=False),capture_output=True).stdout)
-def rule_ok(i,k):
+def rule_ok(i,k,*,historical=False):
  rules=review_rules.get(k,{})
  ids={selector(i),*(selector(a) for a in maybe_same[i])}
  if i in primary_selector_by_member:ids.add(primary_selector_by_member[i])
  for alias,a in aliases.items():
   if a==i:ids.add(selector(alias))
- return not ids.intersection(rules.get('exclude',[])) and (not rules.get('only') or bool(ids.intersection(rules['only'])))
+ return not ids.intersection(rules.get('exclude',[])) and (historical or not rules.get('only') or bool(ids.intersection(rules['only'])))
 # When a proven current living area already applies it stays authoritative.
 # Otherwise assign an address-verified point to the nearest new anchor once.
 def km(a,b):
@@ -373,7 +374,23 @@ for i, keys in matches.items():
 # compete with the existing regular samples, even if they have more than 400 households.
 fallback_matches={};fallback_meta={};fallback_below={}
 fallback_links=H/'fallback-exact-links.json'
-for row in load(fallback_links) if fallback_links.is_file() else []:
+bangbae=load(R/'ops/apt-flow-historical-bangbae.json')
+gwacheon=load(R/'ops/apt-flow-historical-gwacheon-200602.json')
+curated=[]
+for area,province,district,dong,through,complexes in (
+ ('방배','서울특별시','서초구','방배동',bangbae['through'],bangbae['complexes']),
+ ('과천','경기도','과천시','별양동','2006-02',gwacheon['complexes']),
+):
+ for entry in complexes:
+  address=f"{province} {district} {dong} {entry['legalLot']}"
+  curated.append({
+   **entry,'district':district,'dong':dong,'address':address,'legalAddress':address,'fixedArea':area,
+   'matchKeys':[[address,entry.get('tradeName','주공4'),entry['built'],entry.get('road','')]],
+   'reviewedHistoricalThrough':through,
+  })
+curated_ids={row['id'] for row in curated}
+provided=load(fallback_links) if fallback_links.is_file() else []
+for row in [*[v for v in provided if v['id'] not in curated_ids],*curated]:
  i=row['id'];h=int(row['homes']);accepted=set()
  if i in fallback_meta or i in fallback_below or not row.get('registrationSource') or not row.get('locationSource'):
   raise ValueError('Unverified or duplicate fallback identity: '+i)
@@ -396,6 +413,8 @@ for row in load(fallback_links) if fallback_links.is_file() else []:
 prior_owner=defaultdict(set)
 for owner,keys in matches.items():
  for key in keys:prior_owner[key].add(owner)
+curated_keys={key for i,keys in fallback_matches.items() if i in curated_ids for key in keys}
+fallback_matches={i:keys for i,keys in fallback_matches.items() if i in curated_ids or curated_keys.isdisjoint(keys)}
 fallback_owners=Counter(key for keys in fallback_matches.values() for key in keys)
 located_fallback=[{**v,'comparisonId':i} for i,v in fallback_meta.items()]
 fallback_assignment=json.loads(subprocess.run(['node','--import','tsx',str(R/'ops/apt_flow_membership.ts')],cwd=R,check=True,text=True,input=json.dumps({'official':primary,'eligible':located_fallback,'fixed':{}},ensure_ascii=False),capture_output=True).stdout) if located_fallback else {}
@@ -415,8 +434,8 @@ for i,keys in fallback_matches.items():
   k=min(possible)[1] if possible else None
  if k not in areas:continue
  linked=set().union(*(prior_owner[q] for q in keys))
- if any(assignment.get(old)!=k or not rule_ok(old,k) for old in linked):continue
- if not rule_ok(i,k):continue
+ if any(assignment.get(old)!=k or not rule_ok(old,k,historical=i in curated_ids) for old in linked):continue
+ if not rule_ok(i,k,historical=i in curated_ids):continue
  fallback_by[k].append((i,region))
 monthly_fallback={}
 for i,keys in fallback_matches.items():
@@ -489,14 +508,17 @@ for y,m in periods:
   candidates=[]
   for i,region in fallback_by[k]:
    if region not in coverage:continue
+   d=fallback_meta[i]
+   if t['label']>d.get('reviewedHistoricalThrough',t['label']):continue
    sub=[(p,n) for mm,(p,n) in monthly_fallback[i].items() if start<=mm<=end]
    if not sub:continue
-   candidates.append((max(p for p,n in sub),i,sum(n for p,n in sub)))
-  if candidates:
-   peak,i,sales=sorted(candidates,key=lambda v:(-v[0],v[1]))[0]
-   d=fallback_meta[i]
-   picked[k]=([peak,sales],[[i,d['name'],d['homes']]])
-   candidate_fills.append((t['label'],k,i,peak,sales))
+   candidates.append(HistoricalRepresentative(
+    i,d['name'],d['homes'],tuple(d['coordinates']),max(p for p,n in sub),sum(n for p,n in sub),
+   ))
+  sample=historical_sample(candidates)
+  if sample:
+   picked[k]=historical_observation(sample)
+   candidate_fills.extend((t['label'],k,c.id,c.peak,c.sales) for c in sample)
  # Publish a conservative verified pull date only when every source partition
  # in the window has its own documented whole-month query receipt.
  evidence=source_in_window(receipts,t['label'],tuple(coverage)) if t['months']==6 else []

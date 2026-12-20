@@ -1,0 +1,35 @@
+{
+  "receipt": {
+    "source": "https://rt.molit.go.kr/pt/xls/xls.do",
+    "dataset": "apartment_ordinary_sale",
+    "queryScope": "city_all_dongs_unfiltered",
+    "region": "경기도 과천시",
+    "start": "2006-01-01",
+    "end": "2006-02-28",
+    "retrievedAt": "2026-12-20T23:37:19+09:00",
+    "sha256": "07f9dd1ccf154c934d82366b6bc9fef3c7e7121b6ca15789880db424b147d289",
+    "exportedRows": 2,
+    "eligibleRows": 1,
+    "excludedBelow59SquareMetres": 1,
+    "tradeMethodUnknown": true
+  },
+  "complexes": [
+    {
+      "id": "historical-4129010900-7-1983",
+      "area": "과천",
+      "name": "과천주공4단지",
+      "homes": 1110,
+      "coordinates": [37.42654825, 126.99392173],
+      "registrationSource": "https://new.gccity.go.kr/dept/contents.do?mId=0303010000",
+      "locationSource": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=412253",
+      "coordinateSource": "https://xi.co.kr/prestier-xi/view?cmsMenuSeq=24330",
+      "tradeSource": "https://rt.molit.go.kr/pt/xls/xls.do",
+      "tradeWindow": ["2006-01-01", "2006-02-28"],
+      "legalDong": "별양동",
+      "legalLot": "7",
+      "built": 1983,
+      "road": "별양로 85",
+      "rows": [["2006-02-08", 82.88, 53400, 15]]
+    }
+  ]
+}

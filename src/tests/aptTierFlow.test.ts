@@ -1,10 +1,37 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
-import {flowChange,fullWindowStart,flowPointAt,flowRanking,flowRelative,tierFlowAsset,poreonRightsAsset,unpackTierFlow,withPoreonFlowRights} from '../housing/aptTierFlow';
+import {flowChange,fullWindowStart,flowPointAt,flowRanking,flowRelative,tierFlowAsset,tierFlowHistoricalReviewAsset,poreonRightsAsset,unpackTierFlow,unpackTierFlowWithHistory,withPoreonFlowRights} from '../housing/aptTierFlow';
 
 const data=unpackTierFlow(JSON.parse(readFileSync('public'+tierFlowAsset,'utf8')));
 const last=data.periods.length-1;
+
+test('reviewed substitutes fill only empty historical windows with the same verified benchmark',async()=>{
+  const raw=readFileSync('public'+tierFlowAsset,'utf8');
+  const review=JSON.parse(readFileSync('public'+tierFlowHistoricalReviewAsset,'utf8'));
+  const result=await unpackTierFlowWithHistory(raw,review);
+  const feb=result.periods.findIndex(p=>p.label==='2006-02');
+  const september=result.periods.findIndex(p=>p.label==='2012-09');
+  assert.deepEqual(result.areas.과천.points[feb],[48.9726,1]);
+  assert.deepEqual(result.areas.과천.periodSamples?.[feb],[['historical-4129010900-7-1983','과천주공4단지',1110]]);
+  assert.deepEqual(result.areas.방배.points[september],[60.4183,16]);
+  assert.deepEqual(result.areas.방배.periodSamples?.[september]?.map(row=>row[1]),[
+    '래미안방배아트힐','방배경남','방배신동아','방배삼익','방배임광1·2차',
+  ]);
+  for(const [name,area] of Object.entries(data.areas)) {
+    area.points.forEach((point,i)=>{
+      if(point) {
+        assert.deepEqual(result.areas[name].points[i],point);
+        assert.deepEqual(result.areas[name].periodSamples?.[i],area.periodSamples?.[i]);
+      }
+    });
+  }
+  assert.equal(flowPointAt(result.areas.과천,0),null);
+  assert.deepEqual(await unpackTierFlowWithHistory(raw+'\n',review),data);
+  const changed={...review,windows:[{...review.windows[0],anchorSales:2}]};
+  assert.deepEqual(await unpackTierFlowWithHistory(raw,changed),data);
+});
+
 test('short reference windows and complete six-month windows cover verified actual sales',()=>{
   assert.equal(data.version,5);
   assert.equal(data.anchor,'압구정');

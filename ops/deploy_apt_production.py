@@ -613,6 +613,14 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
             and by_id["A13376906"]["grades"][0]["score"] == 7
             and by_id["A13375902"]["grades"][0]["score"] == 10,
             "Registered builders are missing from legacy complex brand scores")
+    reviewed_brand_eras = {
+        "A13010006": 6,  # Janghan Hyundai Hometown
+        "A12201003": 8,  # Baekryeonsan Hillstate before the 2019 renewal
+        "A10024719": 9,  # Hillstate Sinchon after the renewal
+        "A46378626": 1,  # Jeongja Sangnok Maeul's documented former builder
+    }
+    require(all(by_id[key]["grades"][0]["score"] == score for key, score in reviewed_brand_eras.items()),
+            "Verified former contractor and trademark scores were not applied in search")
     uberfield_brand = by_id["A10024433"]["grades"][0]
     require(uberfield_brand.get("score") == 7
             and "롯데건설·SK에코플랜트 공동시공" in (uberfield_brand.get("label") or ""),
@@ -957,6 +965,8 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     require({row["id"] for row in map_directory["directory"]} == set(by_id) and "prices" not in map_directory,
             "Apt map directory is incomplete or contains transaction history")
     map_by_id = {row["id"]: row for row in map_directory["directory"]}
+    require(all(map_by_id[key]["grades"][0]["score"] == score for key, score in reviewed_brand_eras.items()),
+            "Verified former contractor and trademark scores differ between map and search")
     require(all(by_id[apt_id].get("unitTypes") == row.get("unitTypes") for apt_id, row in map_by_id.items()),
             "Verified apartment unit types differ between search and map")
     verify_suwon_final_school_boundaries(by_id)
@@ -1386,6 +1396,31 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     actual_filled = read(origin, filled_asset_path)
     require(actual_filled == expected_filled, "Published relative map does not match the verified filled Flow asset")
     filled = json.loads(actual_filled)
+    reviewed_flow_path = "/apt-tier-flow-reviewed-history-20261220.json"
+    reviewed_flow_bytes = read(origin, reviewed_flow_path)
+    require(reviewed_flow_bytes == (Path(__file__).resolve().parents[1] / "public" / reviewed_flow_path[1:]).read_bytes(),
+            "Published historical Flow reviews differ from the verified asset")
+    reviewed_flow = json.loads(reviewed_flow_bytes)
+    reviewed_windows = {(row["area"], row["label"]): row for row in reviewed_flow["windows"]}
+    require(reviewed_flow["version"] == 1 and reviewed_flow["baseSha256"] == hashlib.sha256(actual_filled).hexdigest()
+            and len(reviewed_windows) == len(reviewed_flow["windows"])
+            and ("과천", "2006-02") in reviewed_windows
+            and all(("방배", label) in reviewed_windows for label in ("2006-02", "2011-12", "2012-09", "2013-06")),
+            "Historical Flow must provide same-window Gwacheon and Bangbae observations")
+    require(reviewed_windows["과천", "2006-02"]["point"][1] == 1
+            and reviewed_windows["과천", "2006-02"]["sample"][0][2] == 1110
+            and "주공4" in reviewed_windows["과천", "2006-02"]["sample"][0][1],
+            "Early Gwacheon must use the verified former Gwacheon Jugong 4 observation")
+    base_flow_indices = {period["label"]: index for index, period in enumerate(filled["periods"])}
+    for (area, label), row in reviewed_windows.items():
+        index = base_flow_indices[label]
+        period = filled["periods"][index]
+        require((row["start"], row["end"]) == (period["start"], period["end"])
+                and row["anchorSales"] == filled["areas"][filled["anchor"]]["points"][index][1]
+                and filled["areas"][area]["points"][index] is None
+                and row["point"][0] > 0 and row["point"][1] >= 1
+                and 1 <= len(row["sample"]) <= 5 and all(sample[2] >= 400 for sample in row["sample"]),
+                f"Historical Flow replacement does not match an observed base window: {area} {label}")
     june_2014 = next(i for i, p in enumerate(filled["periods"]) if p["label"] == "2014-06")
     require(all(june_2014 in filled["areas"][area].get("fallbackPeriods", ())
                 and filled["areas"][area]["points"][june_2014] for area in

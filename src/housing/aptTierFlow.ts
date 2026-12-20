@@ -25,6 +25,56 @@ export function unpackTierFlow(raw:PackedFlow):TierFlow {
   return {version:5,areas,anchor:raw.anchor,periods:raw.periods,sources:raw.sources,revision:raw.revision};
 }
 
+export const tierFlowHistoricalReviewAsset = '/apt-tier-flow-reviewed-history-20261220.json';
+type HistoricalWindow = {
+  area:string; label:string; start:string; end:string; anchorSales:number;
+  point:FlowPoint; sample:FlowArea['sample'];
+};
+type FlowHistoryReview = {version:1; baseSha256:string; windows:HistoricalWindow[]};
+
+function applyTierFlowHistoricalReview(data:TierFlow, windows:unknown[]):TierFlow {
+  const periods = new Map(data.periods.map(({label}, index) => [label, index]));
+  const added = new Map<string, FlowArea>();
+  for (const fullWindow of windows) {
+    if (!fullWindow || typeof fullWindow!=='object') continue;
+    const {area:name,label,start,end,anchorSales,point,sample} = fullWindow as HistoricalWindow;
+    const index = periods.get(label);
+    if (index===undefined || name===data.anchor) continue;
+    const period = data.periods[index];
+    const area = added.get(name) ?? (Object.hasOwn(data.areas,name) ? data.areas[name] : undefined);
+    const anchor = flowPointAt(data.areas[data.anchor],index);
+    if (!area || flowPointAt(area,index) || period.anchorMissing || !anchor || anchor[1]!==anchorSales ||
+        period.start!==start || period.end!==end) continue;
+    if (!Array.isArray(point) || point.length!==2 || !Number.isFinite(point[0]) || point[0]<=0 ||
+        !Number.isSafeInteger(point[1]) || !Array.isArray(sample) || sample.length<1 ||
+        sample.length>5 || point[1]<sample.length || !sample.every(row=>Array.isArray(row) &&
+        row.length===3 && typeof row[0]==='string' && row[0] && typeof row[1]==='string' &&
+        row[1] && Number.isSafeInteger(row[2]) && row[2]>=400)) continue;
+    const occupied = new Set(Object.entries(data.areas).flatMap(([key,original]) =>
+      (added.get(key) ?? original).periodSamples?.[index]?.map(row=>row[0]) ?? []));
+    const wanted = sample.map(row=>row[0]);
+    if (new Set(wanted).size!==sample.length || wanted.some(id=>occupied.has(id))) continue;
+    const points = data.periods.map((_,i) => area.points[i] ?? null);
+    const periodSamples = data.periods.map((_,i) => area.periodSamples?.[i] ?? null);
+    points[index]=point;
+    periodSamples[index]=sample;
+    const fallbackPeriods = [...new Set([...(area.fallbackPeriods ?? []), index])].sort((a,b)=>a-b);
+    added.set(name,{...area,points,periodSamples,sample:periodSamples.at(-1) ?? [],fallbackPeriods});
+  }
+  return added.size ? {...data,areas:{...data.areas,...Object.fromEntries(added)}} : data;
+}
+
+/** Reviewed ratios belong only to the exact observed archive used to establish the benchmark. */
+export async function unpackTierFlowWithHistory(raw:string, review:unknown):Promise<TierFlow> {
+  const data=unpackTierFlow(JSON.parse(raw));
+  if (!review || typeof review!=='object' || !globalThis.crypto?.subtle) return data;
+  const {version,baseSha256,windows}=review as FlowHistoryReview;
+  if (version!==1 || typeof baseSha256!=='string' || !/^[0-9a-f]{64}$/.test(baseSha256) || !Array.isArray(windows)) return data;
+  const digest=await globalThis.crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw)).catch(()=>null);
+  const hex=digest ? Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('') : null;
+  return hex===baseSha256 ? applyTierFlowHistoricalReview(data,windows) : data;
+}
+
 export function fullWindowStart(data:TierFlow) {
   return Math.max(0,data.periods.findIndex(period=>period.months===6));
 }

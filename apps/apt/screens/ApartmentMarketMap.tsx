@@ -380,7 +380,7 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
   const mapHost = useRef<HTMLDivElement>(null);
   const [preserveViewport, setPreserveViewport] = useState(false);
   const [detailOpen, setDetailOpen] = useState(Boolean(initialComplex));
-  const [preview, setPreview] = useState<(AptPinAnchor & {id:string;name:string;key:number;stops?:MascotPoint[];geoPath?:MascotGeoPoint[];segmentLengths?:number[];stationary?:boolean; hidden?:boolean; bounded?:boolean})>();
+  const [preview, setPreview] = useState<(AptPinAnchor & {id:string;name:string;key:number;stops?:MascotPoint[];geoPath?:MascotGeoPoint[];segmentLengths?:number[];stationary?:boolean; hidden?:boolean; bounded?:boolean; screenBoundary?:MascotPolygons})>();
   const previewKey = useRef(0);
   // The map owns the transient pinch animation; the sibling overlay has no matching projection.
   const onMotionStart = useRef(() => {
@@ -398,7 +398,7 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
       if(current?.id!==id) return current;
       const width=host.clientWidth,height=host.clientHeight;
       const fallback=interior && aptMascotPointContained(interior,polygons) ? interior : undefined;
-      const settled={...current,...fallback,width,height,bounded:true,hidden:false};
+      const settled={...current,...fallback,width,height,bounded:true,screenBoundary:polygons,hidden:false};
       if(current.geoPath) {
         const stops=current.geoPath.map(projection.project);
         // A revised outline must still contain the retained route.
@@ -547,7 +547,7 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
       {sdk ? <AptKakaoMap sdk={sdk} complexes={mapPoints} peaks={peaks} selected={selected && usablePoint(selected) ? selected : undefined}
         onSelect={select} onFailure={fallBackToLeaflet} preserveViewport={preserveViewport} onMapMotion={reanchorPreview} onMotionStart={onMotionStart} onWalkOutline={onWalkOutline} previewSequence={previewKey.current} /> :
         <ComplexMap complexes={visibleDirectory} peaks={peaks} selected={selected} onSelect={select} preserveViewport={preserveViewport} onMapMotion={reanchorPreview} onMotionStart={onMotionStart} onWalkOutline={onWalkOutline} previewSequence={previewKey.current} />}
-      {preview && <Fragment key={preview.key}><AptPinPreview name={preview.name} anchor={preview} stops={preview.stops} segmentLengths={preview.segmentLengths} stationary={preview.stationary} hidden={preview.hidden}
+      {preview && <Fragment key={preview.key}><AptPinPreview name={preview.name} anchor={preview} stops={preview.stops} segmentLengths={preview.segmentLengths} stationary={preview.stationary} hidden={preview.hidden} screenBoundary={preview.screenBoundary}
         school={previewMatchesSelection ? selectedGrades?.[5] : undefined}
         station={previewMatchesSelection ? selectedGrades?.[1] : undefined}
         terrain={previewMatchesSelection ? selectedGrades?.[4] : undefined}

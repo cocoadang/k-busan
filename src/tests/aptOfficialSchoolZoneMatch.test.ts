@@ -32,7 +32,7 @@ test('the 2026 geometry cohort has exact active single and split outputs with no
     assert.equal(Object.hasOwn(data.complexes, excluded), false, excluded);
 });
 
-test('dated school assignments are independent from the single distance in search and shared map renderer', () => {
+test('the finder keeps school scoring while the map alone shows dated assignment and one distance', () => {
   for (const id of [single, split]) {
     const reviewed = aptOfficialSchoolZoneMatch(id);
     const grade = { grade: 5, score: 8, label: (id === split ? '광명동초등학교' : '마루초등학교') + ' · 지도 경계 최단 직선거리 123m' };
@@ -43,17 +43,18 @@ test('dated school assignments are independent from the single distance in searc
     const search = renderToStaticMarkup(createElement(ApartmentSearchResultCard, { match, rank: 1, workplaces: [] }));
     const market = renderToStaticMarkup(createElement('div', null,
       createElement(SchoolEnrollmentNote, { reviewed, representative:grade }), createElement(RepresentativeSchoolDetail, { grade, reviewed })));
-    for (const html of [search, market]) {
-      assert.match(html, /2026\.09\.20 학구도 기준/);
-      assert.match(html, /data\.go\.kr.*공식 학구도/);
-      assert.equal(html.split('123m').length - 1, 1);
-      if (id === split) {
-        assert.match(html, /주소별 배정이 다릅니다.*광명동초등학교/);
-        assert.doesNotMatch(html, /광명북초등학교/);
-      }
-      else { assert.match(html, /마루초등학교/); assert.doesNotMatch(html, /주소별 다름/); }
-      assert.doesNotMatch(html, /2027학년도|선택 가능/);
+    assert.equal(match.complex.grades[5].score, 8);
+    assert.match(search, /초등학교 8\/10/);
+    assert.doesNotMatch(search, /2026\.09\.20 학구도 기준|공식 학구도|마루초등학교|광명동초등학교|광명북초등학교|123m/);
+    assert.match(market, /2026\.09\.20 학구도 기준/);
+    assert.match(market, /data\.go\.kr.*공식 학구도/);
+    assert.equal(market.split('123m').length - 1, 1);
+    if (id === split) {
+      assert.match(market, /주소별 배정이 다릅니다.*광명동초등학교/);
+      assert.doesNotMatch(market, /광명북초등학교/);
     }
+    else { assert.match(market, /마루초등학교/); assert.doesNotMatch(market, /주소별 다름/); }
+    assert.doesNotMatch(market, /2027학년도|선택 가능/);
   }
 });
 

@@ -322,7 +322,7 @@ function MapSearchCandidates({rows,directory}:{rows:AptMapSearchCandidate<Comple
   return <details className="mt-4 rounded-lg border border-slate-200 p-3">
     <summary className="cursor-pointer text-sm font-semibold text-slate-900">전체 단지 · 지도 보기</summary>
     <label className="mt-3 grid gap-1 text-xs font-semibold">단지명 또는 주소
-      <input className={inputClass} value={lookup} onChange={event=>setLookup(event.target.value)} />
+      <input className="min-w-0 rounded-lg border border-slate-300 p-2.5 text-base" value={lookup} onChange={event=>setLookup(event.target.value)} />
     </label>
     {term ? (found.length ? <ul className="mt-2 grid gap-1 sm:grid-cols-2">
       {found.map(complex=><li key={complex.id} className="min-w-0 border-t border-slate-100 px-1 py-2 text-xs">

@@ -111,7 +111,10 @@ export function findAptMatches<T extends SearchableComplex>(
     const points = aptPriorityBreakdown(rankingCommutes, candidate.price, [query.minimum, priceMaximum],
       locationScores.map((score, axis) => locationComparison[axis] ? score : null), tier?.rank);
     const priority = (points.price ?? 0) + (points.tier ?? 0) + (points.location ?? 0) + (points.commute ?? 0);
-    return { ...candidate, tier, points, priceUsesResultMaximum, priority, commuteComparison: rankingComparison, locationComparison, commuteCohort };
+    const coverageMask = offices.length ? [points.price !== null, points.tier !== null,
+      ...locationComparison, ...rankingComparison].map(Number).join('') : '';
+    return { ...candidate, tier, points, priceUsesResultMaximum, priority, commuteComparison: rankingComparison, locationComparison, commuteCohort, coverageMask };
   }).sort((a, b) => Number(b.commuteCohort === 'complete') - Number(a.commuteCohort === 'complete')
+    || (a.coverageMask !== b.coverageMask ? b.points.verifiedWeight - a.points.verifiedWeight || a.coverageMask.localeCompare(b.coverageMask) : 0)
     || b.priority - a.priority || a.price - b.price || a.complex.name.localeCompare(b.complex.name, 'ko'));
 }

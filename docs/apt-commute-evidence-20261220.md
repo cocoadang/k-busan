@@ -1,0 +1,6 @@
+# Apt commute evidence coverage
+
+Exact entrance-based provider evidence is primary. The alternate is the date-versioned internal rail/foot network; the result is an estimate, not an observed full trip, and preserves the existing boardings/transfer scoring. Station/access/egress walking speed, detour factor, and non-timetable waiting are modeled. Outside the supported graph there is no inferred feeder, zero, or fabricated commute. Compare scores only within the same price/tier/hex/workplace evidence mask; all candidates stay visible.
+
+- [Seoul segment running statistics #1083](https://t-data.seoul.go.kr/dataprovide/trafficdataviewopenapi.do?data_id=1083): licensed attribution/derivative reuse; issued key required. Monthly route/stop-order segment, travel time, sample count and speed. Gyeonggi route type does not prove coverage. First verify actual observed segments, directions, sample counts/service bands, and first/last-mile access/egress before ranking.
+- [Gyeonggi BMS route/stop sequence](https://www.data.go.kr/data/74550/linkedData.do) and [national TAGO stop-order API](https://www.data.go.kr/data/15142031/openapi.do) give topology/distances, not a segment run or dated intermediate-stop time. Not substituted for missing travel times.

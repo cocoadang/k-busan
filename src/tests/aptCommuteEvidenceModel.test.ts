@@ -25,11 +25,12 @@ test('search keeps incomplete candidates visible but gives independent 100/80 co
     id, name:id, grades:Array.from({length:6}, () => ({ grade:4 as const, score:8 })), coordinates,
   });
   const all = findAptMatches({ minimum:0, maximum:200_000, workplaces:[{number:1,place:office}] },
-    { directory:[mk('outside',[37.7,127.2]),mk('covered',[37.5,127.001])],
-      prices:{outside:[['2026-12-01',59.9,199_000,4]],covered:[['2026-12-01',59.9,160_000,4]]} },
+    { directory:[mk('outside',[37.7,127.2]),mk('covered',[37.5,127.001]),mk('no-tier',[37.5,127.001])],
+      prices:{outside:[['2026-12-01',59.9,199_000,4]],covered:[['2026-12-01',59.9,160_000,4]],'no-tier':[['2026-12-01',59.9,198_000,4]]} },
     { updatedOn:'2026-12-20', lines:['1'], stations:[[37.5,127],[37.5,127.06]], edges:[[0,1,0,420]] },
     undefined, { outside:{rank:1,name:'outside'}, covered:{rank:4,name:'covered'} });
   assert.deepEqual(all.map(r => [r.complex.id,r.commuteCohort,r.points.verifiedWeight]),
-    [['covered','complete',100],['outside','partial',80]]);
-  assert.equal(all[1].points.commute,null);
+    [['covered','complete',100],['no-tier','complete',70],['outside','partial',80]]);
+  assert.equal(all[2].points.commute,null);
+  assert.equal(new Set(all.map(row => row.coverageMask)).size, 3);
 });

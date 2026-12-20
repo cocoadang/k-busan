@@ -654,7 +654,9 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
       ? Math.round(top.reduce((n,row)=>n+unit(row)*weight(row),0)) : null;
     const samples=top.flatMap(row=>row.complex ? [{complex:row.complex,sales:row.sales,price:Math.round(unit(row))}] : []);
     const rankedComparisons=top.map(row=>{
-      return {id:row.complex?.id, coordinates:locations.get(row.key), name:comparisonName(row),
+      return {id:row.complex?.id, coordinates:locations.get(row.key),
+        ...(feed.resolveRepresentativeLocation ? {sourceCoordinates:comparisonLocation(row).coordinates} : {}),
+        name:comparisonName(row),
       sales:row.sales,price:Math.round(unit(row)),tradeKind:highest ? row.peakKind ?? 0 : undefined,homes:registeredHomes(row),weight:price!==null && feed.householdWeight ? weight(row) : undefined,representativeArea:row.band,areaSource:row.areaSource,representativeHomes:row.representativeHomes};
     });
     const byBand = (band:SizeBand) => top.filter(row=>bandIdentity(row.band)===bandIdentity(band));

@@ -4,12 +4,11 @@ import { locationGradeAxes } from '../../../src/components/ApartmentRadar';
 import { maxAptLocationScore, readAptLocationScore, type AptLocationGrade } from '../../../src/housing/aptLocationScores';
 import type { AptSchoolEnrollmentNotice } from '../../../src/housing/aptSchoolEnrollmentNotice';
 import type { AptReviewedSchoolAssignment } from '../../../src/housing/aptReviewedSchoolRoutes';
-import { aptSearchArea } from '../../../src/housing/aptBudgetSales';
 import { WorkplaceField, type WorkplaceInput } from './AptWorkplaceField';
 import { aptMeasuredOriginGroups, estimateAptMortgage, findAptMatches, parseAptPurchaseCap, type AptSearchFeed, type AptUnitType, type SearchQuery } from '../../../src/housing/aptSearchMatches';
 import type { AptCommute, AptTransitNetwork } from '../../../src/housing/aptTransitRouting';
 import { aptWorkplaceHubForText, kakaoOfficeSelection, restoreAptOfficeOrder } from '../../../src/housing/aptWorkplaceHubs';
-import { aptSearchWeights, rankingAptCommuteScore, verifiedAptCommuteScore, type AptRecommendationTiers } from '../../../src/housing/aptWorkplaceRanking';
+import { rankingAptCommuteScore, verifiedAptCommuteScore, type AptRecommendationTiers } from '../../../src/housing/aptWorkplaceRanking';
 import apartmentDetails from '../../../src/housing/aptCardDetails.json';
 import { aptOfficialComplexFacts } from '../../../src/housing/aptOfficialComplexFacts';
 import { mixedTenureHouseholds, usesMixedTenureResidentialRegister } from '../../../src/housing/aptMixedTenure';
@@ -284,7 +283,7 @@ function MortgageEstimate() {
         <input className={inputClass} inputMode="decimal" placeholder="예: 3.5" value={loan} onChange={event => setLoan(event.target.value)} />
       </label>
       <details className="mt-2 text-sm">
-        <summary className="min-h-9 cursor-pointer pt-2 text-slate-700">계산 조건 · 연 {rate || '—'}% · {years || '—'}년</summary>
+        <summary className="min-h-9 cursor-pointer pt-2 text-slate-700">원리금 계산</summary>
         <div className="grid grid-cols-2 gap-2">
           <label className="grid min-w-0 gap-1">고정금리 (연 %)
             <input className={inputClass} inputMode="decimal" value={rate} onChange={event => setRate(event.target.value)} />
@@ -293,12 +292,11 @@ function MortgageEstimate() {
             <input className={inputClass} inputMode="numeric" value={years} onChange={event => setYears(event.target.value)} />
           </label>
         </div>
+        <div className="mt-2 text-sm" aria-live="polite">
+          {estimate ? <p>예상 월 납입액 <strong>{estimate.monthly.toLocaleString('ko-KR', { maximumFractionDigits: 2 })}만 원</strong></p>
+            : loan.trim() ? <p className="text-red-700">대출금과 계산 조건을 확인해 주세요. 금리는 0~100%, 기간은 1~50년입니다.</p> : null}
+        </div>
       </details>
-      <div className="mt-1 text-sm" aria-live="polite">
-        {estimate ? <p><strong>월 원리금 {estimate.monthly.toLocaleString('ko-KR', { maximumFractionDigits: 2 })}만 원</strong> · 총이자 {formatScore(estimate.totalInterest)}만 원</p>
-          : loan.trim() ? <p className="text-red-700">대출금과 계산 조건을 확인해 주세요. 금리는 0~100%, 기간은 1~50년입니다.</p> : null}
-      </div>
-      <p className="mt-1 text-xs text-slate-600">고정금리·원리금균등 가정입니다. 실제 대출 조건이나 한도가 아니며 검색 순위에 반영되지 않습니다.</p>
     </fieldset>
   );
 }
@@ -324,7 +322,6 @@ export default function ApartmentBudgetSearch() {
   const pageCount = Math.ceil(matches.length / pageSize);
   const firstRank = (page - 1) * pageSize + 1;
   const shown = matches.slice(firstRank - 1, page * pageSize);
-  const commuteCompleteCount = matches.filter(match => match.commuteCohort === 'complete').length;
   const groupKeys = [...new Set(matches.map(match => match.coverageMask))];
   const shownGroups = groupKeys.flatMap(key => {
     const start = shown.findIndex(match => match.coverageMask === key);
@@ -332,17 +329,6 @@ export default function ApartmentBudgetSearch() {
     const first = matches.findIndex(match => match.coverageMask === key);
     return [{ key, rank: firstRank + start - first, rows: shown.filter(match => match.coverageMask === key) }];
   });
-  const coverageNotes: string[] = [];
-  if (matches.length) {
-    const {locationComparison,commuteComparison}=matches[0];
-    const axes=locationComparison.filter(Boolean).length;
-    const offices=commuteComparison.filter(Boolean).length;
-    if (axes<locationComparison.length) coverageNotes.push(`육각형은 전체 후보의 공통 항목만 반영합니다 (${axes}/${locationComparison.length}개).`);
-    if (matches.some(row => row.commutes.some((route, index) => commuteComparison[index] && route?.estimate)))
-      coverageNotes.push('통근 점수에 철도망과 거리·속도·대기시간 기준으로 계산한 추정 경로가 포함됩니다.');
-    if (commuteCompleteCount) coverageNotes.push(`통근 포함 ${commuteCompleteCount}개 · 통근 자료 부족 ${matches.length - commuteCompleteCount}개. 배점이 같은 자료를 가진 단지만 같은 순위에서 비교합니다.`);
-    else if (offices<commuteComparison.length) coverageNotes.push(`통근은 모든 후보에 자료가 있는 직장만 반영하며, 경로가 없는 직장의 배점은 제외합니다 (${offices}/${commuteComparison.length}곳).`);
-  }
 
   async function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -450,21 +436,16 @@ export default function ApartmentBudgetSearch() {
       </form>
       {query && <div aria-live="polite">
         {loading ? <p role="status">저장된 단지와 실거래를 불러오고 있습니다.</p> : (
-          <section aria-labelledby="apartment-search-results" className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
-            <h2 id="apartment-search-results" className="text-lg font-bold">검색 결과 <span className="text-sm font-normal text-slate-600">{matches.length}개 단지 · 전용 {aptSearchArea.minimum}~{aptSearchArea.maximum}㎡</span></h2>
+          <section aria-label="아파트 목록" className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
             {salesError && feed && <p role="status" className="mt-1 text-sm text-amber-800">실거래 갱신에 실패해 직전에 불러온 자료를 표시합니다.</p>}
             {query.workplaces.length > 0 && networkError && !measured?.size && <p role="status" className="mt-1 text-sm text-amber-800">지하철 노선망을 불러오지 못해 확인된 항목으로 정렬했습니다. 다시 검색하면 재시도합니다.</p>}
             {!feed && <p role="alert" className="mt-2 text-sm text-red-700">Apt 검색 데이터를 불러오지 못했습니다. 잠시 후 다시 검색해 주세요.</p>}
-            <p className="mt-1 text-xs text-slate-600">기본 배점: 가격 {aptSearchWeights.price} · 급지 {aptSearchWeights.tier} · 육각형 {aptSearchWeights.location} · 통근 {aptSearchWeights.commute}. 확인된 항목의 배점만 합산합니다.</p>
-            {coverageNotes.length > 0 && <p className="mt-1 text-xs text-slate-600">{coverageNotes.join(' ')}</p>}
-            {matches.length ? shownGroups.map(group => <section key={group.key || 'all'} className="mt-4">
-              {groupKeys.length > 1 && <h3 className="text-sm font-semibold text-slate-900">
-                {group.rows[0].points.verifiedWeight === 100
-                  ? '종합 순위 (100점)'
-                  : `${group.rows[0].points.commute === null ? '통근 제외' : '통근 포함'} 순위 (확인 배점 ${formatScore(group.rows[0].points.verifiedWeight)}점)`}
+            {matches.length ? shownGroups.map(group => <section key={group.key || 'all'} className="first:mt-0 [&:not(:first-child)]:mt-4">
+              {groupKeys.length > 1 && group.rows[0].points.verifiedWeight !== 100 && <h3 className="mb-2 text-sm font-semibold text-slate-900">
+                {`${group.rows[0].points.commute === null ? '통근 제외' : '통근 포함'} 순위 (확인 배점 ${formatScore(group.rows[0].points.verifiedWeight)}점)`}
                 {group.rows[0].points.tier === null ? ' · 급지 자료 없음' : ''}
               </h3>}
-              <ol start={group.rank} className="mt-2 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              <ol start={group.rank} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 {group.rows.map((match, index) => <Fragment key={match.complex.id}>
                   <ApartmentSearchResultCard match={match} workplaces={query.workplaces} rank={group.rank + index} />
                 </Fragment>)}

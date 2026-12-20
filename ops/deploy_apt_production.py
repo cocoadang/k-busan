@@ -1,7 +1,7 @@
 """Verify a tagged Apt revision before promoting it, and verify production afterward."""
 
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date, datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone
 from itertools import combinations
 import hashlib
 import json
@@ -1492,9 +1492,9 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
                 and 1 <= len(row["sample"]) <= 5 and all(sample[2] >= 400 for sample in row["sample"]),
                 f"Historical Flow replacement does not match an observed base window: {area} {label}")
         if "olderSaleDate" in row:
-            latest = date.fromisoformat(row["olderSaleDate"])
-            oldest = date.fromisoformat(row.get("olderSalesSince", row["olderSaleDate"]))
-            require(oldest <= latest < date.fromisoformat(period["start"]),
+            latest = datetime.fromisoformat(row["olderSaleDate"])
+            oldest = datetime.fromisoformat(row.get("olderSalesSince", row["olderSaleDate"]))
+            require(oldest <= latest < datetime.fromisoformat(period["start"]),
                     f"Historical Flow fallback uses a sale within or after the selected window: {area} {label}")
     june_2014 = next(i for i, p in enumerate(filled["periods"]) if p["label"] == "2014-06")
     require(all(june_2014 in filled["areas"][area].get("fallbackPeriods", ())

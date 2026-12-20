@@ -2,6 +2,7 @@
 
 import argparse
 import json
+from datetime import date
 from decimal import Decimal
 from pathlib import Path
 from urllib.parse import urlencode
@@ -18,33 +19,40 @@ APGUJEONG_ALIASES = {
 THROUGH = "2013-06"
 
 
-def extract_anchor_windows(base, sales):
+def extract_anchor_windows(base, sales, *, through=THROUGH, omit_unmatched=False):
     anchor = base["areas"]["압구정"]
-    result = {}
+    result, unmatched = {}, {}
     for i, period in enumerate(base["periods"]):
         label, start, end = (period[key] for key in ("label", "start", "end"))
-        if label > THROUGH or period.get("anchorMissing"):
+        if label > through or period.get("anchorMissing"):
             continue
         price, published_count = anchor["points"][i]
         if price != 100 or not anchor["sampleIndices"][i]:
             raise ValueError(f"Missing published Apgujeong reference: {label}")
         peaks, count = [], 0
+        missing_representatives = []
         for j in anchor["sampleIndices"][i]:
             identity, _, homes = base["representatives"][j]
             rows = [row for row in sales[identity] if start <= row[0] <= end]
             if not rows:
-                raise ValueError(f"No matching Apgujeong trades for {label}: {identity}")
+                missing_representatives.append(identity)
+                continue
             peak = max(Decimal(row[2]) / Decimal(str(row[1])) for row in rows)
             peaks.append((peak, homes))
             count += len(rows)
-        if count != published_count:
-            raise ValueError(f"Apgujeong transaction count changed in {label}: {count} versus {published_count}")
+        if count != published_count or missing_representatives:
+            if not omit_unmatched:
+                raise ValueError(f"Apgujeong source does not match {label}: {count}/{published_count}, "
+                                 f"missing representatives {missing_representatives}")
+            unmatched[label] = {"publishedCount": published_count, "matchedCount": count,
+                                "missingRepresentatives": missing_representatives}
+            continue
         weighted = sum(peak * homes for peak, homes in peaks) / sum(homes for _, homes in peaks)
         value = float(weighted) if i in anchor.get("fallbackPeriods", ()) else round(weighted)
         result[label] = {"start": start, "end": end, "price": value, "count": count}
     if not result:
         raise ValueError("No verified historical Apgujeong windows")
-    return result
+    return result, unmatched
 
 
 def source_link(year):
@@ -58,16 +66,24 @@ def main():
     parser.add_argument("--base", type=Path, default=ROOT / "public/apt-tier-flow-observed-v5.json")
     parser.add_argument("--seoul-exports", required=True, type=Path, help="Original gangnam-11000-YYYY.xls files")
     parser.add_argument("--out", required=True, type=Path, help="Private benchmark audit for publish_apt_flow_history.py")
+    parser.add_argument("--through", default=THROUGH, help="Last benchmark month (YYYY-MM)")
+    parser.add_argument("--omit-unmatched", action="store_true", help="Report changed windows without publishing their benchmarks")
     args = parser.parse_args()
-    review = {"through": THROUGH, "legalArea": "강남구 압구정동", "complexes": [
+    try:
+        through = date.fromisoformat(f"{args.through}-01").isoformat()[:7]
+    except ValueError:
+        parser.error("--through must be a valid YYYY-MM month")
+    review = {"through": through, "legalArea": "강남구 압구정동", "complexes": [
         {"id": identity, "legalLot": lot, "tradeName": name, "built": year}
         for identity, aliases in APGUJEONG_ALIASES.items() for lot, name, year in aliases
     ]}
     sales, receipts = read_seoul_sales(args.seoul_exports, review, filename_prefix="gangnam-11000")
     sources = {year: {"url": source_link(year), **receipt} for year, receipt in receipts.items()}
-    periods = extract_anchor_windows(read_json(args.base), sales)
-    args.out.write_text(json.dumps({"sources": sources, "periods": periods}, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(f"Verified {len(periods)} Apgujeong benchmark windows")
+    periods, unmatched = extract_anchor_windows(read_json(args.base), sales, through=through,
+                                                 omit_unmatched=args.omit_unmatched)
+    audit = {"sources": sources, "periods": periods, **({"unverifiedPeriods": unmatched} if unmatched else {})}
+    args.out.write_text(json.dumps(audit, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(f"Verified {len(periods)} Apgujeong benchmark windows; {len(unmatched)} omitted source mismatches")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,133 @@
+{
+  "area": "위례",
+  "receipts": [
+    {
+      "start": "2014-01-01",
+      "end": "2014-12-31",
+      "source": "https://land.seoul.go.kr/land/rtms/getRtmsTransactionList.do?sggCd=11710&selectGubun=1&rnCd=&bldgGbn=AP&rightGbnGrp=RTMS&bjdong10Cd=10900&startDate=20140101&endDate=20141231",
+      "sha256": "bfd7882e19dc133c5bbdcfbee3f150800dd09b9f3bbcdcf33e6344d4040d9848",
+      "rows": 277
+    },
+    {
+      "start": "2015-01-01",
+      "end": "2015-12-31",
+      "source": "https://land.seoul.go.kr/land/rtms/getRtmsTransactionList.do?sggCd=11710&selectGubun=1&rnCd=&bldgGbn=AP&rightGbnGrp=RTMS&bjdong10Cd=10900&startDate=20150101&endDate=20151231",
+      "sha256": "1410160c6341c90c154b25c98f03baf3d70d894a4b9ef09e7719c394f81ccd2a",
+      "rows": 322
+    },
+    {
+      "start": "2014-01-01",
+      "end": "2014-12-31",
+      "source": "https://rt.molit.go.kr/pt/xls/xls.do",
+      "legalDistrict": "성남시 수정구",
+      "reviewedDongs": [
+        "창곡동",
+        "복정동"
+      ],
+      "sha256": "f3ea3e09b281046e7559c6034b571d13ac63b57e06312dce84530d5372cf4379",
+      "rows": 962
+    },
+    {
+      "start": "2015-01-01",
+      "end": "2015-12-31",
+      "source": "https://rt.molit.go.kr/pt/xls/xls.do",
+      "legalDistrict": "성남시 수정구",
+      "reviewedDongs": [
+        "창곡동",
+        "복정동"
+      ],
+      "sha256": "cde023b9dc80991c4e3834c1d9486c5731e16ca4a16658e7c80ef42aa54f21ba",
+      "rows": 1125
+    },
+    {
+      "start": "2014-01-01",
+      "end": "2014-12-31",
+      "source": "https://rt.molit.go.kr/pt/xls/xls.do",
+      "legalDistrict": "하남시",
+      "reviewedDongs": [
+        "학암동",
+        "감이동"
+      ],
+      "sha256": "feddbe2ca603776f4cddee259e6440f9cca8a88e7988c437a32f50529d7551f5",
+      "rows": 1568
+    },
+    {
+      "start": "2015-01-01",
+      "end": "2015-12-31",
+      "source": "https://rt.molit.go.kr/pt/xls/xls.do",
+      "legalDistrict": "하남시",
+      "reviewedDongs": [
+        "학암동",
+        "감이동"
+      ],
+      "sha256": "251809d4536328c575d620c71010d2f27b302f379f918331fd1d74e8342530aa",
+      "rows": 2128
+    }
+  ],
+  "complexes": [
+    {
+      "id": "A13876114",
+      "name": "송파꿈에그린아파트",
+      "homes": 1810,
+      "coordinates": [
+        37.476862,
+        127.141039
+      ],
+      "registrationSource": "https://openapt.seoul.go.kr/openApt/index.do?aptCode=A13876114",
+      "locationSource": "https://kbland.kr/se/c/25769",
+      "rows": [
+        [
+          "2014-08-01",
+          84.93,
+          55000,
+          3
+        ]
+      ],
+      "legalArea": "서울 송파구 장지동",
+      "legalLot": "901",
+      "tradeName": "위례24단지(꿈에그린)",
+      "built": 2013
+    },
+    {
+      "id": "A10028086",
+      "name": "위례신도시송파푸르지오",
+      "homes": 549,
+      "coordinates": [
+        37.4810582,
+        127.1407124
+      ],
+      "registrationSource": "https://openapt.seoul.go.kr/commonPortal/programLink.do?aptCode=A10028086&jspNm=%2FopenApt%2FdMenu%2FdangiInfo%2FdangiInfo.open",
+      "locationSource": "https://www.kbland.kr/c/26826?ctype=01&xy=37.4810582%2C127.1407124%2C17",
+      "rows": [
+        [
+          "2015-02-03",
+          106.088,
+          85200,
+          5
+        ],
+        [
+          "2015-03-27",
+          112.115,
+          80570,
+          2
+        ],
+        [
+          "2015-04-02",
+          111.971,
+          100000,
+          27
+        ],
+        [
+          "2015-04-12",
+          106.088,
+          89350,
+          9
+        ]
+      ],
+      "legalArea": "서울 송파구 장지동",
+      "legalLot": "878",
+      "tradeName": "위례신도시송파푸르지오",
+      "built": 2015
+    }
+  ]
+}

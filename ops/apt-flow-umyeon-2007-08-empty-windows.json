@@ -1,0 +1,43 @@
+{
+  "area": "우면",
+  "windows": [
+    "2007-09",
+    "2007-12",
+    "2008-03"
+  ],
+  "receipts": [
+    {
+      "start": "2007-01-01",
+      "end": "2007-12-31",
+      "source": "https://land.seoul.go.kr/land/rtms/getRtmsTransactionList.do?sggCd=11650&bjdong10Cd=10300&selectGubun=1&rnCd=&startDate=20070101&endDate=20071231&bldgGbn=AP&rightGbnGrp=RTMS",
+      "sha256": "358eeab90529c2689be6880d95ab55b5a424a71ab694883cb645f7e43b3f1998",
+      "rows": 18
+    },
+    {
+      "start": "2008-01-01",
+      "end": "2008-12-31",
+      "source": "https://land.seoul.go.kr/land/rtms/getRtmsTransactionList.do?sggCd=11650&bjdong10Cd=10300&selectGubun=1&rnCd=&startDate=20080101&endDate=20081231&bldgGbn=AP&rightGbnGrp=RTMS",
+      "sha256": "4e07713b322fb91578c7ef2190568040a1a5c52537da99d788e2cfb9a67a4d98",
+      "rows": 28
+    }
+  ],
+  "checkedComplexes": [
+    {
+      "name": "우면대림",
+      "homes": 412,
+      "note": "세 시점의 집계 기간인 2007-04~2008-03에 전용 59㎡ 이상 거래 없음",
+      "registrationSource": "https://openapt.seoul.go.kr/openApt/index.do?aptCode=A13790004"
+    },
+    {
+      "name": "우면동고",
+      "homes": 330,
+      "registrationSource": "https://kbland.kr/se/c/1737"
+    },
+    {
+      "name": "우면한라",
+      "homes": 252,
+      "registrationSource": "https://www.hldni.com/upload/e_brocher/20160517/korea/49.html"
+    }
+  ],
+  "outcome": "공식 계약 자료를 단지 규모 및 전용면적 기준으로 확인했으며 세 시점의 표시 가능한 표본 없음"
+}

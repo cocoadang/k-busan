@@ -105,3 +105,29 @@ To rebuild the review, install `xlrd` in the analysis environment and keep the o
 python ops/apt_flow_historical_apgujeong.py --seoul-exports <apgujeong-xls-directory> --out <private-benchmark.json>
 python ops/publish_apt_flow_history.py --seoul-exports <bangbae-xls-directory> --anchors <private-benchmark.json>
 ```
+
+
+### Additional reviewed gaps
+
+Run the extension against the initial 34-window companion. Each reviewed input contains exact registered property identities, qualifying ordinary-sale rows and receipt digests for the complete transaction window. A blank point requires a benchmark whose date range, selected Apgujeong building identities and sale count all agree with the observed base. An expired date or a revised source count is tracked in the audit without generating a new index. A reviewed selling complex already used by another area in the same window stays assigned to that area. The already-published ordinary and rights observations keep their dates and values.
+
+`--audit` reports separately the gaps before a first verified observation, between verified observations, and after a last observation. Audit counts can change category when earlier values are added. The January 2006 window is outside these counts because a comparable Apgujeong benchmark is unavailable.
+
+For the expanded benchmark, use the annual Seoul `gangnam-11000-YYYY.xls` exports for 2006–2026. The recorded brokerage filter applies from November 2021, and an exact cancelled transaction tuple is removed even if it also appears in the export without its cancellation flag. `--omit-unmatched` reports any source revision that changes the count expected by the published base and omits that denominator.
+
+```sh
+python ops/apt_flow_historical_apgujeong.py --seoul-exports path/to/apgujeong-xls --through 2026-11 --omit-unmatched --out path/to/extended-benchmark.json
+```
+
+The Gwacheon March and June 2008 audit is in `apt-flow-gwacheon-2008-empty-windows.json`. Both current public government sources returned zero ordinary apartment sales for those windows. The evidence retains the dated secondary listing that could not be matched to an official record. The July 2007–December 2007 evidence for older Uiwang stock, and remaining periods with valid trades under 59 m² or in smaller complexes, are evaluated under the same eligibility rules.
+
+Use the initial companion as `--existing` and pass the receipt-backed files together so the publisher can deduplicate same-period assignments across areas. Run it from the repository root.
+
+```sh
+python ops/publish_apt_flow_history.py --existing path/to/initial-companion.json \
+  --anchors path/to/extended-benchmark.json --audit path/to/private-gap-audit.json \
+  --verified-sales ops/apt-flow-historical-followups-seoul.json \
+  ops/apt-flow-historical-cheonggye-2022.json ops/apt-flow-historical-dunchon-2020-22.json \
+  ops/apt-flow-historical-wirye-2014-15.json ops/apt-flow-historical-uiwang-wonhyo.json \
+  ops/apt-flow-historical-garak-2006-19.json ops/apt-flow-historical-followups-ggic.json
+```

@@ -1,0 +1,85 @@
+{
+  "reviews": [
+    {
+      "area": "광교",
+      "windows": [
+        "2007-09",
+        "2008-06"
+      ],
+      "receipts": [
+        {
+          "start": "2007-04-01",
+          "end": "2007-09-30",
+          "source": "https://rt.molit.go.kr/pt/xls/xls.do",
+          "scope": "경기도 용인시 수지구 상현동",
+          "sha256": "54aeb4e39f303daa3fb13ec12dc83a4ae8a4f88652678c9dd8338739171be155",
+          "rows": 59
+        },
+        {
+          "start": "2008-01-01",
+          "end": "2008-09-30",
+          "source": "https://rt.molit.go.kr/pt/xls/xls.do",
+          "scope": "경기도 용인시 수지구 상현동",
+          "sha256": "5fef5370965a0e8ae842927eb0d575ecd98be174d633a937c7bde8f18b602262",
+          "rows": 171
+        }
+      ],
+      "finding": "상현동의 해당 기간 광교 표기 일반매매는 상현동 831 광교쌍용포레듀엔3단지 251세대에서만 확인됐다. 상현동 824의 421세대 1단지와는 별도 단지다. 현재 광교 신도시 사업의 최초 입주는 2011년이다.",
+      "sources": [
+        "https://www.k-apt.go.kr/cmmn/introMmentPop.do?bjdCode=41&searchOccuDate=201803&upYn=Y",
+        "https://www.codil.or.kr/filebank/original/MA/OTKCMA180252/OTKCMA180252.pdf#page=261"
+      ]
+    },
+    {
+      "area": "신동탄",
+      "windows": [
+        "2010-12"
+      ],
+      "receipts": [
+        {
+          "start": "2010-07-01",
+          "end": "2010-12-31",
+          "source": "https://rt.molit.go.kr/pt/xls/xls.do",
+          "scope": "경기도 화성시 동탄구",
+          "rows": 506,
+          "sha256": "39ada24f7e76f99550328b60151c0ef75b1b9e35c10d0c6df8063249fd317331"
+        }
+      ],
+      "finding": "동탄구 매매 원자료는 구동탄에 속한 반송동 408건, 능동 76건, 석우동 22건으로 구성됐다. 신동탄 대체 후보의 거래는 확인되지 않았다."
+    },
+    {
+      "area": "부천종합운동장역",
+      "windows": [
+        "2022-06",
+        "2022-09",
+        "2022-12",
+        "2023-03"
+      ],
+      "receipts": [
+        {
+          "start": "2022-01-01",
+          "end": "2022-12-31",
+          "source": "https://rt.molit.go.kr/pt/xls/xls.do",
+          "scope": "경기도 전체",
+          "rows": 49380,
+          "sha256": "abb9c0dce82629cbb2887c912ec92f706f285f548652cd74112c83fad12ccfd1"
+        },
+        {
+          "start": "2023-01-01",
+          "end": "2023-03-31",
+          "source": "https://rt.molit.go.kr/pt/xls/xls.do",
+          "scope": "경기도 부천시 원미구",
+          "rows": 522,
+          "sha256": "c12fdfd90e4d50892b2a87fdb2514d8da2ab7a5e814d800cf0b4aaff86af25de"
+        }
+      ],
+      "finding": "역 중심 1.2km 내 등록된 400세대 이상 단지를 점검했다. 원미두산 820세대의 신고 3건은 모두 직거래였고 그중 1건은 해제됐다. 여월휴먼시아 1·2단지는 공공임대이며 3단지는 더 가까운 까치울역에 배정돼 있다.",
+      "sources": [
+        "https://www.data.go.kr/data/15166820/fileData.do",
+        "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancInfo.do?aisTpCd=07&ccrCnntSysDsCd=03&mi=1026&panId=2015122300009870&srchUppAisTpCd=06&uppAisTpCd=06",
+        "https://apt.bucheon.go.kr/site/program/apt/new_view?apt_seq=149&dutyyn=Y&menuid=160001001",
+        "https://apt.bucheon.go.kr/site/program/apt/new_view?apt_seq=147&dutyyn=Y&menuid=160001001"
+      ]
+    }
+  ]
+}

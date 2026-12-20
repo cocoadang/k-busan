@@ -924,6 +924,10 @@ test('only five mutually nearby located non-rental complexes contribute to a pro
   assert.ok(aptLivingDistance(priced[3].coordinates!,priced[4].coordinates!)>aptLivingRepresentativeSeparation);
   assert.ok(!Object.hasOwn(result.recommendationTiers,'rental'));
   assert.equal(row.eligibleComplexes,8);
+  assert.deepEqual(row.assignedMembers.map(({id})=>id).sort(), Object.keys(result.recommendationTiers).sort());
+  assert.equal(row.assignedMembers.length, 8);
+  assert.ok(row.assignedMembers.some(({id})=>id==='near4'));
+  assert.ok(row.assignedMembers.every(({id})=>id!=='rental'));
 });
 
 test('finds five comparable priced representatives even if the highest-priced or biggest candidate is incompatible', () => {

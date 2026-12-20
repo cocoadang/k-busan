@@ -137,7 +137,7 @@ test('mortgage estimates fixed-rate equal monthly payments without ranking input
   assert.ok(zero);
   assert.ok(Math.abs(zero.monthly - 27.77778) < 0.0001);
   assert.equal(zero.totalInterest, 0);
-  for (const input of [[0, 4, 30], [10_000, -1, 30], [10_000, NaN, 30], [10_000, 4, 0], [10_000, 4, 30.5]] as const) {
-    assert.equal(estimateAptMortgage(...input), null);
+  for (const [principal, rate, years] of [[0, 4, 30], [10_000, -1, 30], [10_000, NaN, 30], [10_000, 4, 0], [10_000, 4, 30.5]] as const) {
+    assert.equal(estimateAptMortgage(principal, rate, years), null);
   }
 });

@@ -1,3 +1,4 @@
+import { aptCatalogHwaseong2027SchoolNotice } from './aptCatalogHwaseong2027SchoolNotice';
 import { aptCatalogSeongnam2027SchoolNotice } from './aptCatalogSeongnam2027SchoolNotice';
 import { aptCatalog2027SchoolNotice, aptCatalogJointSchoolNotice } from './aptCatalog2027SchoolNotice';
 import ownerUiwangFollowup from './apt-map-outlines/market-reviewed-dec10-uiwang-followup.json';
@@ -110,7 +111,8 @@ export function aptCatalogMarketDirectory() {
     const mixed = mixedTenureHouseholds(id);
     const homes = mixed?.homes ?? value.homes;
     const schoolEnrollment2027 = aptCatalog2027SchoolNotice(id, value.address, homes)
-      ?? aptCatalogSeongnam2027SchoolNotice(id, value.name, value.address, homes);
+      ?? aptCatalogSeongnam2027SchoolNotice(id, value.name, value.address, homes)
+      ?? aptCatalogHwaseong2027SchoolNotice(id, value.name, value.address, homes);
     const catalogJointSchool2027 = aptCatalogJointSchoolNotice(id, value.address, homes);
     return [{
       id,name:value.name,address:value.address,homes,coordinates:value.coordinates,

@@ -68,6 +68,7 @@ export default function AptTierFlowMap({data,focus}:{data:TierFlow;focus:number}
   const selectedData=selected ? flowMapMarker(data,selected,focus) : null;
   const selectedArea=selected ? data.areas[selected] : undefined;
   const selectedSamples=selectedArea?.periodSamples?.[focus] ?? [];
+  const olderSale=selectedArea?.olderSalePeriods?.[focus];
   const selectedRight=selectedArea?.rightPeriods?.[focus];
   const rightName=selectedArea?.rightSample?.[1];
   const rightObservations=selectedArea?.rightObservations?.[focus];
@@ -168,13 +169,15 @@ export default function AptTierFlowMap({data,focus}:{data:TierFlow;focus:number}
       }
       if (!visible) continue;
       const {button,dot,overlay}=item;
-      const right=data.areas[name]?.rightPeriods?.[focus];
-      const accessibleLabel=right ? `${label} · ${right} 기준` : label;
+      const area=data.areas[name];
+      const right=area?.rightPeriods?.[focus];
+      const older=area?.olderSalePeriods?.[focus];
+      const accessibleLabel=right ? `${label} · ${right} 기준` : older ? `${label} · 과거 실거래` : label;
       const isSelected=selected===name;
       dot.style.backgroundColor=band.color;
       dot.style.outline=isSelected?'3px solid #0f172a':'';
       dot.style.outlineOffset=isSelected?'2px':'';
-      dot.style.borderStyle=right ? 'dashed' : 'solid';
+      dot.style.borderStyle=right ? 'dashed' : older ? 'dotted' : 'solid';
       button.title=accessibleLabel;
       button.dataset.indexBand=band.id;
       button.setAttribute('aria-label',accessibleLabel);
@@ -213,12 +216,14 @@ export default function AptTierFlowMap({data,focus}:{data:TierFlow;focus:number}
       {flowIndexBands.map(b=><span key={b.id} className="inline-flex items-center gap-1 whitespace-nowrap">
         <span aria-hidden="true" className="size-3 rounded-full border border-slate-700" style={{backgroundColor:b.color}}/>{b.label}</span>)}
       {showsRights&&<span className="inline-flex items-center gap-1"><span aria-hidden="true" className="size-3 rounded-full border border-dashed border-slate-700"/>권리 거래</span>}
+      {Object.values(data.areas).some(area=>area.olderSalePeriods?.[focus])&&<span className="inline-flex items-center gap-1"><span aria-hidden="true" className="size-3 rounded-full border border-dotted border-slate-700"/>과거 실거래</span>}
       <a className="whitespace-nowrap underline underline-offset-2" href={data.sources.molit}>국토부 실거래</a>
     </div>
     {selected && selectedData && selectedData.band.id!=='missing'&&<div className="space-y-1.5 rounded-lg bg-slate-50 px-3 py-2 text-sm" aria-live="polite">
       <div className="flex flex-wrap items-baseline gap-x-2">
         <strong>{selected}</strong><span className="tabular-nums text-slate-700">{selectedData.indexText}</span>
         {selectedRight&&<span className="text-xs text-slate-600">{selectedRight} 기준</span>}
+        {olderSale&&<span className="text-xs text-slate-600">과거 실거래 · 최근 계약일 {olderSale.saleDate}</span>}
       </div>
       {selectedSamples.length>0&&<div>
         <h3 className="text-xs font-semibold text-slate-700">대표 단지 {selectedSamples.length}곳</h3>

@@ -319,6 +319,7 @@ function PriceMap({ rows, highestScore, selection, onSelect, onFocus, onMapClick
   </div>;
 }
 const tierPriceClass = "shrink-0 whitespace-nowrap text-right font-semibold tabular-nums text-slate-900";
+const displayMonth=(month:string)=>`${month.slice(0,4)}.${month.slice(4)}`;
 
 export function AptTierRepresentativeList({ rows, unpriced = [], price, active }: { rows: Row['rankedComparisons']; unpriced?: Row['unpricedRepresentatives']; price: number | null; active?: number }) {
   if (!rows.length && !unpriced.length) return null;
@@ -407,7 +408,7 @@ export default function AptLivingPriceMap() {
   const detail = result?.rows.find(r=>r.name===selected);
   const minimumHomes=result?.minimumHouseholds ?? aptLivingMinimumHouseholds;
   const reviewedTargets=detail?.reviewedTargets?.filter(row=>row.homes>=minimumHomes && row.status!=='excluded_by_households') ?? [];
-  const list = result?.rows.filter(row=>[row.name,row.district,...(row.reviewedTargets?.length ? ['용산역','신용산역'] : []),...(row.name==='가락시장' ? ['올림픽훼밀리타운','올림픽훼미리타운'] : []),...row.dongs,...row.includedDongs].some(label=>label.includes(query.trim())));
+  const list = result?.rows.filter(row=>[row.name,row.district,row.region==='경기' ? '경기도' : row.region ?? '',...(row.reviewedTargets?.length ? ['용산역','신용산역'] : []),...(row.name==='가락시장' ? ['올림픽훼밀리타운','올림픽훼미리타운'] : []),...row.dongs,...row.includedDongs].some(label=>label.includes(query.trim())));
   const select = useCallback((name:string,navigate:boolean) => {
     setSelection({name,navigate});
     setMobileSearch(false);
@@ -437,6 +438,8 @@ export default function AptLivingPriceMap() {
         {detail && <section ref={detailPanel} aria-label={detail.name + " 생활권 상세"} className={`relative shrink-0 rounded-lg bg-slate-50 pb-2 pt-2 lg:block lg:max-h-[52dvh] lg:overflow-y-auto lg:overscroll-contain lg:[scrollbar-gutter:stable] ${mobileSearch ? 'hidden' : 'block'}`}>
           <button type="button" onClick={dismissDetail} aria-label="급지 상세 닫기" className="absolute left-1 top-1.5 grid size-10 place-items-center rounded-full text-slate-700 lg:hidden"><X aria-hidden="true" className="size-5"/></button>
           <AptTierRepresentativeList rows={detail.rankedComparisons} unpriced={detail.unpricedRepresentatives} price={detail.price} active={focused?.area===detail.name ? focused.index : undefined}/>
+          {detail.fallbackPriceWindow && <p className="mt-2 pe-2 ps-11 text-xs text-slate-600 lg:ps-2">{displayMonth(detail.fallbackPriceWindow.start)}{detail.fallbackPriceWindow.start!==detail.fallbackPriceWindow.end ? `~${displayMonth(detail.fallbackPriceWindow.end)}` : ''} 매매 실거래 기준</p>}
+          {detail.region && detail.price===null && <p className="min-h-8 pe-2 ps-11 pt-2 text-sm text-slate-600 lg:ps-2">{detail.name} 급지 산정에 필요한 매매 실거래가 없습니다.</p>}
           <AptTierAssignedMembers area={detail.name} members={detail.assignedMembers ?? []}/>
           {!!reviewedTargets.length && <section aria-label="용산역 주상복합 비교 단지" className="mt-2 border-t border-slate-200 pt-2">
             <h4 className="text-xs font-semibold">용산역 주상복합 {reviewedTargets.length}곳</h4>

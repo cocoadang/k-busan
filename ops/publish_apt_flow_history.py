@@ -59,7 +59,20 @@ def read_seoul_sales(folder, review, *, filename_prefix="bangbae"):
     return sales, receipts
 
 
-def replacement_windows(base, anchors, review, sales, available, existing=None, occupied=None):
+def older_sale_rows(sales, start, end, available):
+    """Use the six calendar months ending in the latest eligible earlier sale month."""
+    eligible = {key: [row for row in rows if row[0] < start and available(row[0], end)]
+                for key, rows in sales.items()}
+    newest = max((row[0] for rows in eligible.values() for row in rows), default=None)
+    if newest is None:
+        return {}
+    day = date.fromisoformat(newest)
+    year, month = divmod(day.year * 12 + day.month - 6, 12)
+    first = date(year, month + 1, 1).isoformat()
+    return {key: [row for row in rows if row[0] >= first] for key, rows in eligible.items()}
+
+
+def replacement_windows(base, anchors, review, sales, available, existing=None, occupied=None, *, older=False):
     area_name = review["area"]
     area = base["areas"][area_name]
     anchor = base["areas"][base["anchor"]]
@@ -83,12 +96,16 @@ def replacement_windows(base, anchors, review, sales, available, existing=None, 
             if item["sampleIndices"]
             for key in item["sampleIndices"][index] or ()
         }
+        eligible = {key: rows for key, rows in sales.items() if key not in already_profiled and
+                    key not in occupied.get(label, ())}
+        observed = {key: [row for row in rows if start <= row[0] <= end] for key, rows in eligible.items()}
+        if older and any(observed.values()):
+            continue
+        selected_rows = older_sale_rows(eligible, start, end, available) if older else observed
         candidates = []
         for complex_row in review["complexes"]:
             key = complex_row["id"]
-            if key in already_profiled or key in occupied.get(label, ()):
-                continue
-            rows = [row for row in sales[key] if start <= row[0] <= end]
+            rows = selected_rows.get(key)
             if not rows:
                 continue
             candidates.append(HistoricalRepresentative(
@@ -98,10 +115,14 @@ def replacement_windows(base, anchors, review, sales, available, existing=None, 
         selected = historical_sample(candidates)
         if selected:
             (price, sales_count), sample = historical_observation(selected)
-            yield {
+            result = {
                 "area": area_name, "label": label, "start": start, "end": end, "anchorSales": anchor_sales,
                 "point": [round(100 * price / proof["price"], 4), sales_count], "sample": sample,
             }
+            if older:
+                observed_dates = [row[0] for site in selected for row in selected_rows[site.id]]
+                result.update(olderSalesSince=min(observed_dates), olderSaleDate=max(observed_dates))
+            yield result
 
 
 def coverage_intervals(receipts):
@@ -196,12 +217,13 @@ def combine_followup_reviews(transfers):
              "complexes": list(entry["complexes"].values())} for entry in grouped.values()]
 
 
-def extend_companion(base_bytes, existing, transfers, anchors, rights):
+def extend_companion(base_bytes, existing, transfers, anchors, rights, *, include_older=False):
     base = json.loads(base_bytes)
     digest = hashlib.sha256(base_bytes).hexdigest()
     if existing.get("version") != 1 or existing.get("baseSha256") != digest:
         raise ValueError("Existing historical observations refer to a different base asset")
-    windows = list(existing["windows"])
+    previously_older = {(row["area"], row["label"]): row for row in existing["windows"] if "olderSaleDate" in row}
+    windows = [row for row in existing["windows"] if "olderSaleDate" not in row]
     published = {(row["area"], row["label"]) for row in windows}
     occupied = defaultdict(set)
     for row in windows:
@@ -212,21 +234,33 @@ def extend_companion(base_bytes, existing, transfers, anchors, rights):
     rights_windows = published_right_windows(base, rights)
     followup = dict(existing["sources"].get("additionalOrdinary", {}))
     benchmark = dict(existing["sources"].get("additionalBenchmark", {}))
-    for review in sorted(combine_followup_reviews(transfers), key=lambda entry: entry["area"]):
-        through, sales, available = read_followup_sales(review)
-        added = list(replacement_windows(base, anchors["periods"], {**review, "through": through},
-                                         sales, available, published | rights_windows, occupied))
-        if added:
-            windows.extend(added)
-            published.update((row["area"], row["label"]) for row in added)
-            for row in added:
-                occupied[row["label"]].update(sample[0] for sample in row["sample"])
+    def publish(row):
+        windows.append(row)
+        published.add((row["area"], row["label"]))
+        occupied[row["label"]].update(sample[0] for sample in row["sample"])
+
+    def can_retain(row):
+        return ((row["area"], row["label"]) not in published | rights_windows and
+                not any(site[0] in occupied[row["label"]] for site in row["sample"]))
+
+    reviews = [(review, *read_followup_sales(review))
+               for review in sorted(combine_followup_reviews(transfers), key=lambda entry: entry["area"])]
+    for older in ((False, True) if include_older else (False,)):
+        for review, through, sales, available in reviews:
+            for row in replacement_windows(base, anchors["periods"], {**review, "through": through},
+                                           sales, available, published | rights_windows, occupied, older=older):
+                previous = previously_older.get((row["area"], row["label"]))
+                if older and previous and previous["olderSaleDate"] > row["olderSaleDate"] and can_retain(previous):
+                    publish(previous)
+                    continue
+                publish(row)
                 for year in range(int(row["start"][:4]), int(row["end"][:4]) + 1):
-                    year = str(year)
-                    benchmark[year] = anchors["sources"][year]
-            name = review["area"]
-            combined = [*followup.get(name, ()), *review["receipts"]]
-            followup[name] = unique_receipts(combined)
+                    benchmark[str(year)] = anchors["sources"][str(year)]
+                name = review["area"]
+                followup[name] = unique_receipts([*followup.get(name, ()), *review["receipts"]])
+    for row in previously_older.values():
+        if can_retain(row):
+            publish(row)
     return {**existing, "windows": windows, "sources": {**existing["sources"],
             "additionalOrdinary": followup, "additionalBenchmark": benchmark}}
 
@@ -260,6 +294,7 @@ def main():
     parser.add_argument("--anchors", type=Path, help="Verified per-window benchmark calculation and archives")
     parser.add_argument("--existing", type=Path, help="Preserve observations in a published historical companion")
     parser.add_argument("--verified-sales", type=Path, nargs="+", help="Reviewed additional ordinary sales with source receipts")
+    parser.add_argument("--older-sales", action="store_true", help="Include verified older sales for windows with no ordinary sales")
     parser.add_argument("--audit", type=Path, help="Write all remaining unobserved cells by living area and period")
     parser.add_argument("--out", type=Path, default=ROOT / "public/apt-tier-flow-reviewed-history-20261220.json")
     args = parser.parse_args()
@@ -271,17 +306,20 @@ def main():
         transfers = []
         if args.verified_sales and not args.anchors:
             parser.error("--verified-sales requires --anchors")
+        if args.older_sales and not args.verified_sales:
+            parser.error("--older-sales requires --verified-sales")
         for path in args.verified_sales or ():
             reviewed = read_json(path)
             transfers.extend(reviewed if isinstance(reviewed, list) else [reviewed])
-        output = extend_companion(base_bytes, existing, transfers, read_json(args.anchors) if args.anchors else {}, rights)
+        output = extend_companion(base_bytes, existing, transfers, read_json(args.anchors) if args.anchors else {},
+                                  rights, include_older=args.older_sales)
         if transfers:
             args.out.write_text(json.dumps(output, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8", newline="\n")
             print(f"Added {len(output['windows']) - len(existing['windows'])} verified historical windows")
         if args.audit:
             args.audit.write_text(json.dumps(gap_report(base, output, rights), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         return
-    if not args.seoul_exports or not args.anchors or args.verified_sales:
+    if not args.seoul_exports or not args.anchors or args.verified_sales or args.older_sales:
         parser.error("initial build requires --seoul-exports and --anchors, or pass --existing for a follow-up")
     anchors = read_json(args.anchors)
     seoul = read_json(SEOUL_DATA)

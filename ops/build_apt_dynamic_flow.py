@@ -53,10 +53,13 @@ for zone in expanded['areas']:
   raise ValueError(f'Invalid additional living area: {zone}')
 
 S=load(H/'tiers.json');areas={v['name']:v for v in S['rows']}
-existing_area_names=set(areas)
+expanded_area_names={zone['name'] for zone in expanded['areas']}
+if len(expanded_area_names)!=len(expanded['areas']):raise ValueError('Duplicate expanded living area name')
+existing_area_names=set(areas)-expanded_area_names
 for zone in expanded['areas']:
- if zone['name'] in areas:raise ValueError('Duplicate area name '+zone['name'])
- areas[zone['name']]=zone
+ published=areas.get(zone['name'],{})
+ if published and published['district']!=zone['district']:raise ValueError('Conflicting living area '+zone['name'])
+ areas[zone['name']]={**published,**zone}
 primary=load(H/'directory.json')['directory']
 market=load(H/'market-dir.json')['directory']
 roster=load(H/'roster.json')

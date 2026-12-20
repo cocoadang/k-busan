@@ -72,7 +72,7 @@ Leaflet 지도 인스턴스는 시점을 바꿔도 유지하며, 2006년 이전�
 
 ### 확인된 시점과 생활권만 표시
 
-흐름 화면의 시점 슬라이더는 압구정 기준 거래가 있어 상대지수를 계산할 수 있는 시점만 포함한다. 지도에서는 선택한 기간에 관측값이 있는 생활권에만 핀을 표시한다. 같은 생활권이 다른 시점에 거래 근거를 갖추면 그때 다시 표시된다. 누락을 0으로 바꾸거나 이웃 시점의 거래를 가져오지 않으며, 보이지 않는 시점의 자료도 감사와 재현을 위해 원본에 남긴다.
+흐름 화면의 시점 슬라이더는 압구정 기준 거래가 있어 상대지수를 계산할 수 있는 시점만 포함한다. 지도는 선택한 기간의 관측값과 아래 조건을 충족한 과거 매매를 표시한다. 보이지 않는 시점의 자료도 감사와 재현을 위해 원본에 남긴다.
 
 추가 검증 표본은 `ops/apt-flow-reviewed-stock-20261210.json`에서 확인한다. 재산출할 때 기존 `fallback-exact-links.json`에 단지고유번호 중복 없이 합친다. 석바위시장역의 주안더월드스테이트는 한국부동산원의 단지·동 자료로 101~111·124~132동(1,696세대)을 구분했고, 인천시 101동 주소점과 국토부 원본의 등재명·필지·연식을 대조했다. 전체 3,160세대를 이 거래에 적용하지 않는다.
 
@@ -131,3 +131,11 @@ python ops/publish_apt_flow_history.py --existing path/to/initial-companion.json
   ops/apt-flow-historical-wirye-2014-15.json ops/apt-flow-historical-uiwang-wonhyo.json \
   ops/apt-flow-historical-garak-2006-19.json ops/apt-flow-historical-followups-ggic.json
 ```
+
+### 과거 매매로 빈 시점 보완
+
+`--older-sales`는 선택 시점의 6개월 안에 기존 일반 매매·권리 거래 지수나 새로 검증된 일반 매매가 없는 생활권에 적용한다. 공식 조회 범위가 이전 계약일에서 선택 시점 끝까지 연속으로 확인될 때, 가장 최근의 적격 일반 매매가 있는 달과 그 앞 5개월에서 대표 단지를 뽑는다. 전용 59㎡ 이상, 400세대 이상, 단지 간 2km 이내, 가격과 세대수 비교 조건을 기존 표본과 동일하게 적용한다. 분모는 선택 시점 압구정의 6개월 일반 매매 가격이다.
+
+공개 데이터의 `olderSalesSince`와 `olderSaleDate`에 실제 포함된 계약의 최초·최종 일자를 기록한다. 이후 공식 원본에서 선택 기간의 매매나 권리가 확인되면 해당 기간 거래를 우선한다. 조회 범위가 이어지지 않거나 이전 적격 계약이 없으면 빈 상태를 유지한다.
+
+2026-12-21 보완본은 앞서 기록한 검토 입력, `ops/apt-flow-historical-older-*.json`, `ops/apt-flow-historical-godeok-2021.json`, `ops/apt-flow-historical-geomdan-2021.json`, `ops/apt-flow-historical-gosan-2022.json`, `ops/apt-flow-historical-deogeun-2022.json`을 함께 사용한다. `--existing public/apt-tier-flow-reviewed-history-20261220.json --older-sales --out public/apt-tier-flow-reviewed-history-20261221.json`을 지정해 재현한다.

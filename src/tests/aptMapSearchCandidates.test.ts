@@ -14,16 +14,17 @@ test('exact map ids are deduplicated and only a comparably evidenced purchase en
   const operating={directory:[row('original')],prices:{original:[sale(80_000)]}};
   const partial={id:'partial',name:'partial',grades:grades.slice(0,4)};
   const mapFeed:AptMapSearchFeed<ReturnType<typeof row>>={
-    directory:[row('original'),row('full'),row('full'),partial,row('no-sale'),row('large'),row('above'),row('fallback')],
-    prices:{original:[sale(500)],full:[sale(95_000)],partial:[sale(80_000)],
+    directory:[row('original'),row('full'),row('full'),partial,row('no-sale'),row('large'),row('above'),row('fallback'),row('hold')],
+    prices:{original:[sale(500)],full:[sale(95_000)],partial:[sale(80_000)],hold:[sale(70_000)],
       large:[sale(60_000,84)],above:[sale(70_000,59,'2026-12-01'),sale(110_000)]},
+    identityHolds:{hold:{officialHomes:396,catalogHomes:643,source:'https://example.org/official'}},
     fallbackPrices:{fallback:sale(81_000,40,'2026-05-04')}, recordedSaleIds:['original','full','partial','large','above','fallback'],
   };
   const joined=appendAptMapSearchCandidates(query,operating,mapFeed);
   assert.deepEqual(joined.feed?.directory.map(x=>x.id),['original','full','fallback']);
   assert.equal(joined.matched,2);
   assert.deepEqual(joined.unranked.map(x=>[x.complex.id,x.reason]),[
-    ['partial','insufficient-metrics'],['no-sale','no-sale'],['large','no-comparable-area'],['above','outside-budget'],
+    ['partial','insufficient-metrics'],['no-sale','no-sale'],['large','no-comparable-area'],['above','outside-budget'],['hold','identity-hold'],
   ]);
   assert.deepEqual(joined.unranked[0].missingAxes,[4,5]);
   assert.deepEqual(findAptMatches(query,joined.feed).map(x=>x.complex.id).sort(),['fallback','full','original']);
@@ -45,9 +46,16 @@ test('bulk map candidate feed matches exact map directory and never counts cance
     assert.ok(deals.every(x=>x[2]!==12345&&x[0]<='2026-12-20'));
   }
   const intake=catalogAptSearchSidecar(new Set(),selected,'2026-12-20',new Map(),[]);
-  const sample=appendAptMapSearchCandidates({...query,maximum:Infinity},{directory:[],prices:{}},intake);
-  assert.equal(sample.matched+sample.unranked.length,intake.directory.length);
-  const coverage=Object.fromEntries(['insufficient-metrics','outside-budget','no-comparable-area','no-sale','rental']
-    .map(reason=>[reason,sample.unranked.filter(x=>x.reason===reason).length]));
-  console.info('Operating artifact map search coverage, no cap, static sales evidence:',{matched:sample.matched,...coverage});
+  for(const maximum of [Infinity,100_000]) {
+    const sample=appendAptMapSearchCandidates({...query,maximum},{directory:[],prices:{}},intake);
+    assert.equal(sample.matched+sample.unranked.length,intake.directory.length);
+    const coverage=Object.fromEntries(['insufficient-metrics','outside-budget','no-comparable-area','no-sale','identity-hold','rental']
+      .map(reason=>[reason,sample.unranked.filter(x=>x.reason===reason).length]));
+    for(const id of ['A13402305','A13813006','A12009304']) {
+      assert.ok(sample.unranked.some(x=>x.complex.id===id&&x.reason==='identity-hold'&&!x.listing));
+      assert.equal(intake.prices[id],undefined);
+      assert.equal(intake.fallbackPrices[id],undefined);
+    }
+    console.info('Map search coverage, checked-in sale archives only:',{maximum,matched:sample.matched,...coverage});
+  }
 });

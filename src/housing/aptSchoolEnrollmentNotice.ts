@@ -9,6 +9,8 @@ type NoticeProvenance = {
   noticeNumber: string;
   noticeUrl: string;
   addressJoinUrl: string;
+  addressJoinEffectiveOn?: string;
+  addressJoinReference?: string;
 };
 type School = { id: string; name: string };
 type AssignedSchoolNotice = NoticeProvenance & {
@@ -183,12 +185,57 @@ const gwangmyeongSchoolNotices: Readonly<Partial<Record<string, readonly [string
   A10025038: ['512-0', 1500, 'B000024196', '빛가온초등학교'], // D55
 };
 
+
+// Enrollment is the district's final 2027 table (PDF p. 2); the building join is
+// the separately dated city ordinance annex, not a claim of a newer enactment.
+const guriNotice = {
+  academicYear: 2027,
+  confirmedAcademicYears: [2027],
+  publishedOn: '2026-12-04',
+  noticeNumber: '게시번호 1423174',
+  noticeUrl: 'https://www.goegn.kr/goegn/na/ntt/selectNttInfo.do?bbsId=9410&mi=15907&nttSn=1423174',
+  addressJoinUrl: 'https://www.law.go.kr/LSW/flDownload.do?gubun=ELIS&flSeq=148801197',
+  addressJoinEffectiveOn: '2024-12-26',
+  addressJoinReference: '구리시 조례 제2304호 별표',
+  coverage: 'residential-buildings',
+} as const;
+
+const galmaeElementary = { id: 'B000004628', name: '갈매초등학교' };
+const sanmaruElementary = { id: 'B000026779', name: '산마루초등학교' };
+function guriNoticeFor(school: School, first: number, count: number, distance: NonNullable<AssignedSchoolNotice['boundaryDistance']>): AssignedSchoolNotice {
+  return { ...guriNotice, school, buildings: Array.from({ length: count }, (_, index) => first + index),
+    boundaryDistance: { ...distance, schoolIdentitySource: 'https://www.data.go.kr/data/15021148/standard.do' } };
+}
+
+const guriSchoolNotices: Readonly<Partial<Record<string, {
+  parcel: string; homes: number; notice: AssignedSchoolNotice;
+}>>> = {
+  // 갈매동 631, 601–610동, 30–32통.
+  A10026043: { parcel: '631-0', homes: 1033,
+    notice: guriNoticeFor(galmaeElementary, 601, 10, suwonMappedBoundary(44.720, 679154814, 679155555, 3)) },
+  // 갈매동 651, 401–412동, 26–28통.
+  A10026867: { parcel: '651-0', homes: 1018,
+    notice: guriNoticeFor(galmaeElementary, 401, 12, suwonMappedBoundary(29.999, 679155553, 679155555, 3)) },
+  // 갈매동 569, 201–214동, 19–22통.
+  A10027267: { parcel: '569-0', homes: 1444,
+    notice: guriNoticeFor(sanmaruElementary, 201, 14, suwonMappedBoundary(176.615, 679174581, 679173492, 4)) },
+  // 갈매동 590, 301–314동, 11–14통.
+  A10027574: { parcel: '590-0', homes: 1075,
+    notice: guriNoticeFor(sanmaruElementary, 301, 14, suwonMappedBoundary(277.529, 679174583, 679173492, 4)) },
+};
+
 type ComplexIdentity = { id: string; lawd: string; parcel: string; homes: number };
 
 export function aptSchoolEnrollmentNotice(
   complex: ComplexIdentity, academicYear: number, building?: number,
 ): AptSchoolEnrollmentNotice | undefined {
   if (academicYear !== 2027) return undefined;
+  if (complex.lawd === '41310') {
+    const row = Object.hasOwn(guriSchoolNotices, complex.id) ? guriSchoolNotices[complex.id] : undefined;
+    if (!row || complex.parcel !== row.parcel || complex.homes !== row.homes
+        || (building !== undefined && !row.notice.buildings?.includes(building))) return undefined;
+    return structuredClone(row.notice);
+  }
   if (complex.lawd === '41210') {
     const row = Object.hasOwn(gwangmyeongSchoolNotices, complex.id) ? gwangmyeongSchoolNotices[complex.id] : undefined;
     if (!row || complex.parcel !== row[0] || complex.homes !== row[1] || building !== undefined) return undefined;

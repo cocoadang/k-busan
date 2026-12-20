@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import ApartmentBudgetSearch, { ApartmentSearchResultCard, RepresentativeSchoolDetail, SchoolEnrollmentNote, type Complex } from '../../apps/apt/screens/ApartmentBudgetSearch';
+import ApartmentBudgetSearch, { ApartmentSearchResultCard, MapSearchCandidates, RepresentativeSchoolDetail, SchoolEnrollmentNote, type Complex } from '../../apps/apt/screens/ApartmentBudgetSearch';
 import { findAptMatches, type SearchQuery } from '../housing/aptSearchMatches';
 import type { AptCommute, AptTransitNetwork } from '../housing/aptTransitRouting';
 import { aptSchoolEnrollmentNotice } from '../housing/aptSchoolEnrollmentNotice';
@@ -32,18 +32,18 @@ function render(offices: SearchQuery['workplaces'], routes: (AptCommute | null)[
   }));
 }
 
-test('search card shows score breakdown, both commutes and school radar without expanding', () => {
+test('search card shows price and area, score and concise commute lines without repeated sale or school details', () => {
   const html = render(workplaces, [route, { ...route, km: 27.2, minutes: 63, transfers: 1, boardings: {rail: 2, bus: 0} }], 2.7);
   assert.doesNotMatch(html, /<(details|summary)\b/);
   assert.match(html, /22억 8,000만 원/);
   assert.doesNotMatch(html, /왕십리행당 생활권/);
   assert.match(html, /전용 59\.97㎡/);
-  assert.match(html, /<time datetime="2026-12-01"[^>]*>실거래 · 2026-12-01<\/time>/i);
+  assert.doesNotMatch(html, /<time|실거래|2026-12-01/);
   assert.match(html, /view=map&amp;complex=A10026207&amp;area=59.97/);
   assert.match(html, /aria-label="종합 [\d.]+점"/);
   assert.match(html, /급지<\/dt>.*가격<\/dt>.*통근<\/dt>.*육각형<\/dt>/);
-  assert.match(html, /회사 1.*약 38분.*환승 없음.*회사 2.*약 63분.*환승 1회/);
-  assert.match(html, /통근 40.5점/);
+  assert.match(html, /회사 1.*약 38분.*지하철.*회사 2.*약 63분.*지하철/);
+  assert.doesNotMatch(html, /6\.5km|27\.2km|승차 11분|대기 4분|환승 없음|환승 1회|통근 40\.5점/);
   assert.doesNotMatch(html, /[−-]\d+(?:\.\d+)?점|탑승 감점/);
   assert.match(html, /aria-label="브역대신평초 6각형:[^"]*초등학교 6\/10"/);
   assert.match(html, /<text[^>]*>초 6<\/text>/);
@@ -60,13 +60,14 @@ test('an unknown commute is omitted and no workplace shows only applicable score
   assert.match(html, /6각형:.*초등학교 6\/10/);
 });
 
-test('an incomplete provider result keeps raw duration and transfer details but no commute points', () => {
+test('an incomplete provider result keeps concise time and mode but no commute points', () => {
   const html = render(workplaces, [{ ...route, boardings: undefined }, null], undefined, {
     updatedOn: '', stations: [[37.55, 127.04], workplaces[1].place.coordinates],
     lines: [], edges: [[0, 1, 0]],
   });
-  assert.match(html, /약 38분.*환승 없음.*승차 횟수 미확인 · 점수 제외/);
-  assert.match(html, /추정 경로 · 점수 제외/);
+  assert.match(html, /약 38분.*지하철/);
+  assert.match(html, /지하철 · 추정/);
+  assert.doesNotMatch(html, /환승 없음|승차 횟수 미확인|점수 제외|6\.5km/);
   assert.doesNotMatch(html, /통근<\/dt>/);
   assert.match(html, /확인 항목 배점 50점/);
   assert.doesNotMatch(html, /통근 [0-9.]+점/);
@@ -74,12 +75,13 @@ test('an incomplete provider result keeps raw duration and transfer details but 
 
 test('provider time from a substituted complex center is still shown but does not score', () => {
   const html = render(workplaces, [{ ...route, centerFallback: true }, null]);
-  assert.match(html, /약 38분.*단지 중심점 기준 · 점수 제외/);
+  assert.match(html, /약 38분.*지하철 · 추정/);
+  assert.doesNotMatch(html, /단지 중심점 기준|점수 제외/);
   assert.doesNotMatch(html, /통근<\/dt>/);
   assert.match(html, /확인 항목 배점 50점/);
 });
 
-test('a verified individual trip still shows its own score when it cannot enter the common ranking', () => {
+test('a verified individual trip remains concise when it cannot enter the common ranking', () => {
   const price = ['2026-12-01', 59.97, 228000, 8] as const;
   const second = { ...complex, id: 'A10026208', name: '비교 단지' };
   const matches = findAptMatches({ minimum: 0, maximum: 250000, workplaces },
@@ -87,12 +89,13 @@ test('a verified individual trip still shows its own score when it cannot enter 
     null, new Map([[complex.id, [route, null]]]));
   const match = matches.find(m => m.complex.id === complex.id)!;
   const html = renderToStaticMarkup(createElement(ApartmentSearchResultCard, { match, rank: 1, workplaces }));
-  assert.match(html, /통근 40.5점 · 순위 미반영/);
+  assert.match(html, /약 38분.*지하철/);
+  assert.doesNotMatch(html, /통근 40\.5점|순위 미반영/);
   assert.doesNotMatch(html, /통근<\/dt>/);
   assert.match(html, /확인 항목 배점 50점/);
 });
 
-test('school detail shared by search and map shows one metric while retaining assignment provenance', () => {
+test('school reference and official assignment remain on the map but not duplicated on search cards', () => {
   for (const [id, parcel, homes, visible, hidden] of [
     ['A10020620', '683-0', 2633, '247m', '503m'],
     ['A10025188', '487-22', 1774, '229m', '407m'],
@@ -105,7 +108,8 @@ test('school detail shared by search and map shows one metric while retaining as
     const search = renderToStaticMarkup(createElement(ApartmentSearchResultCard, { match, rank: 1, workplaces: [] }));
     const marketDetail = renderToStaticMarkup(createElement('div', null,
       createElement(SchoolEnrollmentNote, { notice, representative:grade }), createElement(RepresentativeSchoolDetail, { grade, notice })));
-    for (const html of [search, marketDetail]) {
+    assert.doesNotMatch(search, /대표 초등학교|공식 학구도|교육지원청 통학구역 안내|247m|229m/);
+    for (const html of [marketDetail]) {
       assert.equal(html.split(visible).length - 1, 1);
       assert.ok(!html.includes(hidden));
       assert.match(html, /공식 학구도|교육지원청 통학구역 안내/);
@@ -132,7 +136,8 @@ test('Gracium preserves its dated split assignment separately from the single es
   const search = renderToStaticMarkup(createElement(ApartmentSearchResultCard, { match, rank: 1, workplaces: [] }));
   const marketDetail = renderToStaticMarkup(createElement('div', null,
     createElement(SchoolEnrollmentNote, { reviewed, representative:grade }), createElement(RepresentativeSchoolDetail, { grade })));
-  for (const html of [search, marketDetail]) {
+  assert.doesNotMatch(search, /서울고덕초등학교|66m|주소별 배정이 다릅니다/);
+  for (const html of [marketDetail]) {
     assert.match(html, /2026\.09\.20 학구도 기준\) · 주소별 배정이 다릅니다/);
     assert.doesNotMatch(html, /서울강덕초/);
     assert.match(html, /서울고덕초등학교 · 66m/);
@@ -141,7 +146,7 @@ test('Gracium preserves its dated split assignment separately from the single es
   }
 });
 
-test('ranking hides unavailable score components and axes but keeps available detail outside the rank', () => {
+test('ranking hides unavailable score components and does not add school detail to results', () => {
   const schoolGrade = { grade: 4, score: 8, label: '학교 · 경계 직선거리 247m' };
   const a: Complex = {...complex, grades: [...complex.grades.slice(0,5),schoolGrade]};
   const b: Complex = {...complex,id:'empty',grades:[...complex.grades.slice(0,5),{grade:null,score:null}]};
@@ -151,7 +156,7 @@ test('ranking hides unavailable score components and axes but keeps available de
   const html = renderToStaticMarkup(createElement(ApartmentSearchResultCard, {match:visible,rank:1,workplaces:[]}));
   assert.match(html, /확인 항목 배점 46.7점/);
   assert.doesNotMatch(html, /초등학교 [^"]*\/10|<text[^>]*>초 |급지<\/dt>|미확인/);
-  assert.match(html, /학교 · 247m/);
+  assert.doesNotMatch(html, /학교 · 247m/);
   assert.doesNotMatch(html, /직선거리|거리 출처/);
 
   const unknown: Complex = {...complex,grades:complex.grades.map(()=>({grade:null,score:null}))};
@@ -199,4 +204,46 @@ test('the purchase cap and loan calculator share the single Apt search form', ()
   assert.match(form, /최대 매매가 \(억 원\)[\s\S]*대출금 \(억 원\)[\s\S]*원리금 계산[\s\S]*아파트 찾기/);
   assert.match(form, /<details[^>]*><summary[^>]*>원리금 계산<\/summary>/);
   assert.doesNotMatch(form, /계산 조건 ·|총이자|고정금리·원리금균등 가정입니다/);
+});
+
+test('mixed-management name, home count, sale and route data survive ranked and unranked card formatting', () => {
+  const id='A13984005';
+  const school={grade:4,score:8,label:'서울한천초등학교 · 경계 직선거리 142m',
+    source:'https://www.openstreetmap.org/way/548930503'};
+  const candidate: Complex={...complex,id,name:'관리 원본 명칭',homes:685,grades:[...complex.grades.slice(0,5),school]};
+  const price=['2026-11-17',50.14,99500,5] as const;
+  const [match]=findAptMatches({minimum:0,maximum:100000,workplaces:[]},
+    {directory:[candidate],prices:{[id]:[[...price]]}});
+  assert.deepEqual(match.listing.slice(0,3),price.slice(0,3));
+  const ranked=renderToStaticMarkup(createElement(ApartmentSearchResultCard,{match,rank:1,workplaces:[]}));
+  assert.match(ranked,/월계미성아파트/);
+  assert.match(ranked,/685세대/);
+  assert.match(ranked,/초등학교 8\/10/);
+  assert.doesNotMatch(ranked,/통합 관리|서울한천초등학교|548930503/);
+  assert.match(renderToStaticMarkup(createElement(RepresentativeSchoolDetail,{grade:school})),/openstreetmap.org\/way\/548930503.*서울한천초등학교/);
+
+  // Both price-available supplemental result reasons reuse the ranked price row,
+  // even when the retained source sale was outside the recent window.
+  const unranked=renderToStaticMarkup(createElement(MapSearchCandidates,{directory:[candidate],rows:[
+    {complex:candidate,reason:'insufficient-metrics',listing:[...price],usesOlderSale:true},
+    {complex:{...candidate,id:'A10001682'},reason:'outside-budget',listing:[...price],usesOlderSale:false},
+  ]}));
+  for(const page of [ranked,unranked]){
+    assert.match(page,/9억 9,500만 원/);
+    assert.match(page,/전용 50\.14㎡/);
+    assert.doesNotMatch(page,/실거래|2026-11-17|<time\b/);
+  }
+});
+
+test('fixed hub labels retain the concise source-backed estimate marker and no breakdown',()=>{
+  const hubs: SearchQuery['workplaces']=[
+    {number:1,place:{hub:'gangnam',label:'강남역 기준',address:'',coordinates:[37.498,127.0276]}},
+    {number:2,place:{hub:'jongno',label:'종각역 기준',address:'',coordinates:[37.5702,126.9822]}},
+  ];
+  const [match]=findAptMatches({minimum:0,maximum:250000,workplaces:hubs},
+    {directory:[complex],prices:{[complex.id]:[['2026-12-01',59.97,228000,8]]}});
+  const commutes: AptCommute[]=[{...route,source:undefined,minutes:61,km:21,duration:{walking:9,rail:38,transfer:9,waiting:4}},{...route,source:undefined,minutes:39}];
+  const html=renderToStaticMarkup(createElement(ApartmentSearchResultCard,{match:{...match,commutes},rank:1,workplaces:hubs}));
+  assert.match(html,/강남역 기준.*약 61분.*지하철 · 추정.*종각역 기준.*약 39분.*지하철 · 추정/);
+  assert.doesNotMatch(html,/21\.0km|도보 9분|승차 38분|환승 9분|대기 4분|자료 기반 추정/);
 });

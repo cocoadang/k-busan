@@ -9,11 +9,11 @@ import { WorkplaceField, type WorkplaceInput } from './AptWorkplaceField';
 import { appendAptMapSearchCandidates, aptMeasuredOriginGroups, estimateAptMortgage, findAptMatches, parseAptPurchaseCap, type AptSearchFeed, type AptMapSearchFeed, type AptMapSearchCandidate, type AptUnitType, type SearchQuery } from '../../../src/housing/aptSearchMatches';
 import type { AptCommute, AptTransitNetwork } from '../../../src/housing/aptTransitRouting';
 import { aptWorkplaceHubForText, kakaoOfficeSelection, restoreAptOfficeOrder } from '../../../src/housing/aptWorkplaceHubs';
-import { rankingAptCommuteScore, verifiedAptCommuteScore, type AptRecommendationTiers } from '../../../src/housing/aptWorkplaceRanking';
+import type { AptRecommendationTiers } from '../../../src/housing/aptWorkplaceRanking';
 import apartmentDetails from '../../../src/housing/aptCardDetails.json';
 import { aptOfficialComplexFacts } from '../../../src/housing/aptOfficialComplexFacts';
 import { mixedTenureHouseholds, usesMixedTenureResidentialRegister } from '../../../src/housing/aptMixedTenure';
-import { aptComplexGroup, aptDisplayName } from '../../../src/housing/aptComplexNames';
+import { aptDisplayName } from '../../../src/housing/aptComplexNames';
 
 type Grades = AptLocationGrade[];
 export type Complex = { catalogJointSchool2027?: AptCatalogJointSchool2027; schoolEnrollment2027?: AptSchoolEnrollmentNotice; reviewedSchoolAssignment?: AptReviewedSchoolAssignment; marketOnly?: boolean; id: string; name: string; dong: string; district: string; region: string; livingArea?: string; homes: number; address: string; approvalDate?: string | null; coordinates?: [number, number]; routeEntrances?: [number, number][]; outline?: AptOutline; outlineSource?: AptOutlineSource; outlineReference?: string; unitTypes?: AptUnitType[]; details?: CardDetails; grades: Grades };
@@ -21,32 +21,6 @@ export type SearchFeed = AptSearchFeed<Complex> & { revision?: string; mapSearch
 type TierFeed = { revision: string; tiers: AptRecommendationTiers };
 const pageSize = 24;
 const commuteMode = { rail: '지하철', walk: '도보', bus: '버스', mixed: '지하철·버스' };
-function commuteDetails(trip: AptCommute | null, includedInRanking: boolean) {
-  if (!trip) return '';
-  const times = [trip.km.toFixed(1) + 'km'];
-  if (trip.duration) times.push(...[
-    ['도보', trip.duration.walking], ['승차', trip.duration.rail],
-    [trip.source === 'kakao' ? '환승 도보' : '환승', trip.duration.transfer], ['대기', trip.duration.waiting],
-  ].filter(([, minutes]) => Number(minutes) > 0).map(([label, minutes]) => `${label} ${Math.round(Number(minutes))}분`));
-  const transfers = trip.transfers ?? trip.railTransfers;
-  if (transfers !== undefined) {
-    if (trip.mode === 'mixed' && trip.railTransfers === 0 && transfers) {
-      times.push(`환승 ${transfers}회 (지하철끼리 환승 없음)`);
-    } else if (trip.mode === 'rail') {
-      times.push(transfers ? `환승 ${transfers}회` : '환승 없음');
-    } else {
-      times.push(transfers ? `환승 ${transfers}회` : '환승 없음');
-    }
-  }
-  if (trip.comparedEntrances && trip.comparedEntrances > 1) times.push(`출입구 ${trip.comparedEntrances}곳 비교`);
-  const score = rankingAptCommuteScore(trip);
-  const evidence = score && !verifiedAptCommuteScore(trip) ? ' · 자료 기반 추정' : '';
-  times.push(score ? `통근 ${formatScore(score.points)}점${evidence}${includedInRanking ? '' : ' · 순위 미반영'}`
-    : trip.centerFallback ? '단지 중심점 기준 · 점수 제외'
-      : trip.source === 'kakao' ? '승차 횟수 미확인 · 점수 제외' : '추정 경로 · 점수 제외');
-  return times.join(' · ');
-}
-
 const formatScore = (points: number) => points.toLocaleString('ko-KR', { maximumFractionDigits: 1 });
 
 export const formatPrice = (price: number) => {
@@ -219,12 +193,19 @@ export function LocationRadar({ grades, compact = false, rankingAxes }: { grades
   </div>;
 }
 
+function SearchResultPrice({ area, price }: {area: number; price: number}) {
+  return <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 tabular-nums">
+    <strong className="whitespace-nowrap text-base">{formatPrice(price)}</strong>
+    <span className="text-xs text-slate-600">전용 {area}㎡</span>
+  </div>;
+}
+
 type AptSearchMatch = ReturnType<typeof findAptMatches<Complex>>[number];
 
 export function ApartmentSearchResultCard({ match, workplaces, rank }: {
   match: AptSearchMatch; workplaces: SearchQuery['workplaces']; rank: number;
 }) {
-  const { complex, listing: [date, area, price], commutes, points, priceUsesResultMaximum, priority, usesOlderSale, tier, commuteComparison, locationComparison } = match;
+  const { complex, listing: [, area, price], commutes, points, priceUsesResultMaximum, priority, tier, locationComparison } = match;
   const name = aptDisplayName(complex);
   const showScore = points.verifiedWeight > 0;
   const showMaximum = points.verifiedWeight < 100;
@@ -246,18 +227,14 @@ export function ApartmentSearchResultCard({ match, workplaces, rank }: {
           <a className="min-w-0 break-keep py-0.5 text-blue-800 [overflow-wrap:anywhere] hover:underline" href={`/?view=map&complex=${encodeURIComponent(complex.id)}&area=${area}`}>{name}</a>
         </h3>
         <p className="mt-0.5 text-xs tabular-nums text-slate-600">
-          {complex.homes.toLocaleString('ko-KR')}세대{aptComplexGroup(complex.id) ? ' · 통합 관리' : ''}
+          {complex.homes.toLocaleString('ko-KR')}세대
         </p>
       </div>
       {showScore && <div role="group" className="whitespace-nowrap text-right leading-none text-blue-900" aria-label={showMaximum ? `확인 점수 ${formatScore(priority)}점, 확인 항목 배점 ${formatScore(points.verifiedWeight)}점` : `종합 ${formatScore(priority)}점`}>
         <strong className="text-lg tabular-nums">{formatScore(priority)}</strong><span className="ml-0.5 text-xs">{showMaximum ? `/${formatScore(points.verifiedWeight)}점` : '점'}</span>
       </div>}
     </div>
-    <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 tabular-nums">
-      <strong className="whitespace-nowrap text-base">{formatPrice(price)}</strong>
-      <span className="text-xs text-slate-600">전용 {area}㎡</span>
-      <time dateTime={date} className="text-xs text-slate-600">{usesOlderSale ? '이전 실거래' : '실거래'} · {date}</time>
-    </div>
+    <SearchResultPrice area={area} price={price} />
     {scoredComponents.length > 0 && <dl aria-label="종합 점수 구성" className="mt-1.5 flex flex-wrap gap-1.5 text-xs tabular-nums">
       {scoredComponents.map(([label, value, title]) => <div key={label} title={title} className="inline-flex items-baseline gap-1 rounded-md bg-slate-100 px-1.5 py-0.5">
         <dt className="text-slate-700">{label}</dt>
@@ -269,21 +246,19 @@ export function ApartmentSearchResultCard({ match, workplaces, rank }: {
         {workplaces.map(({ number, place }, index) => {
           const trip = commutes[index];
           if (!trip) return null;
-          return <div key={number} className="min-w-0">
-            <dt title={place.address || place.label} className="flex flex-wrap items-baseline gap-x-1.5 font-semibold text-slate-800">
-              <span className="whitespace-nowrap">{place.hub ? place.label : `회사 ${number}`}</span>
-              <span className="whitespace-nowrap tabular-nums text-blue-800">{`약 ${Math.round(trip.minutes)}분`}</span>
-              <span className="font-normal text-slate-600">{commuteMode[trip.mode]}{trip.source === 'kakao' ? '' : ' · 추정'}</span>
+          return <div key={number} className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
+            <dt title={place.address || place.label} className="whitespace-nowrap font-semibold text-slate-800">
+              {place.hub ? place.label : `회사 ${number}`}
             </dt>
-            <dd className="mt-0.5 break-keep leading-snug tabular-nums text-slate-700">{commuteDetails(trip, commuteComparison[index])}</dd>
+            <dd className="flex flex-wrap items-baseline gap-x-1.5">
+              <span className="whitespace-nowrap font-semibold tabular-nums text-blue-800">{`약 ${Math.round(trip.minutes)}분`}</span>
+              <span className="text-slate-600">{commuteMode[trip.mode]}{trip.source === 'kakao' && !trip.centerFallback ? '' : ' · 추정'}</span>
+            </dd>
           </div>;
         })}
       </dl>}
       {showRadar && <LocationRadar grades={complex.grades} compact rankingAxes={locationComparison} />}
     </div>}
-    <CatalogJointSchoolNote notice={complex.catalogJointSchool2027} />
-    <SchoolEnrollmentNote notice={complex.schoolEnrollment2027} reviewed={complex.reviewedSchoolAssignment} representative={complex.grades[5]} />
-    <RepresentativeSchoolDetail grade={complex.grades[5]} notice={complex.schoolEnrollment2027} reviewed={complex.reviewedSchoolAssignment} />
   </li>;
 }
 
@@ -335,7 +310,7 @@ const mapCandidateSections = [
 
 const mapSearchAxisLabels=['브랜드','역세권','세대수','연식','지형','초등학교'];
 
-function MapSearchCandidates({rows,directory}:{rows:AptMapSearchCandidate<Complex>[];directory:Complex[]}) {
+export function MapSearchCandidates({rows,directory}:{rows:AptMapSearchCandidate<Complex>[];directory:Complex[]}) {
   const [lookup,setLookup]=useState('');
   if(!directory.length)return null;
   const normalize=(value:string)=>value.toLowerCase().replace(/\s+/g,'');
@@ -358,14 +333,14 @@ function MapSearchCandidates({rows,directory}:{rows:AptMapSearchCandidate<Comple
       return <details key={reason} className="rounded-lg border border-slate-200 p-3">
         <summary className="cursor-pointer text-sm font-semibold text-slate-900">{title} {items.length}곳</summary>
         <ul className="mt-2 grid gap-1 sm:grid-cols-2">
-          {items.map(({complex,listing,usesOlderSale,missingAxes,identityHold})=><li key={complex.id} className="min-w-0 border-t border-slate-100 px-1 py-2 text-xs">
+          {items.map(({complex,listing,missingAxes,identityHold})=><li key={complex.id} className="min-w-0 border-t border-slate-100 px-1 py-2 text-xs">
             <a href={'/?view=map&complex='+encodeURIComponent(complex.id)} className="break-keep font-semibold text-blue-800 underline-offset-2 hover:underline">
               {complex.name} <span className="font-normal">지도 보기</span>
             </a>
             <p className="break-words text-slate-600">{complex.address}</p>
             {missingAxes&&<p className="mt-0.5 text-slate-600">비교 자료 부족: {missingAxes.map(axis=>mapSearchAxisLabels[axis]).join(' · ')}</p>}
             {identityHold&&<p className="mt-0.5 text-slate-600"><a href={identityHold.source} className="underline">서울시 자료</a>와 지도 목록의 세대수 범위가 달라 가격 비교에서 제외했습니다.</p>}
-            {listing&&<p className="mt-0.5 text-slate-700">{usesOlderSale?'이전 실거래':'실거래'} · {listing[0]} · {listing[1]}㎡ · {(listing[2]/10_000).toLocaleString('ko-KR',{maximumFractionDigits:4})}억 원</p>}
+            {listing&&<SearchResultPrice area={listing[1]} price={listing[2]} />}
           </li>)}
         </ul>
       </details>;
@@ -524,6 +499,7 @@ export default function ApartmentBudgetSearch() {
                 </Fragment>)}
               </ol>
             </section>) : feed && <p className="mt-4 text-sm text-slate-700">현재 조건에서 비교 가능한 추천 단지가 없습니다.</p>}
+            {matches.length > 0 && <p className="mt-3 text-xs text-slate-500"><a className="hover:underline" href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></p>}
             {pageCount > 1 && <nav className="mt-5 flex items-center justify-center gap-4 text-sm" aria-label="검색 결과 페이지">
               <button type="button" disabled={page === 1} onClick={() => setPage(page - 1)}
                 className="rounded border border-slate-300 px-3 py-1.5 disabled:opacity-40">이전</button>

@@ -295,6 +295,51 @@ def verify_gwangmyeong_final_school_assignments(rows):
                 f"Split Gwangmyeong complex must not be assigned as a whole estate: {apt_id}")
 
 
+# Four exact newer final notices supersede the old 2026 polygon-derived assignment
+# in the public response. They have independent address-join and boundary sources.
+GURI_FINAL_2027 = {
+    "A10026043": ("631-0", 1033, "B000004628", "갈매초등학교", 601, 610, 44.720, 8, 679154814, 679155555, 3),
+    "A10026867": ("651-0", 1018, "B000004628", "갈매초등학교", 401, 412, 29.999, 8, 679155553, 679155555, 3),
+    "A10027267": ("569-0", 1444, "B000026779", "산마루초등학교", 201, 214, 176.615, 8, 679174581, 679173492, 4),
+    "A10027574": ("590-0", 1075, "B000026779", "산마루초등학교", 301, 314, 277.529, 6, 679174583, 679173492, 4),
+}
+
+
+def verify_guri_final_school_boundaries(rows):
+    for apt_id, expected in GURI_FINAL_2027.items():
+        parcel, homes, school_id, school, first, last, metres, score, apartment_way, school_way, version = expected
+        row = rows[apt_id]
+        notice = row.get("schoolEnrollment2027") or {}
+        source = f"https://www.openstreetmap.org/way/{school_way}"
+        outline = f"https://www.openstreetmap.org/way/{apartment_way}"
+        require((row.get("lawd"), row.get("parcel"), row.get("homes")) == ("41310", parcel, homes)
+                and row.get("reviewedSchoolAssignment") is None,
+                f"Guri final school identity did not supersede the old map snapshot for {apt_id}")
+        require(notice == {
+            "academicYear": 2027, "confirmedAcademicYears": [2027], "publishedOn": "2026-12-04",
+            "noticeNumber": "게시번호 1423174",
+            "noticeUrl": "https://www.goegn.kr/goegn/na/ntt/selectNttInfo.do?bbsId=9410&mi=15907&nttSn=1423174",
+            "addressJoinUrl": "https://www.law.go.kr/LSW/flDownload.do?gubun=ELIS&flSeq=148801197",
+            "addressJoinEffectiveOn": "2024-12-26", "addressJoinReference": "구리시 조례 제2304호 별표",
+            "coverage": "residential-buildings", "buildings": list(range(first, last + 1)),
+            "school": {"id": school_id, "name": school},
+            "boundaryDistance": {
+                "basis": "mapped-boundary-to-boundary", "metres": metres, "projection": "EPSG:5186",
+                "checkedOn": "2026-12-20", "apartmentBoundarySource": "osm",
+                "apartmentBoundaryReference": outline, "schoolBoundarySource": source,
+                "schoolBoundaryVersion": version,
+                "schoolIdentitySource": "https://www.data.go.kr/data/15021148/standard.do",
+            },
+        }, f"Guri source dates, exact building scope or geometry mismatch for {apt_id}")
+        grade = row["grades"][5]
+        require(grade.get("distanceBasis") == "boundary" and grade.get("schoolDistanceMetres") == metres
+                and grade.get("score") == score and grade.get("source") == source
+                and not grade.get("schoolProximity") and not grade.get("adjacentSchool") and grade.get("crossings") is None
+                and grade.get("label", "").startswith(f"{school} · 지도 경계 최단 직선거리 {round(metres)}m")
+                and "통학로·횡단 미확인" in grade.get("label", ""),
+                f"Guri assigned-school mapped-boundary fallback mismatch for {apt_id}")
+
+
 def verify_official_school_zone_matches(rows, evidence):
     provenance = evidence["provenance"]
     complexes = evidence["complexes"]
@@ -303,7 +348,7 @@ def verify_official_school_zone_matches(rows, evidence):
             "Official school-zone snapshot has an unexpected source coverage count")
     expected = {
         apt_id for apt_id, (lawd, parcel, homes, _, _) in complexes.items()
-        if apt_id not in SUWON_FINAL_2027 and apt_id not in GWANGMYEONG_FINAL_2027 and apt_id in rows and rows[apt_id]["lawd"] == lawd and rows[apt_id]["parcel"] == parcel
+        if apt_id not in SUWON_FINAL_2027 and apt_id not in GWANGMYEONG_FINAL_2027 and apt_id not in GURI_FINAL_2027 and apt_id in rows and rows[apt_id]["lawd"] == lawd and rows[apt_id]["parcel"] == parcel
         and rows[apt_id]["homes"] == homes
     }
     published = {
@@ -615,7 +660,7 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
                              "src/housing/aptHexAccess.20261209.json").read_text(encoding="utf-8"))
     for apt_id, (school_name, meters, _, source, _school_id, expected_score) in boundary_distances.items():
         # Approved overrides were independently verified above; do not require the superseded raw distance here.
-        if apt_id not in by_id or apt_id in school_neighbours or apt_id in reviewed_eight or apt_id in SUWON_FINAL_2027:
+        if apt_id not in by_id or apt_id in school_neighbours or apt_id in reviewed_eight or apt_id in SUWON_FINAL_2027 or apt_id in GURI_FINAL_2027:
             continue
         if apt_id in REPRESENTATIVE_SCHOOL_IDS:
             verify_representative_school(by_id[apt_id])
@@ -793,6 +838,8 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     verify_suwon_final_school_boundaries(map_by_id)
     verify_gwangmyeong_final_school_assignments(by_id)
     verify_gwangmyeong_final_school_assignments(map_by_id)
+    verify_guri_final_school_boundaries(by_id)
+    verify_guri_final_school_boundaries(map_by_id)
     school_zone_evidence = json.loads((Path(__file__).resolve().parents[1] /
                                         "src/housing/aptOfficialSchoolZoneMatch.20260920.json").read_text(encoding="utf-8"))
     search_school_zones = verify_official_school_zone_matches(by_id, school_zone_evidence)

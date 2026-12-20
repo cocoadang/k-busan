@@ -836,6 +836,8 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     require({row["id"] for row in map_directory["directory"]} == set(by_id) and "prices" not in map_directory,
             "Apt map directory is incomplete or contains transaction history")
     map_by_id = {row["id"]: row for row in map_directory["directory"]}
+    require(all(by_id[apt_id].get("unitTypes") == row.get("unitTypes") for apt_id, row in map_by_id.items()),
+            "Verified apartment unit types differ between search and map")
     verify_suwon_final_school_boundaries(by_id)
     verify_suwon_final_school_boundaries(map_by_id)
     verify_gwangmyeong_final_school_assignments(by_id)

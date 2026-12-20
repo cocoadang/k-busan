@@ -1,0 +1,96 @@
+{
+  "area": "과천",
+  "receipts": [
+    {
+      "source": "https://rt.molit.go.kr/pt/xls/xls.do",
+      "dataset": "apartment_ordinary_sale",
+      "queryScope": "city_all_dongs_unfiltered",
+      "region": "경기도 과천시",
+      "start": "2007-01-01",
+      "end": "2007-12-31",
+      "retrievedAt": "2026-12-21T00:01:26+09:00",
+      "sha256": "325d47bf19bc999296e1ef540788c9cd1e8bfe76029d86372f7874767b45306c",
+      "exportedRows": 10,
+      "firstContract": "2007-01-04",
+      "lastContract": "2007-08-17"
+    },
+    {
+      "source": "https://rt.molit.go.kr/pt/xls/xls.do",
+      "dataset": "apartment_ordinary_sale",
+      "queryScope": "city_all_dongs_unfiltered",
+      "region": "경기도 과천시",
+      "start": "2008-01-01",
+      "end": "2008-12-31",
+      "retrievedAt": "2026-12-21T00:01:18+09:00",
+      "sha256": "14639a5a22c4204d538de833515e74faa8248c6699fdffb875b8fcb5da286342",
+      "exportedRows": 71,
+      "firstContract": "2008-07-01",
+      "lastContract": "2008-12-31"
+    }
+  ],
+  "verifiedEmptyWindows": [
+    {
+      "label": "2008-03",
+      "start": "2007-10-01",
+      "end": "2008-03-31",
+      "exportedRows": 0
+    },
+    {
+      "label": "2008-06",
+      "start": "2008-01-01",
+      "end": "2008-06-30",
+      "exportedRows": 0
+    }
+  ],
+  "status": "withheld_without_a_matching_official_ordinary_sale",
+  "crossChecks": [
+    {
+      "source": "https://map.gg.go.kr/rtlp/selectRtlpView.do",
+      "publisher": "경기도 부동산포털",
+      "dataset": "apartment_ordinary_sale",
+      "scope": "year_dong_unfiltered",
+      "transactionDongs": {
+        "2007": {
+          "중앙동": 1,
+          "별양동": 4,
+          "부림동": 4,
+          "원문동": 1
+        },
+        "2008": {
+          "중앙동": 5,
+          "별양동": 17,
+          "부림동": 17,
+          "원문동": 32
+        }
+      },
+      "exampleMatchingSale": {
+        "complex": "래미안에코팰리스",
+        "date": "2008-09-09",
+        "areaSquareMetres": 84.95,
+        "priceTenThousandWon": 78000
+      },
+      "result": "Current official annual totals and contract months for the four transaction dongs agree with the ministry export."
+    },
+    {
+      "source": "https://www.aptbong.com/apt/410000000/412900000?year=2008",
+      "publisher": "아파트봉",
+      "dataset": "secondary_apartment_sale_archive",
+      "exampleUnmatchedListing": {
+        "complex": "래미안에코팰리스",
+        "start": "2008-06-21",
+        "end": "2008-06-30",
+        "areaSquareMetres": 128.58,
+        "priceTenThousandWon": 180000
+      },
+      "result": "The historical listing differs from both current public government views and supplies a ten-day interval. The historical Flow series leaves these windows empty."
+    },
+    {
+      "source": "https://www.budongsantong.com/apartment/gyeonggi/gwacheon-si/a-4061539846099461",
+      "publisher": "부동산통",
+      "dataset": "secondary_apartment_sale_archive",
+      "complex": "래미안에코팰리스",
+      "firstIndexedTransaction": "2008-09-09",
+      "result": "This MOLIT-derived listing agrees with the September first transaction in the current public government views."
+    }
+  ]
+}

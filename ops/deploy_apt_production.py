@@ -817,6 +817,16 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     require(tier_recommendations["revision"] == tier_map["revision"]
             and not (rental_ids & set(tier_recommendations["tiers"])),
             "Rental-only apartments must not receive a recommendation tier")
+    assigned_rows = [(name, tier["score"], member) for name, tier in tier_rows.items()
+                     for member in tier["assignedMembers"]]
+    assigned_from_map = {member["id"]: {"name": name, "rank": score}
+                         for name, score, member in assigned_rows}
+    require(len(assigned_rows) == len(assigned_from_map)
+            and assigned_from_map == tier_recommendations["tiers"]
+            and all(member["id"] in by_id and member["name"] == by_id[member["id"]]["name"]
+                    and score is not None for _, score, member in assigned_rows)
+            and any(len(tier["assignedMembers"]) > 5 for tier in tier_rows.values()),
+            "Apt tier member lists must resolve to the same scored complexes as the search feed")
     require(tier_map.get("representativeSeparationMetres") == 2000
             and tier_map.get("representativePriceRatio") == 1.75
             and tier_map.get("representativeHouseholdRatio") == 6.5,
@@ -1407,6 +1417,19 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
             and ("과천", "2006-02") in reviewed_windows
             and all(("방배", label) in reviewed_windows for label in ("2006-02", "2011-12", "2012-09", "2013-06")),
             "Historical Flow must provide same-window Gwacheon and Bangbae observations")
+    recent_gap_reviews = {("방배", "2022-12"), ("방배", "2023-03"),
+                          ("성수", "2008-03"), ("청계", "2022-09"), ("위례", "2015-06"), ("둔촌", "2022-12")}
+    require(recent_gap_reviews <= reviewed_windows.keys(),
+            "Verified ordinary sales are missing from the repaired Flow windows")
+    late_bangbae = reviewed_windows["방배", "2022-12"]
+    require(late_bangbae["point"][1] == 4
+            and {sample[1] for sample in late_bangbae["sample"]} == {"방배1차현대홈타운", "방배삼호1차"},
+            "December 2022 Bangbae must show its actual verified alternative complexes")
+    gwacheon_no_sales = {"2008-03", "2008-06"}
+    require(all(("과천", label) not in reviewed_windows for label in gwacheon_no_sales)
+            and all(filled["areas"]["과천"]["points"][index] is None
+                    for index, period in enumerate(filled["periods"]) if period["label"] in gwacheon_no_sales),
+            "Gwacheon windows with no current official ordinary-sale records must remain empty")
     require(reviewed_windows["과천", "2006-02"]["point"][1] == 1
             and reviewed_windows["과천", "2006-02"]["sample"][0][2] == 1110
             and "주공4" in reviewed_windows["과천", "2006-02"]["sample"][0][1],

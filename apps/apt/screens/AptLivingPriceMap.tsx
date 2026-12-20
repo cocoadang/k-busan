@@ -353,6 +353,27 @@ export function AptTierRepresentativeList({ rows, unpriced = [], price, active }
   </section>;
 }
 
+export function AptTierAssignedMembers({ area, members }: { area: string; members: Row['assignedMembers'] }) {
+  if (!members.length) return null;
+  const preview = members.slice(0, 3);
+  const remaining = members.slice(preview.length);
+  const link = ({ id, name, homes }: Row['assignedMembers'][number]) => <li key={id} className="flex items-baseline justify-between gap-2 px-2 py-1.5">
+    <a className="min-w-0 break-words font-medium text-blue-800 underline" href={`/?view=map&complex=${encodeURIComponent(id)}`}>{name}</a>
+    {!!homes && <span className="shrink-0 tabular-nums text-slate-600">{homes.toLocaleString('ko-KR')}세대</span>}
+  </li>;
+  const heading = `${area} 생활권 배정 단지`;
+  return <section key={area} aria-label={heading} className="mt-3 border-t border-slate-200 px-2 pt-2">
+    <h4 className="text-sm font-semibold text-slate-900">{heading} {members.length}곳</h4>
+    <ul className="mt-1 divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white text-xs">
+      {preview.map(link)}
+    </ul>
+    {!!remaining.length && <details className="mt-1">
+      <summary className="cursor-pointer rounded px-2 py-2 text-xs font-medium text-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700">나머지 {remaining.length}곳</summary>
+      <ul className="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white text-xs">{remaining.map(link)}</ul>
+    </details>}
+  </section>;
+}
+
 export default function AptLivingPriceMap() {
   const [feed,setFeed] = useState<PriceFeed|null>(null);
   const [error,setError] = useState(false);
@@ -413,9 +434,10 @@ export default function AptLivingPriceMap() {
         {mobileSearch ? <X aria-hidden="true" className="size-5"/> : <Search aria-hidden="true" className="size-5"/>}
       </button>
       <aside id="apt-tier-sidebar" ref={sidebar} aria-label="생활권 패널" tabIndex={0} className={`row-start-2 z-20 max-h-[min(76svh,calc(100dvh-var(--main-nav-space)-4rem))] min-h-0 min-w-0 touch-pan-y flex-col overflow-y-auto overscroll-contain rounded-t-2xl border border-slate-200 bg-white p-2.5 pb-3 shadow-md lg:absolute lg:inset-y-3 lg:left-3 lg:right-auto lg:flex lg:max-h-none lg:w-[min(24rem,36vw)] lg:space-y-2 lg:overflow-hidden lg:rounded-xl lg:p-3 ${mobileSearch || detail ? 'flex' : 'hidden'}`}>
-        {detail && <section ref={detailPanel} aria-label={detail.name + " 대표 단지"} className={`relative shrink-0 rounded-lg bg-slate-50 pb-2 pt-2 lg:block lg:max-h-[52dvh] lg:overflow-y-auto lg:overscroll-contain lg:[scrollbar-gutter:stable] ${mobileSearch ? 'hidden' : 'block'}`}>
+        {detail && <section ref={detailPanel} aria-label={detail.name + " 생활권 상세"} className={`relative shrink-0 rounded-lg bg-slate-50 pb-2 pt-2 lg:block lg:max-h-[52dvh] lg:overflow-y-auto lg:overscroll-contain lg:[scrollbar-gutter:stable] ${mobileSearch ? 'hidden' : 'block'}`}>
           <button type="button" onClick={dismissDetail} aria-label="급지 상세 닫기" className="absolute left-1 top-1.5 grid size-10 place-items-center rounded-full text-slate-700 lg:hidden"><X aria-hidden="true" className="size-5"/></button>
           <AptTierRepresentativeList rows={detail.rankedComparisons} unpriced={detail.unpricedRepresentatives} price={detail.price} active={focused?.area===detail.name ? focused.index : undefined}/>
+          <AptTierAssignedMembers area={detail.name} members={detail.assignedMembers ?? []}/>
           {!!reviewedTargets.length && <section aria-label="용산역 주상복합 비교 단지" className="mt-2 border-t border-slate-200 pt-2">
             <h4 className="text-xs font-semibold">용산역 주상복합 {reviewedTargets.length}곳</h4>
             <ul className="mt-1 grid grid-cols-1 gap-x-3 gap-y-1 text-xs sm:grid-cols-2 lg:grid-cols-1">

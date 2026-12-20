@@ -741,18 +741,18 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
   }).sort((a,b)=>Number(b.name===aptLivingRankAnchor)-Number(a.name===aptLivingRankAnchor)
     || (b.price ?? -1)-(a.price ?? -1) || a.name.localeCompare(b.name,'ko'));
   const benchmark = Math.max(0, ...rows.map(row => row.price ?? 0));
-  const ranked = rows.map(row => ({
-    ...row,
-    score: row.name === aptLivingRankAnchor && row.price === null && !feed.minimumHouseholds
+  const ranked = rows.map(row => {
+    const score = row.name === aptLivingRankAnchor && row.price === null && !feed.minimumHouseholds
       ? 1 // Preserve the legacy demo's configured reference without scoring unknown recommendations.
-      : aptLivingPriceRank(row.name, row.price, benchmark),
-  }));
+      : aptLivingPriceRank(row.name, row.price, benchmark);
+    const assignedMembers = row.price !== null && score !== null ? (memberGroups.get(row.name) ?? [])
+      .map(({ id, name, homes }) => ({ id, name, homes }))
+      .sort((a, b) => a.name.localeCompare(b.name, 'ko', { numeric: true }) || a.id.localeCompare(b.id)) : [];
+    return { ...row, score, assignedMembers };
+  });
   const highestScore = Math.max(1, ...ranked.map(row => row.score ?? 0));
-  const scoreByName = new Map(ranked.filter(row => row.price !== null).map(row => [row.name, row.score]));
-  const recommendationTiers: AptRecommendationTiers = Object.fromEntries([...memberGroups].flatMap(([name, members]) => {
-    const rank = scoreByName.get(name);
-    return typeof rank === 'number' ? members.map(complex => [complex.id, { name, rank }] as const) : [];
-  }));
+  const recommendationTiers: AptRecommendationTiers = Object.fromEntries(ranked.flatMap(({ name, score, assignedMembers }) =>
+    score === null ? [] : assignedMembers.map(({ id }) => [id, { name, rank: score }] as const)));
   return {months,rows:ranked,recommendationTiers,highestScore,representativeStockAsOf:feed.officialStock?.asOf,priceBasis:feed.priceBasis,
     representativeOrder:feed.priceBasis==='highest-unit-price' ? 'unit-price-then-households' as const : undefined,
     livingPriceWeight:feed.householdWeight ? 'households-100pct' as const : 'equal' as const,

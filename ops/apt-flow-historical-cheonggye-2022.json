@@ -1,0 +1,66 @@
+{
+  "area": "청계",
+  "receipts": [
+    {
+      "start": "2022-01-01",
+      "end": "2022-12-31",
+      "source": "https://land.seoul.go.kr/land/rtms/getRtmsTransactionList.do?sggCd=11650&bjdong10Cd=10900&selectGubun=1&rnCd=&startDate=20220101&endDate=20221231&bldgGbn=AP&rightGbnGrp=RTMS",
+      "sha256": "40f97f3c9d952959b8200d4dc2afac12ba7def22fab5f3adad2fc9bc0d5218c4",
+      "rows": 2
+    },
+    {
+      "start": "2022-01-01",
+      "end": "2022-12-31",
+      "source": "https://land.seoul.go.kr/land/rtms/getRtmsTransactionList.do?sggCd=11650&bjdong10Cd=11100&selectGubun=1&rnCd=&startDate=20220101&endDate=20221231&bldgGbn=AP&rightGbnGrp=RTMS",
+      "sha256": "7c7773c7c565c34ec1fe3daeaff6316ef91ebdef1be982bf9aa0558023f2a8e4",
+      "rows": 4
+    }
+  ],
+  "allocationEvidence": "청계의 기존 생활권은 내곡동과 신원동을 포함한다. 대체 단지는 기존 청계 표시 중심에서 500m 안쪽의 공동주택으로 K-apt 및 최신 지번을 대조했다.",
+  "complexes": [
+    {
+      "id": "catalog-9d5d144f52c8bb8c7b2ae69c",
+      "name": "서초포레스타3단지",
+      "homes": 482,
+      "coordinates": [
+        37.455056577746,
+        127.05939565029
+      ],
+      "legalLot": "568",
+      "tradeName": "서초포레스타3단지",
+      "built": 2014,
+      "registrationSource": "https://www.k-apt.go.kr/cmmn/introMmentPop.do?bjdCode=11650&searchOccuDate=201805&upYn=Y",
+      "locationSource": "https://www.modueapt.com/subpage/info.php?idx=4038",
+      "rows": [
+        [
+          "2022-11-22",
+          114.39,
+          149800,
+          "14"
+        ]
+      ]
+    },
+    {
+      "id": "catalog-e559f97d66e2fcc41c8d8dc3",
+      "name": "서초포레스타5단지",
+      "homes": 547,
+      "coordinates": [
+        37.451523,
+        127.057119
+      ],
+      "legalLot": "579",
+      "tradeName": "서초포레스타5단지",
+      "built": 2014,
+      "registrationSource": "https://www.k-apt.go.kr/cmmn/introMmentPop.do?bjdCode=11650&searchOccuDate=201805&upYn=Y",
+      "locationSource": "https://www.aldongsan.com/aptview.php?id=107903",
+      "rows": [
+        [
+          "2022-04-28",
+          101.35,
+          210000,
+          "14"
+        ]
+      ]
+    }
+  ]
+}

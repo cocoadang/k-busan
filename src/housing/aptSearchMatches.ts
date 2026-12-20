@@ -1,5 +1,5 @@
 import { aptSearchSales, isNewerAptSale, type Sale } from './aptBudgetSales';
-import { aptPriorityBreakdown, aptRankingHexAxisCount, validAptRankingAxisScore, isKoreanPoint, verifiedAptCommuteScore, type AptCoordinates, type AptWorkplace, type AptRecommendationTiers } from './aptWorkplaceRanking';
+import { aptPriorityBreakdown, aptRankingHexAxisCount, validAptRankingAxisScore, isKoreanPoint, rankingAptCommuteScore, verifiedAptCommuteScore, type AptCoordinates, type AptWorkplace, type AptRecommendationTiers } from './aptWorkplaceRanking';
 import { readAptLocationScore, type AptLocationGrade } from './aptLocationScores';
 
 import { aptCommutePlanner, type AptTransitNetwork, type AptCommute } from './aptTransitRouting';
@@ -75,6 +75,8 @@ export function findAptMatches<T extends SearchableComplex>(
     const commutes = estimates.map((estimate, index) => {
       const route = query.workplaces[index]?.place.hub ? null : actual?.[index];
       // The graph estimate is a fallback, not a competing verified provider route.
+      if (verifiedAptCommuteScore(route ?? null)) return route!;
+      if (rankingAptCommuteScore(estimate)) return estimate;
       return route?.source === 'kakao' ? route : estimate;
     });
     const locationScores = Array.from({ length: aptRankingHexAxisCount }, (_, axis) => {
@@ -89,7 +91,7 @@ export function findAptMatches<T extends SearchableComplex>(
   // Everyone competes on the same workplaces, even when only the first candidates
   // were checked by the route provider. Keep the original routes for each card.
   const commuteComparison = offices.map((_, index) => candidates.every(candidate =>
-    verifiedAptCommuteScore(candidate.commutes[index] ?? null) !== null));
+    rankingAptCommuteScore(candidate.commutes[index] ?? null) !== null));
   const locationComparison = Array.from({ length: aptRankingHexAxisCount }, (_, axis) =>
     candidates.length > 0 && candidates.every(candidate => candidate.locationScores[axis] !== null));
   const priceUsesResultMaximum = query.maximum === Infinity;

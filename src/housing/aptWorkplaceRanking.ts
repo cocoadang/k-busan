@@ -27,7 +27,11 @@ export function straightLineKm(a: AptCoordinates, b: AptCoordinates) {
 
 export type AptTransitBoardings = { rail: number; bus: number };
 
+export type AptCommuteModel = { method: 'rail-graph-v1'; networkEdition: string };
 type CommuteTime = {
+  estimate?: AptCommuteModel;
+  km?: number;
+  duration?: { walking: number; rail: number; transfer: number; waiting: number };
   minutes: number;
   mode?: 'rail' | 'walk' | 'bus' | 'mixed';
   source?: 'kakao';
@@ -68,7 +72,7 @@ export function aptCommutePoints(route: CommuteTime | number | null) {
   return aptCommuteScore(route).points;
 }
 
-// Local estimates and partial provider results are useful route context, not ranking evidence.
+// Exact provider results require real entrance endpoints and consistent boardings.
 export function verifiedAptCommuteScore(route: CommuteTime | number | null) {
   if (!route || typeof route === 'number' || route.source !== 'kakao' || route.centerFallback
     || !Number.isFinite(route.minutes) || route.minutes < 0) return null;
@@ -81,6 +85,26 @@ export function verifiedAptCommuteScore(route: CommuteTime | number | null) {
   if ((route.transfers !== undefined && route.transfers !== counts.rail + counts.bus - 1)
     || (route.railTransfers !== undefined && (!Number.isSafeInteger(route.railTransfers)
       || route.railTransfers < 0 || route.railTransfers > Math.max(0, counts.rail - 1)))) return null;
+  return aptCommuteScore(route);
+}
+
+// An explicitly versioned, complete network model can fill a missing exact route.
+export function rankingAptCommuteScore(route: CommuteTime | number | null) {
+  const verified = verifiedAptCommuteScore(route);
+  if (verified) return verified;
+  if (!route || typeof route === 'number' || route.source || route.centerFallback
+    || route.estimate?.method !== 'rail-graph-v1'
+    || !/^\d{4}-\d{2}-\d{2}$/.test(route.estimate.networkEdition)
+    || !Number.isFinite(route.minutes) || route.minutes <= 0
+    || !Number.isFinite(route.km) || route.km! <= 0) return null;
+  const d = route.duration;
+  if (!d || ![d.walking, d.rail, d.transfer, d.waiting].every(n => Number.isFinite(n) && n >= 0)
+    || Math.abs(d.walking + d.rail + d.transfer + d.waiting - route.minutes) > 1e-6) return null;
+  if (route.mode === 'walk' && d.walking > 0 && d.rail === 0 && d.waiting === 0 && d.transfer === 0)
+    return aptCommuteScore(route);
+  if (route.mode !== 'rail' || d.rail <= 0 || d.waiting <= 0
+    || !Number.isSafeInteger(route.railTransfers) || route.railTransfers! < 0
+    || route.boardings !== undefined || route.transfers !== undefined) return null;
   return aptCommuteScore(route);
 }
 
@@ -133,7 +157,7 @@ export function aptPriorityBreakdown(
     ? axisWeight * checkedAxes.reduce((sum, score) => sum + score, 0) / maxAptLocationScore
     : null;
   const checkedCommutes = routes.flatMap(route => {
-    const score = verifiedAptCommuteScore(route);
+    const score = rankingAptCommuteScore(route);
     return score ? [score.points] : [];
   });
   const verifiedCommuteWeight = routes.length ? commuteWeight * checkedCommutes.length / routes.length : 0;

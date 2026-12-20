@@ -1,4 +1,4 @@
-import { compareAptCommutes, straightLineKm, type AptCoordinates, type AptTransitBoardings } from './aptWorkplaceRanking';
+import { compareAptCommutes, straightLineKm, type AptCoordinates, type AptTransitBoardings, type AptCommuteModel } from './aptWorkplaceRanking';
 
 export type AptTransitNetwork = {
   updatedOn: string;
@@ -19,7 +19,7 @@ export type AptTransitNetwork = {
   lines: string[];
 };
 type Duration = { walking: number; rail: number; transfer: number; waiting: number };
-export type AptCommute = { minutes: number; km: number; mode: 'rail' | 'walk' | 'bus' | 'mixed'; source?: 'kakao'; centerFallback?: true; comparedEntrances?: number; duration?: Duration; transfers?: number; railTransfers?: number; boardings?: AptTransitBoardings };
+export type AptCommute = { minutes: number; km: number; mode: 'rail' | 'walk' | 'bus' | 'mixed'; source?: 'kakao'; estimate?: AptCommuteModel; centerFallback?: true; comparedEntrances?: number; duration?: Duration; transfers?: number; railTransfers?: number; boardings?: AptTransitBoardings };
 
 type Trip = { minutes: number; km: number; duration: Duration; railTransfers: number; boardsAtStart: boolean };
 type Connection = { from: number; km: number; minutes: number; rail: boolean; direction: 0 | 1 | 2 };
@@ -32,6 +32,8 @@ const walkMinutes = (km: number) => km * 60 / footSpeedKmh;
 
 export function aptCommutePlanner(network: AptTransitNetwork, offices: AptCoordinates[]) {
   const { stations, edges } = network;
+  const estimate = network.lines.length && /^\d{4}-\d{2}-\d{2}$/.test(network.updatedOn)
+    ? { method: 'rail-graph-v1' as const, networkEdition: network.updatedOn } : undefined;
   const incoming: Connection[][] = stations.map(() => []);
   for (const [from, to, transfer, scheduledRideSeconds, shinbundangDirection] of edges) {
     const gap = straightLineKm(stations[from], stations[to]);
@@ -90,13 +92,14 @@ export function aptCommutePlanner(network: AptTransitNetwork, offices: AptCoordi
     const candidates = closeStations(origin);
     return offices.map((office, index) => {
       const walkKm = straightLineKm(office, origin) * walkingPenalty;
-      let best: AptCommute | null = walkKm <= 2 ? { km: walkKm, minutes: walkMinutes(walkKm), mode: 'walk' } : null;
+      let best: AptCommute | null = walkKm <= 2 ? { km: walkKm, minutes: walkMinutes(walkKm), mode: 'walk', estimate,
+        duration: { walking: walkMinutes(walkKm), rail: 0, transfer: 0, waiting: 0 } } : null;
       for (const { index: stop, km } of candidates) {
         const route = networksToOffices[index][stop];
         if (!route?.boardsAtStart) continue;
         const accessMinutes = walkMinutes(km);
         const minutes = accessMinutes + initialWaitMinutes + route.minutes;
-        const trip: AptCommute = { minutes, km: km + route.km, mode: 'rail',
+        const trip: AptCommute = { minutes, km: km + route.km, mode: 'rail', estimate,
           railTransfers: route.railTransfers,
           duration: { ...route.duration, walking: accessMinutes + route.duration.walking, waiting: initialWaitMinutes } };
         if (!best || compareAptCommutes(trip, best) < 0) best = trip;

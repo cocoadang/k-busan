@@ -26,12 +26,26 @@ export function parseAptRoadAddress(value?: string | null, complexName?: string)
   return parsed.every(Boolean) ? parsed.join(', ') : undefined;
 }
 
-export const aptRoadAddressPending = '도로명주소 확인 전';
+const parcelEnding = /(?:^|\s)[가-힣0-9·.-]+(?:동|리|가)\s+(?:산\s*)?[1-9]\d*(?:-(?:0|[1-9]\d*))?(?:\s*번지)?(?:\s*일원)?$/u;
+
+export function parseAptParcelAddress(value?: string | null): string | undefined {
+  if (!value?.trim()) return;
+  // Keep explicitly documented sites and multiple complete lots; never promote
+  // incomplete lot strings or a development site to a precise building address.
+  const segments = value.split(',').map(segment => segment.trim().replace(/\s+/gu, ' '));
+  return segments.every(segment => province.test(segment) && parcelEnding.test(segment))
+    ? segments.join(', ') : undefined;
+}
+
+export const aptRoadAddressPending = '주소 확인 전';
 
 export function aptDisplayRoadAddress(row: {roadAddress?: string; address?: string | null; name?: string; roadAddressBasis?: 'verified-building'}): string {
   const reviewed = parseAptRoadAddress(row.roadAddress);
   if (reviewed) return reviewed + (row.roadAddressBasis === 'verified-building' ? ' (단지 내 확인 주소)' : '');
-  return parseAptRoadAddress(row.address, row.name) ?? aptRoadAddressPending;
+  const storedRoad = parseAptRoadAddress(row.address, row.name);
+  if (storedRoad) return storedRoad;
+  const parcel = parseAptParcelAddress(row.address);
+  return parcel ? parcel + ' (지번)' : aptRoadAddressPending;
 }
 
 /** A cadastral correction can replace a lot/point, not an independently known road address. */

@@ -459,15 +459,15 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
   const liveSelection = visibleDirectory.find(complex => complex.id === selectedId);
   const [boundTile, setBoundTile] = useState<{ row: CatalogBoundary; coordinates: [number, number] }>();
   useEffect(() => {
-    if (!liveSelection || liveSelection.outline || !usablePoint(liveSelection) ||
-        !auditedTileBoundaryIds.has(liveSelection.id) || (shape?.[0] === liveSelection.id && shape[4].length)) return;
+    if (!liveSelection || liveSelection.outline?.length || !usablePoint(liveSelection) ||
+        parcelCorrections[liveSelection.id]?.[1] === null || !auditedTileBoundaryIds.has(liveSelection.id) || (shape?.[0] === liveSelection.id && shape[4].length)) return;
     let current = true;
     const coordinates = liveSelection.coordinates;
     void catalogBoundaryRecordForSelection(liveSelection.id, coordinates).then(row => {
       if (current && row) setBoundTile({ row, coordinates });
     });
     return () => { current = false; };
-  }, [liveSelection, shape]);
+  }, [liveSelection, shape, parcelCorrections]);
   const [terrainResult,setTerrainResult] = useState<{id:string;grade?:AptLocationGrade}>();
   useEffect(() => {
     if (!selectedId) return;
@@ -508,15 +508,18 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
         : selectedParcel?.[1] ? {coordinates:selectedParcel[1]} : supplementalMapData ? {coordinates:supplementalMapData[0]} : {}),
   } : undefined, [selectedId, facts, shape, supplementalMapData, selectedParcel, officialPoint]);
   const selected = useMemo(() => {
-    if (!liveSelection || liveSelection.outline) return liveSelection ?? catalogSelection;
+    if (!liveSelection || liveSelection.outline?.length) return liveSelection ?? catalogSelection;
+    const audited = auditedTileBoundaryIds.has(liveSelection.id);
+    if (parcelCorrections[liveSelection.id]?.[1] === null || (liveSelection.outline && !audited)) return liveSelection;
     if (shape?.[0] === liveSelection.id && shape[4].length) {
-      return {...liveSelection,coordinates:shape[2],outline:shape[4],outlineSource:shape[5] ?? 'vworld' as const};
+      return {...liveSelection,coordinates:audited && liveSelection.coordinates ? liveSelection.coordinates : shape[2],
+        outline:shape[4],outlineSource:shape[5] ?? 'vworld' as const};
     }
     if (boundTile?.row[0] === liveSelection.id && boundTile.coordinates === liveSelection.coordinates) {
       return {...liveSelection,outline:boundTile.row[4],outlineSource:boundTile.row[5] ?? 'vworld' as const};
     }
     return liveSelection;
-  }, [liveSelection,shape,catalogSelection,boundTile]);
+  }, [liveSelection,shape,catalogSelection,boundTile,parcelCorrections]);
   const schoolNotice=selected?.schoolEnrollment2027;
   const reviewedSchool=selected?.reviewedSchoolAssignment;
   const confirmedPreviewSchool=schoolNotice ? schoolNotice.coverage==='whole-verified-compound' ? schoolNotice.school.name : undefined

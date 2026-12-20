@@ -107,7 +107,7 @@ export function SchoolEnrollmentNote({ notice, reviewed, representative }: {
   return <div className="mt-1 space-y-0.5 text-xs text-slate-600">
     <p>
       배정 초등학교 ({years}학년도){!hasRepresentativeSchoolDetail(representative,notice) && ': ' + notice.school.name}
-      {' · '}<a className="underline" href={notice.noticeUrl}>교육지원청 확정 공고</a>
+      {' · '}<a className="underline" href={notice.noticeUrl}>교육지원청 통학구역 안내</a>
     </p>
     {distance && <p><a className="underline" href={distance.source}>
       {distance.basis === 'mapped-boundaries' ? '지도 경계 간 직선거리' : '대표점 간 직선거리(참고)'} {Math.round(distance.metres)}m
@@ -118,13 +118,17 @@ export function SchoolEnrollmentNote({ notice, reviewed, representative }: {
 
 export function CatalogJointSchoolNote({ notice }: { notice?: AptCatalogJointSchool2027 }) {
   if (!notice) return null;
+  const representative = notice.options.find(school => school.id === notice.representativeByDistanceId);
   return <div className="mt-1 space-y-0.5 text-xs text-slate-600">
-    <p>공동통학구역 ({notice.academicYear}학년도) · <a className="underline" href={notice.noticeUrl}>교육지원청 확정 공고</a></p>
-    <p>지도 경계 간 직선거리:{' '}{notice.options.map((school,index)=><Fragment key={school.id}>
-      {index > 0 && ' · '}<a className="underline" href={school.source}>{school.name} {Math.round(school.metres)}m</a>
-      {school.id === notice.representativeByDistanceId && ' (거리 비교용)'}
-    </Fragment>)}</p>
-    <p>두 학교 모두 해당하며, 위 거리는 실제 통학로가 아닙니다.</p>
+    <p>공동통학구역 ({notice.academicYear}학년도) · <a className="underline" href={notice.noticeUrl}>교육지원청 통학구역 안내</a></p>
+    {representative && <p>비교용 대표 학교: <a className="underline" href={representative.source}>{representative.name} {Math.round(representative.metres)}m</a> · 경계 간 직선거리</p>}
+    <details>
+      <summary className="cursor-pointer">공동 배정 학교 {notice.options.length}곳</summary>
+      <p className="pt-0.5">{notice.options.map((school,index)=><Fragment key={school.id}>
+        {index > 0 && ' · '}<a className="underline" href={school.source}>{school.name} {Math.round(school.metres)}m</a>
+      </Fragment>)}</p>
+      <p>실제 통학로와는 다릅니다.</p>
+    </details>
   </div>;
 }
 

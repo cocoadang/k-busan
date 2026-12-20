@@ -90,7 +90,7 @@ export function aptPinDialogue({name,homes,schoolName,school,station,terrain,ter
   return lines;
 }
 
-export function AptPinPreview({anchor,stops,segmentLengths,stationary,...facts}:PinFacts & {anchor:AptPinAnchor;stops?:MascotPoint[];segmentLengths?:number[];stationary?:boolean}) {
+export function AptPinPreview({anchor,stops,segmentLengths,stationary,hidden,...facts}:PinFacts & {anchor:AptPinAnchor;stops?:MascotPoint[];segmentLengths?:number[];stationary?:boolean;hidden?:boolean}) {
   const root=useRef<HTMLDivElement>(null);
   const bubble=useRef<HTMLDivElement>(null);
   const phase=useRef(0); // This preview is keyed by complex selection, not viewport.
@@ -129,7 +129,7 @@ export function AptPinPreview({anchor,stops,segmentLengths,stationary,...facts}:
       window.cancelAnimationFrame(frame);
       previous=0;
       const onPath=!!path && length>0;
-      const walking=onPath&&!stationary&&!preference.matches&&!bubbleFocused;
+      const walking=onPath&&!hidden&&!stationary&&!preference.matches&&!bubbleFocused;
       node.dataset.walking=String(walking);
       paint(onPath&&(!preference.matches||phase.current>0)
         ? aptMascotPhasePosition(path!,phase.current,segmentLengths) : anchorPoint);
@@ -138,7 +138,7 @@ export function AptPinPreview({anchor,stops,segmentLengths,stationary,...facts}:
     update();
     preference.addEventListener('change',update);
     return ()=>{window.cancelAnimationFrame(frame);preference.removeEventListener('change',update);};
-  },[stops,segmentLengths,x,y,width,height,stationary,bubbleFocused]);
+  },[stops,segmentLengths,x,y,width,height,stationary,hidden,bubbleFocused]);
   const lineCount=lines.length;
   useEffect(()=>{
     if(paused || lineCount<2)return;
@@ -146,7 +146,7 @@ export function AptPinPreview({anchor,stops,segmentLengths,stationary,...facts}:
     return ()=>window.clearInterval(clock);
   },[paused,lineCount]);
   const line=lines[spoken % lines.length];
-  return <div ref={root} className="apt-pin-preview" aria-label="두숨이 단지 안내" onFocus={event=>setBubbleFocused(event.target.matches(':focus-visible'))} onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget))setBubbleFocused(false);}}>
+  return <div ref={root} className="apt-pin-preview" style={hidden ? {visibility:'hidden'} : undefined} aria-hidden={hidden || undefined} aria-label="두숨이 단지 안내" onFocus={event=>setBubbleFocused(event.target.matches(':focus-visible'))} onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget))setBubbleFocused(false);}}>
     <img aria-hidden="true" alt="" className="apt-pin-mascot" width="42" height="40"
       src="/assets/dsoom-lime-mascot-v1.webp" draggable={false}/>
     <div ref={bubble} className="apt-pin-bubble">

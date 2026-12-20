@@ -1,5 +1,5 @@
 import { aptMapDisplaysSchoolNotice } from '../../../src/housing/aptSchoolEnrollmentNotice';
-import { aptMascotBoundary, aptMascotPathContained, aptMascotPointContained, aptMascotSegmentLengths, aptPinWalk, type MascotGeoPoint, type MascotPoint, type MascotPolygons, type MascotProjection } from './aptPinWalk';
+import { aptMascotBoundary, aptMascotZoomVisible, aptMascotPathContained, aptMascotPointContained, aptMascotSegmentLengths, aptPinWalk, type MascotGeoPoint, type MascotPoint, type MascotPolygons, type MascotProjection } from './aptPinWalk';
 import { aptLeafletMascotProjection } from './aptLeafletMascotProjection';
 import { AptMarketStationReference } from './AptMarketStationReference';
 import { AptPinPreview, type AptPinAnchor, aptPinAnchor } from './AptPinPreview';
@@ -62,10 +62,10 @@ const projectStyle = L.divIcon({
 
 function ComplexMap({ complexes, selected, onSelect, peaks, preserveViewport, onMapMotion, onMotionStart, onWalkOutline, previewSequence }: {
   complexes: Complex[]; peaks:RecentMarketPeaks; selected: Complex | undefined; onSelect: (id: string, shape?: CatalogBoundary, anchor?: DOMRect, name?: string) => void;
-  preserveViewport?: boolean; onMapMotion: (id:string,point:MascotPoint,name?:string,projection?:MascotProjection) => void;
+  preserveViewport?: boolean; onMapMotion: (id:string,point:MascotPoint,name?:string,projection?:MascotProjection,farZoom?:boolean) => void;
   onMotionStart: () => void;
   previewSequence?:number;
-  onWalkOutline: (id:string, polygons:MascotPolygons, interior:MascotPoint|undefined, projection:MascotProjection) => void;
+  onWalkOutline: (id:string, polygons:MascotPolygons, interior:MascotPoint|undefined, projection:MascotProjection,farZoom:boolean) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
@@ -165,7 +165,7 @@ function ComplexMap({ complexes, selected, onSelect, peaks, preserveViewport, on
     instance.on('moveend',updateCatalog);
     const reanchor = () => {
       const active=selection.current;
-      if(active && usablePoint(active)) onMapMotion(active.id,instance.latLngToContainerPoint(aptOutlineLabelPoint(active.outline,active.outlineSource)??active.coordinates),undefined,aptLeafletMascotProjection(instance));
+      if(active && usablePoint(active)) onMapMotion(active.id,instance.latLngToContainerPoint(aptOutlineLabelPoint(active.outline,active.outlineSource)??active.coordinates),undefined,aptLeafletMascotProjection(instance),!aptMascotZoomVisible('leaflet',instance.getZoom()));
     };
     instance.on('movestart zoomstart',onMotionStart);
     instance.on('moveend',reanchor);
@@ -201,7 +201,7 @@ function ComplexMap({ complexes, selected, onSelect, peaks, preserveViewport, on
     if (!instance) return;
     if (!preserveViewport) instance.setView(aptOutlineLabelPoint(selected.outline, selected.outlineSource) ?? selected.coordinates, 17, { animate: false });
     const selectedId = selected.id;
-    if (!preserveViewport) onMapMotion(selectedId,instance.latLngToContainerPoint(aptOutlineLabelPoint(selected.outline,selected.outlineSource)??selected.coordinates),aptDisplayName(selected));
+    if (!preserveViewport) onMapMotion(selectedId,instance.latLngToContainerPoint(aptOutlineLabelPoint(selected.outline,selected.outlineSource)??selected.coordinates),aptDisplayName(selected),undefined,!aptMascotZoomVisible('leaflet',instance.getZoom()));
     const controller = new AbortController();
     let outline: L.Polygon | undefined;
     let projectWalk: (()=>void) | undefined;
@@ -222,13 +222,13 @@ function ComplexMap({ complexes, selected, onSelect, peaks, preserveViewport, on
 
       if (!preserveViewport) {
         instance.fitBounds(outline.getBounds(), { padding: [24, 24], maxZoom: 17, animate: false });
-        onMapMotion(selectedId,instance.latLngToContainerPoint(middle??selected.coordinates!),aptDisplayName(selected));
+        onMapMotion(selectedId,instance.latLngToContainerPoint(middle??selected.coordinates!),aptDisplayName(selected),undefined,!aptMascotZoomVisible('leaflet',instance.getZoom()));
       }
       if (aptMascotBoundary(cadastral.current.get(selectedId) ?? selected.outlineSource,
         /^A\d{8}$/.test(selectedId) && polygons===selected.outline)) {
         projectWalk=()=>onWalkOutline(selectedId,
           polygons.map(polygon=>polygon.map(ring=>ring.map(point=>instance.latLngToContainerPoint(point)))),
-          middle ? instance.latLngToContainerPoint(middle) : undefined, aptLeafletMascotProjection(instance));
+          middle ? instance.latLngToContainerPoint(middle) : undefined, aptLeafletMascotProjection(instance),!aptMascotZoomVisible('leaflet',instance.getZoom()));
         instance.on('moveend resize',projectWalk);
         projectWalk();
       }
@@ -426,15 +426,15 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
     maskPreview();
     setPreview(current=>current && !current.hidden ? {...current,hidden:true,stationary:true} : current);
   }).current;
-  const reanchorPreview = useRef((id:string,point:MascotPoint,name?:string) => {
+  const reanchorPreview = useRef((id:string,point:MascotPoint,name?:string,_projection?:MascotProjection,farZoom=false) => {
     cameraMoving.current=false;
     maskPreview();
     const host=mapHost.current;
     if(host) setPreview(current=>current?.id===id
-      ? current.bounded ? current : {...current,...point,width:host.clientWidth,height:host.clientHeight,stops:undefined,stationary:true,hidden:false}
-      : !current && name ? {...point,width:host.clientWidth,height:host.clientHeight,id,name,key:previewKey.current,stationary:true} : current);
+      ? current.bounded ? current : {...current,...point,width:host.clientWidth,height:host.clientHeight,stops:undefined,stationary:true,hidden:farZoom}
+      : !current && name ? {...point,width:host.clientWidth,height:host.clientHeight,id,name,key:previewKey.current,stationary:true,hidden:farZoom} : current);
   }).current;
-  const onWalkOutline = useRef((id:string, polygons:MascotPolygons, interior:MascotPoint|undefined, projection:MascotProjection)=>{
+  const onWalkOutline = useRef((id:string, polygons:MascotPolygons, interior:MascotPoint|undefined, projection:MascotProjection,farZoom:boolean)=>{
     cameraMoving.current=false;
     maskPreview();
     const host=mapHost.current;
@@ -442,17 +442,17 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
       if(current?.id!==id) return current;
       const width=host.clientWidth,height=host.clientHeight;
       const fallback=interior && aptMascotPointContained(interior,polygons) ? interior : undefined;
-      const settled={...current,...fallback,width,height,bounded:true,screenBoundary:polygons,hidden:false};
+      const settled={...current,...fallback,width,height,bounded:true,screenBoundary:polygons,hidden:farZoom};
       if(current.geoPath) {
         const stops=current.geoPath.map(projection.project);
         // A revised outline must still contain the retained route.
         return aptMascotPathContained(stops,polygons) ? {...settled,stops,stationary:false}
-          : {...settled,stops:undefined,stationary:true,hidden:!fallback};
+          : {...settled,stops:undefined,stationary:true};
       }
       const candidate=aptPinWalk(current,polygons,width,height,interior);
       const unprojected=candidate.map(projection.unproject);
       const stops=unprojected.map(projection.project);
-      if(!aptMascotPathContained(stops,polygons)) return {...settled,stops:undefined,stationary:true,hidden:!fallback};
+      if(!aptMascotPathContained(stops,polygons)) return {...settled,stops:undefined,stationary:true};
       return {...settled,stops,geoPath:unprojected,
         segmentLengths:aptMascotSegmentLengths(stops),stationary:false};
     });

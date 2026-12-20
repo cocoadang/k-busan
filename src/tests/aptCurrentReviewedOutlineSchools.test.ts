@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { aptReviewedOutlineSchoolNotice } from '../housing/aptSchoolEnrollmentNotice';
+import { aptMapDisplaysSchoolNotice, aptReviewedOutlineSchoolNotice } from '../housing/aptSchoolEnrollmentNotice';
 import { applyAptRepresentativeSchoolDistance } from '../housing/aptRepresentativeSchoolDistance';
 import { scoreAptLocation } from '../housing/aptLocationScores';
 
@@ -24,6 +24,7 @@ for (const [id, lawd, parcel, homes, way, school, metres, score] of cases) test(
   assert.equal(aptReviewedOutlineSchoolNotice({ ...complex, parcel: '999-0' }, reference), undefined);
   const notice = aptReviewedOutlineSchoolNotice(complex, reference);
   assert.ok(notice?.currentAssignmentSource);
+  assert.equal(aptMapDisplaysSchoolNotice(notice, false), true);
   assert.equal(notice.school.name, school);
   assert.equal(notice.academicYear, 2027);
   assert.deepEqual(notice.confirmedAcademicYears, [2026, 2027]);

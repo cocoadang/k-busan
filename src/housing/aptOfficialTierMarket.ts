@@ -1,3 +1,4 @@
+import { aptRoadAddressFields } from './aptRoadAddressEvidence';
 import { aptCatalogHwaseong2027SchoolNotice } from './aptCatalogHwaseong2027SchoolNotice';
 import { aptCatalogSeongnam2027SchoolNotice } from './aptCatalogSeongnam2027SchoolNotice';
 import { aptCatalog2027SchoolNotice, aptCatalogJointSchoolNotice } from './aptCatalog2027SchoolNotice';
@@ -116,6 +117,7 @@ export function aptCatalogMarketDirectory() {
     const catalogJointSchool2027 = aptCatalogJointSchoolNotice(id, value.address, homes);
     return [{
       id,name:value.name,address:value.address,homes,coordinates:value.coordinates,
+      ...aptRoadAddressFields({id, name:value.name, address:value.address, homes}),
       ...(schoolEnrollment2027 ? {schoolEnrollment2027} : {}),
       ...(catalogJointSchool2027 ? {catalogJointSchool2027} : {}),
       ...(mixed ? {details:{rentalShare:100*mixed.rentalHomes/homes}} : {}),

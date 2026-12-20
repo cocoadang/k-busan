@@ -1,3 +1,4 @@
+import { aptRoadAddressFields } from './aptRoadAddressEvidence';
 import { reviewedAnsanMapReference } from './aptAnsanMapReference';
 import { reviewedPajuGoyangMapReference } from './aptPajuGoyangMapReference';
 import { reviewedAnsanHwaseongMapReference } from './aptAnsanHwaseongMapReference';
@@ -562,6 +563,7 @@ function aptPublicComplex(complex: Omit<Complex, 'seedSalesJson'>) {
   const layout = verifiedLayouts[complex.id];
   return {
     ...complex, homes, address,
+    ...aptRoadAddressFields({...complex, homes, address}),
     ...(layout ? { unitTypes: [...(complex.unitTypes ?? []), ...layout.types] } : {}),
     ...(schoolEnrollment2027 ? { schoolEnrollment2027 } : {}),
     ...(!schoolEnrollment2027 && reviewedSchoolAssignment ? { reviewedSchoolAssignment } : {}),

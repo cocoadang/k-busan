@@ -2071,6 +2071,324 @@
           "서대문구"
         ]
       ]
+    },
+    "catalog-d9b21f4f60189695d7442963": {
+      "address": "경기도 성남시 분당구 정자일로 72 (금곡동 181)",
+      "coordinates": [
+        37.355776175,
+        127.107233383
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "242526b2088874293e9215909ef24edd91c2b58b7003e51530faaf74d4e4913c",
+      "basis": "boundary",
+      "metres": 498,
+      "station": "미금",
+      "ref": "8",
+      "node": 3406781698,
+      "exitCoordinates": [
+        37.350518300000005,
+        127.1086683
+      ],
+      "officialLines": [
+        [
+          "수인분당선·신분당선",
+          "성남시 분당구"
+        ]
+      ],
+      "officialReference": "https://www.snubh.org/intro/map/road.do",
+      "osmStopArea": 8644701
+    },
+    "catalog-b15fe1341c9c03e8d9c18b1e": {
+      "address": "경기도 성남시 분당구 정자일로 46 (금곡동 180)",
+      "coordinates": [
+        37.354219317,
+        127.107296956
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "70339d3f55a2ce65a7e4e7f90bbda0400c0e55d337bc7c40cf3c0df3bd081805",
+      "basis": "boundary",
+      "metres": 340.5,
+      "station": "미금",
+      "ref": "8",
+      "node": 3406781698,
+      "exitCoordinates": [
+        37.350518300000005,
+        127.1086683
+      ],
+      "officialLines": [
+        [
+          "수인분당선·신분당선",
+          "성남시 분당구"
+        ]
+      ],
+      "officialReference": "https://www.snubh.org/intro/map/road.do",
+      "osmStopArea": 8644701
+    },
+    "catalog-5f1f8b59863647d5317908b9": {
+      "address": "경기도 성남시 분당구 정자일로 30 (금곡동 176)",
+      "coordinates": [
+        37.352876048,
+        127.10730682
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "58dfc074a82dac568e531092bc61009798bca73c689f71dbdd67f91e3eb43476",
+      "basis": "boundary",
+      "metres": 215.4,
+      "station": "미금",
+      "ref": "8",
+      "node": 3406781698,
+      "exitCoordinates": [
+        37.350518300000005,
+        127.1086683
+      ],
+      "officialLines": [
+        [
+          "수인분당선·신분당선",
+          "성남시 분당구"
+        ]
+      ],
+      "officialReference": "https://www.snubh.org/intro/map/road.do",
+      "osmStopArea": 8644701
+    },
+    "catalog-28d332097b302b33ffd531077": {
+      "address": "경기도 성남시 분당구 정자동 88",
+      "coordinates": [
+        37.36738223,
+        127.11111914
+      ],
+      "outlineSource": "sales_plan",
+      "outlineDigest": "c5b61a9ce07e24409f7af86c55773a6acf04475d0032b9fa7f5af2136fbba1e7",
+      "basis": "boundary",
+      "metres": 138.6,
+      "station": "정자",
+      "ref": "6",
+      "node": 5881432711,
+      "exitCoordinates": [
+        37.367133800000005,
+        127.10836090000001
+      ],
+      "officialLines": [
+        [
+          "신분당선",
+          "성남시 분당구"
+        ]
+      ],
+      "officialReference": "https://www.g2b.go.kr/pn/pnp/pnpe/UntyAtchFile/downloadFile.do?bidPbancNo=R26BK01861184&bidPbancOrd=000&fileSeq=2&fileType=&prcmBsneSeCd=03#page=1",
+      "osmStopArea": 8733813
+    },
+    "catalog-f7b5c9ec64a3b81a954c0996": {
+      "address": "경기도 성남시 분당구 수내로 74",
+      "coordinates": [
+        37.3788694,
+        127.1184705
+      ],
+      "outlineSource": "osm",
+      "outlineDigest": "887dc2a2f9827179c7bcb38ffaa4c66b71615f34fb46e598e301d5f495fe9371",
+      "basis": "boundary",
+      "metres": 149.3,
+      "station": "수내",
+      "ref": "1",
+      "node": 3406803028,
+      "exitCoordinates": [
+        37.3785893,
+        127.11471650000001
+      ],
+      "officialLines": [
+        [
+          "수인분당선",
+          "성남시 분당구"
+        ]
+      ],
+      "officialReference": "https://korean.visitkorea.or.kr/detail/rem_detail.do?cotid=5ccffafc-ed8a-4b69-8e74-7844b8f50ebf",
+      "osmStopArea": 8645686
+    },
+    "catalog-aa59aef395c56404a4c6eb7c": {
+      "address": "경기도 성남시 분당구 내정로 185",
+      "coordinates": [
+        37.3754083,
+        127.1203243
+      ],
+      "outlineSource": "osm",
+      "outlineDigest": "69ec55e143d6232694fba4558114ca271ca40dfafb3287cb9e9defb88b5f1dfd",
+      "basis": "boundary",
+      "metres": 412,
+      "station": "수내",
+      "ref": "1",
+      "node": 3406803028,
+      "exitCoordinates": [
+        37.3785893,
+        127.11471650000001
+      ],
+      "officialLines": [
+        [
+          "수인분당선",
+          "성남시 분당구"
+        ]
+      ],
+      "officialReference": "https://korean.visitkorea.or.kr/detail/rem_detail.do?cotid=5ccffafc-ed8a-4b69-8e74-7844b8f50ebf",
+      "osmStopArea": 8645686
+    },
+    "catalog-76e820cfd14d0dc5a1a9d79e": {
+      "address": "경기도 성남시 분당구 내정로 151",
+      "coordinates": [
+        37.3740085,
+        127.1177415
+      ],
+      "outlineSource": "osm",
+      "outlineDigest": "48107b29c4f432a4d7c4e0a33ad66a34e079ae34db1c306902968da0ecffc5f3",
+      "basis": "boundary",
+      "metres": 477.2,
+      "station": "수내",
+      "ref": "2",
+      "node": 3406803031,
+      "exitCoordinates": [
+        37.3780088,
+        127.1139359
+      ],
+      "officialLines": [
+        [
+          "수인분당선",
+          "성남시 분당구"
+        ]
+      ],
+      "officialReference": "https://korean.visitkorea.or.kr/detail/rem_detail.do?cotid=5ccffafc-ed8a-4b69-8e74-7844b8f50ebf",
+      "osmStopArea": 8645686
+    },
+    "catalog-c0c6b388a518471fe27a71d3": {
+      "address": "경기도 용인시 수지구 상현로 142 (상현동)",
+      "coordinates": [
+        37.3111969,
+        127.0855258
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "821d56a4ed5a4a02a3c63257b43ff76c7b898b3f409d7b1e85f2643996efbbd3",
+      "basis": "boundary",
+      "metres": 370.2,
+      "station": "성복",
+      "ref": "2",
+      "node": 5021935286,
+      "exitCoordinates": [
+        37.312955300000006,
+        127.0807642
+      ],
+      "officialLines": [
+        [
+          "신분당선",
+          "용인시 수지구"
+        ]
+      ],
+      "officialReference": "https://www.yongin.go.kr/home/www/www07/www07_04/www07_04_01/www07_04_01_07/www07_04_01_07_03.jsp",
+      "osmStopArea": 9313019
+    },
+    "catalog-a59a6b929c2a0874f2d4b1f1": {
+      "address": "경기도 용인시 수지구 수지로 166 (풍덕천동)",
+      "coordinates": [
+        37.3153429,
+        127.0830254
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "f4297342a2fccc7c430870cee329ce105a0fb164c9f7f5f9e4bd3114a4709a45",
+      "basis": "boundary",
+      "metres": 158.9,
+      "station": "성복",
+      "ref": "1",
+      "node": 5021935287,
+      "exitCoordinates": [
+        37.3134863,
+        127.08064710000001
+      ],
+      "officialLines": [
+        [
+          "신분당선",
+          "용인시 수지구"
+        ]
+      ],
+      "officialReference": "https://www.yongin.go.kr/user/bbs/BD_selectBbs.do?q_bbsCode=1015&q_bbscttSn=20190509145532371",
+      "osmStopArea": 9313019
+    },
+    "catalog-1d0bf2b1c5c43e44331166c3": {
+      "address": "경기도 의왕시 포일동 646",
+      "coordinates": [
+        37.401105335,
+        126.98428548
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "ca6ebf27193fb6c5b030d09ebf9bf7bdcf9300979b8b80d9f69746cd559df7b0",
+      "basis": "boundary",
+      "metres": 501.8,
+      "station": "인덕원",
+      "ref": "2",
+      "node": 3403176433,
+      "exitCoordinates": [
+        37.401234800000005,
+        126.97738070000001
+      ],
+      "officialLines": [
+        [
+          "4호선",
+          "안양시 동안구"
+        ]
+      ],
+      "officialReference": "https://www.uiwang.go.kr/poilcenterdirections",
+      "osmStopArea": 8713498
+    },
+    "catalog-35698bbd1e40feca6acdfe99": {
+      "address": "경기도 의왕시 안양판교로 64 (포일동)",
+      "coordinates": [
+        37.396883761,
+        126.980912389
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "a07246d8848d3a236c42192af6855723f8f8484224ba187978bccd5a6ffc477c",
+      "basis": "boundary",
+      "metres": 480.4,
+      "station": "인덕원",
+      "ref": "3",
+      "node": 3403176434,
+      "exitCoordinates": [
+        37.400998300000005,
+        126.97710450000001
+      ],
+      "officialLines": [
+        [
+          "4호선",
+          "안양시 동안구"
+        ]
+      ],
+      "officialReference": "https://lib.anyang.go.kr/hogye/menu/10533/contents/40012/contents.do",
+      "osmStopArea": 8713498
+    },
+    "catalog-6a9f44928cffce96dd0b34b5": {
+      "address": "경기도 의왕시 새롬길 21 (포일동)",
+      "coordinates": [
+        37.393231052,
+        126.98169592
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "d70b0195aff2ea56be8fde920dc6ff65ea66922aa3b06df1ab439797d2c33aeb",
+      "basis": "boundary",
+      "metres": 866.6,
+      "station": "인덕원",
+      "ref": "3",
+      "node": 3403176434,
+      "exitCoordinates": [
+        37.400998300000005,
+        126.97710450000001
+      ],
+      "officialLines": [
+        [
+          "4호선",
+          "안양시 동안구"
+        ]
+      ],
+      "officialReference": "https://lib.anyang.go.kr/hogye/menu/10533/contents/40012/contents.do",
+      "osmStopArea": 8713498
     }
+  },
+  "supplementalReview": {
+    "checkedOn": "2026-12-20",
+    "basis": "individually sourced exit number + unique OSM stop-area member",
+    "osmPbfSha256": "e9b02d34bc32b630b376d31db79497f076a26e643d40c32fa193b98b0b2b68b6",
+    "mapSnapshotSha256": "da87c13f0f997d136e53226a59c391707768a4afdf0c0d769fc3b40f9d8e2be5"
   }
 }

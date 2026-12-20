@@ -1478,8 +1478,10 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     require(set(pin_source_data) == catalog_ids, "Apt catalog pin audit does not cover every saved market entry")
     point_records = json.loads((Path(__file__).resolve().parents[1] /
                                 "src/housing/aptPointMarketHistory.20261209.json").read_text(encoding="utf-8"))
-    require(not (point_records.keys() & pin_source_data.keys())
-            and point_records.keys() == {apt_id for apt_id, row in points.items() if len(row) > 4 and row[4]}
+    promoted_point_archives = point_records.keys() & reviewed_point_details
+    require((point_records.keys() & pin_source_data.keys()) == promoted_point_archives
+            and all(point_records[key]["rows"] == pin_source_data[key]["rows"] for key in promoted_point_archives)
+            and point_records.keys() == point_details
             and len(point_records) == 88 and sum(len(record["rows"]) for record in point_records.values()) == 1687
             and all(not points[apt_id][3] and bool(record["rows"]) for apt_id,record in point_records.items()),
             "Map-only point archive identities are incomplete, duplicated, or rental")
@@ -1495,6 +1497,20 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
         data = json.loads(read(origin, f"/api/apt/market-history?complex={ref}"))
         require(data.get("rows") == point_records[ref]["rows"], f"Published point market history differs: {ref}")
     pin_source_data.update(point_records)
+    # The audited Bundang sales also feed tier selection, so the catalog shares that archive.
+    tier_archive = json.loads((review_dir.parent / "aptTierBundangHaanReview.json").read_text(encoding="utf-8"))
+    for prop in tier_archive["complexes"]:
+        ref_id = "catalog-" + prop["referenceId"]
+        if ref_id not in pin_source_data:
+            continue
+        record = pin_source_data[ref_id]
+        require((record["name"], record["homes"]) == (prop["name"], prop["homes"]),
+                f"Tier sale archive does not match the catalog identity: {ref_id}")
+        rows = [row[:4] for row in prop["rows"]]
+        market_history = json.loads(read(origin, f"/api/apt/market-history?complex={ref_id}"))
+        require({tuple(row) for row in rows} <= {tuple(row) for row in market_history.get("rows", [])},
+                f"Published tier representative is missing verified sales: {ref_id}")
+        pin_source_data[ref_id] = {**record, "rows": rows}
     for ref_id, saved_market in pin_source_data.items():
         rows = [row for row in saved_market["rows"] if summary["fallbackSince"] <= row[0] <= summary["through"]]
         actual_peak = summary["peaks"].get(ref_id)

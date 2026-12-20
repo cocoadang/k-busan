@@ -1,4 +1,4 @@
-import { aptMascotBoundary, type MascotPoint, type MascotPolygons } from './aptPinWalk';
+import { aptMascotBoundary, type MascotPoint, type MascotPolygons, type MascotProjection } from './aptPinWalk';
 import { aptRentalMapLabel } from '../../../src/housing/aptRentalMap';
 import { aptRecentMarketPin, aptRecentMarketPinText, aptMarketStart, aptMarketStartZoom } from './aptRecentMarketPin';
 import { type RecentMarketPeaks } from '../../../src/housing/aptRecentMarketPeaks';
@@ -21,7 +21,7 @@ type KakaoMap = {
   setMaxLevel(level: number): void;
   setDraggable(enabled: boolean): void;
   setZoomable(enabled: boolean): void;
-  getProjection(): { containerPointFromCoords(point: Position): {x: number; y: number} };
+  getProjection(): { containerPointFromCoords(point: Position): MascotPoint; coordsFromContainerPoint(point:MascotPoint): Position };
   setBounds(bounds: Bounds, paddingTop: number, paddingRight?: number, paddingBottom?: number, paddingLeft?: number): void;
   relayout(): void;
 };
@@ -29,6 +29,7 @@ type KakaoMaps = {
   load(callback: () => void): void;
   LatLng: new (lat: number, lng: number) => Position;
   LatLngBounds: new () => Bounds;
+  Point: new (x:number,y:number)=>MascotPoint;
   Map: new (element: HTMLElement, options: { center: Position; level: number }) => KakaoMap;
   CustomOverlay: new (options: { position: Position; content: HTMLElement; clickable: boolean; zIndex: number }) => Overlay & { setPosition(position: Position): void };
   Polygon: new (options: { path: Position[][]; strokeColor: string; strokeWeight: number; strokeStyle?: 'shortdash'; fillColor: string; fillOpacity: number; zIndex?: number }) => Overlay;
@@ -39,6 +40,13 @@ type KakaoMaps = {
   };
 };
 type ComplexPoint = { id: string; name: string; coordinates?: Point | null; outline?: AptOutline; outlineSource?: AptOutlineSource; outlineReference?: string };
+const kakaoMascotProjection=(map:KakaoMap,sdk:KakaoMaps):MascotProjection=>{
+  const projection=map.getProjection();
+  return {
+    project:([lat,lng])=>projection.containerPointFromCoords(new sdk.LatLng(lat,lng)),
+    unproject:({x,y})=>{const point=projection.coordsFromContainerPoint(new sdk.Point(x,y));return [point.getLat(),point.getLng()];},
+  };
+};
 const getMaps = () => (window as Window & { kakao?: { maps?: KakaoMaps } }).kakao?.maps;
 
 let loading: Promise<KakaoMaps | null> | undefined;
@@ -79,9 +87,9 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailu
   selected?: (ComplexPoint & { coordinates: Point }) | undefined;
   onSelect: (id: string, shape?: CatalogBoundary, anchor?: DOMRect, name?: string) => void;
   preserveViewport?: boolean;
-  onMapMotion: (id:string,point:MascotPoint,name?:string) => void;
+  onMapMotion: (id:string,point:MascotPoint,name?:string,projection?:MascotProjection) => void;
   previewSequence?:number;
-  onWalkOutline: (id:string, polygons:MascotPolygons, interior?:MascotPoint) => void;
+  onWalkOutline: (id:string, polygons:MascotPolygons, interior:MascotPoint|undefined, projection:MascotProjection) => void;
   onFailure: () => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
@@ -201,7 +209,7 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailu
       sdk.event.addListener(map,'idle',updateCatalog);
       const reanchor=()=>{
         const active=initialSelection.current;
-        if(active)onMapMotion(active.id,map.getProjection().containerPointFromCoords(point(aptOutlineLabelPoint(active.outline,active.outlineSource)??active.coordinates)));
+        if(active)onMapMotion(active.id,map.getProjection().containerPointFromCoords(point(aptOutlineLabelPoint(active.outline,active.outlineSource)??active.coordinates)),undefined,kakaoMascotProjection(map,sdk));
       };
       sdk.event.addListener(map,'bounds_changed',reanchor);
       releaseCatalog=()=>{
@@ -287,7 +295,7 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailu
           const projection=map.getProjection();
           onWalkOutline(selected.id,
             polygons.map(polygon=>polygon.map(ring=>ring.map(([lat,lng])=>projection.containerPointFromCoords(new sdk.LatLng(lat,lng))))),
-            middle ? projection.containerPointFromCoords(new sdk.LatLng(...middle)) : undefined);
+            middle ? projection.containerPointFromCoords(new sdk.LatLng(...middle)) : undefined,kakaoMascotProjection(map,sdk));
         };
         sdk.event.addListener(map,'idle',projectWalk);
         projectWalk();

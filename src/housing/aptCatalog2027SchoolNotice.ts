@@ -12,6 +12,16 @@ const goyang = {
   noticeUrl: 'https://www.goegy.kr/goegy/na/ntt/selectNttInfo.do?bbsId=11647&mi=20250&nttSn=1236486',
   addressJoinUrl: 'https://www.goegy.kr/upload/goegy/na/bbs_11647/2026/10/fb7c440f-d8d1-4c4c-bf1f-cf438d504e1c.xlsx',
 } as const;
+const yongin = {
+  publishedOn: '2026-11-26', noticeNumber: '게시물 1586334',
+  noticeUrl: 'https://www.goeyi.kr/goeyi/na/ntt/selectNttInfo.do?bbsId=12212&mi=20156&nttSn=1586334',
+  addressJoinUrl: 'https://www.goeyi.kr/upload/goeyi/na/bbs_12212/2026/11/df22f076-d957-456a-9565-6168b6a40800.xlsx',
+} as const;
+const gwangju = {
+  publishedOn: '2026-11-30', noticeNumber: '게시물 1237203',
+  noticeUrl: 'https://www.goegh.kr/opo-e/na/ntt/selectNttInfo.do?bbsId=133&mi=221&nttSn=1237203',
+  addressJoinUrl: 'https://www.goegh.kr/upload/opo-e/na/bbs_133/2026/11/2f77cc62-6464-4680-8dba-86bf47843d43.xlsx',
+} as const;
 const coordinatesSource = 'https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0';
 const assignment = { academicYear: 2027, confirmedAcademicYears: [2027], assignmentOnly: true } as const;
 
@@ -48,9 +58,78 @@ const matches: Readonly<Record<string, {address:string; homes:number; notice:Apt
       displayDistance: { basis: 'representative-points', metres: 130, source: coordinatesSource },
     },
   },
+  'catalog-88d27fbbb2b56884d16496bb': {
+    address: '경기도 용인수지구 신봉동 905', homes: 962,
+    notice: { ...yongin, ...assignment, coverage:'whole-verified-compound',
+      school: { id: 'B000003985', name: '신리초등학교' }, addressJoinReference: '2027학년도 통학구역 80행, 신봉동 9~10통 서홍마을우남퍼스트빌',
+      displayDistance: { basis:'mapped-boundaries', metres:71.278, source:'https://www.openstreetmap.org/way/366614315/history/3', apartmentSource:'vworld' },
+    },
+  },
+  'catalog-be6c807b8e8b78441baccc9b': {
+    address: '경기도 용인시 수지구 대지로 49 (죽전동)', homes: 480,
+    notice: { ...yongin, ...assignment, coverage:'whole-verified-compound',
+      school: { id: 'B000003998', name: '대지초등학교' }, addressJoinReference: '2027학년도 통학구역 25행, 죽전1동 3통 죽전퍼스트하임',
+      displayDistance: { basis:'mapped-boundaries', metres:12.117, source:'https://www.openstreetmap.org/way/1206335962/history/2', apartmentSource:'vworld' },
+    },
+  },
+  'catalog-0a1a50b16aa54329d12f0c61': {
+    address: '경기도 광주시 태봉로 50 (태전동 228)', homes: 654,
+    notice: { ...gwangju, ...assignment, coverage:'whole-verified-compound',
+      school: { id: 'B000004288', name: '태전초등학교' }, addressJoinReference: '(광주) 통학구역 291행, 광남2동 태전3~7통 성원아파트',
+      displayDistance: { basis:'mapped-boundaries', metres:8.084, source:'https://www.openstreetmap.org/way/469610239/history/6', apartmentSource:'vworld' },
+    },
+  },
+  'catalog-c7544eac20fb20c346187d09': {
+    address:'경기도 성남시 분당구 대왕판교로606번길 10 (백현동)', homes:417,
+    notice: {
+      ...assignment, coverage:'whole-verified-compound', publishedOn:'2026-11-27', noticeNumber:'게시물 1972042',
+      noticeUrl:'https://www.goesn.kr/goesn/na/ntt/selectNttInfo.do?bbsId=17768&mi=23444&nttSn=1972042',
+      addressJoinUrl:'https://www.data.go.kr/data/15000796/fileData.do',
+      addressJoinReference:'성남시 공동주택현황 2026-07-01: 백현동 531, 알파리움1단지 5동 417세대. 확정 분류표 67행(2단지는 172행 별도).',
+      school:{ id:'B000003743', name:'보평초등학교' },
+      displayDistance:{ basis:'mapped-boundaries', metres:673.481, source:'https://www.openstreetmap.org/way/154830158/history/6', apartmentSource:'vworld' },
+    },
+  },
 };
 
 export function aptCatalog2027SchoolNotice(id:string, address:string, homes:number) {
   const match = Object.hasOwn(matches,id) ? matches[id] : undefined;
+  return match?.address === address && match.homes === homes ? match.notice : undefined;
+}
+
+type JointSchoolOption = { id:string; name:string; metres:number; source:string };
+export type AptCatalogJointSchool2027 = {
+  academicYear:2027; publishedOn:string; noticeNumber:string; noticeUrl:string; addressJoinUrl:string; addressJoinReference:string;
+  apartmentSource:'vworld'|'lx_parcel'; distanceBasis:'mapped-boundaries';
+  options: readonly [JointSchoolOption, JointSchoolOption]; representativeByDistanceId:string;
+};
+
+const jointMatches: Readonly<Record<string, {address:string; homes:number; notice:AptCatalogJointSchool2027}>> = {
+  'catalog-c0c6b388a518471fe27a71d3': {
+    address: '경기도 용인시 수지구 상현로 142 (상현동)', homes: 584,
+    notice: { ...yongin, academicYear:2027, addressJoinReference:'2027학년도 통학구역 49·66행, 상현2동 25~26통 성복역 아이파크',
+      apartmentSource:'vworld', distanceBasis:'mapped-boundaries',
+      options: [
+        { id:'B000004002', name:'상현초등학교', metres:301.815, source:'https://www.openstreetmap.org/way/1322057229/history/2' },
+        { id:'B000003978', name:'솔개초등학교', metres:455.65, source:'https://www.openstreetmap.org/way/769109932/history/3' },
+      ],
+      representativeByDistanceId:'B000004002',
+    },
+  },
+  'catalog-5b693594d444e85b51194bf1': {
+    address: '경기도 광주시 회안대로 350-23', homes: 409,
+    notice: { ...gwangju, academicYear:2027, addressJoinReference:'(광주) 통학구역 282·292행, 광남2동 태전8~10통 태전 쌍용1~3단지',
+      apartmentSource:'lx_parcel', distanceBasis:'mapped-boundaries',
+      options: [
+        { id:'B000022654', name:'태성초등학교', metres:544.295, source:'https://www.openstreetmap.org/way/1311199530/history/1' },
+        { id:'B000004288', name:'태전초등학교', metres:779.1, source:'https://www.openstreetmap.org/way/469610239/history/6' },
+      ],
+      representativeByDistanceId:'B000022654',
+    },
+  },
+};
+
+export function aptCatalogJointSchoolNotice(id:string, address:string, homes:number) {
+  const match = Object.hasOwn(jointMatches,id) ? jointMatches[id] : undefined;
   return match?.address === address && match.homes === homes ? match.notice : undefined;
 }

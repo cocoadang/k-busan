@@ -1,3 +1,4 @@
+import { aptMapDisplaysSchoolNotice } from '../../../src/housing/aptSchoolEnrollmentNotice';
 import { aptMascotBoundary, aptMascotPathContained, aptMascotPointContained, aptMascotSegmentLengths, aptPinWalk, type MascotGeoPoint, type MascotPoint, type MascotPolygons, type MascotProjection } from './aptPinWalk';
 import { aptLeafletMascotProjection } from './aptLeafletMascotProjection';
 import { AptMarketStationReference } from './AptMarketStationReference';
@@ -22,7 +23,7 @@ import { aptComplexGroup, aptDisplayName } from '../../../src/housing/aptComplex
 import { mixedTenureOwnershipId, mixedTenureHouseholds } from '../../../src/housing/aptMixedTenure';
 import 'leaflet/dist/leaflet.css';
 import './aptPinPreview.css';
-import { ApartmentFacts, LocationRadar, SchoolEnrollmentNote, RepresentativeSchoolDetail, type Complex } from './ApartmentBudgetSearch';
+import { ApartmentFacts, LocationRadar, CatalogJointSchoolNote, SchoolEnrollmentNote, RepresentativeSchoolDetail, type Complex } from './ApartmentBudgetSearch';
 import { aptRentalMapLabel, type RentalMapLabel } from '../../../src/housing/aptRentalMap';
 import AptMarketPrices from './AptMarketPrices';
 import { RaemianSurFloorPlans } from './RaemianSurFloorPlans';
@@ -288,7 +289,8 @@ function MarketDetails({ complex, preferredArea, facts, catalogOnly, catalogMark
     {(!complex.marketOnly || mixed) && <ApartmentFacts complex={complex} />}
     <LocationRadar grades={displayGrades} />
     {complex.marketOnly && readAptLocationScore(displayGrades[1]) === null && <AptMarketStationReference complex={complex} />}
-    {complex.schoolEnrollment2027?.coverage !== 'split-zone' && complex.schoolEnrollment2027?.displayDistance &&
+    <CatalogJointSchoolNote notice={complex.catalogJointSchool2027} />
+    {aptMapDisplaysSchoolNotice(complex.schoolEnrollment2027,complex.marketOnly) &&
       <SchoolEnrollmentNote notice={complex.schoolEnrollment2027} representative={displayGrades[5]} />}
     <RepresentativeSchoolDetail grade={displayGrades[5]} notice={complex.schoolEnrollment2027} reviewed={complex.reviewedSchoolAssignment} />
     {construction && <p className="mt-1 text-xs text-slate-600"><a className="underline" href={construction.reference}>{construction.label}</a> · 계획 기준</p>}

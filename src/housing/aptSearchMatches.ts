@@ -56,11 +56,12 @@ export type AptMapSearchFeed<T> = {
   prices:Record<string,Sale[]>;
   fallbackPrices:Record<string,Sale>;
   recordedSaleIds:string[];
+  identityHolds?:Record<string,{officialHomes:number;catalogHomes:number;source:string}>;
 };
 
-type MapCandidateReason = 'rental' | 'no-sale' | 'no-comparable-area' | 'outside-budget' | 'insufficient-metrics';
+type MapCandidateReason = 'identity-hold' | 'rental' | 'no-sale' | 'no-comparable-area' | 'outside-budget' | 'insufficient-metrics';
 export type AptMapSearchCandidate<T> = {
-  complex:T; reason:MapCandidateReason; listing?:Sale; missingAxes?:number[]; usesOlderSale?:boolean;
+  complex:T; reason:MapCandidateReason; listing?:Sale; missingAxes?:number[]; usesOlderSale?:boolean; identityHold?:NonNullable<AptMapSearchFeed<T>['identityHolds']>[string];
 };
 
 export function appendAptMapSearchCandidates<T extends SearchableComplex>(
@@ -75,6 +76,8 @@ export function appendAptMapSearchCandidates<T extends SearchableComplex>(
     const id=complex.id;
     if(seen.has(id))continue;
     seen.add(id);
+    const identityHold=mapFeed.identityHolds?.[id];
+    if(identityHold){unranked.push({complex,reason:'identity-hold',identityHold});continue;}
     if(complex.details?.rentalShare===100) { unranked.push({complex,reason:'rental'}); continue; }
     const older=mapFeed.fallbackPrices[id];
     const {listing,fallback,hasComparable}=selectListing(id,mapFeed.prices[id]??[],older&&aptSearchSales(id,[older])[0],query);

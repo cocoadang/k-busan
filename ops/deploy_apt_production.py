@@ -1,7 +1,7 @@
 """Verify a tagged Apt revision before promoting it, and verify production afterward."""
 
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from itertools import combinations
 import hashlib
 import json
@@ -852,8 +852,15 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
         ("서판교", "catalog-ce233c5cd74b93996561fa71", 266),
         ("서판교", "catalog-5bf75a94dc94fc8ea5adffc6", 257),
     }
+    regional_definition = Path(__file__).resolve().parent / "apt-flow-metropolitan-zones-20261209.json"
+    additional_tiers = {row["name"]: row for row in json.loads(regional_definition.read_text(encoding="utf-8"))["areas"]}
     require(tier_map["revision"] == search["revision"] and tier_map["source"] == "APT_FIRESTORE"
-            and len(tier_map["months"]) == 12 and len(tier_rows) == len(tier_map["rows"]) == 107
+            and len(tier_map["months"]) == 12 and len(tier_rows) == len(tier_map["rows"]) == 107 + len(additional_tiers)
+            and all(name in tier_rows and tier_rows[name]["region"] == definition["region"]
+                    for name, definition in additional_tiers.items())
+            and all(tier_rows[name]["price"] and tier_rows[name]["score"] is not None for name in
+                    ("킨텍스", "대화·주엽", "마두·백마", "백석", "탄현", "풍동숲속마을", "식사위시티",
+                     "고덕국제신도시", "소사벌지구"))
             and {"동판교", "서판교", "성복", "수지", "광교", "고등", "구동탄", "신동탄", "우면", "독산"}.issubset(tier_rows)
             and tier_rows.get("반포", {}).get("price")
             and tier_rows.get("장위", {}).get("price") and tier_rows.get("광운대", {}).get("price")
@@ -1406,7 +1413,7 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     actual_filled = read(origin, filled_asset_path)
     require(actual_filled == expected_filled, "Published relative map does not match the verified filled Flow asset")
     filled = json.loads(actual_filled)
-    reviewed_flow_path = "/apt-tier-flow-reviewed-history-20261220.json"
+    reviewed_flow_path = "/apt-tier-flow-reviewed-history-20261221.json"
     reviewed_flow_bytes = read(origin, reviewed_flow_path)
     require(reviewed_flow_bytes == (Path(__file__).resolve().parents[1] / "public" / reviewed_flow_path[1:]).read_bytes(),
             "Published historical Flow reviews differ from the verified asset")
@@ -1426,10 +1433,12 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
             and {sample[1] for sample in late_bangbae["sample"]} == {"방배1차현대홈타운", "방배삼호1차"},
             "December 2022 Bangbae must show its actual verified alternative complexes")
     gwacheon_no_sales = {"2008-03", "2008-06"}
-    require(all(("과천", label) not in reviewed_windows for label in gwacheon_no_sales)
+    require(all(reviewed_windows["과천", label].get("olderSaleDate") == "2007-07-21"
+                and reviewed_windows["과천", label]["sample"] == [["reb-41290100007447", "과천주공8단지", 1400]]
+                for label in gwacheon_no_sales)
             and all(filled["areas"]["과천"]["points"][index] is None
                     for index, period in enumerate(filled["periods"]) if period["label"] in gwacheon_no_sales),
-            "Gwacheon windows with no current official ordinary-sale records must remain empty")
+            "Gwacheon's empty six-month windows must use the verified earlier ordinary sale")
     require(reviewed_windows["과천", "2006-02"]["point"][1] == 1
             and reviewed_windows["과천", "2006-02"]["sample"][0][2] == 1110
             and "주공4" in reviewed_windows["과천", "2006-02"]["sample"][0][1],
@@ -1444,6 +1453,11 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
                 and row["point"][0] > 0 and row["point"][1] >= 1
                 and 1 <= len(row["sample"]) <= 5 and all(sample[2] >= 400 for sample in row["sample"]),
                 f"Historical Flow replacement does not match an observed base window: {area} {label}")
+        if "olderSaleDate" in row:
+            latest = date.fromisoformat(row["olderSaleDate"])
+            oldest = date.fromisoformat(row.get("olderSalesSince", row["olderSaleDate"]))
+            require(oldest <= latest < date.fromisoformat(period["start"]),
+                    f"Historical Flow fallback uses a sale within or after the selected window: {area} {label}")
     june_2014 = next(i for i, p in enumerate(filled["periods"]) if p["label"] == "2014-06")
     require(all(june_2014 in filled["areas"][area].get("fallbackPeriods", ())
                 and filled["areas"][area]["points"][june_2014] for area in

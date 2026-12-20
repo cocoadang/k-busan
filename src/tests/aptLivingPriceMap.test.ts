@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { aptLivingAssignment, aptLivingCenters, aptLivingDistance, aptLivingRepresentativeSeparation, aptLivingRepresentativePriceRatio, aptLivingRepresentativeHouseholdRatio, aptLivingPriceColor, aptLivingPriceMonths, aptLivingPriceRank, aptLivingPriceRows, aptRepresentativeMedian, aptLivingRankText, aptReferenceLivingPlaces, type AptSmallReferenceRow, type AptTierVerifiedRow } from '../housing/aptLivingPriceMap';
+import { aptLivingAssignment, aptLivingCenters, aptLivingDistance, aptLivingRepresentativeSeparation, aptLivingRepresentativePriceRatio, aptLivingRepresentativeHouseholdRatio, aptLivingPriceColor, aptLivingPriceMonths, aptLivingPriceRank, aptLivingPriceRows, aptMetropolitanSaleWindowMonths, aptRepresentativeMedian, aptLivingRankText, aptReferenceLivingPlaces, type AptSmallReferenceRow, type AptTierVerifiedRow } from '../housing/aptLivingPriceMap';
 import expansionComparables from '../housing/aptExpansionComparables.json';
+import { areas as metropolitanAreas } from '../../ops/apt-flow-metropolitan-zones-20261209.json';
 import type { Sale } from '../housing/aptBudgetSales';
 
 const make=(id:string,district:string,dong:string)=>({id,name:id,district,dong,coordinates:[37.52,127.00] as [number,number]});
@@ -14,7 +15,7 @@ const zone=(prefix:string,district:string,dong:string)=>[0,1,2,3,4].map(i=>make(
 const month=['202611'];
 
 test('keeps the reference area identities and the rank anchor',()=>{
-  assert.equal(new Set(aptReferenceLivingPlaces.map(x=>x.name)).size,107);
+  assert.equal(new Set(aptReferenceLivingPlaces.map(x=>x.name)).size,107+metropolitanAreas.length);
   const keys=aptReferenceLivingPlaces.flatMap(p=>p.dongs.map(d=>p.district+'/'+d));
   assert.equal(new Set(keys).size,keys.length);
   const directory=[make('a','송파구','잠실동'),make('b','송파구','신천동')];
@@ -24,6 +25,45 @@ test('keeps the reference area identities and the rank anchor',()=>{
   assert.equal(aptLivingRankText(rows[0].score),'1.0');
   assert.equal(rows[0].price,null);
   assert.notDeepEqual(aptLivingPriceColor(1,5),aptLivingPriceColor(5,5));
+});
+
+test('exposes the full metropolitan expansion and respects scoped catchments',()=>{
+  const centers=aptLivingCenters([]);
+  for (const zone of metropolitanAreas) {
+    assert.equal(aptReferenceLivingPlaces.find(place=>place.name===zone.name)?.region,zone.region);
+    assert.deepEqual(centers[zone.name],zone.anchor);
+  }
+  const kintex={...make('kintex','고양시 일산서구','대화동'),coordinates:[37.6660541,126.7494553] as [number,number]};
+  const pyeongtaek={...make('pyeongtaek','평택시','고덕동'),coordinates:centers.고덕국제신도시!};
+  assert.equal(aptLivingAssignment(kintex,centers),'킨텍스');
+  assert.equal(aptLivingAssignment(pyeongtaek,centers),'고덕국제신도시');
+  assert.equal(aptLivingAssignment({...kintex,district:'고양시 덕양구'},centers),undefined);
+  assert.equal(aptLivingAssignment({...kintex,coordinates:[37.7,126.67]},centers),undefined);
+});
+
+test('fills only missing metropolitan prices from the latest eligible older six-month window',()=>{
+  const centers=aptLivingCenters([]);
+  const directory=[
+    {...make('kintex','고양시 일산서구','대화동'),coordinates:centers.킨텍스!,homes:900},
+    {...make('tanhyeon','고양시 일산서구','탄현동'),coordinates:centers.탄현!,homes:800},
+    {...make('rent','고양시 일산동구','장항동'),coordinates:centers.고양장항!,homes:1200},
+  ];
+  const prices:Record<string,Sale[]>={
+    kintex:[['2026-04-09',59,81000,8],['2024-11-09',59,99000,8]],
+    tanhyeon:[['2026-11-09',59,65000,8],['2026-02-09',59,99000,8]],
+    rent:[['2026-11-09',59,81000,8]],
+  };
+  const result=aptLivingPriceRows({directory,prices,centers,months:aptLivingPriceMonths(Date.parse('2026-12-21T00:00:00Z')),
+    metropolitanRecentMonths:aptMetropolitanSaleWindowMonths,olderMonths:['202411'],minimumHouseholds:400,priceBasis:'highest-unit-price',
+    excludedRentalIds:new Set(['rent'])});
+  const row=(name:string)=>result.rows.find(zone=>zone.name===name)!;
+  assert.equal(row('킨텍스').price,81000);
+  assert.deepEqual(row('킨텍스').fallbackPriceWindow,{start:'202604',end:'202604'});
+  assert.equal(row('탄현').price,65000);
+  assert.equal(row('탄현').fallbackPriceWindow,undefined);
+  assert.equal(row('고양장항').price,null);
+  assert.equal(row('고양장항').score,null);
+  assert.deepEqual(row('고양장항').anchor,centers.고양장항);
 });
 
 test('chooses the most observed clean representative band even if every complex has 59㎡ sales',()=>{

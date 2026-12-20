@@ -74,6 +74,52 @@ class PublishFollowupTest(unittest.TestCase):
         self.assertEqual([r["point"] for r in result["windows"]], [[52.5, 2]])
         self.assertEqual(len(result["sources"]["additionalOrdinary"]["a"]), 2)
 
+    def test_reindexes_only_earlier_sales_from_the_latest_populated_six_month_span(self):
+        review = self.reviewed("a", "old-a")
+        review["complexes"][0]["rows"] = [
+            ["2022-02-28", 80, 140000, "4"],
+            ["2022-03-01", 80, 88000, "4"],
+            ["2022-08-08", 80, 80000, "4"],
+            ["2023-04-01", 80, 200000, "4"],
+        ]
+        result = extend_companion(self.base_bytes, self.companion, [review], self.anchors, {}, include_older=True)
+        [row] = result["windows"]
+        self.assertEqual(row["point"], [55, 2])
+        self.assertEqual((row["olderSalesSince"], row["olderSaleDate"]), ("2022-03-01", "2022-08-08"))
+        self.assertEqual((row["start"], row["end"], row["anchorSales"]), ("2022-10-01", "2023-03-31", 2))
+
+    def test_accepts_any_earlier_date_with_continuous_coverage_through_the_target_window(self):
+        review = self.reviewed("a", "old-a")
+        review["complexes"][0]["rows"] = [["2018-09-10", 80, 80000, 4]]
+        old = receipt("2018-01-01", "2021-12-31")
+        review["receipts"].insert(0, old)
+        result = extend_companion(self.base_bytes, self.companion, [review], self.anchors, {}, include_older=True)
+        self.assertEqual([row["olderSaleDate"] for row in result["windows"]], ["2018-09-10"])
+        old["end"] = "2021-12-30"
+        result = extend_companion(self.base_bytes, self.companion, [review], self.anchors, {}, include_older=True)
+        self.assertEqual(result["windows"], [])
+
+    def test_same_window_sales_and_rights_take_priority_over_previously_published_older_sales(self):
+        review = self.reviewed("a", "old-a")
+        review["complexes"][0]["rows"] = [["2022-09-30", 80, 80000, 4]]
+        old = extend_companion(self.base_bytes, self.companion, [review], self.anchors, {}, include_older=True)
+        result = extend_companion(self.base_bytes, old, [self.reviewed("a", "current-a")],
+                                  self.anchors, {}, include_older=True)
+        [row] = result["windows"]
+        self.assertNotIn("olderSaleDate", row)
+        self.assertEqual(row["sample"][0][0], "current-a")
+        rights = {"area": "a", "periods": {"2023-03": {**self.period, "kind": "입주권", "point": [75, 1]}}}
+        result = extend_companion(self.base_bytes, old, [review], self.anchors, rights, include_older=True)
+        self.assertEqual(result["windows"], [])
+
+    def test_partial_review_preserves_an_already_verified_more_recent_fallback(self):
+        licensed = self.reviewed("a", "same-complex")
+        licensed["complexes"][0]["rows"] = [["2022-09-30", 80, 80000, 4]]
+        recent = extend_companion(self.base_bytes, self.companion, [licensed], self.anchors, {}, include_older=True)
+        licensed["complexes"][0]["rows"] = [["2022-08-12", 80, 90000, 4]]
+        replayed = extend_companion(self.base_bytes, recent, [licensed], self.anchors, {}, include_older=True)
+        self.assertEqual(replayed["windows"], recent["windows"])
+
     def test_seoul_reader_removes_canceled_duplicate_and_requires_brokerage(self):
         rows = [
             ["시군구", "계약일", "번지", "건물명", "건축년도", "계약해제일", "거래유형", "건물전용면적(㎡)", "거래금액(만원)", "층"],

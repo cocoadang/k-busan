@@ -28,8 +28,23 @@ test('reviewed substitutes fill only empty historical windows with the same veri
   }
   assert.equal(flowPointAt(result.areas.과천,0),null);
   assert.deepEqual(await unpackTierFlowWithHistory(raw+'\n',review),data);
-  const changed={...review,windows:[{...review.windows[0],anchorSales:2}]};
+  const changed={...review,windows:[{...review.windows[0],anchorSales:-1}]};
   assert.deepEqual(await unpackTierFlowWithHistory(raw,changed),data);
+});
+
+test('an earlier ordinary sale keeps its contract date and cannot use a date within or after the requested window',async()=>{
+  const raw=readFileSync('public'+tierFlowAsset,'utf8');
+  const published=JSON.parse(readFileSync('public'+tierFlowHistoricalReviewAsset,'utf8'));
+  const window=published.windows.find((row:{area:string;label:string})=>row.area==='과천' && row.label==='2008-06');
+  const index=data.periods.findIndex(period=>period.label===window.label);
+  const result=await unpackTierFlowWithHistory(raw,{...published,windows:[window]});
+  assert.equal(flowPointAt(data.areas.과천,index),null);
+  assert.deepEqual(result.areas.과천.olderSalePeriods?.[index],{saleDate:'2007-07-21',since:'2007-02-14'});
+  assert.deepEqual(result.areas.과천.periodSamples?.[index],[['reb-41290100007447','과천주공8단지',1400]]);
+  for (const olderSaleDate of [window.start,'2007-02-30','2008-07-01']) {
+    const invalid={...published,windows:[{...window,olderSaleDate}]};
+    assert.deepEqual(await unpackTierFlowWithHistory(raw,invalid),data);
+  }
 });
 
 test('short reference windows and complete six-month windows cover verified actual sales',()=>{

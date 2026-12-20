@@ -1,7 +1,8 @@
 export type FlowPeriod = {label:string;start:string;end:string;months:number;anchorMissing?:boolean;observedSales?:number;coverage?:string;tradeMethodUnknown?:boolean;verifiedAsOf?:string;verifiedFrom?:string};
 export type FlowRightKind = '분양권' | '입주권';
 export type FlowPoint = [relativeIndex:number,sales:number];
-export type FlowArea = {district:string;region?:'서울'|'경기'|'인천';total:number;sample:[id:string,name:string,homes:number][];points:(FlowPoint|null)[];periodSamples?:([id:string,name:string,homes:number][]|null)[];fallbackPeriods?:number[];rightPeriods?:Partial<Record<number,FlowRightKind>>;rightObservations?:Partial<Record<number,Partial<Record<FlowRightKind,FlowPoint>>>>;rightSample?:FlowArea['sample'][number];coordinates?:[lat:number,lng:number]};
+export type FlowOlderSale = {saleDate:string; since?:string};
+export type FlowArea = {district:string;region?:'서울'|'경기'|'인천';total:number;sample:[id:string,name:string,homes:number][];points:(FlowPoint|null)[];periodSamples?:([id:string,name:string,homes:number][]|null)[];fallbackPeriods?:number[];olderSalePeriods?:Partial<Record<number,FlowOlderSale>>;rightPeriods?:Partial<Record<number,FlowRightKind>>;rightObservations?:Partial<Record<number,Partial<Record<FlowRightKind,FlowPoint>>>>;rightSample?:FlowArea['sample'][number];coordinates?:[lat:number,lng:number]};
 export type TierFlow = {version:5;periods:FlowPeriod[];anchor:string;revision?:string;areas:Record<string,FlowArea>;sources:{seoul:string;molit:string;historicalSeoul?:string}};
 export const tierFlowAsset = '/apt-tier-flow-observed-v5.json';
 
@@ -25,19 +26,26 @@ export function unpackTierFlow(raw:PackedFlow):TierFlow {
   return {version:5,areas,anchor:raw.anchor,periods:raw.periods,sources:raw.sources,revision:raw.revision};
 }
 
-export const tierFlowHistoricalReviewAsset = '/apt-tier-flow-reviewed-history-20261220.json';
+export const tierFlowHistoricalReviewAsset = '/apt-tier-flow-reviewed-history-20261221.json';
 type HistoricalWindow = {
   area:string; label:string; start:string; end:string; anchorSales:number;
   point:FlowPoint; sample:FlowArea['sample'];
+  olderSaleDate?:string; olderSalesSince?:string;
 };
 type FlowHistoryReview = {version:1; baseSha256:string; windows:HistoricalWindow[]};
+
+function isContractDate(value:unknown):value is string {
+  if (typeof value!=='string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date=new Date(value+'T00:00:00Z');
+  return Number.isFinite(date.getTime()) && date.toISOString().startsWith(value);
+}
 
 function applyTierFlowHistoricalReview(data:TierFlow, windows:unknown[]):TierFlow {
   const periods = new Map(data.periods.map(({label}, index) => [label, index]));
   const added = new Map<string, FlowArea>();
   for (const fullWindow of windows) {
     if (!fullWindow || typeof fullWindow!=='object') continue;
-    const {area:name,label,start,end,anchorSales,point,sample} = fullWindow as HistoricalWindow;
+    const {area:name,label,start,end,anchorSales,point,sample,olderSaleDate,olderSalesSince} = fullWindow as HistoricalWindow;
     const index = periods.get(label);
     if (index===undefined || name===data.anchor) continue;
     const period = data.periods[index];
@@ -50,6 +58,10 @@ function applyTierFlowHistoricalReview(data:TierFlow, windows:unknown[]):TierFlo
         sample.length>5 || point[1]<sample.length || !sample.every(row=>Array.isArray(row) &&
         row.length===3 && typeof row[0]==='string' && row[0] && typeof row[1]==='string' &&
         row[1] && Number.isSafeInteger(row[2]) && row[2]>=400)) continue;
+    if (olderSaleDate!==undefined || olderSalesSince!==undefined) {
+      if (!isContractDate(olderSaleDate) || olderSaleDate>=start ||
+          (olderSalesSince!==undefined && (!isContractDate(olderSalesSince) || olderSalesSince>olderSaleDate))) continue;
+    }
     const occupied = new Set(Object.entries(data.areas).flatMap(([key,original]) =>
       (added.get(key) ?? original).periodSamples?.[index]?.map(row=>row[0]) ?? []));
     const wanted = sample.map(row=>row[0]);
@@ -59,7 +71,9 @@ function applyTierFlowHistoricalReview(data:TierFlow, windows:unknown[]):TierFlo
     points[index]=point;
     periodSamples[index]=sample;
     const fallbackPeriods = [...new Set([...(area.fallbackPeriods ?? []), index])].sort((a,b)=>a-b);
-    added.set(name,{...area,points,periodSamples,sample:periodSamples.at(-1) ?? [],fallbackPeriods});
+    const olderSalePeriods = olderSaleDate===undefined ? area.olderSalePeriods :
+      {...area.olderSalePeriods,[index]:{saleDate:olderSaleDate,since:olderSalesSince}};
+    added.set(name,{...area,points,periodSamples,sample:periodSamples.at(-1) ?? [],fallbackPeriods,olderSalePeriods});
   }
   return added.size ? {...data,areas:{...data.areas,...Object.fromEntries(added)}} : data;
 }

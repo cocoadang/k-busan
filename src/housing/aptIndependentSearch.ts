@@ -52,7 +52,7 @@ import { scoreAptLocation, type AptLocationGrade } from './aptLocationScores';
 import { applyAptHexAccess, type AptHexAccess } from "./aptHexAccess";
 import { applyAptSchoolProximity } from './aptSchoolProximity';
 import hexAccess from "./aptHexAccess.20261209.json";
-import { aptLivingMinimumHouseholds, aptLivingRepresentativeSeparation, aptLivingRepresentativePriceRatio, aptLivingRepresentativeHouseholdRatio, aptLivingPriceMonths, aptLivingPriceRows, aptRepresentativeMedian, aptLivingAssignment, aptLivingCenters, type AptSmallReferenceRow, type AptTierVerifiedRow, type AptTierComplex, type AptTierRepresentativeLocation } from './aptLivingPriceMap';
+import { aptLivingMinimumArea, aptLivingMinimumHouseholds, aptLivingRepresentativeSeparation, aptLivingRepresentativePriceRatio, aptLivingRepresentativeHouseholdRatio, aptLivingPriceMonths, aptLivingPriceRows, aptMetropolitanSaleWindowMonths, aptRepresentativeMedian, aptLivingAssignment, aptLivingCenters, type AptSmallReferenceRow, type AptTierVerifiedRow, type AptTierComplex, type AptTierRepresentativeLocation } from './aptLivingPriceMap';
 import smallReference from './aptSmallReference.json';
 import referencePeaks from './aptSmallReferencePeaks.json';
 import verifiedTierSupplement from './aptTierVerifiedSupplements.json';
@@ -65,6 +65,7 @@ import verifiedTierHouseholds from './aptLivingVerifiedHouseholds.json';
 import verifiedTierSales from './aptTierSeoulVerifiedSales.json';
 import expansionComparables from './aptExpansionComparables.json';
 import expansionGapComparables from './aptExpansionGapComparables.json';
+import metropolitanArchive from './aptMetropolitanTierArchive.json';
 import officialStock from './aptOfficialRepresentativeStock.json';
 import { aptLivingArea } from './aptLivingAreas';
 import { aptSchoolBoundaryGrade, selectAptReviewedSchool } from './aptSchoolBoundaryDistances';
@@ -841,8 +842,18 @@ export function createAptLivingPriceHandler(makeDb = firestore): RequestHandler 
         const live = collectedSalesByDistrictMonth(batchesRead.flat().filter(doc=>doc.exists));
         const official = savedSalesByMonth(csv.filter(doc=>doc.exists));
         const prices: Record<string,Sale[]> = {};
+        const reconcileSales = (complex: typeof reference[number], month:string, archive:ReturnType<typeof savedSalesByMonth>,
+          collected:ReturnType<typeof collectedSalesByDistrictMonth>, seed:Sale[]=[]):Sale[] => {
+          const {id,district,dong,parcel,lawd} = complex;
+          const report = collected.get(lawd+'_'+month);
+          const snapshot = archive.get(month);
+          const cancelled = new Set(snapshot?.cancelled[id]);
+          const saved = [...seed, ...(snapshot?.sales[id] ?? [])].filter(row=>!cancelled.has(row.join('|')));
+          const reconciled = reconcileAptMonth(id,parcel,saved,report?.sales[id] ?? [],report?.cancelled[id] ?? [],report?.unresolved).rows;
+          return reconcileTierSales(id,district,dong,month,reconciled,report?.direct[id] ?? [],[...cancelled,...(report?.cancelled[id] ?? [])]);
+        };
         const directory: AptTierComplex[] = reference.map(complex=>{
-          const {id,name,district,dong,parcel,lawd,coordinates,homes,planningArea} = complex;
+          const {id,name,district,dong,coordinates,homes,planningArea} = complex;
           const seed = new Map<string,Sale[]>();
           for (const sale of JSON.parse(complex.seedSalesJson) as Sale[]) {
             const month = sale[0].slice(0,7).replace('-','');
@@ -850,52 +861,91 @@ export function createAptLivingPriceHandler(makeDb = firestore): RequestHandler 
             previous.push(sale);
             seed.set(month,previous);
           }
-          prices[id] = months.flatMap(month=>{
-            const report = live.get(lawd+'_'+month);
-            const archive = official.get(month);
-            const cancelled = new Set(archive?.cancelled[id]);
-            const saved = [...(seed.get(month) ?? []), ...(archive?.sales[id] ?? [])].filter(row=>!cancelled.has(row.join('|')));
-            const reconciled = reconcileAptMonth(id,parcel,saved,report?.sales[id] ?? [],report?.cancelled[id] ?? [],report?.unresolved).rows;
-            return reconcileTierSales(id,district,dong,month,reconciled,report?.direct[id] ?? [],[...cancelled,...(report?.cancelled[id] ?? [])]);
-          });
+          prices[id] = months.flatMap(month=>reconcileSales(complex,month,official,live,seed.get(month)));
           return {id,name,district,dong,coordinates,homes,planningArea};
         });
         const byId = new Map(complexes.map(complex => [complex.id, complex]));
+        let marketDirectory: Map<string,ReturnType<typeof aptCatalogMarketDirectory>[number]> | undefined;
+        const archiveMarketEntry = (sourceKey:string | undefined) => {
+          if (!sourceKey?.startsWith('reference:catalog-')) return undefined;
+          marketDirectory ??= new Map(aptCatalogMarketDirectory().map(complex=>[complex.id,complex]));
+          return marketDirectory.get(sourceKey.slice('reference:'.length));
+        };
         const representativeGeometry = (area:string, item:AptTierRepresentativeLocation) => {
           const complex = item.id ? byId.get(item.id) : undefined;
           const officialReference = officialAptTierBoundary(area,item);
           // An exact reviewed identity with a verified center uses the same polygon in both views.
           const linkedReference = !item.id && officialReference?.coordinates ? officialReference : undefined;
-          return (complex ? publicMapOutline(complex) : undefined) ?? linkedReference ??
+          const market = archiveMarketEntry(item.sourceKey);
+          const marketOutline = market && 'outline' in market && market.outline?.length ? {
+            outline:market.outline,outlineSource:market.outlineSource,outlineReference:market.outlineReference,
+          } : undefined;
+          return (complex ? publicMapOutline(complex) : undefined) ?? marketOutline ?? linkedReference ??
             reviewedAptTierReferenceOutline(area,item) ?? verifiedAptBatchReferenceBoundary(area,item.name,item.coordinates) ??
             officialReference;
         };
-        const {recommendationTiers, ...livingPrices} = aptLivingPriceRows({directory,prices,months,centers,officialStock,
+        const tierFeed = {directory,prices,months,centers,officialStock,metropolitanRecentMonths:aptMetropolitanSaleWindowMonths,
           excludedRentalIds, representativeSeparationMetres:aptLivingRepresentativeSeparation,
           representativePriceRatio:aptLivingRepresentativePriceRatio,
           representativeHouseholdRatio:aptLivingRepresentativeHouseholdRatio,
-          resolveRepresentativeLocation: (area, item) => {
+          resolveRepresentativeLocation: (area:string, item:AptTierRepresentativeLocation) => {
             if (item.id?.startsWith('catalog-')) {
               const plan = officialAptUnpricedPlan(item.id, item.name);
               if (plan?.coordinates) return plan.coordinates;
             }
+            const archived = archiveMarketEntry(item.sourceKey);
             const geometry = representativeGeometry(area,item);
-            return geometry && 'coordinates' in geometry ? geometry.coordinates : item.coordinates;
+            return archived?.coordinates ?? (geometry && 'coordinates' in geometry ? geometry.coordinates : item.coordinates);
           },
-          isRentalRepresentative: (area, item) => {
-            const id = item.id ?? aptCatalogMarketTierLink(area,item);
-            return id !== undefined && (excludedRentalIds.has(id) || entirelyRental({id}));
+          isRentalRepresentative: (area:string, item:AptTierRepresentativeLocation) => {
+            const market = archiveMarketEntry(item.sourceKey);
+            const id = item.id ?? market?.id ?? aptCatalogMarketTierLink(area,item);
+            return id !== undefined && (excludedRentalIds.has(id) || entirelyRental({id}) || market?.details?.rentalShare===100);
           },
-          priceBasis:'highest-unit-price',householdWeight:true,minimumHouseholds:aptLivingMinimumHouseholds,referencePeaks:referencePeaks.rows,referenceHouseholds:{...expansionComparables.homes,...expansionGapComparables.homes,...verifiedTierHouseholds.reference},representativeLocations:{...(expansionComparables.coordinates as unknown as Record<string,[number,number]>),...tierRepresentativeLocations.coordinates,...indeogwonTierReview.coordinates,...expansionRepresentativeLocations.coordinates},verifiedSupplement:[...tierSupplementRows,...(expansionComparables.rows as unknown as AptTierVerifiedRow[]),...(expansionGapComparables.rows as unknown as AptTierVerifiedRow[])],smallReference:smallReference.rows as unknown as AptSmallReferenceRow[]});
+          priceBasis:'highest-unit-price' as const,householdWeight:true,minimumHouseholds:aptLivingMinimumHouseholds,
+          referencePeaks:referencePeaks.rows,
+          referenceHouseholds:{...metropolitanArchive.homes,...expansionComparables.homes,...expansionGapComparables.homes,...verifiedTierHouseholds.reference},
+          representativeLocations:{...metropolitanArchive.coordinates,...expansionComparables.coordinates,...tierRepresentativeLocations.coordinates,...indeogwonTierReview.coordinates,...expansionRepresentativeLocations.coordinates},
+          verifiedSupplement:[...tierSupplementRows,...(expansionComparables.rows as unknown as AptTierVerifiedRow[]),...(expansionGapComparables.rows as unknown as AptTierVerifiedRow[])],
+          smallReference:smallReference.rows as unknown as AptSmallReferenceRow[],
+        };
+        const initial = aptLivingPriceRows({...tierFeed,olderMonths:[]});
+        const missing = new Set(initial.rows.filter(row=>row.price===null && row.eligibleComplexes>0).map(row=>row.name));
+        const verifiedArchive = metropolitanArchive.rows as unknown as AptTierVerifiedRow[];
+        const olderMonths = new Set(verifiedArchive.map(row=>row[4]));
+        if (missing.size) {
+          const older = await readOlderAptSearchMonths(store,months[0]).catch(()=>undefined);
+          if (older) {
+            const byDistrict = new Map<string,Set<string>>();
+            for (const report of older.live.values()) {
+              const districtMonths = byDistrict.get(report.lawd) ?? new Set(older.official.keys());
+              districtMonths.add(report.month);
+              byDistrict.set(report.lawd,districtMonths);
+            }
+            for (const complex of reference) {
+              if (!missing.has(aptLivingAssignment(complex,centers) ?? '')) continue;
+              for (const month of byDistrict.get(complex.lawd) ?? older.official.keys()) {
+                olderMonths.add(month);
+                prices[complex.id].push(...reconcileSales(complex,month,older.official,older.live));
+              }
+            }
+          }
+        }
+        const canonicalMonths = new Set(Object.entries(prices).flatMap(([id,rows])=>rows.flatMap(([date,area,,floor])=>
+          area>=aptLivingMinimumArea && floor>0 ? [id+'/'+date.slice(0,7).replace('-','')] : [])));
+        const supplements = verifiedArchive.filter(row=>!row[2].startsWith('large:') ||
+          !canonicalMonths.has(row[2].slice('large:'.length)+'/'+row[4]));
+        const {recommendationTiers, ...livingPrices} = aptLivingPriceRows({...tierFeed,olderMonths:[...olderMonths],
+          verifiedSupplement:[...tierFeed.verifiedSupplement,...supplements]});
         const info = {source:'APT_FIRESTORE',revision:manifest.revision,checkedAt:new Date(now).toISOString()};
         const rows = livingPrices.rows.map(row => {
           const rankedComparisons = row.rankedComparisons.map(item => {
-            const { sourceCoordinates, ...representative } = item;
+            const { sourceCoordinates, sourceKey, ...representative } = item;
             // Reviewed links match the original transaction reference before the
             // public map places the pin at the verified complex center.
-            const reference = {...representative, coordinates:sourceCoordinates};
+            const reference = {...representative, sourceKey, coordinates:sourceCoordinates};
             const geometry = representativeGeometry(row.name,reference);
-            const marketId = representative.id ? undefined : aptCatalogMarketTierLink(row.name,reference);
+            const marketId = representative.id ? undefined : archiveMarketEntry(sourceKey)?.id ?? aptCatalogMarketTierLink(row.name,reference);
             const projectReference = representative.id ? undefined : aptVerifiedRightsProjectLink(row.name,reference);
             return {...representative,...geometry,coordinates:representative.coordinates,...(marketId ? {marketId} : {}),...(projectReference ? {projectReference} : {})};
           });
@@ -909,6 +959,7 @@ export function createAptLivingPriceHandler(makeDb = firestore): RequestHandler 
           smallReferenceAsOf:smallReference.asOf,
           seoulRightsSnapshot:verifiedTierSupplement.seoulRightsSnapshot,
           gyeonggiRightsSnapshot:verifiedTierSupplement.gyeonggiRightsSnapshot,
+          metropolitanArchiveSources:metropolitanArchive.sources,
           officialSeoulDealingThrough:verifiedTierSales.end,
           ...livingPrices, rows};
         return { full, recommendation: {...info, tiers: recommendationTiers} };

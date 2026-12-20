@@ -3,9 +3,9 @@ import test from 'node:test';
 import { aptCatalog2027SchoolNotice, aptCatalogJointSchoolNotice } from '../housing/aptCatalog2027SchoolNotice';
 import { aptCatalogMarketDirectory } from '../housing/aptOfficialTierMarket';
 
-test('seven supplemental catalog rows carry official school evidence without adding a school score', () => {
+test('eight supplemental catalog rows carry official school evidence without adding a school score', () => {
   const published = aptCatalogMarketDirectory().filter(row => row.schoolEnrollment2027);
-  assert.deepEqual(published.map(row=>row.id).sort(), ["A41183807","A41183811","catalog-0a1a50b16aa54329d12f0c61","catalog-53dad14d0562a4f68b302333","catalog-88d27fbbb2b56884d16496bb","catalog-90b4e8c79f021b82f94d0020","catalog-be6c807b8e8b78441baccc9b"]);
+  assert.deepEqual(published.map(row=>row.id).sort(), ["A41183807","A41183811","catalog-0a1a50b16aa54329d12f0c61","catalog-53dad14d0562a4f68b302333","catalog-88d27fbbb2b56884d16496bb","catalog-90b4e8c79f021b82f94d0020","catalog-be6c807b8e8b78441baccc9b","catalog-c7544eac20fb20c346187d09"]);
   for (const row of published) {
     const notice = row.schoolEnrollment2027;
     assert.ok(notice && notice.coverage !== 'split-zone');
@@ -37,4 +37,15 @@ test('two exact whole-compound joint zones retain both choices and use comparabl
     assert.equal(row.grades[5]?.score,null);
     assert.equal(aptCatalogJointSchoolNotice(row.id,row.address,row.homes+1),undefined);
   }
+});
+
+test('the newer Alpha1 final names 보평초 without overwriting its separately registered Alpha2 neighbor', () => {
+  const rows = aptCatalogMarketDirectory();
+  const alpha1 = rows.find(row=>row.id==='catalog-c7544eac20fb20c346187d09')?.schoolEnrollment2027;
+  const alpha2 = rows.find(row=>row.id==='catalog-a8afbd8fbee1fee5b08a5e18');
+  assert.ok(alpha1 && alpha1.coverage !== 'split-zone');
+  assert.equal(alpha1.school.id,'B000003743');
+  assert.equal(alpha1.displayDistance?.metres,673.481);
+  assert.ok(alpha2);
+  assert.equal(alpha2.schoolEnrollment2027,undefined);
 });

@@ -79,6 +79,17 @@ const matches: Readonly<Record<string, {address:string; homes:number; notice:Apt
       displayDistance: { basis:'mapped-boundaries', metres:8.084, source:'https://www.openstreetmap.org/way/469610239/history/6', apartmentSource:'vworld' },
     },
   },
+  'catalog-c7544eac20fb20c346187d09': {
+    address:'경기도 성남시 분당구 대왕판교로606번길 10 (백현동)', homes:417,
+    notice: {
+      ...assignment, coverage:'whole-verified-compound', publishedOn:'2026-11-27', noticeNumber:'게시물 1972042',
+      noticeUrl:'https://www.goesn.kr/goesn/na/ntt/selectNttInfo.do?bbsId=17768&mi=23444&nttSn=1972042',
+      addressJoinUrl:'https://www.data.go.kr/data/15000796/fileData.do',
+      addressJoinReference:'성남시 공동주택현황 2026-07-01: 백현동 531, 알파리움1단지 5동 417세대. 확정 분류표 67행(2단지는 172행 별도).',
+      school:{ id:'B000003743', name:'보평초등학교' },
+      displayDistance:{ basis:'mapped-boundaries', metres:673.481, source:'https://www.openstreetmap.org/way/154830158/history/6', apartmentSource:'vworld' },
+    },
+  },
 };
 
 export function aptCatalog2027SchoolNotice(id:string, address:string, homes:number) {

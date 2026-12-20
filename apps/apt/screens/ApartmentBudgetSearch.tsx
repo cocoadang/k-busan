@@ -6,7 +6,7 @@ import type { AptSchoolEnrollmentNotice } from '../../../src/housing/aptSchoolEn
 import type { AptReviewedSchoolAssignment } from '../../../src/housing/aptReviewedSchoolRoutes';
 import { aptSearchArea } from '../../../src/housing/aptBudgetSales';
 import { WorkplaceField, type WorkplaceInput } from './AptWorkplaceField';
-import { aptMeasuredOriginGroups, findAptMatches, type AptSearchFeed, type AptUnitType, type SearchQuery } from '../../../src/housing/aptSearchMatches';
+import { aptMeasuredOriginGroups, estimateAptMortgage, findAptMatches, parseAptPurchaseCap, type AptSearchFeed, type AptUnitType, type SearchQuery } from '../../../src/housing/aptSearchMatches';
 import type { AptCommute, AptTransitNetwork } from '../../../src/housing/aptTransitRouting';
 import { aptWorkplaceHubForText, kakaoOfficeSelection, restoreAptOfficeOrder } from '../../../src/housing/aptWorkplaceHubs';
 import { verifiedAptCommuteScore, type AptRecommendationTiers } from '../../../src/housing/aptWorkplaceRanking';
@@ -265,33 +265,42 @@ export function ApartmentSearchResultCard({ match, workplaces, rank }: {
   </li>;
 }
 
-function PriceRange({ minimum, budget, onMinimum, onBudget }: {
-  minimum: string; budget: string; onMinimum: (value: string) => void; onBudget: (value: string) => void;
-}) {
-  const upper = Math.max(50, Math.ceil(Math.max(Number(minimum), Number(budget)) / 10) * 10);
-  const high = budget === '' ? upper : Number(budget);
-  const low = Math.min(Number(minimum), high);
-  const thumb = 'pointer-events-none absolute inset-x-0 top-0 m-0 h-8 w-full appearance-none bg-transparent focus-visible:outline-2 focus-visible:outline-blue-500 [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:size-5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-white [&::-webkit-slider-thumb]:bg-blue-700 [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:size-5 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-white [&::-moz-range-thumb]:bg-blue-700';
+function MortgageEstimate() {
+  const [loan, setLoan] = useState('');
+  const [rate, setRate] = useState('4');
+  const [years, setYears] = useState('30');
+  const principal = parseAptPurchaseCap(loan);
+  const estimate = principal !== null && rate.trim() && years.trim()
+    ? estimateAptMortgage(principal, Number(rate), Number(years)) : null;
+  const inputClass = 'min-w-0 w-full rounded-lg border border-slate-300 p-2.5 text-base';
   return (
-    <fieldset className="col-span-full min-w-0 rounded-xl bg-slate-50 px-4 py-2">
-      <legend className="text-sm font-semibold">매매가 범위</legend>
-      <div className="relative h-8">
-        <div className="absolute inset-x-2.5 top-3 h-2 rounded-full bg-slate-200" aria-hidden="true">
-          <div className="absolute h-full rounded-full bg-blue-600" style={{ left: `${low / upper * 100}%`, right: `${(1 - high / upper) * 100}%` }} />
+    <fieldset className="col-span-full min-w-0 rounded-lg border border-slate-200 p-3">
+      <legend className="px-1 text-sm font-semibold">주택담보대출 원리금 계산</legend>
+      <label className="grid gap-1 text-sm font-semibold">대출금 (억 원)
+        <input className={inputClass} inputMode="decimal" placeholder="예: 3.5" value={loan} onChange={event => setLoan(event.target.value)} />
+      </label>
+      <details className="mt-2 text-sm">
+        <summary className="min-h-8 cursor-pointer text-slate-700">계산 조건 · 연 {rate || '—'}% · {years || '—'}년</summary>
+        <div className="grid grid-cols-2 gap-2">
+          <label className="grid min-w-0 gap-1">고정금리 (연 %)
+            <input className={inputClass} inputMode="decimal" value={rate} onChange={event => setRate(event.target.value)} />
+          </label>
+          <label className="grid min-w-0 gap-1">상환기간 (년)
+            <input className={inputClass} inputMode="numeric" value={years} onChange={event => setYears(event.target.value)} />
+          </label>
         </div>
-        <input type="range" aria-label="최소 매매가 범위 (억 원)" min={0} max={upper} step="0.1" value={low}
-          className={thumb} onChange={event => onMinimum(String(Math.min(Number(event.target.value), high)))} />
-        <input type="range" aria-label="최대 매매가 범위 (억 원)" min={0} max={upper} step="0.1" value={high}
-          className={thumb} onChange={event => onBudget(String(Math.max(Number(event.target.value), Number(minimum), 0.1)))} />
+      </details>
+      <div className="mt-2 text-sm" aria-live="polite">
+        {estimate ? <p><strong>월 원리금 {estimate.monthly.toLocaleString('ko-KR', { maximumFractionDigits: 2 })}만 원</strong> · 총이자 {formatScore(estimate.totalInterest)}만 원</p>
+          : loan.trim() ? <p className="text-red-700">대출금과 계산 조건을 확인해 주세요. 금리는 0~100%, 기간은 1~50년입니다.</p> : null}
       </div>
-      <div className="flex justify-between text-xs text-slate-600" aria-hidden="true"><span>0억 원</span><span>{upper}억 원</span></div>
+      <p className="mt-1 text-xs text-slate-600">고정금리·원리금균등 가정입니다. 실제 대출 조건이나 한도가 아니며 검색 순위에 반영되지 않습니다.</p>
     </fieldset>
   );
 }
 
 export default function ApartmentBudgetSearch() {
   const [budget, setBudget] = useState('');
-  const [minimum, setMinimum] = useState('');
   const [workplaces, setWorkplaces] = useState<WorkplaceInput[]>([{ text: '' }, { text: '' }]);
   const [workplaceError, setWorkplaceError] = useState(false);
   const [page, setPage] = useState(1);
@@ -305,7 +314,7 @@ export default function ApartmentBudgetSearch() {
   const [networkError, setNetworkError] = useState(false);
   const [checkedAt, setCheckedAt] = useState(0);
   const [loading, setLoading] = useState(false);
-  const [rangeError, setRangeError] = useState(false);
+  const [priceError, setPriceError] = useState(false);
   const tiers = tierFeed && feed?.revision === tierFeed.revision ? tierFeed.tiers : undefined;
   const matches = useMemo(() => query ? findAptMatches<Complex>(query, feed, network, measured, tiers) : [], [query, feed, network, measured, tiers]);
   const pageCount = Math.ceil(matches.length / pageSize);
@@ -323,21 +332,18 @@ export default function ApartmentBudgetSearch() {
   async function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (loading) return;
-    const maximum = budget === '' ? Infinity : Math.round(Number(budget) * 10000);
-    const lower = Math.round(Number(minimum) * 10000);
-    const invalid = (budget !== '' && (!Number.isSafeInteger(maximum) || maximum <= 0))
-      || !Number.isSafeInteger(lower) || lower < 0 || lower > maximum;
-    setRangeError(invalid);
+    const maximum = parseAptPurchaseCap(budget);
+    setPriceError(maximum === null);
     const selectedPlaces = workplaces.map(value => value.selected ?? aptWorkplaceHubForText(value.text));
     const unselected = workplaces.some((value, index) => value.text.trim() && !selectedPlaces[index]);
     setWorkplaceError(unselected);
-    if (invalid || unselected) return;
+    if (maximum === null || unselected) return;
     const selectedWorkplaces = selectedPlaces.flatMap((place, index) =>
       place ? [{ number: index + 1, place }] : [],
     );
     const kakaoOffices = kakaoOfficeSelection(selectedWorkplaces);
     setPage(1);
-    const nextQuery = { minimum: lower, maximum, workplaces: selectedWorkplaces };
+    const nextQuery = { minimum: 0, maximum, workplaces: selectedWorkplaces };
     setQuery(nextQuery);
     setMeasured(undefined);
     let sales = feed;
@@ -414,22 +420,17 @@ export default function ApartmentBudgetSearch() {
   return (
     <div className="space-y-4">
       <form onSubmit={search} className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-2 sm:items-end sm:p-5">
-        <label className="grid gap-1 text-sm font-semibold">최소 매매가 (억 원)
-          <input className="min-w-0 rounded-lg border border-slate-300 p-2.5 text-base" type="number" min="0" step="0.0001"
-            placeholder="선택" value={minimum} onChange={event => { setMinimum(event.target.value); setRangeError(false); }} />
+        <label className="grid min-w-0 gap-1 text-sm font-semibold sm:col-span-full">최대 매매가 (억 원)
+          <input className="min-w-0 rounded-lg border border-slate-300 p-2.5 text-base" inputMode="decimal"
+            placeholder="비워 두면 상한 없음" value={budget} aria-invalid={priceError} onChange={event => { setBudget(event.target.value); setPriceError(false); }} />
         </label>
-        <label className="grid gap-1 text-sm font-semibold">최대 매매가 (억 원)
-          <input className="min-w-0 rounded-lg border border-slate-300 p-2.5 text-base" type="number" min="0.0001" step="0.0001"
-            placeholder="선택" value={budget} onChange={event => { setBudget(event.target.value); setRangeError(false); }} />
-        </label>
+        {priceError && <p role="alert" className="text-sm text-red-700 sm:col-span-full">최대 매매가는 0보다 큰 금액으로, 소수점 넷째 자리까지 입력해 주세요.</p>}
         {workplaces.map((value, index) => <div key={index} className="min-w-0 self-start"><WorkplaceField number={index + 1} value={value} onChange={next => {
           setWorkplaces(values => values.map((current, i) => i === index ? next : current));
           setWorkplaceError(false);
         }} /></div>)}
         {workplaceError && <p role="alert" className="text-sm text-red-700 sm:col-span-full">입력한 회사의 위치를 찾아 선택해 주세요.</p>}
-        <PriceRange minimum={minimum} budget={budget} onMinimum={value => { setMinimum(value); setRangeError(false); }}
-          onBudget={value => { setBudget(value); setRangeError(false); }} />
-        {rangeError && <p role="alert" className="text-sm text-red-700 sm:col-span-full">최소 매매가를 최대 매매가 이하로 입력하세요.</p>}
+        <MortgageEstimate />
         <button type="submit" disabled={loading} className="col-span-full min-h-11 rounded-lg bg-blue-700 px-6 py-3 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-60 sm:justify-self-start">아파트 찾기</button>
       </form>
       {query && <div aria-live="polite">

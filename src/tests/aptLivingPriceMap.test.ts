@@ -935,11 +935,13 @@ test('distance uses the resolved displayed representative center and excludes kn
       ['강남구','도곡동','202611','moved',[[1,230000]],[37.478,127.049],'moved'],
       ['강남구','도곡동','202611','rental',[[1,330000]],[37.478,127.049],'reference rental'],
     ],
-    resolveRepresentativeLocation:(_area,item)=>item.name==='moved' ? [37.478,127.090] : item.coordinates,
+    resolveRepresentativeLocation:(_area,item)=>item.name==='moved' ? [37.478,127.090] : [37.478,127.047],
     isRentalRepresentative:(_area,item)=>item.name==='reference rental',
   });
   const row=result.rows.find(t=>t.name==='도곡')!;
   assert.deepEqual(row.rankedComparisons.map(c=>c.id),['near']);
+  assert.deepEqual(row.rankedComparisons[0].coordinates,[37.478,127.047]);
+  assert.deepEqual(row.rankedComparisons[0].sourceCoordinates,near.coordinates);
   assert.equal(row.candidateComplexes,2);
   assert.equal(row.price,250000);
 });

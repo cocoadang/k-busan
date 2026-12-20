@@ -888,10 +888,14 @@ export function createAptLivingPriceHandler(makeDb = firestore): RequestHandler 
         const info = {source:'APT_FIRESTORE',revision:manifest.revision,checkedAt:new Date(now).toISOString()};
         const rows = livingPrices.rows.map(row => {
           const rankedComparisons = row.rankedComparisons.map(item => {
-            const geometry = representativeGeometry(row.name,item);
-            const marketId = item.id ? undefined : aptCatalogMarketTierLink(row.name,item);
-            const projectReference = item.id ? undefined : aptVerifiedRightsProjectLink(row.name,item);
-            return {...item,...geometry,coordinates:item.coordinates,...(marketId ? {marketId} : {}),...(projectReference ? {projectReference} : {})};
+            const { sourceCoordinates, ...representative } = item;
+            // Reviewed links match the original transaction reference before the
+            // public map places the pin at the verified complex center.
+            const reference = {...representative, coordinates:sourceCoordinates};
+            const geometry = representativeGeometry(row.name,reference);
+            const marketId = representative.id ? undefined : aptCatalogMarketTierLink(row.name,reference);
+            const projectReference = representative.id ? undefined : aptVerifiedRightsProjectLink(row.name,reference);
+            return {...representative,...geometry,coordinates:representative.coordinates,...(marketId ? {marketId} : {}),...(projectReference ? {projectReference} : {})};
           });
           const unpricedRepresentatives = row.unpricedRepresentatives?.map(item=>{
             const plan=officialAptUnpricedPlan(item.marketId,item.name);

@@ -32,17 +32,17 @@ test('Korean coordinates use latitude first and return straight-line kilometres'
 test('price and living-tier weights are independent of office count', () => {
   for (const routes of [[walk(10)], [walk(10), walk(10)], []]) {
     const gap = aptPriority(routes, range[1], range, sixFives) - aptPriority(routes, range[0], range, sixFives);
-    assert.equal(gap, 5);
-    assert.equal(aptPriority(routes, 60_000, range, sixFives, 1) - aptPriority(routes, 60_000, range, sixFives, 5), 20);
+    assert.equal(gap, 7.5);
+    assert.equal(aptPriority(routes, 60_000, range, sixFives, 1) - aptPriority(routes, 60_000, range, sixFives, 5), 30);
   }
 });
 
 test('price points use the entered maximum across one-sided and two-sided budgets', () => {
   const budget = [200_000, 220_000] as const;
-  assert.equal(aptBudgetPricePoints(200_000, budget)?.toFixed(1), '18.2');
-  assert.equal(aptBudgetPricePoints(218_000, budget)?.toFixed(1), '19.8');
+  assert.equal(aptBudgetPricePoints(200_000, budget)?.toFixed(1), '27.3');
+  assert.equal(aptBudgetPricePoints(218_000, budget)?.toFixed(1), '29.7');
   assert.equal(aptBudgetPricePoints(218_000, budget), aptBudgetPricePoints(218_000, [0, 220_000]));
-  assert.equal(aptBudgetPricePoints(220_000, budget), 20);
+  assert.equal(aptBudgetPricePoints(220_000, budget), 30);
   assert.equal(aptBudgetPricePoints(240_000, budget), 20);
   assert.equal(aptBudgetPricePoints(218_000, [150_000, Infinity]), null);
   assert.equal(aptBudgetPricePoints(200_000, [0, 0]), null);
@@ -50,40 +50,40 @@ test('price points use the entered maximum across one-sided and two-sided budget
 
 test('living tier points use the fixed tier scale', () => {
   assert.equal(aptLivingRankPoints(undefined), null);
-  assert.equal(aptLivingRankPoints(2.5), 12.5);
+  assert.equal(aptLivingRankPoints(2.5), 18.75);
   assert.equal(aptLivingRankPoints(5.2), 0);
 });
 
 test('missing tier or commuting evidence is not turned into a confirmed zero', () => {
   const points = aptPriorityBreakdown([walk(5), null], 60_000, range, sixFives);
   assert.equal(points.tier, null);
-  assert.equal(points.commute, 15);
-  assert.equal(points.verifiedWeight, 65);
+  assert.equal(points.commute, 10);
+  assert.equal(points.verifiedWeight, 60);
   assert.equal(aptPriorityBreakdown([null], 60_000, range, sixFives, 2).commute, null);
 });
 
-test('a single workplace uses the same configured 40:30:30 split as two', () => {
+test('a single workplace uses the same configured 30:30:20:20 split as two', () => {
   const near = aptPriorityBreakdown([walk(4)], range[1], range, [0, 0, 0, 0, 0, 0], 1);
   const twoNear = aptPriorityBreakdown([walk(4),walk(4)], range[1], range, [0, 0, 0, 0, 0, 0], 1);
-  assert.deepEqual(near, {price:20,tier:20,location:0,commute:30,verifiedWeight:100});
+  assert.deepEqual(near, {price:30,tier:30,location:0,commute:20,verifiedWeight:100});
   assert.deepEqual(near, twoNear);
   assert.deepEqual(aptPriorityBreakdown([null], range[1], range, sixFives, 1),
-    {price:20,tier:20,location:15,commute:null,verifiedWeight:70});
+    {price:30,tier:30,location:10,commute:null,verifiedWeight:80});
 });
 
 test('each door-to-door commute scores one point from ninety minutes onward', () => {
   assert.deepEqual([5, 25, 45, 65, 75, 90, 120].map(aptCommutePoints), [100, 70, 40, 10, 6.4, 1, 1]);
   assert.ok(aptCommutePoints(89.9) > 1);
   assert.equal(aptCommutePoints(null), 0);
-  assert.ok(Math.abs(aptPriority([walk(5), walk(90)], range[1], range, [0, 0, 0, 0, 0, 0]) - 35.15) < 1e-9);
+  assert.ok(Math.abs(aptPriority([walk(5), walk(90)], range[1], range, [0, 0, 0, 0, 0, 0]) - 40.1) < 1e-9);
 });
 
-test('with two offices, location and the average of both commute scores contribute 30 points each', () => {
+test('with two offices, location and the average of both commute scores contribute 20 points each', () => {
   const low = [0, 0, 0, 0, 0, 0];
   const high = [10, 10, 10, 10, 10, 10];
   assert.equal(aptPriority([null, null], range[1], range, high), 50);
   assert.equal(aptPriority([walk(5), walk(5)], range[1], range, low), 50);
-  assert.equal(aptPriority([walk(5), null], range[1], range, low), 35);
+  assert.equal(aptPriority([walk(5), null], range[1], range, low), 40);
   assert.equal(aptPriority([walk(5), walk(5)], range[1], range, high, 1), 100);
 });
 
@@ -135,13 +135,24 @@ test('production ranking admits only provider walk or mode-consistent explicit b
 });
 
 test('no missing hex axis ever supplies 5/10 or contributes to the available denominator', () => {
-  for (const [routes, weight] of [[[],10], [[walk(5)],5], [[walk(5),null],5]] as const) {
+  for (const [routes, weight] of [[[],20/6], [[walk(5)],20/6], [[walk(5),null],20/6]] as const) {
     const complete = aptPriorityBreakdown([...routes], 60_000, range, [10,0,5,5,5,5], 1);
     const sparse = aptPriorityBreakdown([...routes], 60_000, range, [10,0,5,null,NaN,Infinity], 1);
     assert.equal(sparse.location, 1.5 * weight);
-    assert.equal(complete.verifiedWeight - sparse.verifiedWeight, 3 * weight);
+    assert.ok(Math.abs(complete.verifiedWeight - sparse.verifiedWeight - 3 * weight) < 1e-9);
     const absent = aptPriorityBreakdown([...routes], 60_000, range, [null,null,null,null,null,null], 1);
     assert.equal(absent.location, null);
-    assert.equal(complete.verifiedWeight - absent.verifiedWeight, 6 * weight);
+    assert.ok(Math.abs(complete.verifiedWeight - absent.verifiedWeight - 6 * weight) < 1e-9);
+  }
+});
+
+test('full evidence is out of 100, one of two comparable offices out of 90, no commute evidence out of 80', () => {
+  const hex = Array(6).fill(10);
+  for (const [routes, commute, max] of [
+    [[walk(5), walk(5)], 20, 100], [[walk(5)], 20, 100], [[walk(5), null], 10, 90],
+    [[null, null], null, 80], [[], null, 80],
+  ] as const) {
+    assert.deepEqual(aptPriorityBreakdown([...routes], range[1], range, hex, 1),
+      { price: 30, tier: 30, location: 20, commute, verifiedWeight: max });
   }
 });

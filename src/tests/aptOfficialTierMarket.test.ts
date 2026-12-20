@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import reviewedTierLinks from '../housing/apt-map-outlines/market-reviewed-dec20-tier-links.json';
+import bundangHaanReview from '../housing/aptTierBundangHaanReview.json';
 import { aptCatalogMarketDirectory, aptCatalogMarketHistory, aptCatalogMarketTierLink, aptVerifiedRightsProjectLink, cleanKnownAptOutlineOverlap, officialAptTierBoundary } from '../housing/aptOfficialTierMarket';
 test('verified Jamwon boundaries preserve the existing two tier reference identities', () => {
   for(const [name,coords] of [
@@ -22,11 +24,42 @@ test('map-only identities link to source-matched transaction history, not the ex
     assert.equal(aptCatalogMarketHistory(known.id)?.rows.length,expected);
   }
   const records=aptCatalogMarketDirectory();
-  assert.equal(records.length,226);
-  assert.equal(records.reduce((n,value)=>n+(aptCatalogMarketHistory(value.id)?.rows.length ?? 0),0),7237);
+  const addedIds = new Set(Object.keys(reviewedTierLinks));
+  assert.equal(records.length,226 + addedIds.size);
+  assert.equal(records.filter(value=>!addedIds.has(value.id))
+    .reduce((n,value)=>n+(aptCatalogMarketHistory(value.id)?.rows.length ?? 0),0),7237);
   assert.equal(aptCatalogMarketHistory('toString'),undefined);
   assert.match(aptCatalogMarketTierLink('잠원',{name:'반포센트럴자이',homes:757,coordinates:[37.507069,127.001701]}) ?? '',/^catalog-/);
   assert.equal(aptCatalogMarketTierLink('잠원',{name:'반포센트럴자이',homes:758,coordinates:[37.507069,127.001701]}),undefined);
+});
+
+test('reviewed tiers use the same exact catalog identity and outline in both views', () => {
+  const directory = new Map(aptCatalogMarketDirectory().map(row => [row.id, row]));
+  for (const [id, expected] of Object.entries(reviewedTierLinks)) {
+    const match = {name:expected.name, homes:expected.homes, coordinates:expected.tierAnchor as [number,number]};
+    const record = directory.get(id);
+    const geometry = officialAptTierBoundary(expected.tierArea, match);
+    assert.ok(record?.outline?.length, id);
+    assert.equal(aptCatalogMarketTierLink(expected.tierArea, match), id);
+    assert.equal(aptCatalogMarketTierLink(expected.tierArea, {...match, homes:match.homes + 1}), undefined);
+    assert.deepEqual(geometry?.outline, record.outline);
+    assert.deepEqual(geometry?.coordinates, record.coordinates);
+    assert.equal(geometry?.outlineSource, record.outlineSource);
+    if (expected.outlineSource==='project_area') {
+      assert.match(geometry?.outlineReference ?? '', /OA-22712/);
+    }
+  }
+});
+
+test('the four new Bundang parcel links serve their matched sale history', () => {
+  const properties = bundangHaanReview.complexes.filter(row => row.tier === '분당' && !row.kaptId);
+  assert.equal(properties.length, 4);
+  for (const property of properties) {
+    const history = aptCatalogMarketHistory(`catalog-${property.referenceId}`);
+    assert.deepEqual(history?.rows, property.rows.map(row => row.slice(0, 4)));
+    assert.equal(history?.historySource, property.saleSource);
+    assert.equal(history?.hideMarketCoverage, undefined);
+  }
 });
 
 test('removes only the known foreign southern component of Bukhan Mountain Prugio', () => {

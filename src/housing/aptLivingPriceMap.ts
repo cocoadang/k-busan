@@ -5,6 +5,7 @@ import yongsanTargets from './aptYongsanReviewedTargets.json';
 import wiryeVerified from './aptWiryeVerifiedScope.json';
 import reviewedTiers from './aptReviewedTierSelection.json';
 import gyeonggiOwnerDec10 from './aptTierGyeonggiOwnerDec10.json';
+import bundangHaanReview from './aptTierBundangHaanReview.json';
 import uiwangReview from './aptTierUiwangReview.json';
 import pyeongchon from './aptPyeongchonReviewed.json';
 import indeogwon from './aptTierIndeogwonReview.json';
@@ -47,6 +48,8 @@ type Feed<T extends AptTierComplex> = {
   priceBasis?: 'highest-unit-price';
   excludedRentalIds?: ReadonlySet<string>;
   representativeSeparationMetres?: number;
+  representativePriceRatio?: number;
+  representativeHouseholdRatio?: number;
   resolveRepresentativeLocation?: (name: string, candidate: AptTierRepresentativeLocation) => [number, number] | undefined;
   isRentalRepresentative?: (name: string, candidate: AptTierRepresentativeLocation) => boolean;
 };
@@ -125,6 +128,31 @@ export const aptRepresentativeSaleMinimum = 2; // legacy stock-only preview
 export const aptLivingTypeSaleMinimum = 1;
 export const aptLivingRepresentativeLimit = 5;
 export const aptLivingRepresentativeSeparation = 2000;
+export const aptLivingRepresentativePriceRatio = 1.75;
+export const aptLivingRepresentativeHouseholdRatio = 6.5;
+
+function largestComparableGroup<T>(ordered: readonly T[], compatible: (a: T, b: T) => boolean, limit: number): T[] {
+  // Earlier candidates win ties. Prune a branch as soon as it cannot improve
+  // the best group, and stop once the requested number has been filled.
+  let best: T[] = [];
+  const chosen: T[] = [];
+  const search = (remaining: readonly T[]) => {
+    if (chosen.length > best.length) best = [...chosen];
+    for (let i = 0; best.length < limit && chosen.length + remaining.length - i > best.length; i++) {
+      const next = remaining[i];
+      chosen.push(next);
+      search(remaining.slice(i + 1).filter(row => compatible(next, row)));
+      chosen.pop();
+    }
+  };
+  search(ordered);
+  return best;
+}
+
+function withinRepresentativeRatio(a: number | undefined, b: number | undefined, ratio?: number) {
+  if (ratio === undefined) return true;
+  return a !== undefined && b !== undefined && a > 0 && b > 0 && Math.max(a, b) <= Math.min(a, b) * ratio;
+}
 export const aptLivingMinimumHouseholds = 400;
 export const aptLivingPriceBandRatio = 1.05;
 
@@ -208,7 +236,7 @@ type ExactComparison = {
 };
 const exactComparisonArchive = {
   ...reviewedTiers.exactComparisons,
-  complexes: [...reviewedTiers.exactComparisons.complexes, ...seoulRefresh.exactComparisons, ...uiwangReview.complexes,...naesonReview.complexes,...pyeongchon.complexes,...indeogwon.complexes,...bisan.complexes,...gyeonggiOwnerDec10.complexes],
+  complexes: [...reviewedTiers.exactComparisons.complexes, ...seoulRefresh.exactComparisons, ...uiwangReview.complexes,...naesonReview.complexes,...pyeongchon.complexes,...indeogwon.complexes,...bisan.complexes,...gyeonggiOwnerDec10.complexes,...bundangHaanReview.complexes],
 } as unknown as {
   start:string; end:string; complexes:readonly ExactComparison[];
 };
@@ -417,7 +445,7 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
     const members = memberGroups.get(place.name) ?? [];
     const verifiedWiryeMonths=new Set(wiryeVerified.archiveMonths);
     const useWiryeArchive=place.name==='위례' && (supplementGroups.get(place.name)?.length ?? 0)>0;
-    const selectionRules: Record<string,ReviewedTierSelectionRule> = {...reviewedTiers.selection as Record<string,ReviewedTierSelectionRule>,...uiwangReview.selection,...naesonReview.selection,...indeogwon.selection,...bisan.selection,평촌:pyeongchon.selection,...gyeonggiOwnerDec10.selection};
+    const selectionRules: Record<string,ReviewedTierSelectionRule> = {...reviewedTiers.selection as Record<string,ReviewedTierSelectionRule>,...uiwangReview.selection,...naesonReview.selection,...indeogwon.selection,...bisan.selection,평촌:pyeongchon.selection,...gyeonggiOwnerDec10.selection,...bundangHaanReview.selection};
     const reviewedSelection = feed.priceBasis==='highest-unit-price' &&
       (feed.minimumHouseholds ?? 0)>=aptLivingMinimumHouseholds ? (selectionRules[place.name] ?? (seoulRefresh.exactComparisons.some(complex=>complex.tier===place.name) ? {} : undefined)) : undefined;
     const scopedExact = reviewedSelection ? exactComparisonArchive.complexes.filter(complex=>
@@ -616,6 +644,20 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
       return order(a)-order(b);
     });
     const selectedKeys = new Set<string>();
+    const selectionNeedsMatching = feed.representativePriceRatio !== undefined || feed.representativeHouseholdRatio !== undefined;
+    if (selectionNeedsMatching) {
+      const located = ordered.filter(row => separation === undefined || isAptPoint(locations.get(row.key)));
+      const group = largestComparableGroup(located, (a, b) => {
+        const aGroup = groupOf(a);
+        const aPoint = locations.get(a.key), bPoint = locations.get(b.key);
+        return (aGroup < 0 || aGroup !== groupOf(b))
+          && (separation === undefined || (aPoint !== undefined && bPoint !== undefined &&
+            aptLivingDistance(aPoint,bPoint) <= separation))
+          && withinRepresentativeRatio(unit(a), unit(b), feed.representativePriceRatio)
+          && withinRepresentativeRatio(registeredHomes(a), registeredHomes(b), feed.representativeHouseholdRatio);
+      }, aptLivingRepresentativeLimit);
+      for (const row of group) selectedKeys.add(row.key);
+    }
     const selectedGroups = new Set<number>();
     const centersUsed: [number,number][] = [];
     let remaining = aptLivingRepresentativeLimit;
@@ -631,8 +673,8 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
     };
     // Keep reviewed unpriced projects visible only when they fit the same
     // cluster as the first priced representative. Their prices are never used.
-    ordered.some(add);
-    const unpricedRepresentatives = (reviewedSelection?.unpricedRepresentatives ?? []).flatMap(item => {
+    if (!selectionNeedsMatching) ordered.some(add);
+    const unpricedRepresentatives = (selectionNeedsMatching ? [] : reviewedSelection?.unpricedRepresentatives ?? []).flatMap(item => {
       const location = {...item,id:item.marketId};
       const point = pointFor(location);
       if (!remaining || !nearby(point) || (item.marketId && rentalIds.has(item.marketId)) ||
@@ -641,7 +683,7 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
       remaining--;
       return [{...item, coordinates:point}];
     });
-    ordered.forEach(add);
+    if (!selectionNeedsMatching) ordered.forEach(add);
     const top=allCandidates.filter(entry=>selectedKeys.has(entry.key));
     const complexCount=top.length;
     const deals=top.reduce((n,row)=>n+row.sales,0);
@@ -718,6 +760,8 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
     minimumArea:feed.priceBasis==='highest-unit-price' ? aptLivingMinimumArea : undefined,
     minimumHouseholds:feed.minimumHouseholds,representativeLimit:aptLivingRepresentativeLimit,
     representativeSeparationMetres:feed.representativeSeparationMetres,
+    representativePriceRatio:feed.representativePriceRatio,
+    representativeHouseholdRatio:feed.representativeHouseholdRatio,
     minimumTypeSales:feed.priceBasis==='highest-unit-price' ? aptLivingTypeSaleMinimum : undefined};
 }
 export type AptLivingPriceResult = ReturnType<typeof aptLivingPriceRows<AptTierComplex>>;

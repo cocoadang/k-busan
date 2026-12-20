@@ -52,7 +52,7 @@ import { scoreAptLocation, type AptLocationGrade } from './aptLocationScores';
 import { applyAptHexAccess, type AptHexAccess } from "./aptHexAccess";
 import { applyAptSchoolProximity } from './aptSchoolProximity';
 import hexAccess from "./aptHexAccess.20261209.json";
-import { aptLivingMinimumHouseholds, aptLivingRepresentativeSeparation, aptLivingPriceMonths, aptLivingPriceRows, aptRepresentativeMedian, aptLivingAssignment, aptLivingCenters, type AptSmallReferenceRow, type AptTierVerifiedRow, type AptTierComplex, type AptTierRepresentativeLocation } from './aptLivingPriceMap';
+import { aptLivingMinimumHouseholds, aptLivingRepresentativeSeparation, aptLivingRepresentativePriceRatio, aptLivingRepresentativeHouseholdRatio, aptLivingPriceMonths, aptLivingPriceRows, aptRepresentativeMedian, aptLivingAssignment, aptLivingCenters, type AptSmallReferenceRow, type AptTierVerifiedRow, type AptTierComplex, type AptTierRepresentativeLocation } from './aptLivingPriceMap';
 import smallReference from './aptSmallReference.json';
 import referencePeaks from './aptSmallReferencePeaks.json';
 import verifiedTierSupplement from './aptTierVerifiedSupplements.json';
@@ -872,6 +872,8 @@ export function createAptLivingPriceHandler(makeDb = firestore): RequestHandler 
         };
         const {recommendationTiers, ...livingPrices} = aptLivingPriceRows({directory,prices,months,centers,officialStock,
           excludedRentalIds, representativeSeparationMetres:aptLivingRepresentativeSeparation,
+          representativePriceRatio:aptLivingRepresentativePriceRatio,
+          representativeHouseholdRatio:aptLivingRepresentativeHouseholdRatio,
           resolveRepresentativeLocation: (area, item) => {
             if (item.id?.startsWith('catalog-')) {
               const plan = officialAptUnpricedPlan(item.id, item.name);

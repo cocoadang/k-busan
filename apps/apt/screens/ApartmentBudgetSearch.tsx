@@ -5,7 +5,7 @@ import { maxAptLocationScore, readAptLocationScore, type AptLocationGrade } from
 import type { AptSchoolEnrollmentNotice } from '../../../src/housing/aptSchoolEnrollmentNotice';
 import type { AptReviewedSchoolAssignment } from '../../../src/housing/aptReviewedSchoolRoutes';
 import { WorkplaceField, type WorkplaceInput } from './AptWorkplaceField';
-import { aptMeasuredOriginGroups, estimateAptMortgage, findAptMatches, parseAptPurchaseCap, type AptSearchFeed, type AptUnitType, type SearchQuery } from '../../../src/housing/aptSearchMatches';
+import { appendAptMapSearchCandidates, aptMeasuredOriginGroups, estimateAptMortgage, findAptMatches, parseAptPurchaseCap, type AptSearchFeed, type AptMapSearchFeed, type AptMapSearchCandidate, type AptUnitType, type SearchQuery } from '../../../src/housing/aptSearchMatches';
 import type { AptCommute, AptTransitNetwork } from '../../../src/housing/aptTransitRouting';
 import { aptWorkplaceHubForText, kakaoOfficeSelection, restoreAptOfficeOrder } from '../../../src/housing/aptWorkplaceHubs';
 import { rankingAptCommuteScore, verifiedAptCommuteScore, type AptRecommendationTiers } from '../../../src/housing/aptWorkplaceRanking';
@@ -16,7 +16,7 @@ import { aptComplexGroup, aptDisplayName } from '../../../src/housing/aptComplex
 
 type Grades = AptLocationGrade[];
 export type Complex = { schoolEnrollment2027?: AptSchoolEnrollmentNotice; reviewedSchoolAssignment?: AptReviewedSchoolAssignment; marketOnly?: boolean; id: string; name: string; dong: string; district: string; region: string; livingArea?: string; homes: number; address: string; approvalDate?: string | null; coordinates?: [number, number]; routeEntrances?: [number, number][]; outline?: AptOutline; outlineSource?: AptOutlineSource; outlineReference?: string; unitTypes?: AptUnitType[]; details?: CardDetails; grades: Grades };
-export type SearchFeed = AptSearchFeed<Complex> & { revision?: string };
+export type SearchFeed = AptSearchFeed<Complex> & { revision?: string; mapSearch?: AptMapSearchFeed<Complex> };
 type TierFeed = { revision: string; tiers: AptRecommendationTiers };
 const pageSize = 24;
 const commuteMode = { rail: '지하철', walk: '도보', bus: '버스', mixed: '지하철·버스' };
@@ -301,6 +301,56 @@ function MortgageEstimate() {
   );
 }
 
+
+const mapCandidateSections = [
+  ['insufficient-metrics','가격·면적 조건 충족 · 입지 자료 부족'],
+  ['outside-budget','전용 40~60㎡ 확인 거래가 예산 밖'],
+  ['no-comparable-area','전용 40~60㎡ 확인 거래 없음'],
+  ['no-sale','확인된 매매 거래 없음'],
+  ['identity-hold','단지 범위 대조 필요'],
+  ['rental','임대 전용'],
+] as const;
+
+const mapSearchAxisLabels=['브랜드','역세권','세대수','연식','지형','초등학교'];
+
+function MapSearchCandidates({rows,directory}:{rows:AptMapSearchCandidate<Complex>[];directory:Complex[]}) {
+  const [lookup,setLookup]=useState('');
+  if(!directory.length)return null;
+  const normalize=(value:string)=>value.toLowerCase().replace(/\s+/g,'');
+  const term=normalize(lookup);
+  const found=term ? directory.filter(complex=>[complex.name,complex.address,complex.id].some(value=>normalize(value).includes(term))) : [];
+  return <details className="mt-4 rounded-lg border border-slate-200 p-3">
+    <summary className="cursor-pointer text-sm font-semibold text-slate-900">전체 단지 · 지도 보기</summary>
+    <label className="mt-3 grid gap-1 text-xs font-semibold">단지명 또는 주소
+      <input className="min-w-0 rounded-lg border border-slate-300 p-2.5 text-base" value={lookup} onChange={event=>setLookup(event.target.value)} />
+    </label>
+    {term ? (found.length ? <ul className="mt-2 grid gap-1 sm:grid-cols-2">
+      {found.map(complex=><li key={complex.id} className="min-w-0 border-t border-slate-100 px-1 py-2 text-xs">
+        <a href={'/?view=map&complex='+encodeURIComponent(complex.id)} className="break-keep font-semibold text-blue-800 underline-offset-2 hover:underline">{complex.name} 지도 보기</a>
+        <p className="break-words text-slate-600">{complex.address}</p>
+      </li>)}
+    </ul> : <p className="mt-2 text-xs text-slate-600">이름이나 주소와 일치하는 단지가 없습니다.</p>) :
+    <div className="mt-3 space-y-2">{mapCandidateSections.map(([reason,title])=>{
+      const items=rows.filter(row=>row.reason===reason).sort((a,b)=>a.complex.name.localeCompare(b.complex.name,'ko'));
+      if(!items.length)return null;
+      return <details key={reason} className="rounded-lg border border-slate-200 p-3">
+        <summary className="cursor-pointer text-sm font-semibold text-slate-900">{title} {items.length}곳</summary>
+        <ul className="mt-2 grid gap-1 sm:grid-cols-2">
+          {items.map(({complex,listing,usesOlderSale,missingAxes,identityHold})=><li key={complex.id} className="min-w-0 border-t border-slate-100 px-1 py-2 text-xs">
+            <a href={'/?view=map&complex='+encodeURIComponent(complex.id)} className="break-keep font-semibold text-blue-800 underline-offset-2 hover:underline">
+              {complex.name} <span className="font-normal">지도 보기</span>
+            </a>
+            <p className="break-words text-slate-600">{complex.address}</p>
+            {missingAxes&&<p className="mt-0.5 text-slate-600">비교 자료 부족: {missingAxes.map(axis=>mapSearchAxisLabels[axis]).join(' · ')}</p>}
+            {identityHold&&<p className="mt-0.5 text-slate-600"><a href={identityHold.source} className="underline">서울시 자료</a>와 지도 목록의 세대수 범위가 달라 가격 비교에서 제외했습니다.</p>}
+            {listing&&<p className="mt-0.5 text-slate-700">{usesOlderSale?'이전 실거래':'실거래'} · {listing[0]} · {listing[1]}㎡ · {(listing[2]/10_000).toLocaleString('ko-KR',{maximumFractionDigits:4})}억 원</p>}
+          </li>)}
+        </ul>
+      </details>;
+    })}</div>}
+  </details>;
+}
+
 export default function ApartmentBudgetSearch() {
   const [budget, setBudget] = useState('');
   const [workplaces, setWorkplaces] = useState<WorkplaceInput[]>([{ text: '' }, { text: '' }]);
@@ -318,7 +368,8 @@ export default function ApartmentBudgetSearch() {
   const [loading, setLoading] = useState(false);
   const [priceError, setPriceError] = useState(false);
   const tiers = tierFeed && feed?.revision === tierFeed.revision ? tierFeed.tiers : undefined;
-  const matches = useMemo(() => query ? findAptMatches<Complex>(query, feed, network, measured, tiers) : [], [query, feed, network, measured, tiers]);
+  const candidateCoverage = useMemo(() => query ? appendAptMapSearchCandidates<Complex>(query,feed,feed?.mapSearch) : null, [query,feed]);
+  const matches = useMemo(() => query ? findAptMatches<Complex>(query, candidateCoverage?.feed??null, network, measured, tiers) : [], [query, candidateCoverage, network, measured, tiers]);
   const pageCount = Math.ceil(matches.length / pageSize);
   const firstRank = (page - 1) * pageSize + 1;
   const shown = matches.slice(firstRank - 1, page * pageSize);
@@ -384,7 +435,7 @@ export default function ApartmentBudgetSearch() {
     }
     await Promise.all(requests);
     if (sales && kakaoOffices.coordinates.length) {
-      const candidates = findAptMatches<Complex>(nextQuery, sales, transit, undefined, ranked && ranked.revision === sales.revision ? ranked.tiers : undefined)
+      const candidates = findAptMatches<Complex>(nextQuery, appendAptMapSearchCandidates<Complex>(nextQuery,sales,sales.mapSearch).feed, transit, undefined, ranked && ranked.revision === sales.revision ? ranked.tiers : undefined)
         .filter(({ complex }) => Array.isArray(complex.coordinates)).slice(0, 8);
       if (candidates.length) {
         try {
@@ -450,7 +501,7 @@ export default function ApartmentBudgetSearch() {
                   <ApartmentSearchResultCard match={match} workplaces={query.workplaces} rank={group.rank + index} />
                 </Fragment>)}
               </ol>
-            </section>) : feed && <p className="mt-4 text-sm text-slate-700">가격과 전용면적 조건에 맞는 거래가 없습니다.</p>}
+            </section>) : feed && <p className="mt-4 text-sm text-slate-700">현재 조건에서 비교 가능한 추천 단지가 없습니다.</p>}
             {pageCount > 1 && <nav className="mt-5 flex items-center justify-center gap-4 text-sm" aria-label="검색 결과 페이지">
               <button type="button" disabled={page === 1} onClick={() => setPage(page - 1)}
                 className="rounded border border-slate-300 px-3 py-1.5 disabled:opacity-40">이전</button>
@@ -458,6 +509,8 @@ export default function ApartmentBudgetSearch() {
               <button type="button" disabled={page === pageCount} onClick={() => setPage(page + 1)}
                 className="rounded border border-slate-300 px-3 py-1.5 disabled:opacity-40">다음</button>
             </nav>}
+            {candidateCoverage?.feed && feed?.mapSearch && <MapSearchCandidates rows={candidateCoverage.unranked}
+              directory={[...candidateCoverage.feed.directory,...candidateCoverage.unranked.map(row=>row.complex)]} />}
           </section>
         )}
       </div>}

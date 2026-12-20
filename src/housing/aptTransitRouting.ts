@@ -88,11 +88,15 @@ export function aptCommutePlanner(network: AptTransitNetwork, offices: AptCoordi
     });
   });
 
-  return (origin: AptCoordinates): (AptCommute | null)[] => {
-    const candidates = closeStations(origin);
+  return (origin: AptCoordinates, exactBoardingStop?: number): (AptCommute | null)[] => {
+    if (exactBoardingStop !== undefined && (!Number.isSafeInteger(exactBoardingStop)
+        || !stations[exactBoardingStop] || straightLineKm(stations[exactBoardingStop], origin) > .001)) {
+      return offices.map(() => null);
+    }
+    const candidates = exactBoardingStop === undefined ? closeStations(origin) : [{ index: exactBoardingStop, km: 0 }];
     return offices.map((office, index) => {
       const walkKm = straightLineKm(office, origin) * walkingPenalty;
-      let best: AptCommute | null = walkKm <= 2 ? { km: walkKm, minutes: walkMinutes(walkKm), mode: 'walk', estimate,
+      let best: AptCommute | null = exactBoardingStop === undefined && walkKm <= 2 ? { km: walkKm, minutes: walkMinutes(walkKm), mode: 'walk', estimate,
         duration: { walking: walkMinutes(walkKm), rail: 0, transfer: 0, waiting: 0 } } : null;
       for (const { index: stop, km } of candidates) {
         const route = networksToOffices[index][stop];

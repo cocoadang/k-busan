@@ -36,7 +36,7 @@ import { aptOfficialSchoolZoneMatch } from './aptOfficialSchoolZoneMatch';
 import { applyAptShortestWalks } from './aptShortestWalks';
 import cadastral from './aptSeoulCadastralOutlines.json';
 import { reviewedAptMapOutline, reviewedAptTierReferenceOutline } from './aptReviewedMapOutlines';
-import type { AptOutlineSource } from './aptComplexOutline';
+import type { AptOutline, AptOutlineSource } from './aptComplexOutline';
 import kaptDetails from './aptKaptDetails.json';
 import { aptBrandNameGrade } from './aptBrandNameGrade';
 import seedSales from './aptOfficialSales.json';
@@ -66,6 +66,8 @@ import verifiedTierSales from './aptTierSeoulVerifiedSales.json';
 import expansionComparables from './aptExpansionComparables.json';
 import expansionGapComparables from './aptExpansionGapComparables.json';
 import metropolitanArchive from './aptMetropolitanTierArchive.json';
+import metropolitanCatalogOutlines from './aptMetropolitanTierCatalogOutlines.json';
+import metropolitanIncheonOutlines from './apt-map-outlines/metro-incheon-osm-20261221.json';
 import officialStock from './aptOfficialRepresentativeStock.json';
 import { aptLivingArea } from './aptLivingAreas';
 import { aptSchoolBoundaryGrade, selectAptReviewedSchool } from './aptSchoolBoundaryDistances';
@@ -865,6 +867,18 @@ export function createAptLivingPriceHandler(makeDb = firestore): RequestHandler 
           return {id,name,district,dong,coordinates,homes,planningArea};
         });
         const byId = new Map(complexes.map(complex => [complex.id, complex]));
+        const archivedCatalogOutlines = metropolitanCatalogOutlines as unknown as Readonly<Partial<Record<string,
+          readonly [coordinates:[number,number],outline:AptOutline,source:AptOutlineSource]>>>;
+        const archivedIncheonOutlines = metropolitanIncheonOutlines as unknown as Readonly<Partial<Record<string,
+          {name:string;coordinates:[number,number];outline:AptOutline;source:string}>>>;
+        const archiveCatalogEntry = (sourceKey:string | undefined) => {
+          if (!sourceKey?.startsWith('reference:catalog-')) return undefined;
+          const id = sourceKey.slice('reference:'.length);
+          const archived = archivedCatalogOutlines[id];
+          if (!archived) return undefined;
+          const [coordinates,outline,outlineSource] = archived;
+          return {id,coordinates,outline,outlineSource};
+        };
         let marketDirectory: Map<string,ReturnType<typeof aptCatalogMarketDirectory>[number]> | undefined;
         const archiveMarketEntry = (sourceKey:string | undefined) => {
           if (!sourceKey?.startsWith('reference:catalog-')) return undefined;
@@ -880,7 +894,15 @@ export function createAptLivingPriceHandler(makeDb = firestore): RequestHandler 
           const marketOutline = market && 'outline' in market && market.outline?.length ? {
             outline:market.outline,outlineSource:market.outlineSource,outlineReference:market.outlineReference,
           } : undefined;
-          return (complex ? publicMapOutline(complex) : undefined) ?? marketOutline ?? linkedReference ??
+          const archived = archiveCatalogEntry(item.sourceKey);
+          const archivedOutline = archived ? { coordinates:archived.coordinates,outline:archived.outline,outlineSource:archived.outlineSource } : undefined;
+          const regionalId = item.sourceKey?.startsWith('reference:reb-') ? item.sourceKey.slice('reference:'.length) : undefined;
+          const incheon = regionalId ? archivedIncheonOutlines[regionalId] : undefined;
+          const incheonOutline = incheon?.name===item.name && item.coordinates &&
+            incheon.coordinates[0]===item.coordinates[0] && incheon.coordinates[1]===item.coordinates[1]
+            ? {outline:incheon.outline,outlineSource:'osm' as const,outlineReference:incheon.source} : undefined;
+          return (complex ? publicMapOutline(complex) ?? reviewedDisplayOutline(complex) : undefined)
+            ?? marketOutline ?? archivedOutline ?? incheonOutline ?? linkedReference ??
             reviewedAptTierReferenceOutline(area,item) ?? verifiedAptBatchReferenceBoundary(area,item.name,item.coordinates) ??
             officialReference;
         };
@@ -899,7 +921,7 @@ export function createAptLivingPriceHandler(makeDb = firestore): RequestHandler 
           },
           isRentalRepresentative: (area:string, item:AptTierRepresentativeLocation) => {
             const market = archiveMarketEntry(item.sourceKey);
-            const id = item.id ?? market?.id ?? aptCatalogMarketTierLink(area,item);
+            const id = item.id ?? market?.id ?? archiveCatalogEntry(item.sourceKey)?.id ?? aptCatalogMarketTierLink(area,item);
             return id !== undefined && (excludedRentalIds.has(id) || entirelyRental({id}) || market?.details?.rentalShare===100);
           },
           priceBasis:'highest-unit-price' as const,householdWeight:true,minimumHouseholds:aptLivingMinimumHouseholds,
@@ -945,9 +967,14 @@ export function createAptLivingPriceHandler(makeDb = firestore): RequestHandler 
             // public map places the pin at the verified complex center.
             const reference = {...representative, sourceKey, coordinates:sourceCoordinates};
             const geometry = representativeGeometry(row.name,reference);
-            const marketId = representative.id ? undefined : archiveMarketEntry(sourceKey)?.id ?? aptCatalogMarketTierLink(row.name,reference);
+            const marketId = representative.id ? undefined : archiveMarketEntry(sourceKey)?.id ?? archiveCatalogEntry(sourceKey)?.id ?? aptCatalogMarketTierLink(row.name,reference);
             const projectReference = representative.id ? undefined : aptVerifiedRightsProjectLink(row.name,reference);
-            return {...representative,...geometry,coordinates:representative.coordinates,...(marketId ? {marketId} : {}),...(projectReference ? {projectReference} : {})};
+            const archivedPoint = sourceKey && Object.hasOwn(metropolitanArchive.coordinates,sourceKey)
+              ? (metropolitanArchive.coordinates as Readonly<Record<string,number[]>>)[sourceKey] : undefined;
+            const mapPointUrl = !representative.id && !marketId && archivedPoint?.length===2 && archivedPoint.every(Number.isFinite)
+              ? `https://map.kakao.com/link/map/${archivedPoint[0]},${archivedPoint[1]}` : undefined;
+            return {...representative,...geometry,coordinates:representative.coordinates,...(marketId ? {marketId} : {}),
+              ...(mapPointUrl ? {mapPointUrl} : {}),...(projectReference ? {projectReference} : {})};
           });
           const unpricedRepresentatives = row.unpricedRepresentatives?.map(item=>{
             const plan=officialAptUnpricedPlan(item.marketId,item.name);

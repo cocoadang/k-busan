@@ -1110,10 +1110,48 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     missing_details = [
         (area, row["name"])
         for area, tier in tier_rows.items()
+        if area not in additional_tiers
         for row in tier["rankedComparisons"]
         if (row.get("id") or row.get("marketId")) not in detailed_complexes or not row.get("outline")
     ]
     require(not missing_details, f"Apt tier representatives missing a detail link or outline: {missing_details}")
+    regional_archive = json.loads((review_dir.parent / "aptMetropolitanTierArchive.json").read_text(encoding="utf-8"))
+    archived_outlines = json.loads((review_dir.parent / "aptMetropolitanTierCatalogOutlines.json").read_text(encoding="utf-8"))
+    incheon_outlines = json.loads((review_dir / "metro-incheon-osm-20261221.json").read_text(encoding="utf-8"))
+    archive_points = {}
+    for _, _, key, name, *_ in regional_archive["rows"]:
+        if key.startswith("reference:"):
+            record_id = key.removeprefix("reference:")
+            point = tuple(regional_archive["coordinates"][key])
+            identity = (name, regional_archive["homes"][record_id], point)
+            archive_points.setdefault(identity, set()).add(record_id)
+    require(tier_map["metropolitanArchiveSources"] == regional_archive["sources"],
+            "Apt regional reference sources differ from the reviewed transaction archive")
+    for area in additional_tiers:
+        for row in tier_rows[area]["rankedComparisons"]:
+            identity = (row["name"], row["homes"], tuple(row["coordinates"]))
+            archived_ids = archive_points.get(identity, set())
+            link_id = row.get("id") or row.get("marketId")
+            map_link = row.get("mapPointUrl")
+            if link_id:
+                archived_outline = archived_outlines.get(link_id)
+                require(link_id in detailed_complexes or
+                        (link_id in archived_ids and archived_outline and archived_outline ==
+                         [row["coordinates"], row.get("outline"), row.get("outlineSource")]),
+                        f"Apt regional representative detail does not resolve: {area} {row['name']}")
+            else:
+                require(archived_ids and map_link, f"Apt regional representative has no verified map point: {area} {row['name']}")
+                parsed = urlsplit(map_link)
+                lat, lon = parsed.path.removeprefix("/link/map/").split(",")
+                require(parsed.scheme == "https" and parsed.netloc == "map.kakao.com"
+                        and parsed.path.startswith("/link/map/") and not parsed.query and not parsed.fragment
+                        and (float(lat), float(lon)) == tuple(row["coordinates"]),
+                        f"Apt regional map link does not match its verified point: {area} {row['name']}")
+                for archived_id in archived_ids & incheon_outlines.keys():
+                    outline = incheon_outlines[archived_id]
+                    require(row.get("outlineSource") == "osm" and row.get("outline") == outline["outline"]
+                            and row.get("outlineReference") == outline["source"],
+                            f"Apt Incheon representative outline differs from its verified record: {area} {row['name']}")
     new_owner_groups = {
         "광명": ({"A10020377", "A10023536", "A10021702", "A10024531", "A10022961"}, {"A42376401"}),
         "염창": ({"A15805303"}, set()),

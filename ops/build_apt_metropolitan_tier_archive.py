@@ -2,6 +2,7 @@
 
 import argparse
 import csv
+import gzip
 import hashlib
 import io
 import json
@@ -220,12 +221,36 @@ def archive_payload(sources, settlements):
     return dict(sources=sources, homes=homes, coordinates=coordinates, rows=rows)
 
 
+def archived_catalog_outlines(root, archive):
+    folder = root / "public/apt-catalog-outlines/20261208"
+    index = load(folder / "index.json")
+    withdrawn = set(index.get("withdrawn", ()))
+    corrected_parcels = index.get("correctedParcels", {})
+    aliases = index.get("aliases", {})
+    points = {key.removeprefix("reference:"): point for key, point in archive["coordinates"].items()
+              if key.startswith("reference:catalog-")}
+    boundaries = {}
+    for layer in ("tiles", "extra", "precision", "renumbered", "officialCoordinates"):
+        for pack, start, length in index.get(layer, {}).values():
+            with (folder / f"{pack}.pack").open("rb") as file:
+                file.seek(start)
+                rows = json.loads(gzip.decompress(file.read(length)))
+            for key, _, point, _, outline, *rest in rows:
+                if key in withdrawn or aliases.get(key, key) != key or not outline or points.get(key) != point:
+                    continue
+                if key in corrected_parcels and corrected_parcels[key][1] is None:
+                    continue
+                boundaries[key] = [point, outline, rest[0] if rest else "vworld"]
+    return dict(sorted(boundaries.items()))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--directory", required=True, type=Path, help="Snapshot of /api/apt/directory")
     parser.add_argument("--gyeonggi", required=True, type=Path)
     parser.add_argument("--incheon", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--outlines", type=Path, help="Separate exact catalog outline bundle for the verified archive IDs")
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
     receipt_ledger = load(root / "ops/apt-flow-metropolitan-coverage-20261209.json")
@@ -239,6 +264,9 @@ def main():
     )
     archive = archive_payload(sources, sales)
     args.output.write_text(json.dumps(archive, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+    if args.outlines:
+        outlines = archived_catalog_outlines(root, archive)
+        args.outlines.write_text(json.dumps(outlines, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
     print(f"{len(archive['rows'])} monthly size records for {len(sales)} complexes")
 
 

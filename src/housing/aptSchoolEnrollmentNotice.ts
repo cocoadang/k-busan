@@ -13,6 +13,8 @@ type NoticeProvenance = {
 type School = { id: string; name: string };
 type AssignedSchoolNotice = NoticeProvenance & {
   school: School;
+  /** Assignment evidence only; retain the pre-existing distance/grade path. */
+  assignmentOnly?: true;
   boundaryDistance?: {
     basis: 'mapped-boundary-to-boundary';
     metres: number;
@@ -153,12 +155,45 @@ const suwonSchoolNotices: Readonly<Record<string, {
   } },
 };
 
+const gwangmyeongNotice = {
+  academicYear: 2027,
+  confirmedAcademicYears: [2027],
+  publishedOn: '2026-11-16',
+  noticeNumber: '게시번호 1263189',
+  noticeUrl: 'https://www.goegm.kr/goegm/na/ntt/selectNttInfo.do?bbsId=4216&mi=5812&nttSn=1263189',
+  addressJoinUrl: 'https://www.goegm.kr/upload/goegm/na/bbs_4216/2026/11/bc2e8989-8316-4fd7-b363-07583865d4ab.xlsx',
+  coverage: 'whole-verified-compound',
+  assignmentOnly: true,
+} as const;
+
+// Final XLSX worksheet 1. Split compounds and nonmatching catalog IDs are intentionally absent.
+const gwangmyeongSchoolNotices: Readonly<Partial<Record<string, readonly [string, number, string, string]>>> = {
+  A10020862: ['790-2', 3344, 'B000004268', '광명초등학교'], // D5
+  A10020377: ['88-14', 1957, 'B000004268', '광명초등학교'], // D6
+  A10022961: ['42-42', 1187, 'B000004270', '광명남초등학교'], // D9
+  A10021702: ['789-1', 1051, 'B000004271', '광일초등학교'], // D11
+  A10020260: ['105-0', 1490, 'B000004275', '광명북초등학교'], // D27
+  A10020623: ['235-0', 3804, 'B000004258', '도덕초등학교'], // D28
+  A10023884: ['639-1', 1313, 'B000004258', '도덕초등학교'], // D29
+  A42370302: ['637-0', 1264, 'B000004262', '안현초등학교'], // D37
+  A10023536: ['322-0', 1335, 'B000004272', '광문초등학교'], // D43
+  A42371502: ['1373-0', 1354, 'B000004259', '충현초등학교'], // D53
+  A10026455: ['513-0', 1430, 'B000024196', '빛가온초등학교'], // D55
+  A10025825: ['517-0', 1005, 'B000024196', '빛가온초등학교'], // D55
+  A10025038: ['512-0', 1500, 'B000024196', '빛가온초등학교'], // D55
+};
+
 type ComplexIdentity = { id: string; lawd: string; parcel: string; homes: number };
 
 export function aptSchoolEnrollmentNotice(
   complex: ComplexIdentity, academicYear: number, building?: number,
 ): AptSchoolEnrollmentNotice | undefined {
   if (academicYear !== 2027) return undefined;
+  if (complex.lawd === '41210') {
+    const row = Object.hasOwn(gwangmyeongSchoolNotices, complex.id) ? gwangmyeongSchoolNotices[complex.id] : undefined;
+    if (!row || complex.parcel !== row[0] || complex.homes !== row[1] || building !== undefined) return undefined;
+    return structuredClone({ ...gwangmyeongNotice, school: { id: row[2], name: row[3] } });
+  }
   const suwon = Object.hasOwn(suwonSchoolNotices, complex.id) ? suwonSchoolNotices[complex.id] : undefined;
   if (suwon) {
     if (complex.lawd !== suwon.lawd || complex.parcel !== suwon.parcel || complex.homes !== suwon.homes

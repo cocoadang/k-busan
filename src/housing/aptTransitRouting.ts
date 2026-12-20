@@ -1,6 +1,9 @@
 import { compareAptCommutes, straightLineKm, type AptCoordinates, type AptTransitBoardings, type AptCommuteModel } from './aptWorkplaceRanking';
 
+import type { AptGbisDisplayBundle } from './aptGbisDisplayEstimate';
+
 export type AptTransitNetwork = {
+  gbisDisplayEstimates?: AptGbisDisplayBundle;
   updatedOn: string;
   stations: AptCoordinates[];
   edges: [from: number, to: number, transfer: 0 | 1, scheduledRideSeconds?: number, shinbundangDirection?: 1 | 2][];

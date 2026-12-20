@@ -241,6 +241,60 @@ def verify_suwon_final_school_boundaries(rows):
                 f"Suwon assigned-school fallback did not verify for {apt_id}")
 
 
+# 2026-12-20 16:47 KST production search/directory revision kapt-20261127-dbd055e8c9a1.
+# Both endpoints had byte-identical (canonical JSON) school grade objects for these 13 IDs.
+GWANGMYEONG_FINAL_2027 = {
+    "A10020862": ("790-2", 3344, "B000004268", "광명초등학교",
+                 "8d0d3aa9f5bf0cf1ab92e3b96dca896866bc48bf2903be209c6fb1a7ce204c1c"),
+    "A10020377": ("88-14", 1957, "B000004268", "광명초등학교",
+                 "60a00a0452488751f1546b05eb127c07b2667b0b9bf0475273c5912ae63d615f"),
+    "A10022961": ("42-42", 1187, "B000004270", "광명남초등학교",
+                 "af29df7f3076ae7e599bb7a0ff497a8fa7bdad4f8a72e65b44a9ae182741800d"),
+    "A10021702": ("789-1", 1051, "B000004271", "광일초등학교",
+                 "5ed5209e6983c6720244b6e0c660fb58e606c8442691707e192193a7f39c0bdf"),
+    "A10020260": ("105-0", 1490, "B000004275", "광명북초등학교",
+                 "91f191ddb85ab3abcec12cf7269e593aa8493352383685e38b94c7f281aadea1"),
+    "A10020623": ("235-0", 3804, "B000004258", "도덕초등학교",
+                 "903d74e401f87d66eeb11667e809baa75e495d12355245741441c813c1c9c615"),
+    "A10023884": ("639-1", 1313, "B000004258", "도덕초등학교",
+                 "3e125be8f3c42071ec280e0348eb5572780f4f35e894df088f4358c1e0f5996f"),
+    "A42370302": ("637-0", 1264, "B000004262", "안현초등학교",
+                 "4f3344a6022207eaa1f7e0ccb29f854574d377820e3a6447b596189beb2398cf"),
+    "A10023536": ("322-0", 1335, "B000004272", "광문초등학교",
+                 "882c0d5b353928cb69d62ce777c0761f430f14cc98f934061864934a8b610378"),
+    "A42371502": ("1373-0", 1354, "B000004259", "충현초등학교",
+                 "013a3f7af758f69f85dad1ab4598a8bd690b917eaecba8c9f29570dc232d7f8b"),
+    "A10026455": ("513-0", 1430, "B000024196", "빛가온초등학교",
+                 "bd89d5c93b3d8ef5bcc5142e54117a45608be0f70893236a6bee67b63ef7f512"),
+    "A10025825": ("517-0", 1005, "B000024196", "빛가온초등학교",
+                 "fc0c597439921d4f1a1bd4e9c512a1b351fd45c8070fd2974247f9ace69d7da1"),
+    "A10025038": ("512-0", 1500, "B000024196", "빛가온초등학교",
+                 "8a7a2ed7e8bdff65ee08afb136185d4ef654e2db0350f8ea38888f79d355e6e2"),
+}
+
+
+def verify_gwangmyeong_final_school_assignments(rows):
+    for apt_id, (parcel, homes, school_id, school, expected_grade_hash) in GWANGMYEONG_FINAL_2027.items():
+        row = rows[apt_id]
+        require((row["lawd"], row["parcel"], row["homes"]) == ("41210", parcel, homes),
+                f"Gwangmyeong final notice identity mismatch for {apt_id}")
+        require(row.get("schoolEnrollment2027") == {
+            "academicYear": 2027, "confirmedAcademicYears": [2027], "publishedOn": "2026-11-16",
+            "noticeNumber": "게시번호 1263189",
+            "noticeUrl": "https://www.goegm.kr/goegm/na/ntt/selectNttInfo.do?bbsId=4216&mi=5812&nttSn=1263189",
+            "addressJoinUrl": "https://www.goegm.kr/upload/goegm/na/bbs_4216/2026/11/bc2e8989-8316-4fd7-b363-07583865d4ab.xlsx",
+            "coverage": "whole-verified-compound", "assignmentOnly": True,
+            "school": {"id": school_id, "name": school},
+        } and row.get("reviewedSchoolAssignment") is None,
+                f"Gwangmyeong final assignment-only metadata mismatch for {apt_id}")
+        payload = json.dumps(row["grades"][5], sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+        require(hashlib.sha256(payload.encode("utf-8")).hexdigest() == expected_grade_hash,
+                f"Gwangmyeong school grade/evidence changed from production baseline for {apt_id}")
+    for apt_id in ("A10024531", "A10020329", "A42374402"):
+        require(not rows[apt_id].get("schoolEnrollment2027"),
+                f"Split Gwangmyeong complex must not be assigned as a whole estate: {apt_id}")
+
+
 def verify_official_school_zone_matches(rows, evidence):
     provenance = evidence["provenance"]
     complexes = evidence["complexes"]
@@ -249,7 +303,7 @@ def verify_official_school_zone_matches(rows, evidence):
             "Official school-zone snapshot has an unexpected source coverage count")
     expected = {
         apt_id for apt_id, (lawd, parcel, homes, _, _) in complexes.items()
-        if apt_id not in SUWON_FINAL_2027 and apt_id in rows and rows[apt_id]["lawd"] == lawd and rows[apt_id]["parcel"] == parcel
+        if apt_id not in SUWON_FINAL_2027 and apt_id not in GWANGMYEONG_FINAL_2027 and apt_id in rows and rows[apt_id]["lawd"] == lawd and rows[apt_id]["parcel"] == parcel
         and rows[apt_id]["homes"] == homes
     }
     published = {
@@ -732,6 +786,8 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     map_by_id = {row["id"]: row for row in map_directory["directory"]}
     verify_suwon_final_school_boundaries(by_id)
     verify_suwon_final_school_boundaries(map_by_id)
+    verify_gwangmyeong_final_school_assignments(by_id)
+    verify_gwangmyeong_final_school_assignments(map_by_id)
     school_zone_evidence = json.loads((Path(__file__).resolve().parents[1] /
                                         "src/housing/aptOfficialSchoolZoneMatch.20260920.json").read_text(encoding="utf-8"))
     search_school_zones = verify_official_school_zone_matches(by_id, school_zone_evidence)

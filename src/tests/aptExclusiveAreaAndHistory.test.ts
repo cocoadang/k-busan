@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Request, Response } from 'express';
 import { formatAptExclusiveArea } from '../housing/aptExclusiveAreaDisplay';
+import { aptRecentMarketPinText } from '../../apps/apt/screens/aptRecentMarketPin';
 import { createAptMarketHistoryHandler } from '../housing/aptIndependentSearch';
 
 test('exclusive area display uses at most two decimal places without forced zeros', () => {
@@ -9,6 +10,14 @@ test('exclusive area display uses at most two decimal places without forced zero
     [59, 59.1, 59.97, 59.9745, 84.6899, 59.995].map(formatAptExclusiveArea),
     ['59', '59.1', '59.97', '59.97', '84.69', '60'],
   );
+});
+
+test('map pin displays 59.96㎡ without rounding away the fraction or leaking source noise', () => {
+  for (const area of [59.96, 59.959999]) {
+    const pin = aptRecentMarketPinText('아파트', {area, price: 63000, date: '2026-06-06', older: false});
+    assert.equal(pin.second, '59.96㎡');
+    assert.match(pin.title, /전용 59\.96㎡$/);
+  }
 });
 
 test('verified Baekseok tier representative opens its own saved market history instead of returning 400', async () => {

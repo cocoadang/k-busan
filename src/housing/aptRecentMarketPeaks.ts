@@ -1,3 +1,4 @@
+import { formatAptExclusiveArea } from './aptExclusiveAreaDisplay';
 import type { Sale } from './aptBudgetSales';
 
 export type RecentMarketPeak = { price: number; area: number; date: string; older: boolean };
@@ -60,5 +61,5 @@ export function calculateRecentMarketPeaks(
 
 export function recentMarketPeakLabel(peak:RecentMarketPeak) {
   const whole=Math.floor(peak.price/10_000), fraction=String(peak.price%10_000).padStart(4,'0').replace(/0+$/,'');
-  return {price:whole ? whole+(fraction?'.'+fraction:'')+'억' : peak.price.toLocaleString('ko-KR')+'만',area:peak.area+'㎡'};
+  return {price:whole ? whole+(fraction?'.'+fraction:'')+'억' : peak.price.toLocaleString('ko-KR')+'만',area:formatAptExclusiveArea(peak.area)+'㎡'};
 }

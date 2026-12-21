@@ -1,0 +1,308 @@
+{
+  "catalog-d9b21f4f60189695d7442963": {
+    "name": "금곡청솔마을한라",
+    "address": "경기도 성남시 분당구 정자일로 72 (금곡동 181)",
+    "coordinates": [
+      37.355776175,
+      127.107233383
+    ],
+    "outlineSource": "vworld",
+    "outlineHash": "242526b2088874293e9215909ef24edd91c2b58b7003e51530faaf74d4e4913c",
+    "zoneIds": [
+      "Z000150116"
+    ],
+    "zoneSource": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2966&atchFileId=FILE_000000100002996&fileSn=0",
+    "linkSource": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2961&atchFileId=FILE_000000100002991&fileSn=0",
+    "options": [
+      {
+        "id": "B000003766",
+        "name": "늘푸른초등학교",
+        "metres": 205.896,
+        "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+        "coordinates": [
+          37.35833354,
+          127.1056708
+        ]
+      },
+      {
+        "id": "B000003749",
+        "name": "청솔초등학교",
+        "metres": 506.819,
+        "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+        "coordinates": [
+          37.35465808,
+          127.1141001
+        ]
+      }
+    ]
+  },
+  "catalog-b15fe1341c9c03e8d9c18b1e": {
+    "name": "금곡청솔마을유천화인",
+    "address": "경기도 성남시 분당구 정자일로 46 (금곡동 180)",
+    "coordinates": [
+      37.354219317,
+      127.107296956
+    ],
+    "outlineSource": "vworld",
+    "outlineHash": "70339d3f55a2ce65a7e4e7f90bbda0400c0e55d337bc7c40cf3c0df3bd081805",
+    "zoneIds": [
+      "Z000150116"
+    ],
+    "zoneSource": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2966&atchFileId=FILE_000000100002996&fileSn=0",
+    "linkSource": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2961&atchFileId=FILE_000000100002991&fileSn=0",
+    "options": [
+      {
+        "id": "B000003766",
+        "name": "늘푸른초등학교",
+        "metres": 387.608,
+        "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+        "coordinates": [
+          37.35833354,
+          127.1056708
+        ]
+      },
+      {
+        "id": "B000003749",
+        "name": "청솔초등학교",
+        "metres": 500.329,
+        "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+        "coordinates": [
+          37.35465808,
+          127.1141001
+        ]
+      }
+    ]
+  },
+  "catalog-5f1f8b59863647d5317908b9": {
+    "name": "금곡청솔마을계룡",
+    "address": "경기도 성남시 분당구 정자일로 30 (금곡동 176)",
+    "coordinates": [
+      37.352876048,
+      127.10730682
+    ],
+    "outlineSource": "vworld",
+    "outlineHash": "58dfc074a82dac568e531092bc61009798bca73c689f71dbdd67f91e3eb43476",
+    "zoneIds": [
+      "Z000150116"
+    ],
+    "zoneSource": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2966&atchFileId=FILE_000000100002996&fileSn=0",
+    "linkSource": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2961&atchFileId=FILE_000000100002991&fileSn=0",
+    "options": [
+      {
+        "id": "B000003749",
+        "name": "청솔초등학교",
+        "metres": 519.873,
+        "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+        "coordinates": [
+          37.35465808,
+          127.1141001
+        ]
+      },
+      {
+        "id": "B000003766",
+        "name": "늘푸른초등학교",
+        "metres": 560.064,
+        "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+        "coordinates": [
+          37.35833354,
+          127.1056708
+        ]
+      }
+    ]
+  },
+  "catalog-4c54b49cebb37f483fe1cceb": {
+    "name": "동탄역롯데캐슬",
+    "address": "경기도 화성시 동탄구 동탄역로 150",
+    "coordinates": [
+      37.1995005,
+      127.0967855
+    ],
+    "outlineSource": "osm",
+    "outlineHash": "bc46b7f6db136a9382e3c3ede80e0dc63a6f7a350ef437cfa4eee47330e1ab7b",
+    "zoneIds": [
+      "Z000151406"
+    ],
+    "zoneSource": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2966&atchFileId=FILE_000000100002996&fileSn=0",
+    "linkSource": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2961&atchFileId=FILE_000000100002991&fileSn=0",
+    "options": [
+      {
+        "id": "B000024674",
+        "name": "화성청계초등학교",
+        "metres": 323.844,
+        "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+        "coordinates": [
+          37.199192,
+          127.1020376713
+        ]
+      },
+      {
+        "id": "B000024682",
+        "name": "여울초등학교",
+        "metres": 779.207,
+        "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+        "coordinates": [
+          37.19510443,
+          127.0889469
+        ]
+      }
+    ]
+  },
+  "A10023099": {
+    "name": "롯데캐슬 리버파크 시그니처",
+    "address": "서울특별시 광진구 뚝섬로 467",
+    "coordinates": [
+      37.5378925,
+      127.0627946
+    ],
+    "outlineSource": "vworld",
+    "outlineHash": "9baf718f6dfb036cf2b7d2f60e6106c3dd5f08dfcf867bd93ef34f0c60e0aa9e",
+    "zoneIds": [
+      "Z000151326"
+    ],
+    "zoneSource": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2966&atchFileId=FILE_000000100002996&fileSn=0",
+    "linkSource": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2961&atchFileId=FILE_000000100002991&fileSn=0",
+    "options": [
+      {
+        "id": "B000002350",
+        "name": "서울경수초등학교",
+        "metres": 276.245,
+        "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+        "coordinates": [
+          37.53950904,
+          127.0592712
+        ]
+      },
+      {
+        "id": "B000002376",
+        "name": "서울신양초등학교",
+        "metres": 586.801,
+        "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+        "coordinates": [
+          37.53462395,
+          127.0699953
+        ]
+      }
+    ]
+  },
+  "catalog-154e8ea3eb153754a761266a": {
+    "name": "래미안로이파크아파트",
+    "address": "서울특별시 동작구 사당로23길 112 (사당동)",
+    "coordinates": [
+      37.488521618,
+      126.973247528
+    ],
+    "outlineSource": "vworld",
+    "outlineHash": "023c32596dc8cdd5a7035f572cd042a5d9edd00976ebeccd6aa4f2ab75b23b18",
+    "zoneIds": [
+      "Z000150660"
+    ],
+    "zoneSource": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2966&atchFileId=FILE_000000100002996&fileSn=0",
+    "linkSource": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2961&atchFileId=FILE_000000100002991&fileSn=0",
+    "options": [
+      {
+        "id": "B000002311",
+        "name": "서울삼일초등학교",
+        "metres": 71.04,
+        "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+        "coordinates": [
+          37.48823549,
+          126.9751016
+        ]
+      },
+      {
+        "id": "B000002318",
+        "name": "서울남성초등학교",
+        "metres": 315.484,
+        "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+        "coordinates": [
+          37.48459498,
+          126.9754874
+        ]
+      }
+    ]
+  },
+  "catalog-7d13bdf12c242770f87bf423": {
+    "name": "금천현대",
+    "address": "서울특별시 금천구 벚꽃로 73 (독산동)",
+    "coordinates": [
+      37.462262407,
+      126.890384741
+    ],
+    "outlineSource": "vworld",
+    "outlineHash": "0f022f141a59f81a821f8b001835308ce43208b245a54bf86d33ba4d5b0654cf",
+    "zoneIds": [
+      "Z000151265"
+    ],
+    "zoneSource": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2966&atchFileId=FILE_000000100002996&fileSn=0",
+    "linkSource": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2961&atchFileId=FILE_000000100002991&fileSn=0",
+    "options": [
+      {
+        "id": "B000001986",
+        "name": "서울안천초등학교",
+        "metres": 302.553,
+        "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+        "coordinates": [
+          37.45874564,
+          126.88839
+        ]
+      },
+      {
+        "id": "B000001976",
+        "name": "서울두산초등학교",
+        "metres": 363.868,
+        "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+        "coordinates": [
+          37.46754839,
+          126.8909461
+        ]
+      }
+    ]
+  },
+  "catalog-d29f84bc11f780a77d5dc5a8": {
+    "name": "솔빛마을서해그랑블",
+    "address": "경기도 화성시 동탄구 동탄문화센터로 38 (반송동)",
+    "coordinates": [
+      37.197733343,
+      127.070185556
+    ],
+    "outlineSource": "vworld",
+    "outlineHash": "b13f49b389f43e36e3b8fcdc050e74b70ebf8b3ce7153a9225adfc5714b90201",
+    "zoneIds": [
+      "Z000150238"
+    ],
+    "zoneSource": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2966&atchFileId=FILE_000000100002996&fileSn=0",
+    "linkSource": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2961&atchFileId=FILE_000000100002991&fileSn=0",
+    "options": [
+      {
+        "id": "B000004171",
+        "name": "화성금곡초등학교",
+        "metres": 163.618,
+        "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+        "coordinates": [
+          37.1987465173,
+          127.0666046029
+        ]
+      },
+      {
+        "id": "B000004167",
+        "name": "솔빛초등학교",
+        "metres": 169.215,
+        "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+        "coordinates": [
+          37.19668883,
+          127.0737039
+        ]
+      },
+      {
+        "id": "B000004168",
+        "name": "반송초등학교",
+        "metres": 621.288,
+        "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+        "coordinates": [
+          37.19076668,
+          127.0702304
+        ]
+      }
+    ]
+  }
+}

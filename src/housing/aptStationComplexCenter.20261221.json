@@ -1,0 +1,272 @@
+{
+  "catalog-0b52061cbb81b106e7e3ab27": {
+    "name": "의왕센트라인데시앙",
+    "address": "경기도 의왕시 어내들로 8",
+    "coordinates": [
+      37.3607958,
+      126.9655303
+    ],
+    "station": "군포역",
+    "metres": 1698.961,
+    "stationPoint": [
+      37.353732,
+      126.948517
+    ],
+    "stationCode": "1709",
+    "lineCode": "I4101",
+    "source": "https://www.data.go.kr/data/15013205/standard.do",
+    "stationRecordDate": "2025-04-08"
+  },
+  "catalog-5b693594d444e85b51194bf1": {
+    "name": "태전쌍용3단지",
+    "address": "경기도 광주시 회안대로 350-23",
+    "coordinates": [
+      37.387047,
+      127.236666
+    ],
+    "station": "경기광주역",
+    "metres": 1973.867,
+    "stationPoint": [
+      37.398974,
+      127.253201
+    ],
+    "stationCode": "1504",
+    "lineCode": "I41K5",
+    "source": "https://www.data.go.kr/data/15013205/standard.do",
+    "stationRecordDate": "2025-04-08"
+  },
+  "catalog-2cd284bfdb2e5ddac15ab4d4": {
+    "name": "의왕시청역 SK VIEW IPARK",
+    "address": "경기도 의왕시 고천동 265번지 일원",
+    "coordinates": [
+      37.3481427,
+      126.9767825
+    ],
+    "station": "당정역",
+    "metres": 2570.878,
+    "stationPoint": [
+      37.34338,
+      126.948388
+    ],
+    "stationCode": "1729",
+    "lineCode": "I4101",
+    "source": "https://www.data.go.kr/data/15013205/standard.do",
+    "stationRecordDate": "2025-04-08"
+  },
+  "catalog-598ce860ac986c697efa8996": {
+    "name": "서울원 아이파크",
+    "address": "서울특별시 노원구 월계동 85-7 일원",
+    "coordinates": [
+      37.6192601,
+      127.0653469
+    ],
+    "station": "석계역",
+    "metres": 450.49,
+    "stationPoint": [
+      37.615206,
+      127.065594
+    ],
+    "stationCode": "1018",
+    "lineCode": "I4102",
+    "source": "https://www.data.go.kr/data/15013205/standard.do",
+    "stationRecordDate": "2025-04-08"
+  },
+  "catalog-1dc98fa28ce385c20c430641": {
+    "name": "평촌자이퍼스니티",
+    "address": "경기도 안양시 동안구 비산동 354-10 일원",
+    "coordinates": [
+      37.402427,
+      126.945401
+    ],
+    "station": "범계역",
+    "metres": 1481.129,
+    "stationPoint": [
+      37.389783,
+      126.950752
+    ],
+    "stationCode": "1457",
+    "lineCode": "I4103",
+    "source": "https://www.data.go.kr/data/15013205/standard.do",
+    "stationRecordDate": "2025-04-08"
+  },
+  "catalog-9b2bf36db8e440d8e5c7de23": {
+    "name": "광장극동1차",
+    "address": "서울특별시 광진구 아차산로 552 (광장동 218-1)",
+    "coordinates": [
+      37.5431884,
+      127.1042868
+    ],
+    "station": "광나루역",
+    "metres": 245.126,
+    "stationPoint": [
+      37.545301,
+      127.103478
+    ],
+    "stationCode": "0546",
+    "lineCode": "S1105",
+    "source": "https://www.data.go.kr/data/15013205/standard.do",
+    "stationRecordDate": "2024-12-31"
+  },
+  "catalog-73d677522b97604ecfefe7f8": {
+    "name": "광장극동2차",
+    "address": "서울특별시 광진구 아차산로 552 (광장동 218-1)",
+    "coordinates": [
+      37.5433489,
+      127.104712
+    ],
+    "station": "광나루역",
+    "metres": 242.557,
+    "stationPoint": [
+      37.545301,
+      127.103478
+    ],
+    "stationCode": "0546",
+    "lineCode": "S1105",
+    "source": "https://www.data.go.kr/data/15013205/standard.do",
+    "stationRecordDate": "2024-12-31"
+  },
+  "catalog-b322aac0280f35453c4ee2ad": {
+    "name": "라체르보푸르지오써밋",
+    "address": "서울특별시 성동구 고산자로2길 71",
+    "coordinates": [
+      37.5576522,
+      127.037622
+    ],
+    "station": "왕십리역",
+    "metres": 385.066,
+    "stationPoint": [
+      37.5610128,
+      127.038705
+    ],
+    "stationCode": "1013",
+    "lineCode": "I4105",
+    "source": "https://www.data.go.kr/data/15013205/standard.do",
+    "stationRecordDate": "2025-04-08"
+  },
+  "catalog-28d332097b302b33ffd531077": {
+    "name": "더샵 분당티에르원",
+    "address": "경기도 성남시 분당구 정자동 88",
+    "coordinates": [
+      37.36738223,
+      127.11111914
+    ],
+    "station": "정자역",
+    "metres": 258.965,
+    "stationPoint": [
+      37.3682101915529,
+      127.108385905864
+    ],
+    "stationCode": "D012",
+    "lineCode": "I11D1",
+    "source": "https://www.data.go.kr/data/15013205/standard.do",
+    "stationRecordDate": "2026/06/18"
+  },
+  "A10020081": {
+    "name": "청량리롯데캐슬하이루체",
+    "address": "서울특별시 동대문구 제기로 109",
+    "coordinates": [
+      37.5870922,
+      127.0444551
+    ],
+    "station": "청량리역",
+    "metres": 772.595,
+    "stationPoint": [
+      37.580148,
+      127.045063
+    ],
+    "stationCode": "0124",
+    "lineCode": "I4101",
+    "source": "https://www.data.go.kr/data/15013205/standard.do",
+    "stationRecordDate": "2024-12-31"
+  },
+  "catalog-ac34d79510a8d843bcd11809": {
+    "name": "푸르지오 라디우스 파크",
+    "address": "서울특별시 성북구 장위동 25-55 일원",
+    "coordinates": [
+      37.615806,
+      127.058852
+    ],
+    "station": "석계역",
+    "metres": 598.959,
+    "stationPoint": [
+      37.615206,
+      127.065594
+    ],
+    "stationCode": "1018",
+    "lineCode": "I4102",
+    "source": "https://www.data.go.kr/data/15013205/standard.do",
+    "stationRecordDate": "2025-04-08"
+  },
+  "catalog-8fbb8efce4d91eaae3cb59d4": {
+    "name": "더샵강동센트럴시티",
+    "address": "서울특별시 강동구 천호동 410-100",
+    "coordinates": [
+      37.5391786,
+      127.1289403
+    ],
+    "station": "천호역",
+    "metres": 482.183,
+    "stationPoint": [
+      37.538566,
+      127.123539
+    ],
+    "stationCode": "0547",
+    "lineCode": "S1105",
+    "source": "https://www.data.go.kr/data/15013205/standard.do",
+    "stationRecordDate": "2024-12-31"
+  },
+  "catalog-cf9c5d99f0e9099a8923b3d9": {
+    "name": "더샵 퍼스트월드",
+    "address": "서울특별시 중랑구 상봉동 83-1",
+    "coordinates": [
+      37.5958892,
+      127.0920252
+    ],
+    "station": "망우역",
+    "metres": 378.114,
+    "stationPoint": [
+      37.599288,
+      127.092318
+    ],
+    "stationCode": "1203",
+    "lineCode": "I4108",
+    "source": "https://www.data.go.kr/data/15013205/standard.do",
+    "stationRecordDate": "2025-04-08"
+  },
+  "A14207202": {
+    "name": "래미안수유",
+    "address": "서울특별시 강북구 한천로159길 8",
+    "coordinates": [
+      37.64470904,
+      127.018063354
+    ],
+    "station": "가오리역",
+    "metres": 360.255,
+    "stationPoint": [
+      37.64162,
+      127.01681
+    ],
+    "stationCode": "S113",
+    "lineCode": "L11UI",
+    "source": "https://www.data.go.kr/data/15013205/standard.do",
+    "stationRecordDate": "2022-05-25"
+  },
+  "A13402002": {
+    "name": "천호태영",
+    "address": "서울특별시 강동구 천호대로 1055",
+    "coordinates": [
+      37.5381545,
+      127.130007
+    ],
+    "station": "강동역",
+    "metres": 340.396,
+    "stationPoint": [
+      37.53581,
+      127.13249
+    ],
+    "stationCode": "0548",
+    "lineCode": "S1105",
+    "source": "https://www.data.go.kr/data/15013205/standard.do",
+    "stationRecordDate": "2024-12-31"
+  }
+}

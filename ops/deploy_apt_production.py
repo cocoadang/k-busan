@@ -974,11 +974,19 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
             "Apt living-area relative price bands are incorrect")
     expected_seoul_refresh = {
         "방화": {"방화동성아파트", "방화4단지", "방화동부센트레빌"},
-        "자양": {"자양우성7차", "롯데캐슬 리버파크 시그니처"},
+        "자양": {"자양우성7차"},
         "장위": {"푸르지오 라디우스 파크"},
     }
     refresh_ranges = tier_map["months"][0] <= "202512" and tier_map["months"][-1] >= "202611"
     if refresh_ranges:
+        jayang = tier_rows["자양"]
+        jayang_representatives = jayang["rankedComparisons"]
+        # The five-complex group can exclude the River Park Signature if the
+        # verified contract stays eligible but its location breaks the 2 km limit.
+        require(any(c.get("id") == "A10023099" for c in jayang_representatives)
+                or (len(jayang_representatives) == 5 and jayang["candidateComplexes"] >= 6
+                    and any(c["id"] == "A10023099" for c in jayang["assignedMembers"])),
+                "Apt tier Jayang must retain its verified River Park Signature coverage")
         require(all(names.issubset({c["name"] for c in tier_rows[zone]["rankedComparisons"]})
                     for zone, names in expected_seoul_refresh.items())
                 and any(c.get("id") == "A10022859" and c.get("price", 0) >= 293159

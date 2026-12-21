@@ -1,0 +1,343 @@
+{
+  "checkedOn": "2026-12-21",
+  "osmSource": "https://www.openstreetmap.org/copyright",
+  "licence": "ODbL-1.0",
+  "records": {
+    "catalog-e384dedf9c7e5c073e75df61": {
+      "address": "경기도 부천시 원미구 원미동 114-1",
+      "coordinates": [
+        37.4914491,
+        126.7914868
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "82ac6675d091a19424f5138fef5472a7ef929156f8f2bfb1f57332e2e362ef20",
+      "basis": "boundary",
+      "metres": 797.795317,
+      "station": "소사",
+      "ref": "6",
+      "node": 5921531710,
+      "exitCoordinates": [
+        37.4835276,
+        126.7944467
+      ],
+      "officialLines": [
+        [
+          "1",
+          "부천시"
+        ],
+        [
+          "서해선",
+          "부천시"
+        ]
+      ],
+      "officialReference": "https://www.bwyf.or.kr/bwycenter/contents.do?key=2670",
+      "osmNodeVersion": 3
+    },
+    "catalog-464a0da1df25049941072417": {
+      "address": "경기도 성남시 분당구 동판교로 122 (백현동 545)",
+      "coordinates": [
+        37.393165163,
+        127.118877548
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "ea956c63f0a850506677267df48c76a6fd6b86a1028fd00e6fc3bea8bc94a292",
+      "basis": "boundary",
+      "metres": 5.94704,
+      "station": "성남",
+      "ref": "1",
+      "node": 11778014340,
+      "exitCoordinates": [
+        37.3937392,
+        127.1202399
+      ],
+      "officialLines": [
+        [
+          "GTX-A",
+          "성남시"
+        ],
+        [
+          "경강선",
+          "성남시"
+        ]
+      ],
+      "officialReference": "https://gits.gg.go.kr/web/newboard/3386.do?idx=193074272&mode=view",
+      "osmNodeVersion": 1
+    },
+    "catalog-a3ba7b12c25d82260c2642ca": {
+      "address": "경기도 성남시 분당구 동판교로 156 (삼평동 744)",
+      "coordinates": [
+        37.396636636,
+        127.118711871
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "8a4a0357c1dd077da478bd122f71c1cfde867308ad0707232b3c10a4f4e20dbc",
+      "basis": "boundary",
+      "metres": 3.859156,
+      "station": "성남",
+      "ref": "4",
+      "node": 11778014342,
+      "exitCoordinates": [
+        37.3948976,
+        127.1200142
+      ],
+      "officialLines": [
+        [
+          "GTX-A",
+          "성남시"
+        ],
+        [
+          "경강선",
+          "성남시"
+        ]
+      ],
+      "officialReference": "https://snvision.seongnam.go.kr/data/snvision/pdf/202403/2024032916051337.pdf#page=9",
+      "osmNodeVersion": 1
+    },
+    "catalog-4c54b49cebb37f483fe1cceb": {
+      "address": "경기도 화성시 동탄구 동탄역로 150",
+      "coordinates": [
+        37.1995005,
+        127.0967855
+      ],
+      "outlineSource": "osm",
+      "outlineDigest": "bc46b7f6db136a9382e3c3ede80e0dc63a6f7a350ef437cfa4eee47330e1ab7b",
+      "basis": "boundary",
+      "metres": 44.240069,
+      "station": "동탄",
+      "ref": "2",
+      "node": 11778014339,
+      "exitCoordinates": [
+        37.1996636,
+        127.0959578
+      ],
+      "officialLines": [
+        [
+          "GTX-A",
+          "화성시"
+        ]
+      ],
+      "officialReference": "https://gits.gg.go.kr/web/newboard/3386.do?idx=193074272&mode=view",
+      "osmNodeVersion": 3
+    },
+    "catalog-9e4f36d61c3ae69716f8dfd8": {
+      "address": "경기도 화성시 동탄구 동탄대로시범길 19",
+      "coordinates": [
+        37.19851393,
+        127.100291514
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "3209b59a8f5337dc433c0be72cb6d477ed4d410fbe3836cf2a5d33790f789dc2",
+      "basis": "boundary",
+      "metres": 295.026678,
+      "station": "동탄",
+      "ref": "2",
+      "node": 11778014339,
+      "exitCoordinates": [
+        37.1996636,
+        127.0959578
+      ],
+      "officialLines": [
+        [
+          "GTX-A",
+          "화성시"
+        ]
+      ],
+      "officialReference": "https://gits.gg.go.kr/web/newboard/3386.do?idx=193074272&mode=view",
+      "osmNodeVersion": 3
+    },
+    "catalog-a4e53e69ede680c54a207493": {
+      "address": "경기도 화성시 동탄구 동탄역로 102 (여울동)",
+      "coordinates": [
+        37.196223615,
+        127.097406618
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "928f967afbb51c14201af88bfb86f0c03f0ed15718e48c37c998c4366301553c",
+      "basis": "boundary",
+      "metres": 317.004838,
+      "station": "동탄",
+      "ref": "2",
+      "node": 11778014339,
+      "exitCoordinates": [
+        37.1996636,
+        127.0959578
+      ],
+      "officialLines": [
+        [
+          "GTX-A",
+          "화성시"
+        ]
+      ],
+      "officialReference": "https://gits.gg.go.kr/web/newboard/3386.do?idx=193074272&mode=view",
+      "osmNodeVersion": 3
+    },
+    "catalog-eb4e71791459f42194d2d62e": {
+      "address": "경기도 화성시 동탄구 동탄광역환승로 63 (여울동)",
+      "coordinates": [
+        37.203041501,
+        127.089072017
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "b3f672393b941ae67ee8af41291740b29fd5b3a2ec36227901ee8ebc8e98c352",
+      "basis": "boundary",
+      "metres": 508.596982,
+      "station": "동탄",
+      "ref": "3",
+      "node": 13830662999,
+      "exitCoordinates": [
+        37.2002484,
+        127.095052
+      ],
+      "officialLines": [
+        [
+          "GTX-A",
+          "화성시"
+        ]
+      ],
+      "officialReference": "https://www.kr.or.kr/boardCnts/view.do?boardID=52&boardSeq=1120384&page=35",
+      "osmNodeVersion": 3
+    },
+    "catalog-9ed99a8655b7f7606ad150c9": {
+      "address": "경기도 성남시 분당구 판교역로 102 (백현동)",
+      "coordinates": [
+        37.389827016,
+        127.111961785
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "8653241c0e048085fe3e6389f7cf01cf01026d40af41283841c70eab7c99e3de",
+      "basis": "boundary",
+      "metres": 310.164738,
+      "station": "판교",
+      "ref": "3",
+      "node": 3408315042,
+      "exitCoordinates": [
+        37.3941604,
+        127.1109435
+      ],
+      "officialLines": [
+        [
+          "신분당선",
+          "성남시"
+        ],
+        [
+          "경강선",
+          "성남시"
+        ]
+      ],
+      "officialReference": "https://www.archives.go.kr/next/common/downloadBoardFile.do?board_file_seq=1&board_seq=101805#page=7",
+      "osmNodeVersion": 6
+    },
+    "catalog-a8afbd8fbee1fee5b08a5e18": {
+      "address": "경기도 성남분당구 백현동 530",
+      "coordinates": [
+        37.393815862,
+        127.108376582
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "d01c478ddc64f3e22f9e266d7f85d4240f4f53b4e7b809340b74229321922976",
+      "basis": "boundary",
+      "metres": 87.544524,
+      "station": "판교",
+      "ref": "4",
+      "node": 3408315039,
+      "exitCoordinates": [
+        37.3948444,
+        127.1103588
+      ],
+      "officialLines": [
+        [
+          "신분당선",
+          "성남시"
+        ],
+        [
+          "경강선",
+          "성남시"
+        ]
+      ],
+      "officialReference": "https://www.archives.go.kr/next/common/downloadBoardFile.do?board_file_seq=1&board_seq=101805#page=7",
+      "osmNodeVersion": 6
+    },
+    "catalog-c7544eac20fb20c346187d09": {
+      "address": "경기도 성남시 분당구 대왕판교로606번길 10 (백현동)",
+      "coordinates": [
+        37.395485069,
+        127.108202112
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "9c57221f914165e374d31b6724b1e68691accb52f6c0db1ad433573a7e0aab99",
+      "basis": "boundary",
+      "metres": 81.602691,
+      "station": "판교",
+      "ref": "4",
+      "node": 3408315039,
+      "exitCoordinates": [
+        37.3948444,
+        127.1103588
+      ],
+      "officialLines": [
+        [
+          "신분당선",
+          "성남시"
+        ],
+        [
+          "경강선",
+          "성남시"
+        ]
+      ],
+      "officialReference": "https://www.archives.go.kr/next/common/downloadBoardFile.do?board_file_seq=1&board_seq=101805#page=7",
+      "osmNodeVersion": 6
+    },
+    "catalog-7d13bdf12c242770f87bf423": {
+      "address": "서울특별시 금천구 벚꽃로 73 (독산동)",
+      "coordinates": [
+        37.462262407,
+        126.890384741
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "0f022f141a59f81a821f8b001835308ce43208b245a54bf86d33ba4d5b0654cf",
+      "basis": "boundary",
+      "metres": 196.443212,
+      "station": "독산",
+      "ref": "3",
+      "node": 8211893622,
+      "exitCoordinates": [
+        37.4660271,
+        126.8892142
+      ],
+      "officialLines": [
+        [
+          "1",
+          "금천구"
+        ]
+      ],
+      "officialReference": "https://www.cbe.go.kr/upload/after/na/bbs_2001/2025/01/C4C01564-A272-0797-77D6-7E7FA886726C.pdf#page=240",
+      "osmNodeVersion": 4
+    },
+    "catalog-c96b989b40f87750062b7fa9": {
+      "address": "서울특별시 금천구 범안로 1212 (독산동)",
+      "coordinates": [
+        37.465834306,
+        126.896310254
+      ],
+      "outlineSource": "vworld",
+      "outlineDigest": "dbfbfb845fbee446c3588268eb5d264e51f82321e5a074c0ebde08cfe300fd37",
+      "basis": "boundary",
+      "metres": 567.763628,
+      "station": "독산",
+      "ref": "1",
+      "node": 3404991300,
+      "exitCoordinates": [
+        37.4664264,
+        126.8895279
+      ],
+      "officialLines": [
+        [
+          "1",
+          "금천구"
+        ]
+      ],
+      "officialReference": "https://www.50plus.or.kr/upload/im/2024/08/e2122291-0466-4ace-bcaa-097dcfc6973d.pdf#page=1",
+      "osmNodeVersion": 4
+    }
+  }
+}

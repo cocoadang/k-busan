@@ -6,15 +6,17 @@ import { aptCatalogMarketDirectory } from '../housing/aptOfficialTierMarket';
 import { aptRankedStationExterior } from '../housing/aptRankedStationExterior';
 import distances from '../housing/aptRankedStationExterior.20261221.odbl.json';
 import manifest from '../housing/aptReviewedMarketStationExits.20261220.odbl.json';
+import supplemental from '../housing/aptSupplementalStationExits.20261221.odbl.json';
 
 test('only identified physical outlines gain sourced station straight-line scores in map and search', () => {
   const catalog = aptCatalogMarketDirectory(new Date('2026-12-21T10:00Z'));
   const selected = catalog.filter(row => row.grades[1].stationDistanceMetres !== undefined);
-  assert.equal(selected.length, 86);
-  assert.deepEqual(selected.map(row=>row.id).sort(),Object.keys(distances).sort());
+  assert.equal(selected.length, 98);
+  assert.deepEqual(selected.map(row=>row.id).sort(),[...Object.keys(distances), ...Object.keys(supplemental.records)].sort());
   for (const row of selected) {
-    const datum = manifest.records[row.id as keyof typeof manifest.records];
-    const m = distances[row.id as keyof typeof distances];
+    const added = supplemental.records[row.id as keyof typeof supplemental.records];
+    const datum = added ?? manifest.records[row.id as keyof typeof manifest.records];
+    const m = added?.metres ?? distances[row.id as keyof typeof distances];
     const grade = row.grades[1];
     assert.ok(row.outlineSource === 'osm' || row.outlineSource === 'vworld');
     assert.equal(grade.stationDistanceMetres,m);

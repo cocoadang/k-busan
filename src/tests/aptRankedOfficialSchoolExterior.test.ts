@@ -18,6 +18,12 @@ test('ranked school perimeter fills reach both map and finder; 0m is geometry, n
     ['catalog-53dad14d0562a4f68b302333',228.628,7], ['catalog-90b4e8c79f021b82f94d0020',28.862,8],
     ['catalog-88d27fbbb2b56884d16496bb',71.278,8], ['catalog-be6c807b8e8b78441baccc9b',12.117,8],
     ['catalog-c7544eac20fb20c346187d09',673.481,2],
+    ['catalog-79273606ecd64ef93120a810',231.8,7], ['catalog-76fa049172b1fdc2d48cd749',372.044,5],
+    ['catalog-5c58251d0b616cf9aba0c1c4',80.538,8], ['catalog-8c25e605e08734a772babf0b',19.666,8],
+    ['catalog-84e7f30c21c8fae6cfded37d',24.947,8],
+    ['catalog-626a2b64642e86b230f8154a',75.381,8],
+    ['catalog-40839329775509ae6c1f1ae8',152.886,8],
+    ['catalog-d35b52cc764d974aa408cd27',27.945,8],
   ] as const) {
     const row = rows.find(point=>point.id===id)!;
     const grade = row.grades[5], notice = row.schoolEnrollment2027;
@@ -41,7 +47,9 @@ test('ranked school perimeter fills reach both map and finder; 0m is geometry, n
       const note = renderToStaticMarkup(createElement(SchoolEnrollmentNote,{notice,representative:grade}));
       assert.doesNotMatch(note,/130m|대표점/);
       const detail = renderToStaticMarkup(createElement(RepresentativeSchoolDetail,{notice,grade}));
-      assert.match(detail,/직선거리 0m/);
+      assert.match(detail,/ · 0m/);
+      assert.match(detail,/지도 경계 기준, 통학로와 별개/);
+      assert.doesNotMatch(detail,/직선거리 0m/);
     }
   }
 });

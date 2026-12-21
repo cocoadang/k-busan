@@ -1,7 +1,7 @@
 import { aptMapDisplaysSchoolNotice } from '../../../src/housing/aptSchoolEnrollmentNotice';
 import { aptMascotBoundary, aptMascotZoomVisible, aptMascotPathContained, aptMascotPointContained, aptMascotSegmentLengths, aptPinWalk, type MascotGeoPoint, type MascotPoint, type MascotPolygons, type MascotProjection } from './aptPinWalk';
 import { aptLeafletMascotProjection } from './aptLeafletMascotProjection';
-import { AptMarketStationReference, AptScoredStationExterior } from './AptMarketStationReference';
+import { AptMarketStationReference } from './AptMarketStationReference';
 import { AptPinPreview, type AptPinAnchor, aptPinAnchor } from './AptPinPreview';
 import { aptRecentMarketPin, aptRecentMarketPinText, aptMarketStart, aptMarketStartZoom } from './aptRecentMarketPin';
 import { recentMarketPeakBasis, type RecentMarketPeak, type RecentMarketPeaks } from '../../../src/housing/aptRecentMarketPeaks';
@@ -291,8 +291,7 @@ function MarketDetails({ complex, preferredArea, facts, catalogOnly, catalogMark
     {!catalogOnly && !usablePoint(complex) && <p className="mt-1 text-xs text-slate-600">지도 위치 확인 중</p>}
     {(!complex.marketOnly || mixed) && <ApartmentFacts complex={complex} />}
     <LocationRadar grades={displayGrades} />
-    {complex.marketOnly && (readAptLocationScore(displayGrades[1]) === null
-      ? <AptMarketStationReference complex={complex} /> : <AptScoredStationExterior grade={displayGrades[1]} />)}
+    {complex.marketOnly && readAptLocationScore(displayGrades[1]) === null && <AptMarketStationReference complex={complex} />}
     <CatalogJointSchoolNote notice={complex.catalogJointSchool2027} />
     {aptMapDisplaysSchoolNotice(complex.schoolEnrollment2027,complex.marketOnly) &&
       <SchoolEnrollmentNote notice={complex.schoolEnrollment2027} representative={displayGrades[5]} />}

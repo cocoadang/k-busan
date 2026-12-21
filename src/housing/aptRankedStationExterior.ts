@@ -3,6 +3,7 @@ import { readAptLocationScore, scoreAptStationDistance, type AptLocationGrade } 
 import { aptMarketStationOfficialEvidence, type ReviewedMarketStationExit } from './aptReviewedMarketStationExits';
 import evidence from './aptReviewedMarketStationExits.20261220.odbl.json';
 import distances from './aptRankedStationExterior.20261221.odbl.json';
+import supplemental from './aptSupplementalStationExits.20261221.odbl.json';
 
 type Site = {
   id: string;
@@ -18,9 +19,11 @@ const exteriorMetres: Readonly<Partial<Record<string, number>>> = distances;
 /** Vacancy only. Officially identified exits matched to public mapped coordinates
  * and existing whole-complex exteriors. Distances are not pedestrian routes. */
 export function aptRankedStationExterior(existing: AptLocationGrade, site: Site): AptLocationGrade {
-  if (existing.source || readAptLocationScore(existing) !== null || !Object.hasOwn(exteriorMetres, site.id)) return existing;
-  const exit = verified[site.id];
-  const metres = exteriorMetres[site.id];
+  if (existing.source || readAptLocationScore(existing) !== null) return existing;
+  const reviewed = supplemental.records as Readonly<Partial<Record<string, ReviewedMarketStationExit>>>;
+  const added = Object.hasOwn(reviewed, site.id) ? reviewed[site.id] : undefined;
+  const exit = added ?? (Object.hasOwn(exteriorMetres, site.id) ? verified[site.id] : undefined);
+  const metres = added?.metres ?? exteriorMetres[site.id];
   if (!exit || exit.basis !== 'boundary' || exit.outlineSource !== 'osm' && exit.outlineSource !== 'vworld'
     || site.address !== exit.address || site.outlineSource !== exit.outlineSource
     || site.coordinates.length !== 2 || site.coordinates[0] !== exit.coordinates[0] || site.coordinates[1] !== exit.coordinates[1]

@@ -25,7 +25,7 @@ const gwangju = {
 const coordinatesSource = 'https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0';
 const assignment = { academicYear: 2027, confirmedAcademicYears: [2027], assignmentOnly: true } as const;
 
-const matches: Readonly<Record<string, {address:string; homes:number; notice:AptSchoolEnrollmentNotice}>> = {
+const matches: Readonly<Record<string, {address:string; roadAddress?:string; homes:number; notice:AptSchoolEnrollmentNotice}>> = {
   'catalog-53dad14d0562a4f68b302333': {
     address: '경기도 수원시 영통구 덕영대로1484번길 21 (망포동)', homes: 602,
     notice: { ...suwon2027SchoolEvidence, ...assignment, school: { id: 'B000003688', name: '태장초등학교' },
@@ -90,11 +90,68 @@ const matches: Readonly<Record<string, {address:string; homes:number; notice:Apt
       displayDistance:{ basis:'mapped-boundaries', metres:673.481, source:'https://www.openstreetmap.org/way/154830158/history/6', apartmentSource:'vworld' },
     },
   },
+  'catalog-79273606ecd64ef93120a810': {
+    address: '경기도 용인시 수지구 신수로683번길 19 (풍덕천동)', homes: 845,
+    notice: { ...yongin2027SchoolEvidence, ...assignment, coverage:'whole-verified-compound',
+      school: { id:'B000003997', name:'풍덕초등학교' }, addressJoinReference:'2027학년도 통학구역 23행, 풍덕천1동 28~29통 래미안수지 이스트파크A',
+      displayDistance: { basis:'mapped-boundaries', metres:231.8, source:'https://www.openstreetmap.org/way/363535208/history/5', apartmentSource:'vworld' },
+    },
+  },
+  'catalog-76fa049172b1fdc2d48cd749': {
+    address: '경기도 용인시 수지구 용구대로 2720 (죽전동)', homes: 838,
+    notice: { ...yongin2027SchoolEvidence, ...assignment, coverage:'whole-verified-compound',
+      school: { id:'B000003999', name:'죽전초등학교' }, addressJoinReference:'2027학년도 통학구역 47행, 죽전2동 10·15통 현암마을동성2차아파트',
+      displayDistance: { basis:'mapped-boundaries', metres:372.044, source:'https://www.openstreetmap.org/way/232374970/history/8', apartmentSource:'vworld' },
+    },
+  },
+  'catalog-5c58251d0b616cf9aba0c1c4': {
+    address: '', roadAddress: '경기도 용인시 수지구 진산로34번길 24', homes: 438,
+    notice: { ...yongin2027SchoolEvidence, ...assignment, coverage:'whole-verified-compound',
+      school: { id:'B000003991', name:'풍천초등학교' }, addressJoinReference:'2027학년도 통학구역 59행, 풍덕천2동 30통 수지진산마을 푸르지오A',
+      displayDistance: { basis:'mapped-boundaries', metres:80.538, source:'https://www.openstreetmap.org/way/181400127/history/4', apartmentSource:'vworld' },
+    },
+  },
+  'catalog-8c25e605e08734a772babf0b': {
+    address: '경기도 고양시 덕양구 대덕산로 20 (덕은동)', homes: 620,
+    notice: { ...goyang2027SchoolEvidence, ...assignment, coverage:'whole-verified-compound',
+      school: { id:'B000027415', name:'덕은한강초등학교' }, addressJoinReference:'2027학년도 통학구역 70행, 대덕동 13통 A-6블록 DMC한강자이 더 헤리티지',
+      displayDistance: { basis:'mapped-boundaries', metres:19.666, source:'https://www.openstreetmap.org/way/1106792322/history/4', apartmentSource:'vworld' },
+    },
+  },
+  'catalog-84e7f30c21c8fae6cfded37d': {
+    address: '경기도 고양시 일산동구 백석동 1349', homes: 816,
+    notice: { ...goyang2027SchoolEvidence, ...assignment, coverage:'whole-verified-compound',
+      school: { id:'B000004491', name:'백신초등학교' }, addressJoinReference:'2027학년도 통학구역 92행, 백석2동 7~11통 흰돌마을3~5단지',
+      displayDistance: { basis:'mapped-boundaries', metres:24.947, source:'https://www.openstreetmap.org/way/471308208/history/8', apartmentSource:'vworld' },
+    },
+  },
+  'catalog-626a2b64642e86b230f8154a': {
+    address: '경기도 용인시 수지구 정평로 41 (풍덕천동)', homes: 443,
+    notice: { ...yongin2027SchoolEvidence, ...assignment, coverage:'whole-verified-compound',
+      school: { id:'B000003990', name:'정평초등학교' }, addressJoinReference:'2027학년도 통학구역 52행, 풍덕천2동 8통 신정마을6단지 우성A',
+      displayDistance: { basis:'mapped-boundaries', metres:75.381, source:'https://www.openstreetmap.org/way/366065307/history/3', apartmentSource:'vworld' },
+    },
+  },
+  'catalog-40839329775509ae6c1f1ae8': {
+    address: '경기도 용인시 수지구 대지로15번길 60 (죽전동 1118)', homes: 537,
+    notice: { ...yongin2027SchoolEvidence, ...assignment, coverage:'whole-verified-compound',
+      school: { id:'B000003998', name:'대지초등학교' }, addressJoinReference:'2027학년도 통학구역 25행, 죽전1동 5통 현대홈타운 3차2단지A',
+      displayDistance: { basis:'mapped-boundaries', metres:152.886, source:'https://www.openstreetmap.org/way/1206335962/history/2', apartmentSource:'vworld' },
+    },
+  },
+  'catalog-d35b52cc764d974aa408cd27': {
+    address: '경기도 용인시 수지구 대지로 139 (죽전동)', homes: 536,
+    notice: { ...yongin2027SchoolEvidence, ...assignment, coverage:'whole-verified-compound',
+      school: { id:'B000004000', name:'현암초등학교' }, addressJoinReference:'2027학년도 통학구역 88행, 죽전1동 29~30통 내대지마을 동부A',
+      displayDistance: { basis:'mapped-boundaries', metres:27.945, source:'https://www.openstreetmap.org/way/422646322/history/5', apartmentSource:'vworld' },
+    },
+  },
 };
 
-export function aptCatalog2027SchoolNotice(id:string, address:string, homes:number) {
+export function aptCatalog2027SchoolNotice(id:string, address:string, homes:number, roadAddress?:string) {
   const match = Object.hasOwn(matches,id) ? matches[id] : undefined;
-  return match?.address === address && match.homes === homes ? match.notice : undefined;
+  return match?.address === address && match.homes === homes
+    && (!match.roadAddress || match.roadAddress === roadAddress) ? match.notice : undefined;
 }
 
 type JointSchoolOption = { id:string; name:string; metres:number; source:string };

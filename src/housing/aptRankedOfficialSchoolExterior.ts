@@ -22,6 +22,14 @@ const geometry: Readonly<Partial<Record<string, RecordEvidence>>> = {
   'catalog-ccc3bad252e374e230e41690': [hwaseong2027SchoolNoticeUrl,'B000004167',29.955,588992087,7,'93e75ded664e792e919323c32496b9f6d1e55a2f457825c024ce60be847c96f4','vworld',[441,442,443,444,445,446,447,448,449,450,451,452,453,454]],
   'catalog-18c3847a0058ca3b2d195f93': [hwaseong2027SchoolNoticeUrl,'B000004169',1.632,469455262,1,'1e06f44a85c0b5ea2a538f6241e669e22db90c698bcc3e4d8a7ada64cacb974e','vworld'],
   'catalog-a77e9bb1aa1177f369a66bde': [hwaseong2027SchoolNoticeUrl,'B000004171',6.367,455258967,2,'dfcaae1900197574b3c5516bfe71c34a3d52c86360285b24ec1a6e02bc7cd9c0','vworld'],
+  'catalog-79273606ecd64ef93120a810': [yongin2027SchoolEvidence.noticeUrl,'B000003997',231.8,363535208,5,'7154bac52485f86f868b28f79404959c45567261ac865fb7039b5587ca71822c','vworld'],
+  'catalog-76fa049172b1fdc2d48cd749': [yongin2027SchoolEvidence.noticeUrl,'B000003999',372.044,232374970,8,'24b1b6e13f5b0ce781ad1e2cee898326a4e1929d43ad8c52c58cebad05783a14','vworld'],
+  'catalog-5c58251d0b616cf9aba0c1c4': [yongin2027SchoolEvidence.noticeUrl,'B000003991',80.538,181400127,4,'9da222c2499865eba1a9d9ff4f71b3c216092ad25094086879acc6af192b00da','vworld'],
+  'catalog-8c25e605e08734a772babf0b': [goyang2027SchoolEvidence.noticeUrl,'B000027415',19.666,1106792322,4,'16378b73163a59f15c0a89391e8b7f21791b8b67560f7ee7868aae25118ce3ef','vworld'],
+  'catalog-84e7f30c21c8fae6cfded37d': [goyang2027SchoolEvidence.noticeUrl,'B000004491',24.947,471308208,8,'83bf0c90789d2b8e71d9c022d23c966c6d89a88710d9f3de38f4b9fb207e9eb1','vworld'],
+  'catalog-626a2b64642e86b230f8154a': [yongin2027SchoolEvidence.noticeUrl,'B000003990',75.381,366065307,3,'930d66f7e5b43829af55f766b9028193fe5c5d3b4a72bb945b67ae5e6f4adb81','vworld'],
+  'catalog-40839329775509ae6c1f1ae8': [yongin2027SchoolEvidence.noticeUrl,'B000003998',152.886,1206335962,2,'7d64a999252c4effb94ddab858a24fbd7a4ed547eeaa8a837c3d1b280ceac76f','vworld'],
+  'catalog-d35b52cc764d974aa408cd27': [yongin2027SchoolEvidence.noticeUrl,'B000004000',27.945,422646322,5,'4a8f51add9977c51310af235f5ab182476fb1656f3394477f08bb37171dcd595','vworld'],
 };
 
 /** Least distance between validated exterior rings, not an observed walk. A

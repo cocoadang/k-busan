@@ -143,7 +143,8 @@ export function aptCatalogMarketDirectory(now = new Date()) {
     if (!value) return [];
     const mixed = mixedTenureHouseholds(id);
     const homes = mixed?.homes ?? value.homes;
-    const schoolEnrollment2027 = aptCatalog2027SchoolNotice(id, value.address, homes)
+    const addressFields = aptRoadAddressFields({id, name:value.name, address:value.address, homes});
+    const schoolEnrollment2027 = aptCatalog2027SchoolNotice(id, value.address, homes, addressFields.roadAddress)
       ?? aptCatalogSeongnam2027SchoolNotice(id, value.name, value.address, homes)
       ?? aptCatalogHwaseong2027SchoolNotice(id, value.name, value.address, homes);
     const catalogJointSchool2027 = aptCatalogJointSchoolNotice(id, value.address, homes);
@@ -156,7 +157,7 @@ export function aptCatalogMarketDirectory(now = new Date()) {
     }
     return [{
       id,name:value.name,address:value.address,homes,coordinates:value.coordinates,
-      ...aptRoadAddressFields({id, name:value.name, address:value.address, homes}),
+      ...addressFields,
       ...(schoolEnrollment2027 ? {schoolEnrollment2027} : {}),
       ...(catalogJointSchool2027 ? {catalogJointSchool2027} : {}),
       ...(mixed ? {details:{rentalShare:100*mixed.rentalHomes/homes}} : {}),

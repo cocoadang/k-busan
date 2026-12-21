@@ -5,7 +5,7 @@ import { aptCatalogMarketDirectory } from '../housing/aptOfficialTierMarket';
 
 test('official school display evidence scores only when the perimeter and assignment also qualify', () => {
   const published = aptCatalogMarketDirectory().filter(row => row.schoolEnrollment2027?.coverage !== 'split-zone' && row.schoolEnrollment2027?.displayDistance);
-  assert.deepEqual(published.map(row=>row.id).sort(), ["A41183807","A41183811","catalog-0a1a50b16aa54329d12f0c61","catalog-53dad14d0562a4f68b302333","catalog-88d27fbbb2b56884d16496bb","catalog-90b4e8c79f021b82f94d0020","catalog-be6c807b8e8b78441baccc9b","catalog-c7544eac20fb20c346187d09"]);
+  assert.deepEqual(published.map(row=>row.id).sort(), ["A41183807","A41183811","catalog-0a1a50b16aa54329d12f0c61","catalog-40839329775509ae6c1f1ae8","catalog-53dad14d0562a4f68b302333","catalog-5c58251d0b616cf9aba0c1c4","catalog-626a2b64642e86b230f8154a","catalog-76fa049172b1fdc2d48cd749","catalog-79273606ecd64ef93120a810","catalog-84e7f30c21c8fae6cfded37d","catalog-88d27fbbb2b56884d16496bb","catalog-8c25e605e08734a772babf0b","catalog-90b4e8c79f021b82f94d0020","catalog-be6c807b8e8b78441baccc9b","catalog-c7544eac20fb20c346187d09","catalog-d35b52cc764d974aa408cd27"]);
   for (const row of published) {
     const notice = row.schoolEnrollment2027;
     assert.ok(notice && notice.coverage !== 'split-zone');
@@ -16,7 +16,12 @@ test('official school display evidence scores only when the perimeter and assign
     assert.equal(typeof row.grades[5]?.score, row.id === 'catalog-0a1a50b16aa54329d12f0c61' ? 'object' : 'number');
     if (row.id !== 'catalog-0a1a50b16aa54329d12f0c61') assert.equal(row.grades[5].distanceBasis,'boundary');
     assert.equal(aptCatalog2027SchoolNotice(row.id, row.address+' 수정', row.homes),undefined);
-    assert.equal(aptCatalog2027SchoolNotice(row.id, row.address, row.homes+1),undefined);
+    assert.equal(aptCatalog2027SchoolNotice(row.id, row.address, row.homes+1, row.roadAddress),undefined);
+    if (!row.address) {
+      assert.equal(aptCatalog2027SchoolNotice(row.id, '', row.homes),undefined);
+      assert.equal(aptCatalog2027SchoolNotice(row.id, '', row.homes, '다른 주소'),undefined);
+      assert.equal(aptCatalog2027SchoolNotice(row.id, '', row.homes, row.roadAddress)?.noticeUrl,notice.noticeUrl);
+    }
   }
   const m9 = published.find(row=>row.id==='A41183807')?.schoolEnrollment2027;
   assert.ok(m9 && m9.coverage !== 'split-zone');

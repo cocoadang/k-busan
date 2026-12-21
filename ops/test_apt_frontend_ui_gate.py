@@ -6,7 +6,7 @@ from deploy_apt_production import verify_apt_finder_ui
 
 
 ENTRY = "/assets/apt-main.js"
-FINDER = 'const controls=["아파트 찾기","최대 매매가 (억 원)","회사 위치","아파트 목록"];'
+FINDER = 'const controls=["아파트 찾기","최대 매매가 (억 원)","회사 위치 추가","아파트 목록"];'
 MENU = '''
 const menu=[
   {href:"/",label:"내집검색",active:true},

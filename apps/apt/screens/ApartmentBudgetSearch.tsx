@@ -1,4 +1,5 @@
 import { Fragment, useMemo, useState, type FormEvent } from 'react';
+import { Plus } from 'lucide-react';
 import { aptDisplayRoadAddress } from '../../../src/housing/aptRoadAddress';
 import type { AptOutline, AptOutlineSource } from '../../../src/housing/aptComplexOutline';
 import { locationGradeAxes } from '../../../src/components/ApartmentRadar';
@@ -321,7 +322,7 @@ export function MapSearchCandidates({rows,directory}:{rows:AptMapSearchCandidate
 
 export default function ApartmentBudgetSearch() {
   const [budget, setBudget] = useState('');
-  const [workplaces, setWorkplaces] = useState<WorkplaceInput[]>([{ text: '' }, { text: '' }]);
+  const [workplaces, setWorkplaces] = useState<WorkplaceInput[]>([{ text: '' }]);
   const [workplaceError, setWorkplaceError] = useState(false);
   const [page, setPage] = useState(1);
   const [query, setQuery] = useState<SearchQuery | null>(null);
@@ -445,10 +446,15 @@ export default function ApartmentBudgetSearch() {
             placeholder="비워 두면 상한 없음" value={budget} aria-invalid={priceError} onChange={event => { setBudget(event.target.value); setPriceError(false); }} />
         </label>
         {priceError && <p role="alert" className="text-sm text-red-700 sm:col-span-full">최대 매매가는 0보다 큰 금액으로, 소수점 넷째 자리까지 입력해 주세요.</p>}
-        {workplaces.map((value, index) => <div key={index} className="min-w-0 self-start"><WorkplaceField number={index + 1} value={value} onChange={next => {
+        {workplaces.map((value, index) => <div key={index} className="min-w-0 self-start"><WorkplaceField number={index + 1} value={value} autoFocus={index === 1} onChange={next => {
           setWorkplaces(values => values.map((current, i) => i === index ? next : current));
           setWorkplaceError(false);
         }} /></div>)}
+        {workplaces.length === 1 && <button type="button"
+          className="col-span-full inline-flex min-h-10 w-fit items-center gap-1 rounded-lg border border-slate-300 px-3 text-sm font-medium text-slate-700 hover:bg-slate-50"
+          onClick={() => setWorkplaces(values => values.length === 1 ? [...values, { text: '' }] : values)}>
+          <Plus aria-hidden="true" className="size-4" /> 회사 위치 추가
+        </button>}
         {workplaceError && <p role="alert" className="text-sm text-red-700 sm:col-span-full">입력한 회사의 위치를 찾아 선택해 주세요.</p>}
         <button type="submit" disabled={loading} className="col-span-full min-h-11 rounded-lg bg-blue-700 px-6 py-3 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-60 sm:justify-self-start">아파트 찾기</button>
       </form>

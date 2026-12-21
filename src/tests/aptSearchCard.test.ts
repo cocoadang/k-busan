@@ -204,14 +204,17 @@ test('a missing or mismatched representative preserves one verified single assig
   assert.doesNotMatch(noticeHtml,/서울고덕초등학교|66m/);
 });
 
-test('the finder form retains budget and workplaces with no mortgage fields or calculator', () => {
+test('the finder form opens with one workplace and a closed location menu', () => {
   const html = renderToStaticMarkup(createElement(ApartmentBudgetSearch));
   const forms = [...html.matchAll(/<form[\s\S]*?<\/form>/g)];
   assert.equal(forms.length, 1);
   const form = forms[0][0];
   assert.match(form, /sm:grid-cols-2/);
   assert.match(form, /최대 매매가 \(억 원\)[\s\S]*회사 위치[\s\S]*아파트 찾기/);
-  assert.equal(form.match(/<input\b/g)?.length, 3);
+  assert.equal(form.match(/<input\b/g)?.length, 2);
+  assert.match(form, /role="combobox" aria-autocomplete="list" aria-expanded="false"/);
+  assert.match(form, /회사 위치 추가/);
+  assert.doesNotMatch(form, /회사 위치 2|role="listbox"/);
   assert.doesNotMatch(html, /대출금|원리금 계산|예상 월 납입액|계산 조건 ·|총이자|고정금리·원리금균등 가정입니다/);
 });
 

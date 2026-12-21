@@ -229,7 +229,7 @@
    "scopeAliases": [
     "부천시"
    ],
-   "radiusKm": 1.2,
+   "radiusKm": 1.65,
    "source": "https://www.data.go.kr/data/15166820/fileData.do",
    "referent": "부천종합운동장역"
   },
@@ -409,7 +409,7 @@
    "scopeAliases": [
     "김포시"
    ],
-   "radiusKm": 1.4,
+   "radiusKm": 1.55,
    "source": "canonical Apt directory plus verified parcel/road-address identity when present",
    "referent": "고촌센트럴자이아파트"
   },
@@ -1124,7 +1124,7 @@
    "region": "경기",
    "anchor": [37.3699903, 126.808594],
    "scopeAliases": ["시흥시"],
-   "scopeDongs": ["능곡동", "장현동", "군자동"],
+   "scopeDongs": ["능곡동", "장현동", "군자동", "광석동"],
    "radiusKm": 1.35,
    "minimumRepresentatives": 2,
    "source": "https://cppr.koti.re.kr/site/stnDetail?railwyId=RID241201000007&stnId=ST000047",

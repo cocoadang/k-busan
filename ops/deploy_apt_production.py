@@ -163,7 +163,7 @@ def apt_static_module_graph(origin, entry, source):
 
 
 def verify_apt_finder_ui(origin, entry, source):
-    for label in ("아파트 찾기", "최대 매매가 (억 원)", "회사 위치", "아파트 목록"):
+    for label in ("아파트 찾기", "최대 매매가 (억 원)", "회사 위치 추가", "아파트 목록"):
         require(label in source, "Apt max-price search entry is missing: " + label)
     modules = apt_static_module_graph(origin, entry, source)
     for href, label in (("/", "내집검색"), ("/?view=map", "지도"), ("/?view=redevelopment", "정비사업")):
@@ -971,25 +971,32 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
             require({c.get("id") or c.get("marketId") for c in reps} == expected
                     and all(c.get("outline") and c.get("coordinates") for c in reps),
                     f"Reviewed {area} representatives must each have a valid price, exact link and boundary")
+    if tier_map["months"][-1] == "202611":
+        for area, count in (("시흥능곡역", 5), ("송도센트럴파크", 5), ("까치울역", 1)):
+            row = tier_rows[area]
+            require(len(row["rankedComparisons"]) >= count and not row.get("fallbackPriceWindow")
+                    and all(rep.get("outline") and (rep.get("id") or rep.get("marketId") or rep.get("mapPointUrl"))
+                            for rep in row["rankedComparisons"]),
+                    f"Apt tier {area} must use its verified recent sales, map links and boundaries")
     for name, tier in tier_rows.items():
         points = [c["coordinates"] for c in tier["rankedComparisons"] if c.get("coordinates")]
         if points:
             expected = [median(axis) for axis in zip(*points)]
             require(len(tier["anchor"]) == 2 and all(abs(a - b) < 1e-9 for a, b in zip(tier["anchor"], expected)),
                     f"Apt tier {name} does not use the verified representative coordinate median")
-    lower_prices = sorted((price for price in priced_tiers if price < anchor_price), reverse=True)
-    expected_by_price = {price: (11 + index) / 10 for index, price in enumerate(lower_prices)}
+    occupied_lower_bands = sorted({recommendation_price_band(price) for price in priced_tiers if price < anchor_price})
+    expected_by_band = {band: (11 + index) / 10 for index, band in enumerate(occupied_lower_bands)}
 
     def expected_tier_score(row):
         price = row["price"]
         if price is None:
             return None
-        return 1 if price >= anchor_price else expected_by_price[price]
+        return 1 if price >= anchor_price else expected_by_band[recommendation_price_band(price)]
 
     require(all(row["score"] == expected_tier_score(row) for row in tier_rows.values())
             and tier_map["highestScore"] == max((row["score"] for row in tier_rows.values()
                                                  if row["score"] is not None), default=1),
-            "Apt living-area ranks must advance by 0.1 per distinct price below the Apgujeong price")
+            "Apt living-area ranks must tie within each price band and advance by 0.1 between occupied bands")
     expected_seoul_refresh = {
         "방화": {"방화동성아파트", "방화4단지", "방화동부센트레빌"},
         "자양": {"자양우성7차"},
@@ -1158,6 +1165,7 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     detailed_complexes = map_by_id.keys() | by_catalog.keys() | point_details | market_backfill_ids
     station_reviews = [record for filename in (
         "aptStationTierReview.json", "aptRegionalTierReviewSeoul.json", "aptRegionalTierReviewGyeonggi.json",
+        "aptTierRepresentativeReviewDec21.json",
     ) for record in json.loads((review_dir.parent / filename).read_text(encoding="utf-8"))
         if record["id"].startswith("catalog-")]
     station_ids = {(record["area"], record["id"]): record for record in station_reviews}

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { aptOutlineLabelPoint, type AptOutline } from '../housing/aptComplexOutline';
 import expansion from '../housing/aptGyeonggiCatalog.json';
+import newTierOutlines from '../housing/apt-map-outlines/tier-review-dec21-outlines.json';
 import { reviewedAptMapOutline, reviewedAptTierReferenceOutline } from '../housing/aptReviewedMapOutlines';
 
 test('Gwangmyeong directory polygons cover Haan, Cheolsan and Gwangmyeong without a live map query', () => {
@@ -92,4 +93,26 @@ test('verified Gyeonggi cadastral and coordinate-gated tier outlines retain thei
   assert.equal(jamwon?.outlineReference,'https://www.openstreetmap.org/way/414371716');
   assert.equal(verifiedAptBatchReferenceBoundary('잠원','신반포자이',[37.520878519,127.008290077]),undefined);
   assert.equal(verifiedAptBatchReferenceBoundary('반포','신반포자이',[37.510878519,127.008290077]),undefined);
+});
+
+
+test('verified station representative outlines are attributed and guarded by identity', () => {
+  const siheungSources = ['766597701', '1073232816', '1072940369'];
+  const siheungEntries = Object.entries(newTierOutlines).filter(([key]) => key.startsWith('시흥능곡역|'));
+  assert.deepEqual(siheungEntries.map(([, entry]) => entry.references[0].split('/').at(-1)), siheungSources);
+  for (const [key, entry] of Object.entries(newTierOutlines)) {
+    const [area, name] = key.split('|');
+    const identity = {name, homes:entry.homes, coordinates:entry.anchor as [number,number]};
+    const mapped = reviewedAptTierReferenceOutline(area, identity);
+    assert.ok(mapped, key);
+    assert.equal(mapped.outlineSource, 'osm');
+    assert.equal(mapped.outlineReference, entry.references[0]);
+    assert.equal(reviewedAptTierReferenceOutline(area, {...identity, homes:identity.homes + 1}), undefined);
+    assert.equal(reviewedAptTierReferenceOutline(area, {...identity, coordinates:[identity.coordinates[0]+.001, identity.coordinates[1]]}), undefined);
+    for (const part of mapped.outline) for (const ring of part) {
+      assert.ok(ring.length >= 4, key);
+      assert.deepEqual(ring[0], ring.at(-1), key);
+    }
+    if ('id' in entry) assert.deepEqual(reviewedAptMapOutline(entry.id)?.outline, mapped.outline, key);
+  }
 });

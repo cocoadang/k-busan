@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Search, X } from 'lucide-react';
 import { loadAptKakaoMaps } from './AptKakaoMap';
+import { aptMarketMapCenter, aptMarketMapKakaoLevel } from '../../../src/housing/aptMarketMapStyle';
 import { aptOutlineLabelPoint, isAptReferenceOutline, loadAptComplexOutline, outlineAttribution, type AptOutline, type AptOutlineSource } from '../../../src/housing/aptComplexOutline';
 import {
   aptLivingPriceColor, aptLivingPriceText, aptLivingRankText, type AptLivingPriceResult,
@@ -64,18 +65,18 @@ function PriceMap({ rows, highestScore, selection, onSelect, onFocus, onMapClick
     if (!element || !sdk) return;
     let release = () => {};
     try {
-      const map = new sdk.Map(element, {center:new sdk.LatLng(37.535,127.005),level:9}) as InstanceType<Maps['Map']> & {
+      const map = new sdk.Map(element, {
+        center:new sdk.LatLng(...aptMarketMapCenter),level:aptMarketMapKakaoLevel,
+      }) as InstanceType<Maps['Map']> & {
         getCenter(): InstanceType<Maps['LatLng']>;
       };
       map.setMinLevel(closest);
       map.setMaxLevel(farthest);
       map.setDraggable(true);
       map.setZoomable(true);
-      const bounds = new sdk.LatLngBounds();
       const markers = rows.flatMap(row => {
         if (!row.anchor) return [];
         const position = new sdk.LatLng(...row.anchor);
-        bounds.extend(position);
         const button = markerText(row,highestScore);
         button.addEventListener('click', () => onSelect(row.name));
         const overlay = new sdk.CustomOverlay({position, content:button, clickable:true, zIndex:30});
@@ -83,7 +84,6 @@ function PriceMap({ rows, highestScore, selection, onSelect, onFocus, onMapClick
       });
       const leftPadding = (outer: number) => element.clientWidth >= 1024
         ? outer + Math.min(384, Math.ceil(element.clientWidth * 0.36)) + 12 : outer;
-      if (markers.length) map.setBounds(bounds,36,36,36,leftPadding(36));
 
       let shownArea: string | null = null;
       const paleOutline = {strokeColor:'#60a5fa',strokeWeight:2,fillColor:'#93c5fd',fillOpacity:0.10};
@@ -274,17 +274,20 @@ function PriceMap({ rows, highestScore, selection, onSelect, onFocus, onMapClick
         }
       }
       update.current = paint;
-      let lastSize = `${element.clientWidth}x${element.clientHeight}`;
+      const size = () => `${element.clientWidth}x${element.clientHeight}`;
+      let lastSize = size();
+      let center = map.getCenter();
+      const rememberCenter = () => {
+        if (size() === lastSize) center = map.getCenter();
+      };
       const observer = new ResizeObserver(()=>{
-        const nextSize = `${element.clientWidth}x${element.clientHeight}`;
+        const nextSize = size();
         if (nextSize===lastSize) return;
-        lastSize = nextSize;
-        const center = map.getCenter();
+        // Kakao can read the resized element before relayout, so retain its last geographic center.
         map.relayout();
-        const after = map.getCenter();
-        // Sheet open/close can change the mobile map's container size. Keep
-        // the current geographic center even if relayout shifts the viewport.
-        if (Math.abs(center.getLat()-after.getLat()) > 1e-9 || Math.abs(center.getLng()-after.getLng()) > 1e-9) map.setCenter(center);
+        map.setCenter(center);
+        lastSize = nextSize;
+        rememberCenter();
         paint();
       });
       release = () => {
@@ -293,11 +296,13 @@ function PriceMap({ rows, highestScore, selection, onSelect, onFocus, onMapClick
         sdk.event.removeListener(map,'click',onMapClick);
         sdk.event.removeListener(map,'idle',paint);
         sdk.event.removeListener(map,'zoom_changed',paint);
+        sdk.event.removeListener(map,'bounds_changed',rememberCenter);
         markers.forEach(item=>{if (item.shown) item.overlay.setMap(null);});
       };
       sdk.event.addListener(map,'click',onMapClick);
       sdk.event.addListener(map,'idle',paint);
       sdk.event.addListener(map,'zoom_changed',paint);
+      sdk.event.addListener(map,'bounds_changed',rememberCenter);
       observer.observe(element);
       paint();
       setReady(true);

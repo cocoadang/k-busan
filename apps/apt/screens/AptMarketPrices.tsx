@@ -1,3 +1,4 @@
+import { formatAptExclusiveArea } from '../../../src/housing/aptExclusiveAreaDisplay';
 import { useEffect, useState } from 'react';
 import { formatPrice } from './ApartmentBudgetSearch';
 import { excludeUnusuallyLowSales, type Sale } from '../../../src/housing/aptBudgetSales';
@@ -39,7 +40,7 @@ function PriceChart({ rows, asks }: { rows: Sale[]; asks: Ask[] }) {
       </g>)}
       {askPrice !== null && <line x1="38" x2="308" y1={y(askPrice)} y2={y(askPrice)} stroke="#c2410c" strokeWidth="1.5" strokeDasharray="5 4" />}
       {rows.map(([date, area, price, floor], index) => <circle key={index} cx={x(date)} cy={y(price)} r="2.6" fill="#2563eb" opacity="0.5">
-        <title>{date} · {area}㎡ · {floor}층 · {formatPrice(price)}</title>
+        <title>{date} · {formatAptExclusiveArea(area)}㎡ · {floor}층 · {formatPrice(price)}</title>
       </circle>)}
       <polyline points={line} fill="none" stroke="#1d4ed8" strokeWidth="1.8" />
       <text x="38" y="135" fontSize="10" fill="#475569">{new Date(first).toISOString().slice(0, 7)}</text>
@@ -87,7 +88,7 @@ export default function AptMarketPrices({ id, preferredArea, marketOnly }: { id:
     <p className="mt-1 text-xs text-slate-600">실거래 미확인 · 현재 시세와 별도</p>
     <ul className="mt-2 divide-y divide-slate-100 text-xs tabular-nums">
       {history.noticeSupply.bands.map(([area,min,max])=><li key={area} className="flex justify-between gap-2 py-1.5">
-        <span>{area}㎡형</span><strong>{formatPrice(min)} ~ {formatPrice(max)}</strong>
+        <span>{formatAptExclusiveArea(area)}㎡형</span><strong>{formatPrice(min)} ~ {formatPrice(max)}</strong>
       </li>)}
     </ul>
     <a className="mt-2 inline-block text-xs text-blue-800 underline" href={history.noticeSupply.notice} target="_blank" rel="noreferrer">공식 모집공고</a>
@@ -100,7 +101,7 @@ export default function AptMarketPrices({ id, preferredArea, marketOnly }: { id:
     <ul className="mt-2 divide-y divide-slate-100 text-xs">
       {history.rightsRows.slice(0, expandedRights ? history.rightsRows.length : 8).map(([date,area,price,floor,kind])=>
         <li key={[date,area,price,floor,kind].join('|')} className="flex flex-wrap justify-between gap-x-2 py-1.5 tabular-nums">
-          <span><time dateTime={date}>{date}</time> · {kind} · {area}㎡ · {floor}층</span><strong>{formatPrice(price)}</strong>
+          <span><time dateTime={date}>{date}</time> · {kind} · {formatAptExclusiveArea(area)}㎡ · {floor}층</span><strong>{formatPrice(price)}</strong>
         </li>)}
     </ul>
     {history.rightsRows.length > 8 && <button type="button" onClick={()=>setExpandedRights(value=>!value)} className="mt-2 text-xs font-semibold text-blue-800">{expandedRights ? '접기' : '거래 ' + history.rightsRows.length + '건 모두 보기'}</button>}
@@ -114,7 +115,7 @@ export default function AptMarketPrices({ id, preferredArea, marketOnly }: { id:
       <h3 className="text-sm font-bold">평형별 매매 시세</h3>
       {areas.length > 0 && <label className="flex items-center gap-2 text-xs">전용면적
         <select value={area} onChange={event => { setSelected(Number(event.target.value)); setExpanded(false); }} className="rounded-md border border-slate-300 bg-white px-2 py-1.5">
-          {areas.map(value => <option key={value} value={value}>{value}㎡</option>)}
+          {areas.map(value => <option key={value} value={value}>{formatAptExclusiveArea(value)}㎡</option>)}
         </select>
       </label>}
     </div>

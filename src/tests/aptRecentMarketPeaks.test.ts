@@ -76,8 +76,9 @@ test('map summary handler reads each bounded source once across simultaneous and
   const forestId='catalog-ed08ad7506a7e1e8598ceb58';
   const [date,area,price]=aptCatalogMarketHistory(forestId)!.rows[0];
   assert.deepEqual(response.peaks[forestId],{price,area,date,older:false});
+  assert.equal(response.peaks[forestId].area, 59.9925);
   assert.deepEqual(aptRecentMarketPinText('서울숲아이파크리버포레1차', {date,price,area,older:false}), {
-    first:'30.2억', second:'59.9925㎡', title:'서울숲아이파크리버포레1차 · 최근 90일 ㎡당 최고 실거래 30.2억 · 전용 59.9925㎡',
+    first:'30.2억', second:'59.99㎡', title:'서울숲아이파크리버포레1차 · 최근 90일 ㎡당 최고 실거래 30.2억 · 전용 59.99㎡',
   });
   assert.equal(response.peaks[id].area,133.95);assert.equal(response.peaks[id].price,1200000);
   assert.deepEqual(response.peaks[survivingId],{price:200000,area:84.6043,date:'2026-09-25',older:false});

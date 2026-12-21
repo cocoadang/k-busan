@@ -1,3 +1,4 @@
+import { formatAptExclusiveArea } from '../../../src/housing/aptExclusiveAreaDisplay';
 import { Fragment, useMemo, useState, type FormEvent } from 'react';
 import { Plus } from 'lucide-react';
 import { aptDisplayRoadAddress } from '../../../src/housing/aptRoadAddress';
@@ -202,7 +203,7 @@ export function LocationRadar({ grades, compact = false, rankingAxes }: { grades
 function SearchResultPrice({ area, price }: {area: number; price: number}) {
   return <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 tabular-nums">
     <strong className="whitespace-nowrap text-base">{formatPrice(price)}</strong>
-    <span className="text-xs text-slate-600">전용 {area}㎡</span>
+    <span className="text-xs text-slate-600">전용 {formatAptExclusiveArea(area)}㎡</span>
   </div>;
 }
 

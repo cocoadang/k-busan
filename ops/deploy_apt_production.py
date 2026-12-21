@@ -1136,7 +1136,8 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     points = verified_point_index["points"]
     # Verified supplemental map entries can also open the detail view by ID.
     point_details = {key for key, point in points.items() if len(point) > 4 and point[4] is True}
-    detailed_complexes = map_by_id.keys() | by_catalog.keys() | point_details
+    market_backfill_ids = set(json.loads(read(origin, "/apt-catalog-market-backfill/20261209.json")))
+    detailed_complexes = map_by_id.keys() | by_catalog.keys() | point_details | market_backfill_ids
     station_reviews = [record for filename in (
         "aptStationTierReview.json", "aptRegionalTierReviewSeoul.json", "aptRegionalTierReviewGyeonggi.json",
     ) for record in json.loads((review_dir.parent / filename).read_text(encoding="utf-8"))

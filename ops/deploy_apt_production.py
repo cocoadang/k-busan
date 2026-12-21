@@ -1388,13 +1388,34 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
         "catalog-f5d8c52c7be11db789c6fa3c",
         "catalog-ec6920a5e95b331a43f3b3d7",
     }
+    # The unified directory also contains tile-only listings and verified address
+    # additions. Only the original market cohort overlaps five reviewed points.
+    address_records = {}
+    for filename in ("aptCatalogAddressCoverage.json", "aptCatalogTierAddressCoverage.json",
+                     "aptCatalogSeoulAddressCoverage.json"):
+        additions = json.loads((review_dir.parent / filename).read_text(encoding="utf-8"))
+        require(address_records.keys().isdisjoint(additions), f"Duplicate Apt address in {filename}")
+        address_records.update(additions)
+    tile_ids = {key for key, row in by_catalog.items() if row.get("catalogTile")}
+    market_ids = catalog_ids - tile_ids - address_records.keys()
+    require(len(tile_ids) == 5138 and len(address_records) == 213
+            and address_records.keys() <= catalog_ids and tile_ids.isdisjoint(address_records)
+            and all(by_catalog[key].get(field) == record[field] for key, record in address_records.items()
+                    for field in ("name", "homes", "address", "originalAddress", "coordinates")),
+            "Apt map tiles or verified address records missing, duplicated or mismatched")
+    withdrawn = set(json.loads(read(origin, "/apt-catalog-outlines/20261208/index.json"))["withdrawn"])
+    active_points = points.keys() - withdrawn
     require(len(points) == 176 and sum(row[3] for row in points.values()) == 13
             and not (points.keys() & by_id.keys())
-            and (points.keys() & by_catalog.keys()) == reviewed_point_details
+            and len(active_points) == 175 and (points.keys() & catalog_ids) == active_points
+            and (points.keys() & market_ids) == reviewed_point_details
+            and (points.keys() & tile_ids) == active_points - reviewed_point_details
+            and all(by_catalog[key]["name"] == points[key][0] and by_catalog[key]["coordinates"] == points[key][1:3]
+                    for key in active_points - reviewed_point_details)
             and all(not points[key][3] and by_catalog[key].get("outline") for key in reviewed_point_details)
             and verified_point_index["source"].startswith("https://data.seoul.go.kr/")
             and verified_point_index["gyeonggiSource"] == "https://www.data.go.kr/data/15045882/fileData.do",
-            "Verified map points must only overlap their reviewed detailed records")
+            "Verified map points must resolve once to their active tile or reviewed market record")
     owner_tier_changes = {
         "서현": ("효자촌(현대)", None, "catalog-1e919067ebbcf599f1e6c236"),
         "명일": ("삼익맨션", "강동헤리티지자이", "catalog-d8e2509bda8bbb42f085de41"),
@@ -1442,8 +1463,12 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
             and lacerbo_rights.get("recruitmentNotice", "").endswith(".pdf"),
             "Lacerbo must show its sales-plan reference and both source links")
     point_boundary_records = verified_point_index.get("boundaryEvidence", {})
+    singil_id = "catalog-f7ca9356bb861c72f4bb46be"
+    singil = points[singil_id]
     require(len(point_boundary_records) == 25
-            and point_boundary_records.keys() == {apt_id for apt_id, p in points.items() if len(p) >= 7 and p[6]},
+            and singil_id not in point_boundary_records and singil_id in tile_ids
+            and singil[0] == "신길우성2차" and singil[7] == "osm" and singil[6][0][0][0] == singil[6][0][0][-1]
+            and point_boundary_records.keys() | {singil_id} == {apt_id for apt_id, p in points.items() if len(p) >= 7 and p[6]},
             "Verified catalog boundary cohort differs")
     point_fact_shards = {}
     for apt_id, point in points.items():
@@ -1699,7 +1724,13 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     require(not (recent_market_reviews.keys() & pin_source_data.keys()), "Duplicate reviewed station market IDs")
     pin_source_data.update({apt_id: {"name": row["name"], "homes": row["homes"], "rows": row["sales"]}
                             for apt_id, row in recent_market_reviews.items()})
-    require(set(pin_source_data) == catalog_ids, "Apt catalog pin audit does not cover every saved market entry")
+    require(set(pin_source_data) == market_ids, "Apt catalog pin audit does not cover every saved market entry")
+    address_history = json.loads((review_dir.parent / "aptCatalogAddressHistory.20261222.json").read_text(encoding="utf-8"))
+    require(len(address_history) == 128 and address_history.keys() <= address_records.keys()
+            and all(record["rows"] for record in address_history.values())
+            and sum(len(record["rows"]) for record in address_history.values()) == 2429,
+            "Verified address transaction histories missing or mislinked")
+    pin_source_data.update(address_history)
     point_records = json.loads((Path(__file__).resolve().parents[1] /
                                 "src/housing/aptPointMarketHistory.20261209.json").read_text(encoding="utf-8"))
     promoted_point_archives = point_records.keys() & reviewed_point_details
@@ -1745,7 +1776,14 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
         else:
             require(actual_peak is None, f"Catalog pin must not show an out-of-window saved trade: {ref_id}")
     for ref_id, review in review_data.items():
-        region = tier_rows.get(review["tierArea"], {})
+        if ref_id in {"catalog-289ff5840cda5666c64a1055", "catalog-410424ccc78d87c38cedaa58"}:
+            # Map additions in Singil were reviewed independently of tier selection.
+            require(all(by_catalog[ref_id].get(field) == review[field]
+                        for field in ("name", "homes", "coordinates", "outline", "address")),
+                    f"Reviewed Singil map listing differs: {ref_id}")
+            region = tier_rows["신길"]
+        else:
+            region = tier_rows.get(review["tierArea"], {})
         active_refs = [row for row in region.get("rankedComparisons", [])
                        if row["name"] == review["name"] and row["homes"] == review["homes"]]
         for row in active_refs:

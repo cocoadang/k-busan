@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { goyang2027SchoolEvidence, suwon2027SchoolEvidence, yongin2027SchoolEvidence } from './aptCatalog2027SchoolNotice';
+import { goyang2027SchoolEvidence, gwangmyeong2027SchoolEvidence, suwon2027SchoolEvidence, yongin2027SchoolEvidence } from './aptCatalog2027SchoolNotice';
 import { hwaseong2027SchoolNoticeUrl } from './aptCatalogHwaseong2027SchoolNotice';
 import { seongnam2027SchoolNoticeUrl } from './aptCatalogSeongnam2027SchoolNotice';
 import { readAptLocationScore, type AptLocationGrade } from './aptLocationScores';
@@ -30,6 +30,8 @@ const geometry: Readonly<Partial<Record<string, RecordEvidence>>> = {
   'catalog-626a2b64642e86b230f8154a': [yongin2027SchoolEvidence.noticeUrl,'B000003990',75.381,366065307,3,'930d66f7e5b43829af55f766b9028193fe5c5d3b4a72bb945b67ae5e6f4adb81','vworld'],
   'catalog-40839329775509ae6c1f1ae8': [yongin2027SchoolEvidence.noticeUrl,'B000003998',152.886,1206335962,2,'7d64a999252c4effb94ddab858a24fbd7a4ed547eeaa8a837c3d1b280ceac76f','vworld'],
   'catalog-d35b52cc764d974aa408cd27': [yongin2027SchoolEvidence.noticeUrl,'B000004000',27.945,422646322,5,'4a8f51add9977c51310af235f5ab182476fb1656f3394477f08bb37171dcd595','vworld'],
+  'catalog-148a6424fcd5684323df9661': [gwangmyeong2027SchoolEvidence.noticeUrl,'B000024196',45.415,604819847,4,'5a244df3c33febd8d27cd663019d121092905dbfdae5e6eb83f011fbca139a69','vworld'],
+  'catalog-223079372b32ea23086a7d9c': [gwangmyeong2027SchoolEvidence.noticeUrl,'B000024196',259.5,604819847,4,'32ba2beb1f717bbad028d5710821c289dd8aff6f44610e822de0d71695c4b6d4','vworld'],
 };
 
 /** Least distance between validated exterior rings, not an observed walk. A

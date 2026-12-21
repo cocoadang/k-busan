@@ -17,6 +17,12 @@ export const yongin2027SchoolEvidence = {
   noticeUrl: 'https://www.goeyi.kr/goeyi/na/ntt/selectNttInfo.do?bbsId=12212&mi=20156&nttSn=1586334',
   addressJoinUrl: 'https://www.goeyi.kr/upload/goeyi/na/bbs_12212/2026/11/df22f076-d957-456a-9565-6168b6a40800.xlsx',
 } as const;
+export const gwangmyeong2027SchoolEvidence = {
+  noticeNumber: '게시물 1263189',
+  publishedOn: '2026-11-16',
+  noticeUrl: 'https://www.goegm.kr/goegm/na/ntt/selectNttInfo.do?bbsId=4216&mi=5812&nttSn=1263189',
+  addressJoinUrl: 'https://www.goegm.kr/upload/goegm/na/bbs_4216/2026/11/bc2e8989-8316-4fd7-b363-07583865d4ab.xlsx',
+} as const;
 const gwangju = {
   publishedOn: '2026-11-30', noticeNumber: '게시물 1237203',
   noticeUrl: 'https://www.goegh.kr/opo-e/na/ntt/selectNttInfo.do?bbsId=133&mi=221&nttSn=1237203',
@@ -144,6 +150,20 @@ const matches: Readonly<Record<string, {address:string; roadAddress?:string; hom
     notice: { ...yongin2027SchoolEvidence, ...assignment, coverage:'whole-verified-compound',
       school: { id:'B000004000', name:'현암초등학교' }, addressJoinReference:'2027학년도 통학구역 88행, 죽전1동 29~30통 내대지마을 동부A',
       displayDistance: { basis:'mapped-boundaries', metres:27.945, source:'https://www.openstreetmap.org/way/422646322/history/5', apartmentSource:'vworld' },
+    },
+  },
+  'catalog-148a6424fcd5684323df9661': {
+    address: '경기도 광명시 일직동 519', homes: 640,
+    notice: { ...gwangmyeong2027SchoolEvidence, ...assignment, coverage:'whole-verified-compound',
+      school: { id:'B000024196', name:'빛가온초등학교' }, addressJoinReference:'2027학년도 통학구역 55행, 일직동 6~7통 푸르지오',
+      displayDistance: { basis:'mapped-boundaries', metres:45.415, source:'https://www.openstreetmap.org/way/604819847/history/4', apartmentSource:'vworld' },
+    },
+  },
+  'catalog-223079372b32ea23086a7d9c': {
+    address: '경기도 광명시 일직동 518', homes: 875,
+    notice: { ...gwangmyeong2027SchoolEvidence, ...assignment, coverage:'whole-verified-compound',
+      school: { id:'B000024196', name:'빛가온초등학교' }, addressJoinReference:'2027학년도 통학구역 55행, 일직동 3~5통 파크자이',
+      displayDistance: { basis:'mapped-boundaries', metres:259.5, source:'https://www.openstreetmap.org/way/604819847/history/4', apartmentSource:'vworld' },
     },
   },
 };

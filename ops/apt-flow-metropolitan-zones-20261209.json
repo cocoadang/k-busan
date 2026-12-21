@@ -1465,6 +1465,19 @@
     "reviewedMemberIds": ["A10020544", "A10023260", "catalog-429f3856d1a54700ae3ae2cb"]
   },
   {
+    "name": "양평역",
+    "district": "양평군",
+    "region": "경기",
+    "anchor": [37.492674, 127.491858],
+    "scopeAliases": ["양평군"],
+    "radiusKm": 1.55,
+    "scopeDongs": ["양근리", "공흥리", "창대리", "백안리", "병산리"],
+    "minimumRepresentatives": 2,
+    "source": "https://www.data.go.kr/data/15013205/standard.do",
+    "referent": "양평역",
+    "reviewedMemberIds": ["A10022983", "catalog-ad3d98594e916714edf290a1"]
+  },
+  {
     "name": "원당역",
     "district": "고양시 덕양구",
     "region": "경기",

@@ -64,6 +64,15 @@ test('keeps direct trades in history but removes them and cancellations from tie
     result.direct[id],result.cancelled[id]),[['2026-11-02',59.95,100000,8]]);
 });
 
+test('includes verified Chang-dong brokerage receipts in the right month and respects cancellations',()=>{
+  const verified = ['2026-09-01',66.56,90500,10] as const;
+  const september = reconcileTierSales('A13204105','도봉구','창동','202609',[],[],[]);
+  assert.ok(september.some(row=>row.join('|')===verified.join('|')));
+  assert.ok(september.every(row=>row[0].startsWith('2026-09')));
+  const reconciled = reconcileTierSales('A13204105','도봉구','창동','202609',september,[],[verified.join('|')]);
+  assert.ok(!reconciled.some(row=>row.join('|')===verified.join('|')));
+});
+
 test('exact MOLIT ownership aliases resolve only on their verified legal lot and supplied road',()=>{
   const common={dealYear:'2026',dealMonth:'10',dealDay:'10',excluUseAr:'84.8000',dealAmount:'58,500',floor:'10'};
   const fixtures=[

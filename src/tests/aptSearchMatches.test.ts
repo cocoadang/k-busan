@@ -36,6 +36,14 @@ test('without a ceiling the highest qualifying listing determines the 30-point p
     [['candidate', 88_000, 30], ['lower', 79_200, 27]]);
 });
 
+test('search keeps price-band points when the displayed living-area rank exceeds 5', () => {
+  const [match] = findAptMatches({minimum:70_000,maximum:100_000,workplaces:[]},feed,null,undefined,{
+    candidate:{name:'비교 생활권',rank:17.3,priceBandRank:2.5},
+  });
+  assert.equal(match.tier?.rank,17.3);
+  assert.equal(match.points.tier,18.75);
+});
+
 test('each Apt redevelopment marker has its own registered project and timeline route', () => {
   // 한남3구역 is selectable in project views; no map marker is inferred from a district address.
   assert.deepEqual(aptRedevelopmentPlaces.map(p => p.id).sort(),

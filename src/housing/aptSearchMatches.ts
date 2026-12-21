@@ -173,7 +173,7 @@ export function findAptMatches<T extends SearchableComplex>(
     const rankingComparison = commuteCohort ? offices.map(() => commuteCohort === 'complete') : commuteComparison;
     const rankingCommutes = candidate.commutes.map((route, index) => rankingComparison[index] ? route : null);
     const points = aptPriorityBreakdown(rankingCommutes, candidate.price, [query.minimum, priceMaximum],
-      locationScores.map((score, axis) => locationComparison[axis] ? score : null), tier?.rank);
+      locationScores.map((score, axis) => locationComparison[axis] ? score : null), tier?.priceBandRank ?? tier?.rank);
     const priority = (points.price ?? 0) + (points.tier ?? 0) + (points.location ?? 0) + (points.commute ?? 0);
     const coverageMask = offices.length ? [points.price !== null, points.tier !== null,
       ...locationComparison, ...rankingComparison].map(Number).join('') : '';

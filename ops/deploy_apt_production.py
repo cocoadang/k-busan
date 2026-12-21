@@ -1157,6 +1157,15 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
         require(not (set(reviewed) & set(review_data)), "Duplicate reviewed Apt market IDs")
         review_data.update(reviewed)
     by_catalog = {row["id"]: row for row in catalog_ref["directory"]}
+    recent_market_reviews = json.loads((review_dir.parent / "aptTierRepresentativeReviewDec21.json").read_text(encoding="utf-8"))
+    for review in (row for row in recent_market_reviews if row.get("market")):
+        apt_id = review["id"]
+        record = by_catalog.get(apt_id)
+        history = json.loads(read(origin, f"/api/apt/market-history?complex={apt_id}"))
+        require(record and record.get("outline") and record["coordinates"] == review["coordinates"]
+                and record["name"] == review["name"] and record["homes"] == review["homes"]
+                and {tuple(sale) for sale in review["sales"]} <= {tuple(sale) for sale in history.get("rows", [])},
+                f"Apt reviewed station lacks a matching map detail or saved market history: {apt_id}")
     verified_point_index = json.loads(read(origin, "/apt-catalog-points/20261209.json"))
     points = verified_point_index["points"]
     # Verified supplemental map entries can also open the detail view by ID.

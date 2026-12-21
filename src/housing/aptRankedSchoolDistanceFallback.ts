@@ -20,7 +20,7 @@ export function aptRankedSchoolDistanceFallback(existing:AptLocationGrade, site:
   if (existing.source || existing.distanceBasis || existing.crossings !== undefined ||
       readAptLocationScore(existing)!==null || !Object.hasOwn(records,site.id)) return existing;
   const row=records[site.id];
-  if (!row || !Number.isFinite(today.getTime()) || today.getTime()<Date.parse('2026-12-21T00:00:00+09:00') ||
+  if (!row || !Number.isFinite(today.getTime()) || today.getTime()<Date.parse('2026-12-21T22:56:10+09:00') ||
       !(today.getTime()<Date.parse(row.reviewBy)) || site.name!==row.name || site.address!==row.address ||
       (site.outlineSource??null)!==row.outlineSource || site.coordinates.length!==2 ||
       row.coordinates.length!==2 || site.coordinates.some((point,i)=>point!==row.coordinates[i]) ||

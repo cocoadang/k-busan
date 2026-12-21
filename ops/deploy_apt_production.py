@@ -839,6 +839,7 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     require(len(assigned_rows) == len(assigned_from_map)
             and assigned_from_map == tier_recommendations["tiers"]
             and all(member["id"] in by_id and member["name"] == by_id[member["id"]]["name"]
+                    and member["homes"] == by_id[member["id"]]["homes"]
                     for _, _, member in assigned_rows)
             and any(len(tier["assignedMembers"]) > 5 for tier in tier_rows.values()),
             "Apt tier member lists must resolve to the same scored complexes as the search feed")

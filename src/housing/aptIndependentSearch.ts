@@ -808,10 +808,14 @@ export function createAptSearchHandler(): RequestHandler {
 const tierOfficialBroker = verifiedTierSales.sales as unknown as Record<string,Sale[]>;
 const tierOfficialExcluded = verifiedTierSales.excluded as unknown as Record<string,Sale[]>;
 const tierOfficialDirect = verifiedTierSales.direct as unknown as Record<string,Sale[]>;
+const tierSeoulBroker = seoulRefresh.ordinaryById as unknown as Readonly<Partial<Record<string,{rows:Sale[];marketHistorySource?:string}>>>;
+const publishedBrokerSales: Record<string,Sale[]> = Object.fromEntries(
+  Object.entries(tierSeoulBroker).flatMap(([id,record])=>record?.marketHistorySource ? [[id,record.rows]] : []),
+);
 export function reconcileTierSales(id:string, district:string, dong:string, month:string, saved:Sale[], direct:readonly string[], cancelled:readonly string[]): Sale[] {
   const removed = new Set([...direct,...cancelled,...(tierOfficialExcluded[id] ?? []).map(row=>row.join('|')),
     ...(tierOfficialDirect[district+'/'+dong] ?? []).map(row=>row.join('|'))]);
-  const recent = (seoulRefresh.ordinaryById as unknown as Readonly<Record<string,{rows:Sale[]}>>)[id]?.rows ?? [];
+  const recent = tierSeoulBroker[id]?.rows ?? [];
   const supplement = [...(tierOfficialBroker[id] ?? []), ...recent].filter(row=>row[0].slice(0,7).replace('-','')===month);
   return [...new Map([...saved,...supplement].map(row=>[row.join('|'),row])).entries()].filter(([key])=>!removed.has(key)).map(([,row])=>row);
 }
@@ -830,9 +834,10 @@ export function createAptLivingPriceHandler(makeDb = firestore): RequestHandler 
         const excludedRentalIds = new Set(complexes.filter(entirelyRental).map(complex=>complex.id));
         const located = complexes.filter(complex=>!excludedRentalIds.has(complex.id)).map(complex=>{
           const reviewed = aptVerifiedComplexIdentity(complex.id);
+          const homes = mixedTenureHouseholds(complex.id)?.homes ?? reviewed?.homes ?? complex.homes;
           const point = reviewed?.coordinates ?? reviewedOutline(complex)?.coordinates ?? complex.coordinates;
           const coordinates: [number,number] | undefined = point?.length === 2 ? [point[0],point[1]] : undefined;
-          return {...complex,coordinates,planningArea:aptLivingArea(complex.id,complex.lawd)};
+          return {...complex,homes,coordinates,planningArea:aptLivingArea(complex.id,complex.lawd)};
         });
         const centers = aptLivingCenters(located);
         const assignments = new Map(located.map(complex=>[complex.id,aptLivingAssignment(complex,centers)]));
@@ -1110,7 +1115,7 @@ export function createAptRecentMarketPeaksHandler(makeDb = firestore, clock = Da
         }
         const cancellations=copies.map(copy=>copy.cancelled);
         const live=calculateRecentMarketPeaks([
-          ...copies.map(copy=>copy.sales), aptCatalogSavedMarketRows,
+          ...copies.map(copy=>copy.sales), aptCatalogSavedMarketRows, publishedBrokerSales,
         ],cancellations,window,survivingCancelledKeys);
         // Frozen exports fill missing entries; they never replace an existing live peak.
         const supplemental=calculateRecentMarketPeaks([aptMarketBackfillSales],cancellations,window,survivingCancelledKeys);
@@ -1180,15 +1185,19 @@ export function createAptMarketHistoryHandler(makeDb = firestore): RequestHandle
       // the older active alias supplies only phase 2. Keep matching ordinary
       // rows from both verified phases, while later recorded cancellations win.
       const reviewedOrdinary = naesonComparisons.complexes.find(entry=>entry.kaptId===id && 'canonicalOrdinary' in entry && entry.canonicalOrdinary);
+      const verifiedBroker = tierSeoulBroker[id];
+      const extraSales:Sale[] = [
+        ...(publishedBrokerSales[id] ?? []),
+        ...(reviewedOrdinary?.rows ?? []).flatMap<Sale>(([date,area,price,floor,kind])=>
+          kind===0 ? [[String(date),Number(area),Number(price),Number(floor)]] : []),
+      ];
       const reviewedCancelled = new Set(cancelled);
-      if (reviewedOrdinary) for (const report of reports) {
+      if (extraSales.length) for (const report of reports) {
         const archive = report.data() as Month | undefined;
         const removed=(JSON.parse(archive?.cancelledJson ?? '{}') as Record<string,string[]>)[id] ?? [];
         for (const key of removed) reviewedCancelled.add(key);
       }
-      for (const [d,a,p,f,kind] of reviewedOrdinary?.rows ?? []) {
-        if (kind!==0) continue;
-        const deal:Sale=[String(d),Number(a),Number(p),Number(f)];
+      for (const deal of extraSales) {
         const key=deal.join('|');
         if (!reviewedCancelled.has(key) && !rows.has(key)) rows.set(key,deal);
       }
@@ -1203,7 +1212,7 @@ export function createAptMarketHistoryHandler(makeDb = firestore): RequestHandle
         .sort((a,b)=>b[0].localeCompare(a[0]));
 
       res.json({ rows: [...rows.values()], completeMonths, asks, historySource: supplement.get('historySource') ?? archive?.source ??
-        (publishedBackfill ? 'https://rt.molit.go.kr/pt/xls/xls.do' : null),
+        verifiedBroker?.marketHistorySource ?? (publishedBackfill ? 'https://rt.molit.go.kr/pt/xls/xls.do' : null),
         officialThrough: verifiedThrough ?? publishedBackfill?.officialThrough ?? null,
         ...(archive || publishedBackfill ? {officialSince:archive?.officialSince ?? publishedBackfill?.officialSince} : {}),
         ...(rightsRows.length ? {rightsRows, rightsOfficialThrough:'2026-11-30'} : {}) });

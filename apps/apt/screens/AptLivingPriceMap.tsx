@@ -19,12 +19,12 @@ type Row = Omit<BaseRow, 'rankedComparisons'> & {
   }>;
 };
 
-function markerText(row: Row, highestScore: number) {
+function markerText(row: Row) {
   const element = document.createElement('button');
   element.type = 'button';
   element.setAttribute('aria-label', `${row.name} 생활권 ${aptLivingRankText(row.score)}`);
-  const color = aptLivingPriceColor(row.score,highestScore);
-  element.className = 'inline-block cursor-pointer rounded-md border px-1.5 py-1 text-center text-[11px] font-semibold leading-tight shadow-sm aria-pressed:ring-2 aria-pressed:ring-blue-700 xl:text-xs';
+  const color = aptLivingPriceColor(row.score);
+  element.className = 'inline-block cursor-pointer rounded-md border px-1.5 py-1 text-center text-[11px] font-semibold leading-tight shadow-sm aria-pressed:ring-2 aria-pressed:ring-blue-700 aria-pressed:ring-offset-1 xl:text-xs';
   element.style.cssText = `background:${color.bg};color:${color.fg};border-color:${color.stroke}`;
   const name = document.createElement('span');
   name.className = 'block';
@@ -41,7 +41,7 @@ const farthest = 12;
 
 type MapSelection = {name: string | null; navigate: boolean};
 
-function PriceMap({ rows, highestScore, selection, onSelect, onFocus, onMapClick }: { rows: Row[]; highestScore: number; selection: MapSelection; onSelect: (name: string) => void; onFocus: (area: string, index: number) => void; onMapClick: () => void }) {
+function PriceMap({ rows, selection, onSelect, onFocus, onMapClick }: { rows: Row[]; selection: MapSelection; onSelect: (name: string) => void; onFocus: (area: string, index: number) => void; onMapClick: () => void }) {
   const host = useRef<HTMLDivElement>(null);
   const selectedName = useRef(selection.name);
   selectedName.current = selection.name;
@@ -77,7 +77,7 @@ function PriceMap({ rows, highestScore, selection, onSelect, onFocus, onMapClick
       const markers = rows.flatMap(row => {
         if (!row.anchor) return [];
         const position = new sdk.LatLng(...row.anchor);
-        const button = markerText(row,highestScore);
+        const button = markerText(row);
         button.addEventListener('click', () => onSelect(row.name));
         const overlay = new sdk.CustomOverlay({position, content:button, clickable:true, zIndex:30});
         return [{row,position,button,overlay,shown:false}];
@@ -310,7 +310,7 @@ function PriceMap({ rows, highestScore, selection, onSelect, onFocus, onMapClick
       setFailed(true);
     }
     return ()=>{release();update.current=()=>{};syncSelection.current=()=>{};element.replaceChildren();};
-  },[rows,onSelect,onFocus,onMapClick,sdk,highestScore]);
+  },[rows,onSelect,onFocus,onMapClick,sdk]);
   useEffect(()=>{
     syncSelection.current(selection.navigate);
     update.current();
@@ -398,7 +398,7 @@ export default function AptLivingPriceMap() {
     {result && !result.months.length && <p role="status">저장된 실거래 자료가 없습니다.</p>}
     {result && <div className="relative grid h-full min-h-0 min-w-0 grid-rows-[minmax(0,1fr)_minmax(0,auto)] overflow-hidden lg:block lg:overflow-visible">
       <div className="relative h-full min-h-0 min-w-0">
-        <PriceMap rows={result.rows} highestScore={result.highestScore} selection={selection} onSelect={selectOnMap} onFocus={focus} onMapClick={dismissDetail}/>
+        <PriceMap rows={result.rows} selection={selection} onSelect={selectOnMap} onFocus={focus} onMapClick={dismissDetail}/>
       </div>
       <button type="button" aria-label="생활권 검색" aria-expanded={mobileSearch} aria-controls="apt-tier-sidebar"
         onClick={()=>setMobileSearch(value=>!value)}
@@ -415,12 +415,12 @@ export default function AptLivingPriceMap() {
         {!!list?.length && <p role="status" className={`mt-2 px-2 text-xs tabular-nums text-slate-600 lg:block ${mobileSearch ? 'block' : 'hidden'}`}>생활권 {list.length.toLocaleString('ko-KR')}곳</p>}
         <ul aria-label="생활권 급지 목록" className={`mt-2 min-h-0 shrink-0 space-y-1 lg:block lg:flex-1 lg:shrink lg:overflow-y-auto lg:overscroll-contain lg:[scrollbar-gutter:stable] ${mobileSearch ? 'block' : 'hidden'}`}>
           {list?.map(row=>{
-            const band=aptLivingPriceColor(row.score,result.highestScore);
+            const band=aptLivingPriceColor(row.score);
             return <li key={row.name}><button type="button" aria-pressed={selected===row.name} onClick={()=>select(row.name,true)} className="grid w-full grid-cols-[minmax(0,1fr)_auto_5.25rem] items-center gap-2 rounded-md py-1.5 ps-2 pe-[9px] text-left text-sm hover:bg-slate-50 aria-pressed:bg-blue-50">
               <span className="min-w-0">
                 <strong className="block truncate">{row.name}{row.reviewedTargets?.length ? " · 용산역" : ""}<small className="ml-1 font-normal text-slate-500">{row.district}</small></strong>
               </span>
-              <span className="shrink-0 self-center whitespace-nowrap rounded px-1.5 py-1 text-xs font-semibold tabular-nums" style={{color:band.fg,backgroundColor:band.bg}}>{aptLivingRankText(row.score)}</span>
+              <span className="shrink-0 self-center whitespace-nowrap rounded border px-1.5 py-1 text-xs font-semibold tabular-nums" style={{color:band.fg,backgroundColor:band.bg,borderColor:band.stroke}}>{aptLivingRankText(row.score)}</span>
               {typeof row.price === "number" ? <strong className={tierPriceClass} data-tier-price="zone"><span className="sr-only">59㎡ 환산 </span>{aptLivingPriceText(row.price)}</strong> : <span/>}
             </button></li>;
           })}

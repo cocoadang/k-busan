@@ -13,7 +13,6 @@ import bisan from './aptTierBisanReview.json';
 import seoulRefresh from './aptTierSeoulRefresh.json';
 import { excludeUnusuallyLowSales, type Sale } from './aptBudgetSales';
 import { areas as metropolitanAreaDefinitions } from '../../ops/apt-flow-metropolitan-zones-20261209.json';
-import { aptMarketMapColor } from './aptMarketMapStyle';
 
 type Place = { name: string; district: string; dongs: readonly string[]; region?:string; minimumRepresentatives?:number };
 import type { AptRecommendationTiers } from './aptWorkplaceRanking';
@@ -122,9 +121,24 @@ const labelAnchors: Partial<Record<string,[number,number]>> = {
 
 export const aptLivingRankAnchor = '압구정';
 
-export function aptLivingPriceColor(score: number | null, highestScore: number) {
-  if (score === null) return {bg:'#f1f5f9', fg:'#475569', stroke:'#94a3b8', fill:'#94a3b8'};
-  return aptMarketMapColor(1 - (score - 1) / Math.max(0.1,highestScore - 1));
+// Use fixed rank bands so a given score keeps its color as new areas are added.
+const aptLivingPriceBands = [
+  [1.5, { bg:'#a30e15', fg:'#ffffff', stroke:'#76090e' }],
+  [2.0, { bg:'#d52126', fg:'#ffffff', stroke:'#a30e15' }],
+  [2.5, { bg:'#f36b63', fg:'#39080a', stroke:'#b91c1c' }],
+  [3.0, { bg:'#ffaaa4', fg:'#541014', stroke:'#d52126' }],
+  [3.5, { bg:'#b7dcff', fg:'#092c64', stroke:'#2459ab' }],
+  [4.0, { bg:'#78b7fb', fg:'#082c61', stroke:'#2459ab' }],
+  [4.5, { bg:'#3b82ec', fg:'#061638', stroke:'#1e40af' }],
+  [5.0, { bg:'#245bc4', fg:'#ffffff', stroke:'#163878' }],
+  [6.0, { bg:'#184494', fg:'#ffffff', stroke:'#102e65' }],
+] as const;
+const aptLivingPriceNavy = { bg:'#102e65', fg:'#ffffff', stroke:'#071b42' };
+const aptLivingPriceMissing = { bg:'#f1f5f9', fg:'#475569', stroke:'#94a3b8' };
+
+export function aptLivingPriceColor(score: number | null) {
+  if (score === null || !Number.isFinite(score)) return aptLivingPriceMissing;
+  return aptLivingPriceBands.find(([upperBound]) => score < upperBound)?.[1] ?? aptLivingPriceNavy;
 }
 
 export function aptLivingRankText(score: number | null) {

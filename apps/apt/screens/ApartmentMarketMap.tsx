@@ -326,7 +326,7 @@ function MarketDetailSheet({ children, onClose }: { children: ReactNode; onClose
         const distance = event.clientY - start.y;
         if (Math.abs(distance) < 8) return;
         handledSwipe.current = true;
-        setExpanded(distance > 0);
+        setExpanded(distance < 0);
       }}
       onPointerCancel={() => { dragStart.current = null; }}
       onClick={event => {

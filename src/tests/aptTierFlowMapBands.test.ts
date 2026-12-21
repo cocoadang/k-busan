@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { flowRanking, type TierFlow } from '../housing/aptTierFlow';
 import { flowMapLocations, flowMapMarker, flowIndexBand, flowChangeMarker, flowChangeBand, formatFlowChange } from '../housing/aptTierFlowMapBands';
-import { aptLivingPriceColor } from '../housing/aptLivingPriceMap';
 import { aptMarketMapColor } from '../housing/aptMarketMapStyle';
 
 const data:TierFlow={version:5,anchor:'기준',periods:[],
@@ -19,7 +18,7 @@ test('relative marker bands use fixed boundaries with the same-period anchor',()
   assert.equal(flowMapMarker(data,'비교',1).band.id,'80');
   assert.equal(flowMapMarker(data,'비교',1).label,'비교 · 80.0');
   assert.equal(flowMapMarker(data,'기준',1).index,100);
-  assert.equal(flowMapMarker(data,'기준',1).color,aptLivingPriceColor(1,6).fill);
+  assert.equal(flowMapMarker(data,'기준',1).color,aptMarketMapColor(1).fill);
   assert.equal(flowMapMarker(data,'비교',1).color,aptMarketMapColor(0.8).fill);
   assert.notEqual(flowMapMarker(data,'비교',1).color,flowMapMarker(data,'비교',1).band.color);
   for (const invalid of [null,0,undefined,-1,NaN,Infinity]) assert.equal(flowIndexBand(invalid).id,'missing');

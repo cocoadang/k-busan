@@ -29,7 +29,33 @@ test('sorts living areas by price with Apgujeong still serving as the rank ancho
   ]);
   const firstUnpriced = rows.findIndex(row=>row.price===null);
   assert.ok(firstUnpriced>=3 && rows.slice(firstUnpriced).every(row=>row.price===null));
-  assert.notDeepEqual(aptLivingPriceColor(1,5),aptLivingPriceColor(5,5));
+});
+
+test('uses distinct red and blue rank bands with readable text',()=>{
+  const luminance = (hex:string) => {
+    const [red,green,blue] = hex.slice(1).match(/.{2}/g)!.map(pair=>{
+      const channel = Number.parseInt(pair,16)/255;
+      return channel <= 0.04045 ? channel/12.92 : ((channel+0.055)/1.055)**2.4;
+    });
+    return 0.2126*red + 0.7152*green + 0.0722*blue;
+  };
+  const bands = [[1,1.4],[1.5,1.9],[2,2.4],[2.5,2.9],[3,3.4],[3.5,3.9],[4,4.4],
+    [4.5,4.9],[5,5.9],[6,6.9]];
+  const backgrounds = new Set<string>();
+  for (const [start,end] of bands) {
+    const {bg,fg} = aptLivingPriceColor(start);
+    assert.deepEqual(aptLivingPriceColor(end),aptLivingPriceColor(start));
+    assert.ok(!backgrounds.has(bg),`Distinct background for rank ${start}`);
+    backgrounds.add(bg);
+    const red = Number.parseInt(bg.slice(1,3),16);
+    const blue = Number.parseInt(bg.slice(5,7),16);
+    assert.ok(start < 3 ? red > blue : blue > red,`Color family for rank ${start}`);
+    const foreground = luminance(fg);
+    const background = luminance(bg);
+    assert.ok((Math.max(foreground,background)+0.05)/(Math.min(foreground,background)+0.05)>=4.5,
+      `Text contrast for rank ${start}`);
+  }
+  assert.ok(!backgrounds.has(aptLivingPriceColor(null).bg));
 });
 
 test('exposes the full metropolitan expansion and respects scoped catchments',()=>{

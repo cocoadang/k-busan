@@ -15,7 +15,7 @@ export function SiteLayout({ page, children }: { page: Page; children: ReactNode
   const pageTitle = activePage && (page === 'search' || page === 'map' || page === 'redevelopment')
     ? activePage.label + ' · Apt' : 'Apt';
   useEffect(() => { document.title = pageTitle; }, [pageTitle]);
-  const mapViewport = page === 'tiers' || page === 'map';
+  const mapViewport = page === 'tiers' || page === 'map' || page === 'flow';
   return (
     <div className={`flex w-full min-w-0 max-w-full flex-col overflow-x-hidden bg-slate-100 font-sans text-slate-900 selection:bg-blue-100 selection:text-blue-900 min-h-dvh pb-[var(--main-nav-space)] [--main-nav-space:calc(60px_+_env(safe-area-inset-bottom,0px))]`}>
       <nav aria-label="서비스 메뉴" className="fixed inset-x-0 bottom-0 z-40 h-[var(--main-nav-space)] border-t border-slate-200 bg-white">

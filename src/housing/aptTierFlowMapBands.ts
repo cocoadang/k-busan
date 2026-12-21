@@ -1,15 +1,16 @@
 import { flowChange, flowPointAt, flowRelative, type TierFlow } from './aptTierFlow';
+import { aptMarketMapColor } from './aptMarketMapStyle';
 
 const fmt=new Intl.NumberFormat('ko-KR',{maximumFractionDigits:1,minimumFractionDigits:1});
 export const missingFlowBand={id:'missing',color:'#94a3b8',label:'자료 없음'} as const;
 // Fixed relative index bands; neither period nor map bounds reclassify them.
 export const flowIndexBands=[
-  {id:'below20',max:20,color:'#bfdbfe',label:'20 미만'},
-  {id:'20',max:40,color:'#60a5fa',label:'20~40 미만'},
-  {id:'40',max:60,color:'#2563eb',label:'40~60 미만'},
-  {id:'60',max:80,color:'#6d28d9',label:'60~80 미만'},
-  {id:'80',max:100,color:'#be185d',label:'80~100 미만'},
-  {id:'100',max:Infinity,color:'#991b1b',label:'100 이상'},
+  {id:'below20',max:20,color:aptMarketMapColor(.1).fill,label:'20 미만'},
+  {id:'20',max:40,color:aptMarketMapColor(.3).fill,label:'20~40 미만'},
+  {id:'40',max:60,color:aptMarketMapColor(.5).fill,label:'40~60 미만'},
+  {id:'60',max:80,color:aptMarketMapColor(.7).fill,label:'60~80 미만'},
+  {id:'80',max:100,color:aptMarketMapColor(.9).fill,label:'80~100 미만'},
+  {id:'100',max:Infinity,color:aptMarketMapColor(1).fill,label:'100 이상'},
 ] as const;
 
 export function flowIndexBand(index?:number|null) {
@@ -32,7 +33,8 @@ export function flowMapMarker(data:TierFlow,name:string,period:number) {
   const index=flowRelative(point?.[0],anchor?.[0]);
   const band=flowIndexBand(index);
   const indexText=index===null ? '자료 없음' : fmt.format(index);
-  return {band,index,indexText,label:`${name} · ${indexText}`};
+  const color=band.id==='missing' || index===null ? missingFlowBand.color : aptMarketMapColor(index/100).fill;
+  return {band,color,index,indexText,label:`${name} · ${indexText}`};
 }
 
 // Red/blue refers to the change in the relative index, not the sale price.

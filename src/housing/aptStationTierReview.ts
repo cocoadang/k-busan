@@ -4,6 +4,7 @@ import type { Sale } from './aptBudgetSales';
 import reviewedStations from './aptStationTierReview.json';
 import reviewedSeoul from './aptRegionalTierReviewSeoul.json';
 import reviewedGyeonggi from './aptRegionalTierReviewGyeonggi.json';
+import reviewedRepresentatives from './aptTierRepresentativeReviewDec21.json';
 
 type ReviewedStationComplex = {
   area:string; id:string; name:string; district:string; dong:string;
@@ -11,7 +12,7 @@ type ReviewedStationComplex = {
   registrationSource:string; tradeSources:string[];
   outline?:AptOutline; outlineSource?:AptOutlineSource; outlineReference?:string;
 };
-export const aptStationTierReviews = [...reviewedStations,...reviewedSeoul,...reviewedGyeonggi] as unknown as readonly ReviewedStationComplex[];
+export const aptStationTierReviews = [...reviewedStations,...reviewedSeoul,...reviewedGyeonggi,...reviewedRepresentatives] as unknown as readonly ReviewedStationComplex[];
 
 export function aptStationTierSourceKey(id:string) {
   return (id.startsWith('A') ? 'large:' : 'reference:') + id;

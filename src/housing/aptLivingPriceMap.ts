@@ -13,6 +13,7 @@ import bisan from './aptTierBisanReview.json';
 import seoulRefresh from './aptTierSeoulRefresh.json';
 import { excludeUnusuallyLowSales, type Sale } from './aptBudgetSales';
 import { areas as metropolitanAreaDefinitions } from '../../ops/apt-flow-metropolitan-zones-20261209.json';
+import { aptMarketMapColor } from './aptMarketMapStyle';
 
 type Place = { name: string; district: string; dongs: readonly string[]; region?:string; minimumRepresentatives?:number };
 import type { AptRecommendationTiers } from './aptWorkplaceRanking';
@@ -122,10 +123,8 @@ const labelAnchors: Partial<Record<string,[number,number]>> = {
 export const aptLivingRankAnchor = '압구정';
 
 export function aptLivingPriceColor(score: number | null, highestScore: number) {
-  if (score === null) return {bg:'#f1f5f9', fg:'#475569', stroke:'#94a3b8'};
-  const fraction = Math.min(1,Math.max(0,(score - 1) / Math.max(0.1,highestScore - 1)));
-  const hue = Math.round(fraction <= 0.5 ? 350 + fraction*146 : 423 + (fraction-0.5)*164) % 360;
-  return {bg:`hsl(${hue} 82% 87%)`,fg:`hsl(${hue} 80% 23%)`,stroke:`hsl(${hue} 65% 49%)`};
+  if (score === null) return {bg:'#f1f5f9', fg:'#475569', stroke:'#94a3b8', fill:'#94a3b8'};
+  return aptMarketMapColor(1 - (score - 1) / Math.max(0.1,highestScore - 1));
 }
 
 export function aptLivingRankText(score: number | null) {
@@ -176,13 +175,14 @@ const aptLivingPriceBandRatio = 1.05;
 export function aptLivingPriceRanks(areas: readonly {name:string; price:number | null}[]) {
   const priced = areas.flatMap(({name,price})=>price !== null && Number.isFinite(price) && price > 0 ? [{name,price}] : []);
   const reference = priced.find(area=>area.name===aptLivingRankAnchor)?.price ?? Math.max(0,...priced.map(area=>area.price));
-  const lowerPrices = [...new Set(priced.map(area=>area.price).filter(price=>price<reference))].sort((a,b)=>b-a);
-  const lowerRanks = new Map(lowerPrices.map((price,index)=>[price,(11+index)/10]));
-  return new Map<string,{rank:number;priceBandRank:number}>(priced.map(({name,price})=>{
-    if (price>=reference) return [name,{rank:1,priceBandRank:1}] as const;
-    const bands = Math.round(Math.log(reference/price)/Math.log(aptLivingPriceBandRatio));
-    return [name,{rank:lowerRanks.get(price)!,priceBandRank:(10+Math.max(1,bands))/10}] as const;
+  const priceBands = priced.map(({name, price})=>({
+    name,
+    band: price >= reference ? 0 : Math.max(1, Math.round(Math.log(reference / price) / Math.log(aptLivingPriceBandRatio))),
   }));
+  const occupiedLowerBands = [...new Set(priceBands.map(({band})=>band).filter(band=>band > 0))].sort((a,b)=>a-b);
+  const rankByBand = new Map(occupiedLowerBands.map((band,index)=>[band,(11+index)/10]));
+  rankByBand.set(0, 1);
+  return new Map(priceBands.map(({name,band})=>[name,{rank:rankByBand.get(band)!,priceBandRank:(10+band)/10}]));
 }
 export const aptLivingPriceArea = 59;
 export const aptLivingMinimumArea = 59;

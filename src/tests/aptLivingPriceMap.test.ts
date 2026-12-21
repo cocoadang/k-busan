@@ -117,7 +117,7 @@ test('chooses the most observed clean representative band even if every complex 
   assert.equal(run().score,null);
 });
 
-test('uses a per-complex mean and ranks distinct nearby prices one step apart',()=>{
+test('uses a per-complex mean and a lower band below the reference price',()=>{
   const a=zone('a','서초구','반포동'), b=zone('b','송파구','잠실동');
   const prices:Record<string,Sale[]>={};
   a.forEach((c,i)=>prices[c.id]=trades(59,i===0?400000:300000,i===0?20:2));
@@ -130,17 +130,18 @@ test('uses a per-complex mean and ranks distinct nearby prices one step apart',(
   assert.equal(second.score,1);
 });
 
-test('anchors every area at or above Apgujeong and grades lower price steps without gaps', () => {
+test('anchors prices at or above Apgujeong and ties comparable prices in each occupied band', () => {
   const areas = [
     {name:'잠실',price:303600}, {name:'압구정',price:375368}, {name:'반포',price:436066},
-    {name:'공동 급지',price:303600}, {name:'개포',price:307200}, {name:'기준과 같은 가격',price:375368},
+    {name:'개포',price:307200}, {name:'기준과 같은 가격',price:375368},
+    {name:'방배',price:299100}, {name:'대치',price:295000}, {name:'서초',price:293200}, {name:'신천',price:288700},
     {name:'한남',price:389130}, {name:'표본 없음',price:null}, {name:'가격 없음',price:0},
   ];
   const ranks = aptLivingPriceRanks(areas);
   assert.deepEqual(['압구정','반포','한남','기준과 같은 가격'].map(name=>ranks.get(name)), Array(4).fill({rank:1,priceBandRank:1}));
   assert.deepEqual(ranks.get('개포'),{rank:1.1,priceBandRank:1.4});
-  assert.deepEqual(ranks.get('잠실'),{rank:1.2,priceBandRank:1.4});
-  assert.deepEqual(ranks.get('공동 급지'),ranks.get('잠실'));
+  assert.deepEqual(ranks.get('잠실'),ranks.get('개포'));
+  assert.deepEqual(['방배','대치','서초','신천'].map(name=>ranks.get(name)),Array(4).fill({rank:1.2,priceBandRank:1.5}));
   assert.equal(ranks.has('표본 없음'),false);
   assert.equal(ranks.has('가격 없음'),false);
   const fallback = aptLivingPriceRanks([{name:'압구정',price:null},{name:'반포',price:100},{name:'잠실',price:10}]);

@@ -47,6 +47,7 @@ const patterns: readonly Pattern[] = [
   ['어울림', '금호건설', 27, /어울림|금호건설/],
   ['한라비발디', 'HL디앤아이한라', 28, /한라비발디|hl디앤아이한라|에이치엘디앤아이한라/],
   ['한신더휴', '한신공영', 29, /한신(?:더휴|공영)/],
+  ['해모로', 'HJ중공업', 31, /해모로|haemoro|(?:hj|에이치제이|한진)중공업/],
   ['수자인', 'BS한양', 32, /수자인|bs한양|비에스한양/],
   ['펜테리움', '금강주택', 33, /펜테리움|금강주택/],
   ['반도유보라', '반도건설', 39, /유보라|반도건설/],
@@ -56,6 +57,7 @@ const patterns: readonly Pattern[] = [
   ['에일린의뜰', 'IS동서', 58, /에일린의뜰|아이에스동서|is동서/],
   ['파밀리에', '신동아건설', 62, /파밀리에|신동아건설/],
   ['휴먼빌', '일신건영', 68, /휴먼빌|일신건영/],
+  ['중앙하이츠', 'CA이앤씨', 79, /중앙하이츠|(?:ca|씨에이)이앤씨/],
   ['예미지', '금성백조주택', 81, /예미지|금성백조주택/],
 ];
 
@@ -63,6 +65,9 @@ const consortiumAliases: Readonly<Record<string, string>> = {
   sk건설: 'SK에코플랜트', 포스코건설: '포스코이앤씨', 대림산업: 'DL이앤씨',
   삼성건설: '삼성물산', 삼성물산주택부문: '삼성물산', 한화건설: '한화 건설부문',
   계룡건설: '계룡건설산업', 지에스건설: 'GS건설', 현대산업개발: 'HDC현대산업개발',
+  에이치제이중공업: 'HJ중공업', 한진중공업: 'HJ중공업',
+  한진중공업건설: 'HJ중공업', 한진중공업건설부문: 'HJ중공업',
+  씨에이이앤씨: 'CA이앤씨',
 };
 const contractorNameKey = (value: string) => value.normalize('NFKC').toLowerCase()
   .replace(/주식회사|\(주\)|^주\)|[\s().-]+/g, '').replace(/건설외(?:\d+개사)?$/, '건설');
@@ -79,6 +84,8 @@ for (const [owner, rank, ids] of verifiedRanks as [string, number, string[]][]) 
 }
 
 const earlierTrademarks = [
+  ['삼성물산', /^삼성종합건설$/, 'https://www.secc.co.kr/ko/company/history'],
+  ['HJ중공업', /한진(?:그랑빌|로즈힐)/, 'https://www.hjsc.co.kr/pcenter/press_release.asp?idx=1871&mode=view&serboardsort=1'],
   ['현대건설', /현대(?:\d+차)?홈타운/, 'https://www.hyundaimotorgroup.com/ko/amp/CONT0000000000001802'],
   ['현대엔지니어링', /엠코타운/, 'https://www.yna.co.kr/view/AKR20140917183600003'],
   ['한화 건설부문', /꿈에그린/, 'https://www.hwenc.co.kr/pr/newsroom/view.do?board_id=944&pageIndex=1'],
@@ -86,6 +93,17 @@ const earlierTrademarks = [
   ['대방건설', /대방노블랜드/, 'https://www.donga.com/news/amp/all/20210330/106149797/1'],
   ['한신공영', /한신(?:휴|休)플러스/, 'https://kind.krx.co.kr/external/2025/03/20/000855/20250320003769/11011.htm'],
 ] as const;
+
+// World Meridian has been licensed to multiple builders. Its mark establishes
+// brand presence without attributing the project to a ranked builder.
+const worldMeridianSource = 'https://www.hankyung.com/article/202202039276i';
+const reviewedFormerTrademarks: Readonly<Partial<Record<string, string>>> = {
+  'catalog-fb0a25a36f966a37ac8ee614': 'https://www.segye.com/newsView/20090812001463',
+  'catalog-69814b87d62929be5b925711': 'https://apt.hilite.co.kr/apt/A13406003/',
+  'catalog-f5fe1acece67ceed18e9c35b': 'https://kbland.kr/se/c/1778',
+  'catalog-c51bdf0e869a3598c9a8002f': 'https://apt.koreacharts.com/apt/A15286806/contents.html',
+  'catalog-2d1712769a6cd8421f0c4a91': 'https://view.asiae.co.kr/article/2020061209374312510',
+};
 
 // Year bounds distinguish the documented former companies from similarly named registrants.
 const closedContractors: Readonly<Partial<Record<string, readonly [lastYear: number, source: string]>>> = {
@@ -122,7 +140,9 @@ const reviewedProjectBuilders: Readonly<Partial<Record<string, readonly [owner: 
 
 // Separate parcel and approval records identify these older contractors.
 const reviewedHistoricBuilders: Readonly<Partial<Record<string, readonly [owner: string, approval: string, evidence: string]>>> = {
+  A15005603: ['삼성종합건설', '1984-04-14', seoulSource],
   A42984208: ['벽산건설,임광토건', '1999-08-30', 'https://www.hankyung.com/article/1997012201391'],
+  'catalog-d51dfe7596fc8a2d9c2b8f44': ['삼성종합건설', '1984-04-14', seoulSource],
   'catalog-e27e9a39080b8bef84db75d6': ['벽산건설', '1994-02-12', 'https://kbland.kr/se/c/403'],
   'catalog-309a005c2789235afddf0b67': ['벽산건설', '2000-06-30', 'https://kbland.kr/se/c/3520'],
   'catalog-1e08d374f84863000993c321': ['벽산건설', '1996-02-17', 'https://idsd.co.kr/result/01_view.php?num=12'],
@@ -174,8 +194,12 @@ export function aptBrandNameGrade(name: string, registeredBuilders?: string | nu
   const builderSource = archivedBuilder?.[2] ?? (suppliedBuilder || verified || !seoulBuilder ? kaptSource : seoulSource);
   const builderNames = (uberfield ? 'SK건설,롯데건설' : builder).split(/[,/·&]|\s+및\s+/);
   const builderKeys = [...new Set(builderNames.map(contractorNameKey).filter(Boolean))];
-  const legacyNames = earlierTrademarks.filter(([owner, pattern]) => pattern.test(compact)
-    || (owner === '현대건설' && builderKeys.includes(owner) && /홈타운/.test(compact)));
+  const legacyNames = earlierTrademarks.filter(([owner, pattern]) => {
+    if (owner === '삼성물산') {
+      return year !== undefined && year <= 1995 && builderKeys.some(key => pattern.test(key));
+    }
+    return pattern.test(compact) || (owner === '현대건설' && builderKeys.includes(owner) && /홈타운/.test(compact));
+  });
   const scoreFor = (owner: string, rank: number) => {
     const legacy = legacyNames.find(([legacyOwner]) => owner === legacyOwner);
     if (legacy) return adjustedBrand(earlierBrandScore(rank), legacy[2]);
@@ -256,6 +280,9 @@ export function aptBrandNameGrade(name: string, registeredBuilders?: string | nu
         summary: '등록 시공사의 2026년 시공능력평가 기준',
       };
     }
+    const brandEvidence = (id ? reviewedFormerTrademarks[id] : undefined)
+      ?? (/월드메르디앙/.test(compact) ? worldMeridianSource : undefined);
+    if (brandEvidence) return adjustedBrand(1, brandEvidence);
     return { grade: 1, score: 0, label: '단지명·시공사 자료에서 확인된 브랜드 없음' };
   }
   if (namedScores.length > 1 && first.result.label) {

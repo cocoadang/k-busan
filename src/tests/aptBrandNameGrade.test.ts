@@ -52,6 +52,32 @@ test('registered single contractors and legacy trademarks fill brand-score gaps'
   assert.equal(aptBrandNameGrade('삼성산주공3단지', '대한주택공사').score, 0);
 });
 
+test('established housing marks and verified former company names score across map and search', () => {
+  const cases = [
+    ['광명해모로이연', '한진중공업(주)', 'A42376401', '2015-09-01', 3],
+    ['수원역 HAEMORO', undefined, 'catalog-e2a03b9ed955c01b142aab31', '2015-07-29', 3],
+    ['한진그랑빌', '한진중공업 건설부문', undefined, '2001-05-04', 2],
+    ['중앙하이츠3차아파트', undefined, 'catalog-6cfc036d541ed3e3f10f69ae', '1999-09-02', 1],
+    ['센트럴하이츠', undefined, 'catalog-fb0a25a36f966a37ac8ee614', '2010-07-09', 1],
+    ['광명월드메르디앙', undefined, 'catalog-f54e696bc1864db683ea946d', '2007-04-26', 1],
+    ['신길삼성', undefined, 'catalog-d51dfe7596fc8a2d9c2b8f44', '1984-04-14', 7],
+    ['신길삼성', '삼성종합건설(주)', undefined, '1984-04-14', 7],
+    ['신길삼성래미안', '삼성물산', undefined, '2001-06-15', 10],
+  ] as const;
+  for (const [name, builder, id, approval, score] of cases) {
+    assert.equal(aptBrandNameGrade(name, builder, id, approval).score, score, name);
+    if (!builder) assert.equal(aptCatalogLocationGrades(550, approval, 2026, name, id)[0].score, score, name);
+  }
+  assert.equal(aptBrandNameGrade('한진아파트', '한진중공업 건설부문').score, 3);
+  assert.equal(aptBrandNameGrade('중앙 아파트', '씨에이이앤씨(주)').score, 1);
+  assert.equal(aptBrandNameGrade('월드메르디앙', '금호건설').score, 4);
+  for (const [name, builder] of [['한진아파트', '한진건설'], ['중앙아파트', '중앙건설'],
+    ['약수하이츠', undefined], ['월드아파트', undefined], ['센트럴하이츠', undefined], ['신길삼성', undefined]]) {
+    assert.equal(aptBrandNameGrade(name, builder, undefined, '1984-04-14').score, 0, name);
+  }
+  assert.equal(aptBrandNameGrade('삼성아파트', '삼성종합건설', undefined, '2001-06-15').score, 0);
+});
+
 test('legacy trademarks and early Hillstate receive lower scores without adding display text', () => {
   const cases = [
     ['장안현대홈타운', '현대건설', '2003-10-28', 6],

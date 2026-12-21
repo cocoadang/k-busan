@@ -981,11 +981,18 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     if refresh_ranges:
         jayang = tier_rows["자양"]
         jayang_representatives = jayang["rankedComparisons"]
-        # The five-complex group can exclude the River Park Signature if the
-        # verified contract stays eligible but its location breaks the 2 km limit.
+        seoul_refresh_path = regional_definition.parents[1] / "src/housing/aptTierSeoulRefresh.json"
+        seoul_exact = json.loads(seoul_refresh_path.read_text(encoding="utf-8"))["exactComparisons"]
+        riverpark = next(c for c in seoul_exact if c.get("kaptId") == "A10023099" and c["tier"] == "자양")
+        riverpark_sale = any(area >= 59 and price > 0 and floor > 0 and kind == 0
+                             and date[:7].replace("-", "") in tier_map["months"]
+                             for date, area, price, floor, kind in riverpark["rows"])
+        # The verified River Park comparison is outside the operating directory.
+        # A complete group may exclude it when its location breaks the 2 km limit.
         require(any(c.get("id") == "A10023099" for c in jayang_representatives)
-                or (len(jayang_representatives) == 5 and jayang["candidateComplexes"] >= 6
-                    and any(c["id"] == "A10023099" for c in jayang["assignedMembers"])),
+                or (len(jayang_representatives) == 5 and jayang["candidateComplexes"] >= 6 and riverpark_sale
+                    and any(metres_between(c["coordinates"], riverpark["coordinates"]) > 2000
+                            for c in jayang_representatives)),
                 "Apt tier Jayang must retain its verified River Park Signature coverage")
         require(all(names.issubset({c["name"] for c in tier_rows[zone]["rankedComparisons"]})
                     for zone, names in expected_seoul_refresh.items())

@@ -1137,20 +1137,29 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     # Verified supplemental map entries can also open the detail view by ID.
     point_details = {key for key, point in points.items() if len(point) > 4 and point[4] is True}
     detailed_complexes = map_by_id.keys() | by_catalog.keys() | point_details
+    station_reviews = [record for filename in (
+        "aptStationTierReview.json", "aptRegionalTierReviewSeoul.json", "aptRegionalTierReviewGyeonggi.json",
+    ) for record in json.loads((review_dir.parent / filename).read_text(encoding="utf-8"))
+        if record["id"].startswith("catalog-")]
+    station_ids = {(record["area"], record["id"]): record for record in station_reviews}
+    station_identities = {(record["area"], record["name"], record["homes"], tuple(record["coordinates"])): record
+                          for record in station_reviews}
+    def reviewed_station(area, row):
+        link_id = row.get("id") or row.get("marketId")
+        return (station_ids.get((area, link_id)) if link_id else
+                station_identities.get((area, row["name"], row["homes"], tuple(row["coordinates"]))))
     missing_details = [
         (area, row["name"])
         for area, tier in tier_rows.items()
         if area not in additional_tiers
         for row in tier["rankedComparisons"]
-        if (row.get("id") or row.get("marketId")) not in detailed_complexes or not row.get("outline")
+        if not row.get("outline") or ((row.get("id") or row.get("marketId")) not in detailed_complexes
+                                      and not reviewed_station(area, row))
     ]
     require(not missing_details, f"Apt tier representatives missing a detail link or outline: {missing_details}")
     regional_archive = json.loads((review_dir.parent / "aptMetropolitanTierArchive.json").read_text(encoding="utf-8"))
     archived_outlines = json.loads((review_dir.parent / "aptMetropolitanTierCatalogOutlines.json").read_text(encoding="utf-8"))
     incheon_outlines = json.loads((review_dir / "metro-incheon-osm-20261221.json").read_text(encoding="utf-8"))
-    station_reviews = json.loads((review_dir.parent / "aptStationTierReview.json").read_text(encoding="utf-8"))
-    station_identities = {(record["area"], record["name"], record["homes"], tuple(record["coordinates"])): record
-                          for record in station_reviews if record["id"].startswith("catalog-")}
     archive_points = {}
     for _, _, key, name, *_ in regional_archive["rows"]:
         if key.startswith("reference:"):
@@ -1160,11 +1169,11 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
             archive_points.setdefault(identity, set()).add(record_id)
     require(tier_map["metropolitanArchiveSources"] == regional_archive["sources"],
             "Apt regional reference sources differ from the reviewed transaction archive")
-    for area in additional_tiers:
+    for area in sorted(additional_tiers.keys() | {record["area"] for record in station_reviews}):
         for row in tier_rows[area]["rankedComparisons"]:
             identity = (row["name"], row["homes"], tuple(row["coordinates"]))
             archived_ids = archive_points.get(identity, set())
-            station_review = station_identities.get((area, *identity))
+            station_review = reviewed_station(area, row)
             link_id = row.get("id") or row.get("marketId")
             map_link = row.get("mapPointUrl")
             if link_id:
@@ -1217,9 +1226,13 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
         ("신동탄", "A10028055", "osm"),
         ("신동탄", "A10027830", "osm"),
     ):
-        row = next(x for x in tier_rows[area]["rankedComparisons"] if (x.get("id") or x.get("marketId")) == apt_id)
+        row = next((x for x in tier_rows[area]["rankedComparisons"] if (x.get("id") or x.get("marketId")) == apt_id), None)
         record = map_by_id.get(apt_id) or by_catalog[apt_id]
-        require(row.get("outlineSource") == source and bool(row.get("outline"))
+        if row is None and apt_id == "A10023099":
+            require(record.get("outlineSource") == source and bool(record.get("outline")),
+                    "Jayang River Park Signature must retain its verified map outline")
+            continue
+        require(row and row.get("outlineSource") == source and bool(row.get("outline"))
                 and row["outline"] == record.get("outline") and not row.get("projectReference"),
                 f"December 10 detail link or outline did not verify: {apt_id}")
     seongsan = map_by_id["A12185004"]

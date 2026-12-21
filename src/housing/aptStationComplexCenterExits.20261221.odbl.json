@@ -1,0 +1,94 @@
+{
+  "licence": "ODbL-1.0",
+  "source": "https://www.openstreetmap.org/copyright",
+  "records": {
+    "catalog-598ce860ac986c697efa8996": {
+      "coordinates": [
+        37.6152725,
+        127.0666264
+      ],
+      "node": 3401296538,
+      "ref": "2",
+      "version": 6,
+      "officialReference": "https://data.seoul.go.kr/dataList/OA-22449/L/1/datasetView.do",
+      "metres": 456.77
+    },
+    "catalog-b322aac0280f35453c4ee2ad": {
+      "coordinates": [
+        37.5610281,
+        127.0376251
+      ],
+      "node": 3403004995,
+      "ref": "6-1",
+      "version": 5,
+      "officialReference": "https://data.seoul.go.kr/dataList/OA-22449/L/1/datasetView.do",
+      "metres": 374.685
+    },
+    "catalog-28d332097b302b33ffd531077": {
+      "coordinates": [
+        37.3671338,
+        127.1083609
+      ],
+      "node": 5881432711,
+      "ref": "6",
+      "version": 5,
+      "officialReference": "https://www.g2b.go.kr/pn/pnp/pnpe/UntyAtchFile/downloadFile.do?bidPbancNo=R26BK01861184&bidPbancOrd=000&fileSeq=2&fileType=&prcmBsneSeCd=03#page=1",
+      "metres": 245.881
+    },
+    "A10020081": {
+      "coordinates": [
+        37.5808564,
+        127.0459463
+      ],
+      "node": 3404991233,
+      "ref": "3",
+      "version": 7,
+      "officialReference": "https://data.seoul.go.kr/dataList/OA-22449/L/1/datasetView.do",
+      "metres": 704.524
+    },
+    "catalog-ac34d79510a8d843bcd11809": {
+      "coordinates": [
+        37.6144085,
+        127.0651357
+      ],
+      "node": 3401296542,
+      "ref": "7",
+      "version": 4,
+      "officialReference": "https://data.seoul.go.kr/dataList/OA-22449/L/1/datasetView.do",
+      "metres": 576.06
+    },
+    "catalog-8fbb8efce4d91eaae3cb59d4": {
+      "coordinates": [
+        37.5382553,
+        127.1250417
+      ],
+      "node": 3396455851,
+      "ref": "5",
+      "version": 6,
+      "officialReference": "https://data.seoul.go.kr/dataList/OA-22449/L/1/datasetView.do",
+      "metres": 359.474
+    },
+    "A14207202": {
+      "coordinates": [
+        37.6416979,
+        127.0169266
+      ],
+      "node": 5917225408,
+      "ref": "1",
+      "version": 6,
+      "officialReference": "https://www.ui-line.com/html/intro/intro02/intro_02_04.php?pOrd=04",
+      "metres": 348.939
+    },
+    "A13402002": {
+      "coordinates": [
+        37.5361604,
+        127.1322107
+      ],
+      "node": 3401499299,
+      "ref": "1",
+      "version": 6,
+      "officialReference": "https://data.seoul.go.kr/dataList/OA-22449/L/1/datasetView.do",
+      "metres": 294.817
+    }
+  }
+}

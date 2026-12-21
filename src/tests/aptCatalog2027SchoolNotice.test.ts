@@ -32,7 +32,7 @@ test('official school display evidence scores only when the perimeter and assign
   assert.deepEqual([m9.displayDistance?.basis, m9.displayDistance?.metres], ['representative-points',130]);
 });
 
-test('two exact whole-compound joint zones retain both choices and use comparable geometry only for distance display', () => {
+test('joint zones retain both choices and only validated whole-compound geometry enters the score', () => {
   const rows = aptCatalogMarketDirectory().filter(row=>row.catalogJointSchool2027);
   assert.deepEqual(rows.map(row=>row.id).sort(), ["catalog-5b693594d444e85b51194bf1","catalog-c0c6b388a518471fe27a71d3"]);
   for (const row of rows) {
@@ -44,7 +44,7 @@ test('two exact whole-compound joint zones retain both choices and use comparabl
     assert.equal(n.representativeByDistanceId,n.options[0].id);
     assert.ok(n.options[0].metres < n.options[1].metres);
     assert.equal(row.schoolEnrollment2027,undefined);
-    assert.equal(row.grades[5]?.score,null);
+    assert.equal(row.grades[5]?.score, row.id==='catalog-c0c6b388a518471fe27a71d3' ? 6 : null);
     assert.equal(aptCatalogJointSchoolNotice(row.id,row.address,row.homes+1),undefined);
   }
 });

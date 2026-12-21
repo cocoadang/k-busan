@@ -2,8 +2,11 @@ import { createHash } from 'node:crypto';
 import { readAptLocationScore, scoreAptLocation, scoreAptStationDistance, type AptLocationGrade } from './aptLocationScores';
 import { gradeAptSchoolExterior } from './aptRankedSeongnamSchool';
 import type { AptSchoolEnrollmentNotice } from './aptSchoolEnrollmentNotice';
+import complexStationCenters from './aptStationComplexCenter.20261221.json';
+import complexStationExitTable from './aptStationComplexCenterExits.20261221.odbl.json';
+import projectStationTable from './aptStationProjectArea.20261221.json';
 
-type Site = { address: string; outline?: unknown; outlineSource?: string };
+type Site = { address: string; outline?: unknown; outlineSource?: string; outlineReference?: string };
 type Center = {
   address: string;
   outlineSource: 'osm' | 'vworld' | 'seoul_kras';
@@ -63,6 +66,69 @@ export function aptRankedStationCenter(existing: AptLocationGrade, site: Site, e
   return {
     grade:1, score:scoreAptStationDistance(evidence.metres), distanceBasis:'center',
     label:label(evidence.station,evidence.metres), source:evidence.source, stationDistanceMetres:evidence.metres,
+  } satisfies AptLocationGrade;
+}
+
+type Point = readonly [number, number];
+type ComplexStationCenter = {
+  name: string; address: string; coordinates: Point; station: string; metres: number;
+  stationPoint: Point; source: string; stationCode: string; lineCode: string;
+};
+type ComplexStationExit = {
+  ref: string; node: number; version: number; coordinates: Point; metres: number; officialReference: string;
+};
+const complexStationRows = complexStationCenters as unknown as Record<string, ComplexStationCenter>;
+const complexStationExitRows = complexStationExitTable.records as unknown as Record<string, ComplexStationExit>;
+
+type ProjectStation = {
+  outlineHash: string; outlineReference: string; metres: number;
+  exit?: {ref:string; node:number; version:number; officialReference:string};
+};
+const projects=projectStationTable as Readonly<Partial<Record<string,ProjectStation>>>;
+function projectStationGrade(site:Site, station:string, source:string, project:ProjectStation|undefined) {
+  if (!project || site.outlineSource!=='project_area' || site.outlineReference!==project.outlineReference
+    || !Array.isArray(site.outline) || !site.outline.length ||
+    createHash('sha256').update(JSON.stringify(site.outline)).digest('hex')!==project.outlineHash ||
+    !Number.isFinite(project.metres) || project.metres<=0) return undefined;
+  const e=project.exit;
+  if(e && (!/^[0-9]{1,2}(?:[-–][0-9])?$/.test(e.ref) || !Number.isSafeInteger(e.node) || e.node<=0 ||
+    !Number.isSafeInteger(e.version) || e.version<=0 || !e.officialReference.startsWith('https://'))) return undefined;
+  return {
+    grade:1, score:scoreAptStationDistance(project.metres), distanceBasis:'boundary',
+    label:label(station+(e ? ' '+e.ref+'번 출입구' : ''),project.metres)+(e ? ' · © OpenStreetMap contributors' : ''),
+    source:e ? 'https://www.openstreetmap.org/node/'+e.node+'/history/'+e.version : source,
+    stationDistanceMetres:project.metres,
+    ...(e ? {stationOfficialReference:e.officialReference} : {}),
+  } satisfies AptLocationGrade;
+}
+
+export function aptRankedStationComplexCenter(existing: AptLocationGrade,
+  site: Site & {id: string; name: string; coordinates: Point}) {
+  const evidence = Object.hasOwn(complexStationRows, site.id) ? complexStationRows[site.id] : undefined;
+  if (!evidence || site.name !== evidence.name || site.address !== evidence.address
+    || site.coordinates[0] !== evidence.coordinates[0] || site.coordinates[1] !== evidence.coordinates[1]
+    || (Array.isArray(site.outline) && site.outline.length > 0
+      && ['osm', 'vworld', 'seoul_kras'].includes(site.outlineSource ?? ''))
+    || existing.source || existing.distanceBasis || existing.crossings !== undefined
+    || readAptLocationScore(existing) !== null
+    || !Number.isFinite(evidence.metres) || evidence.metres <= 0
+    || evidence.source !== 'https://www.data.go.kr/data/15013205/standard.do') return existing;
+  const project = projectStationGrade(site,evidence.station,evidence.source,Object.hasOwn(projects,site.id) ? projects[site.id] : undefined);
+  if (project) return project;
+  const exit = Object.hasOwn(complexStationExitRows, site.id) ? complexStationExitRows[site.id] : undefined;
+  if (exit && /^[0-9]{1,2}(?:[-–][0-9])?$/.test(exit.ref)
+    && Number.isSafeInteger(exit.node) && exit.node > 0 && Number.isSafeInteger(exit.version) && exit.version > 0
+    && Number.isFinite(exit.metres) && exit.metres > 0 && exit.officialReference.startsWith('https://')) {
+    return {
+      grade: 1, score: scoreAptStationDistance(exit.metres), distanceBasis: 'center',
+      label: label(evidence.station+' '+exit.ref+'번 출입구', exit.metres)+' · © OpenStreetMap contributors',
+      source: 'https://www.openstreetmap.org/node/'+exit.node+'/history/'+exit.version,
+      stationDistanceMetres: exit.metres, stationOfficialReference: exit.officialReference,
+    } satisfies AptLocationGrade;
+  }
+  return {
+    grade: 1, score: scoreAptStationDistance(evidence.metres), distanceBasis: 'center',
+    label: label(evidence.station, evidence.metres), source: evidence.source, stationDistanceMetres: evidence.metres,
   } satisfies AptLocationGrade;
 }
 

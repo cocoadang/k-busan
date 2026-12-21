@@ -45,8 +45,10 @@ import type { Sale } from './aptBudgetSales';
 import { aptCatalogLocationGrades } from './aptCatalogFacts';
 import { aptRankedStationExterior } from './aptRankedStationExterior';
 import { aptRankedOfficialSchoolExterior } from './aptRankedOfficialSchoolExterior';
-import { aptRankedSchoolCenter, aptRankedStationCenter, type SchoolCenter, type StationCenter } from './aptRankedCenterFallback';
+import { aptRankedSchoolCenter, aptRankedStationCenter, aptRankedStationComplexCenter, type SchoolCenter, type StationCenter } from './aptRankedCenterFallback';
 import centerEvidence from './aptRankedCenterFallback.20261221.json';
+import { aptRankedJointSchool, type JointSchoolPoints } from './aptRankedJointSchool';
+import jointSchoolPoints from './aptRankedJointSchool.20261221.json';
 
 const stationCenters: Readonly<Partial<Record<string, StationCenter>>> = centerEvidence.station as Record<string, StationCenter>;
 const schoolCenters: Readonly<Partial<Record<string, SchoolCenter>>> = centerEvidence.school as Record<string, SchoolCenter>;
@@ -164,12 +166,18 @@ export function aptCatalogMarketDirectory(now = new Date()) {
     const outlineSource = value.outline?.length ? value.outlineSource ?? 'vworld' : undefined;
     const grades = catalogGrades(id, homes, value.approvalDate ?? null, year, value.name, value.address, value.coordinates, value.outline?.length ? value.outlineSource : undefined);
     grades[1] = aptRankedStationExterior(grades[1], {id,address:value.address,coordinates:value.coordinates,outline:value.outline,outlineSource});
-    const centerSite = {address:value.address, outline:value.outline, outlineSource};
+    const centerSite = {address:value.address, outline:value.outline, outlineSource, outlineReference:value.outlineReference};
     if (Object.hasOwn(stationCenters,id)) grades[1] = aptRankedStationCenter(grades[1], centerSite, stationCenters[id]);
+    grades[1] = aptRankedStationComplexCenter(grades[1], {...centerSite, id, name:value.name, coordinates:value.coordinates});
     if (!catalogJointSchool2027) {
       grades[5] = aptRankedSeongnamSchool(grades[5], id, schoolEnrollment2027, value.outline, outlineSource);
       grades[5] = aptRankedOfficialSchoolExterior(grades[5], id, schoolEnrollment2027, value.outline, outlineSource);
       if (Object.hasOwn(schoolCenters,id)) grades[5] = aptRankedSchoolCenter(grades[5], centerSite, schoolEnrollment2027, schoolCenters[id], now);
+    }
+    const jointPoints = jointSchoolPoints as Readonly<Partial<Record<string, JointSchoolPoints>>>;
+    if (catalogJointSchool2027 || Object.hasOwn(jointPoints,id)) {
+      grades[5] = aptRankedJointSchool(grades[5], { ...centerSite, id, homes, coordinates:value.coordinates },
+        schoolEnrollment2027, catalogJointSchool2027, jointPoints[id], now);
     }
     return [{
       id,name:value.name,address:value.address,homes,coordinates:value.coordinates,

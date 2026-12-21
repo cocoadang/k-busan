@@ -1,0 +1,32 @@
+{
+  "catalog-8fbb8efce4d91eaae3cb59d4": {
+    "outlineHash": "492fbd19476450bd17884da0e462a495cdae2e5a180b12c62169051eafdd2749",
+    "outlineReference": "https://data.seoul.go.kr/dataList/OA-22712/F/1/datasetView.do",
+    "metres": 251.036,
+    "exit": {
+      "coordinates": [
+        37.5382553,
+        127.1250417
+      ],
+      "node": 3396455851,
+      "ref": "5",
+      "version": 6,
+      "officialReference": "https://data.seoul.go.kr/dataList/OA-22449/L/1/datasetView.do"
+    }
+  },
+  "catalog-cf9c5d99f0e9099a8923b3d9": {
+    "outlineHash": "59fcd7b85c46f39c7ae35e5f0433224bdff2eea4e269f76332d49e3c032072c5",
+    "outlineReference": "https://data.seoul.go.kr/dataList/OA-22712/F/1/datasetView.do",
+    "metres": 241.206,
+    "exit": {
+      "coordinates": [
+        37.5992274,
+        127.0927303
+      ],
+      "node": 3406589754,
+      "ref": "1",
+      "version": 5,
+      "officialReference": "https://mediahub.seoul.go.kr/archives/2008793"
+    }
+  }
+}

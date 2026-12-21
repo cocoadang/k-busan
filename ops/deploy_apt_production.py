@@ -1178,8 +1178,7 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     station_reviews = [record for filename in (
         "aptStationTierReview.json", "aptRegionalTierReviewSeoul.json", "aptRegionalTierReviewGyeonggi.json",
         "aptTierRepresentativeReviewDec21.json",
-    ) for record in json.loads((review_dir.parent / filename).read_text(encoding="utf-8"))
-        if record["id"].startswith(("catalog-", "reb-"))]
+    ) for record in json.loads((review_dir.parent / filename).read_text(encoding="utf-8"))]
     station_ids = {(record["area"], record["id"]): record for record in station_reviews}
     station_identities = {(record["area"], record["name"], record["homes"], tuple(record["coordinates"])): record
                           for record in station_reviews}

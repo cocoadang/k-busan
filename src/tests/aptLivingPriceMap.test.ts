@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { aptLivingAssignment, aptLivingCenters, aptLivingDistance, aptLivingRepresentativeSeparation, aptLivingRepresentativePriceRatio, aptLivingRepresentativeHouseholdRatio, aptLivingPriceColor, aptLivingPriceMonths, aptLivingPriceRank, aptLivingPriceRows, aptMetropolitanSaleWindowMonths, aptRepresentativeMedian, aptLivingRankText, aptReferenceLivingPlaces, hasAptTierRepresentatives, type AptSmallReferenceRow, type AptTierVerifiedRow } from '../housing/aptLivingPriceMap';
+import { aptLivingAssignment, aptLivingCenters, aptLivingDistance, aptLivingRepresentativeSeparation, aptLivingRepresentativePriceRatio, aptLivingRepresentativeHouseholdRatio, aptLivingPriceColor, aptLivingPriceMonths, aptLivingPriceRanks, aptLivingPriceRows, aptMetropolitanSaleWindowMonths, aptRepresentativeMedian, aptLivingRankText, aptReferenceLivingPlaces, hasAptTierRepresentatives, type AptSmallReferenceRow, type AptTierVerifiedRow } from '../housing/aptLivingPriceMap';
 import expansionComparables from '../housing/aptExpansionComparables.json';
 import { areas as metropolitanAreas } from '../../ops/apt-flow-metropolitan-zones-20261209.json';
 import type { Sale } from '../housing/aptBudgetSales';
@@ -117,7 +117,7 @@ test('chooses the most observed clean representative band even if every complex 
   assert.equal(run().score,null);
 });
 
-test('uses a per-complex mean and shares a rank for nearby prices in the same relative band',()=>{
+test('uses a per-complex mean and ranks distinct nearby prices one step apart',()=>{
   const a=zone('a','서초구','반포동'), b=zone('b','송파구','잠실동');
   const prices:Record<string,Sale[]>={};
   a.forEach((c,i)=>prices[c.id]=trades(59,i===0?400000:300000,i===0?20:2));
@@ -126,21 +126,27 @@ test('uses a per-complex mean and shares a rank for nearby prices in the same re
   const first=rows.find(x=>x.name==='반포')!, second=rows.find(x=>x.name==='잠실')!;
   assert.equal(first.price,320000);
   assert.equal(second.price,321900);
-  assert.equal(first.score,second.score);
+  assert.equal(first.score,1.1);
+  assert.equal(second.score,1);
 });
 
-test('price bands preserve the reference, allow ties and skip grades across large price gaps', () => {
-  const baseline = 436066;
-  assert.equal(aptLivingPriceRank('압구정', 365238, baseline), 1);
-  assert.equal(aptLivingPriceRank('반포', baseline, baseline), 1.1);
-  assert.equal(aptLivingPriceRank('잠원', 405375, baseline), 1.1);
-  assert.equal(aptLivingPriceRank('청담', 398169, baseline), 1.2);
-  assert.deepEqual([232955, 230951, 229587, 225945].map(price =>
-    aptLivingPriceRank('other', price, baseline)), [2.3, 2.3, 2.3, 2.3]);
-  assert.equal(aptLivingPriceRank('other', 229587 * 2, baseline * 2), 2.3);
-  assert.equal(aptLivingPriceRank('압구정', null, baseline), null);
-  assert.equal(aptLivingPriceRank('other', 0, baseline), null);
-  assert.equal(aptLivingPriceRank('other', 100, 0), null);
+test('anchors every area at or above Apgujeong and grades lower price steps without gaps', () => {
+  const areas = [
+    {name:'잠실',price:303600}, {name:'압구정',price:375368}, {name:'반포',price:436066},
+    {name:'공동 급지',price:303600}, {name:'개포',price:307200}, {name:'기준과 같은 가격',price:375368},
+    {name:'한남',price:389130}, {name:'표본 없음',price:null}, {name:'가격 없음',price:0},
+  ];
+  const ranks = aptLivingPriceRanks(areas);
+  assert.deepEqual(['압구정','반포','한남','기준과 같은 가격'].map(name=>ranks.get(name)), Array(4).fill({rank:1,priceBandRank:1}));
+  assert.deepEqual(ranks.get('개포'),{rank:1.1,priceBandRank:1.4});
+  assert.deepEqual(ranks.get('잠실'),{rank:1.2,priceBandRank:1.4});
+  assert.deepEqual(ranks.get('공동 급지'),ranks.get('잠실'));
+  assert.equal(ranks.has('표본 없음'),false);
+  assert.equal(ranks.has('가격 없음'),false);
+  const fallback = aptLivingPriceRanks([{name:'압구정',price:null},{name:'반포',price:100},{name:'잠실',price:10}]);
+  assert.equal(fallback.get('반포')?.rank,1);
+  assert.equal(fallback.get('잠실')?.rank,1.1);
+  assert.equal(fallback.has('압구정'),false);
 });
 
 test('counts repeated smaller complexes across months once and never displays them',()=>{
@@ -813,7 +819,7 @@ test('recommendation tiers use the same actual ranks and membership, not represe
   });
   const apg = result.rows.find(row => row.name === '압구정');
   assert.deepEqual(apg?.rankedComparisons.map(row => row.id), ['apg']);
-  assert.deepEqual(result.recommendationTiers, {apg:{name:'압구정', rank:1}, member:{name:'압구정', rank:1}});
+  assert.deepEqual(result.recommendationTiers, {apg:{name:'압구정', rank:1, priceBandRank:1}, member:{name:'압구정', rank:1, priceBandRank:1}});
 });
 
 test('replaces the requested Imun and Dapsimni representatives with officially verified sales and rights', () => {

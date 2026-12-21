@@ -171,14 +171,18 @@ function withinRepresentativeRatio(a: number | undefined, b: number | undefined,
   return a !== undefined && b !== undefined && a > 0 && b > 0 && Math.max(a, b) <= Math.min(a, b) * ratio;
 }
 export const aptLivingMinimumHouseholds = 400;
-export const aptLivingPriceBandRatio = 1.05;
+const aptLivingPriceBandRatio = 1.05;
 
-/** Fixed-width relative price bands; 1.0 is reserved for the chosen reference area. */
-export function aptLivingPriceRank(name: string, price: number | null, benchmark: number): number | null {
-  if (price === null || !Number.isFinite(price) || price <= 0 || !Number.isFinite(benchmark) || benchmark <= 0) return null;
-  if (name === aptLivingRankAnchor) return 1;
-  const bands = Math.round(Math.log(benchmark / price) / Math.log(aptLivingPriceBandRatio));
-  return (10 + Math.max(1, bands)) / 10;
+export function aptLivingPriceRanks(areas: readonly {name:string; price:number | null}[]) {
+  const priced = areas.flatMap(({name,price})=>price !== null && Number.isFinite(price) && price > 0 ? [{name,price}] : []);
+  const reference = priced.find(area=>area.name===aptLivingRankAnchor)?.price ?? Math.max(0,...priced.map(area=>area.price));
+  const lowerPrices = [...new Set(priced.map(area=>area.price).filter(price=>price<reference))].sort((a,b)=>b-a);
+  const lowerRanks = new Map(lowerPrices.map((price,index)=>[price,(11+index)/10]));
+  return new Map<string,{rank:number;priceBandRank:number}>(priced.map(({name,price})=>{
+    if (price>=reference) return [name,{rank:1,priceBandRank:1}] as const;
+    const bands = Math.round(Math.log(reference/price)/Math.log(aptLivingPriceBandRatio));
+    return [name,{rank:lowerRanks.get(price)!,priceBandRank:(10+Math.max(1,bands))/10}] as const;
+  }));
 }
 export const aptLivingPriceArea = 59;
 export const aptLivingMinimumArea = 59;
@@ -832,19 +836,21 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
   }
   const rows = [...byPlace.values()].sort((a,b)=>Number(b.name===aptLivingRankAnchor)-Number(a.name===aptLivingRankAnchor)
     || (b.price ?? -1)-(a.price ?? -1) || a.name.localeCompare(b.name,'ko'));
-  const benchmark = Math.max(0, ...rows.map(row => row.price ?? 0));
+  const areaRanks = aptLivingPriceRanks(rows);
   const ranked = rows.map(({members,selectedTradeMonths:_selectedTradeMonths,...row}) => {
     const score = row.name === aptLivingRankAnchor && row.price === null && !feed.minimumHouseholds
       ? 1 // Preserve the legacy demo's configured reference without scoring unknown recommendations.
-      : aptLivingPriceRank(row.name, row.price, benchmark);
+      : areaRanks.get(row.name)?.rank ?? null;
     const assignedMembers = row.price !== null && score !== null ? members
       .map(({ id, name, homes }) => ({ id, name, homes }))
       .sort((a, b) => a.name.localeCompare(b.name, 'ko', { numeric: true }) || a.id.localeCompare(b.id)) : [];
     return { ...row, score, assignedMembers };
   });
   const highestScore = Math.max(1, ...ranked.map(row => row.score ?? 0));
-  const recommendationTiers: AptRecommendationTiers = Object.fromEntries(ranked.flatMap(({ name, score, assignedMembers }) =>
-    score === null ? [] : assignedMembers.map(({ id }) => [id, { name, rank: score }] as const)));
+  const recommendationTiers: AptRecommendationTiers = Object.fromEntries(ranked.flatMap(({ name, assignedMembers }) => {
+    const ranks = areaRanks.get(name);
+    return ranks ? assignedMembers.map(({ id }) => [id, { name, ...ranks }] as const) : [];
+  }));
   return {months,rows:ranked,recommendationTiers,highestScore,representativeStockAsOf:feed.officialStock?.asOf,priceBasis:feed.priceBasis,
     representativeOrder:feed.priceBasis==='highest-unit-price' ? 'unit-price-then-households' as const : undefined,
     livingPriceWeight:feed.householdWeight ? 'households-100pct' as const : 'equal' as const,

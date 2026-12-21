@@ -121,7 +121,7 @@ export function compareAptCommutes(a: CommuteTime & { km: number }, b: CommuteTi
   return a.minutes - b.minutes || a.km - b.km;
 }
 
-export type AptRecommendationTier = { name: string; rank: number };
+export type AptRecommendationTier = { name: string; rank: number; priceBandRank?: number };
 export type AptRecommendationTiers = Readonly<Partial<Record<string, AptRecommendationTier>>>;
 export const aptSearchWeights = { price: 30, tier: 30, location: 20, commute: 20 } as const;
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
@@ -133,7 +133,7 @@ export function aptBudgetPricePoints(price: number, [, maximum]: readonly [numbe
 
 export function aptLivingRankPoints(rank?: number) {
   if (rank === undefined || !Number.isFinite(rank) || rank < 1) return null;
-  // Fixed interpretation of the Apt living-tier scale (1.0 → 30; 5.0+ → 0).
+  // Search uses the relative price band on the 1.0 to 5.0 point scale.
   return aptSearchWeights.tier * clamp01((5 - rank) / 4);
 }
 

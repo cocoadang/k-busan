@@ -814,17 +814,32 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
         hav = math.sin((lat_a-lat_b)/2)**2 + math.cos(lat_a)*math.cos(lat_b)*math.sin((lon_a-lon_b)/2)**2
         return 12_742_000 * math.asin(math.sqrt(min(1, hav)))
 
+    priced_tiers = {row["price"] for row in tier_rows.values() if row["price"] is not None}
+    anchor_price = tier_rows.get("압구정", {}).get("price")
+    if anchor_price is None:
+        anchor_price = max(priced_tiers, default=0)
+
+    def recommendation_price_band(price):
+        if price >= anchor_price:
+            return 1
+        steps = math.floor(math.log(anchor_price / price) / math.log(1.05) + 0.5)
+        return (10 + max(1, steps)) / 10
+
     require(tier_recommendations["revision"] == tier_map["revision"]
             and not (rental_ids & set(tier_recommendations["tiers"])),
             "Rental-only apartments must not receive a recommendation tier")
-    assigned_rows = [(name, tier["score"], member) for name, tier in tier_rows.items()
+    assigned_rows = [(name, tier, member) for name, tier in tier_rows.items()
                      for member in tier["assignedMembers"]]
-    assigned_from_map = {member["id"]: {"name": name, "rank": score}
-                         for name, score, member in assigned_rows}
+    require(all(tier["price"] is not None and tier["score"] is not None for _, tier, _ in assigned_rows),
+            "Only a priced living area can assign recommendation tiers")
+    assigned_from_map = {
+        member["id"]: {"name": name, "rank": tier["score"], "priceBandRank": recommendation_price_band(tier["price"])}
+        for name, tier, member in assigned_rows
+    }
     require(len(assigned_rows) == len(assigned_from_map)
             and assigned_from_map == tier_recommendations["tiers"]
             and all(member["id"] in by_id and member["name"] == by_id[member["id"]]["name"]
-                    and score is not None for _, score, member in assigned_rows)
+                    for _, _, member in assigned_rows)
             and any(len(tier["assignedMembers"]) > 5 for tier in tier_rows.values()),
             "Apt tier member lists must resolve to the same scored complexes as the search feed")
     require(tier_map.get("representativeSeparationMetres") == 2000
@@ -835,6 +850,8 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
         representatives = tier["rankedComparisons"] + tier.get("unpricedRepresentatives", [])
         points = [row.get("coordinates") for row in representatives]
         priced = tier["rankedComparisons"]
+        require(all(a["price"] >= b["price"] for a, b in zip(priced, priced[1:])),
+                f"Apt tier {name} representatives are not ordered by price")
         require(all(max(a["price"], b["price"]) <= min(a["price"], b["price"]) * 1.75 + 1
                     and max(a["homes"], b["homes"]) <= min(a["homes"], b["homes"]) * 6.5
                     for a, b in combinations(priced, 2)),
@@ -887,7 +904,7 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
             and tier_map.get("minimumHouseholds") == 400 and tier_map.get("representativeLimit") == 5
             and len(tier_sample_ids) == len(set(tier_sample_ids))
             and sum(row["referenceDeals"] for row in tier_rows.values()) > 0
-            and "신천" in tier_rows and tier_rows["압구정"]["score"] == 1
+            and {"신천", "압구정"}.issubset(tier_rows)
             and tier_map["rows"][0]["name"] == "압구정"
             and all(row["score"] is not None for row in tier_rows.values() if row["price"] is not None)
             and all((row["price"] is not None) == (row["complexCount"] > 0 and not row["missingHouseholds"])
@@ -959,19 +976,19 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
             expected = [median(axis) for axis in zip(*points)]
             require(len(tier["anchor"]) == 2 and all(abs(a - b) < 1e-9 for a, b in zip(tier["anchor"], expected)),
                     f"Apt tier {name} does not use the verified representative coordinate median")
-    market_ceiling = max(row["price"] for row in tier_rows.values() if row["price"] is not None)
+    lower_prices = sorted((price for price in priced_tiers if price < anchor_price), reverse=True)
+    expected_by_price = {price: (11 + index) / 10 for index, price in enumerate(lower_prices)}
 
     def expected_tier_score(row):
-        if row["price"] is None:
+        price = row["price"]
+        if price is None:
             return None
-        if row["name"] == "압구정":
-            return 1
-        steps = math.floor(math.log(market_ceiling / row["price"]) / math.log(1.05) + 0.5)
-        return (10 + max(1, steps)) / 10
+        return 1 if price >= anchor_price else expected_by_price[price]
 
     require(all(row["score"] == expected_tier_score(row) for row in tier_rows.values())
-            and tier_map["highestScore"] == max(row["score"] for row in tier_rows.values() if row["score"] is not None),
-            "Apt living-area relative price bands are incorrect")
+            and tier_map["highestScore"] == max((row["score"] for row in tier_rows.values()
+                                                 if row["score"] is not None), default=1),
+            "Apt living-area ranks must advance by 0.1 per distinct price below the Apgujeong price")
     expected_seoul_refresh = {
         "방화": {"방화동성아파트", "방화4단지", "방화동부센트레빌"},
         "자양": {"자양우성7차"},

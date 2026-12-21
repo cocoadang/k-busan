@@ -5,7 +5,7 @@ type Page = 'search' | 'map' | 'tiers' | 'flow' | 'redevelopment' | 'catalog' | 
 
 export function SiteLayout({ page, children }: { page: Page; children: ReactNode }) {
   const menu = [
-    { href: '/', label: '내집검색', icon: Search, active: page === 'search' },
+    { href: '/', label: '내집 찾기', icon: Search, active: page === 'search' },
     { href: '/?view=map', label: '지도', icon: MapPinned, active: page === 'map' },
     { href: '/?view=tiers', label: '급지', icon: Layers3, active: page === 'tiers' },
     { href: '/?view=flow', label: '흐름', icon: TrendingUp, active: page === 'flow' },

@@ -7,7 +7,7 @@ import { ProjectTimelineView } from '../../apps/redevelopment/screens/ProjectTim
 import { STANDARD_REDEVELOPMENT_STAGES, resolveProjectStatutoryStage } from '../utils/redevelopmentStages';
 
 const primaryPages = [
-  ['search', '내집검색', '/'],
+  ['search', '내집 찾기', '/'],
   ['map', '지도', '/?view=map'],
   ['tiers', '급지', '/?view=tiers'],
   ['redevelopment', '정비사업', '/?view=redevelopment'],

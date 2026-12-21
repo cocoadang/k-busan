@@ -467,7 +467,7 @@ export default function ApartmentBudgetSearch() {
           <section aria-label="아파트 목록" className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
             {salesError && feed && <p role="status" className="mt-1 text-sm text-amber-800">실거래 갱신에 실패해 직전에 불러온 자료를 표시합니다.</p>}
             {query.workplaces.length > 0 && networkError && !measured?.size && <p role="status" className="mt-1 text-sm text-amber-800">지하철 노선망을 불러오지 못해 확인된 항목으로 정렬했습니다. 다시 검색하면 재시도합니다.</p>}
-            {!feed && <p role="alert" className="mt-2 text-sm text-red-700">내집검색 데이터를 불러오지 못했습니다. 잠시 후 다시 검색해 주세요.</p>}
+            {!feed && <p role="alert" className="mt-2 text-sm text-red-700">내집 찾기 데이터를 불러오지 못했습니다. 잠시 후 다시 검색해 주세요.</p>}
             {matches.length ? shownGroups.map(group => <section key={group.key || 'all'} className="first:mt-0 [&:not(:first-child)]:mt-4">
               {groupKeys.length > 1 && group.rows[0].points.verifiedWeight !== 100 && <h3 className="mb-2 text-sm font-semibold text-slate-900">
                 {`${group.rows[0].points.commute === null ? '통근 제외' : '통근 포함'} 순위 (확인 배점 ${formatScore(group.rows[0].points.verifiedWeight)}점)`}

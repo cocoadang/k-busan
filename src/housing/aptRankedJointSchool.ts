@@ -3,6 +3,7 @@ import type { AptCatalogJointSchool2027 } from './aptCatalog2027SchoolNotice';
 import type { AptSchoolEnrollmentNotice } from './aptSchoolEnrollmentNotice';
 import { readAptLocationScore, scoreAptLocation, type AptLocationGrade } from './aptLocationScores';
 import { gradeAptSchoolExterior } from './aptRankedSeongnamSchool';
+import confirmedNotices from './aptRankedJointSchoolConfirmed.20261221.odbl.json';
 
 type Site = {id:string; address:string; homes:number; coordinates:readonly number[]; outline:unknown; outlineSource?:string};
 type SchoolOption = {id:string; name:string; metres:number; source:string};
@@ -42,6 +43,30 @@ export function aptRankedJointSchool(
     const ref=option?.source.match(/^https:\/\/www\.openstreetmap\.org\/way\/([1-9]\d*)\/history\/([1-9]\d*)$/);
     if (!option || option.id!==joint.representativeByDistanceId || !ref) return existing;
     return gradeAptSchoolExterior(option.name,option.metres,Number(ref[1]),Number(ref[2]));
+  }
+  const vetted=confirmedNotices.records as Readonly<Partial<Record<string, {
+    address:string; homes:number; coordinates:readonly number[]; outlineSource:string; outlineHash:string;
+    source:string; priorSource:string; scope:string;
+    options:readonly (SchoolOption & {campusWay?:number; campusVersion?:number; buildings?:readonly number[]})[];
+  }>>>;
+  const row=Object.hasOwn(vetted,site.id) ? vetted[site.id] : undefined;
+  if (row && site.address===row.address && row.homes===site.homes &&
+      row.coordinates.length===2 && row.coordinates.every((x,i)=>x===site.coordinates[i]) &&
+      matchesOutline(site,row.outlineSource,row.outlineHash) &&
+      asOf.getTime()>=Date.parse('2026-12-01T00:00:00+09:00') &&
+      asOf.getTime()<Date.parse('2028-03-01T00:00:00+09:00')) {
+    const option=winner(row.options) as (typeof row.options)[number]|undefined;
+    if (!option) return existing;
+    if (row.scope==='whole-compound-joint' && option.campusWay && option.campusVersion)
+      return gradeAptSchoolExterior(option.name,option.metres,option.campusWay,option.campusVersion);
+    if (row.scope==='separate-building-assignments' &&
+        row.options.every(x=>x.buildings?.length && x.source===row.source)) {
+      const grade:AptLocationGrade={grade:1,distanceBasis:'center',schoolDistanceMetres:option.metres,
+        label:option.name+' · 직선거리 '+Math.round(option.metres).toLocaleString('ko-KR')+'m',
+        source:asOf.getTime()>=Date.parse('2027-03-01T00:00:00+09:00') ? row.source : row.priorSource};
+      return scoreAptLocation([{grade:null},{grade:null},{grade:null},{grade:null},{grade:null},grade],0,null)[5];
+    }
+    return existing;
   }
   if (!points || site.address!==points.address || points.coordinates.length!==2
     || points.coordinates.some((x,i)=>x!==site.coordinates[i]) || !matchesOutline(site,points.outlineSource,points.outlineHash)

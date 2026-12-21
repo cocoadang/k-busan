@@ -15,6 +15,22 @@ test('use explicit API facts when a reviewed market-only complex has no facts sh
   assert.equal(readAptLocationScore(aptMapRadar(planned,2026)[3]), null);
 });
 
+test('market directory brand scores survive loading a different display name', () => {
+  const complex = { id: 'catalog-ffffffffffffffffffffffff', name: '산운마을10단지 대광로제비앙',
+    homes: 500, approvalDate: '2010-01-01', marketOnly: true,
+    grades: aptCatalogLocationGrades(500, '2010-01-01', 2026, '산운마을10단지 대광로제비앙') };
+  const facts: import('../housing/aptCatalogFacts').AptCatalogFacts =
+    ['산운마을10단지', '경기도 성남시', '경기도', '성남시', '운중동', 500, '2010-01-01'];
+  assert.equal(aptMapRadar(complex, 2026, { facts })[0].score, 3);
+});
+
+test('the separate Suyu Byeoksan building uses its verified builder on the static map', () => {
+  const id = 'catalog-e27e9a39080b8bef84db75d6';
+  const facts = JSON.parse(readFileSync('public/apt-catalog-facts/20261208/e.json', 'utf8'))[id.slice(8)];
+  const complex = { id, name: facts[0], homes: facts[5], approvalDate: facts[6], marketOnly: true, grades: [] };
+  assert.equal(aptMapRadar(complex, 2026, { facts })[0].score, 1);
+});
+
 test('supplemental score remains distance-only and age or school absence is not assigned 0', () => {
   const complex = { id:'catalog-000000000000000000000000', name:'테스트', homes:0, marketOnly:true, grades:[] };
   const school = ['서울테스트초', 120, 'https://www.openstreetmap.org/way/123'] as const;

@@ -1,4 +1,6 @@
 import { scoreAptContractorRank, type AptLocationGrade } from './aptLocationScores';
+import verifiedRanks from './aptVerifiedContractorRanks.json';
+import seoulContractors from './aptVerifiedSeoulContractors.json';
 
 const source = 'https://www.molit.go.kr/USR/NEWS/dtl.jsp?id=95092271';
 const hillstateRenewal = 'https://www.hdec.kr/FileContents/NewsPaperAttach/20201113/119316935765704704.pdf#page=10';
@@ -66,6 +68,15 @@ const contractorNameKey = (value: string) => value.normalize('NFKC').toLowerCase
   .replace(/주식회사|\(주\)|^주\)|[\s().-]+/g, '').replace(/건설외(?:\d+개사)?$/, '건설');
 const rankedOwners = new Map(patterns.map(([, owner, rank]) => [contractorNameKey(owner), { owner, rank }]));
 const kaptSource = 'https://www.k-apt.go.kr/web/board/goKaptBasicExcelDownload.do';
+const seoulSource = 'https://data.seoul.go.kr/dataList/OA-15818/S/1/datasetView.do';
+const verifiedSeoulBuilders: Readonly<Partial<Record<string, readonly string[]>>> = seoulContractors;
+const verifiedRankById = new Map<string, { owner: string; rank: number }>();
+// Previously matched K-apt contractor records, cross-checked with the corrected 2026 토건 rankings.
+for (const [owner, rank, ids] of verifiedRanks as [string, number, string[]][]) {
+  for (const id of ids) {
+    verifiedRankById.set(id.startsWith('A') ? id : 'catalog-' + id, { owner, rank });
+  }
+}
 
 const earlierTrademarks = [
   ['현대건설', /현대(?:\d+차)?홈타운/, 'https://www.hyundaimotorgroup.com/ko/amp/CONT0000000000001802'],
@@ -79,6 +90,7 @@ const earlierTrademarks = [
 // Year bounds distinguish the documented former companies from similarly named registrants.
 const closedContractors: Readonly<Partial<Record<string, readonly [lastYear: number, source: string]>>> = {
   벽산건설: [2014, 'https://www.seoul.co.kr/news/society/law/2014/04/16/20140416800161'],
+  벽산개발: [2000, 'https://www.klca.or.kr/KLCADownload/eBook/P4032.pdf?Mode=PC#page=5'],
   우성건설: [2000, 'https://www.mk.co.kr/news/all/2427602'],
   동보건설: [2000, 'https://www.mk.co.kr/news/all/2427602'],
   삼익건설: [2000, 'https://www.fnnews.com/news/200011040518284474'],
@@ -108,13 +120,59 @@ const reviewedProjectBuilders: Readonly<Partial<Record<string, readonly [owner: 
   'catalog-3c52641af5fb62f9ebdca293': ['현대건설', 'https://kbland.kr/se/c/12582'],
 };
 
+// Separate parcel and approval records identify these older contractors.
+const reviewedHistoricBuilders: Readonly<Partial<Record<string, readonly [owner: string, approval: string, evidence: string]>>> = {
+  A42984208: ['벽산건설,임광토건', '1999-08-30', 'https://www.hankyung.com/article/1997012201391'],
+  'catalog-e27e9a39080b8bef84db75d6': ['벽산건설', '1994-02-12', 'https://kbland.kr/se/c/403'],
+  'catalog-309a005c2789235afddf0b67': ['벽산건설', '2000-06-30', 'https://kbland.kr/se/c/3520'],
+  'catalog-1e08d374f84863000993c321': ['벽산건설', '1996-02-17', 'https://idsd.co.kr/result/01_view.php?num=12'],
+  'catalog-09c83ffb5cd89f71c385f034': ['벽산건설', '1995-12-26', 'https://kbland.kr/se/c/296821'],
+  'catalog-59c5b8752b9a98c9def21640': ['벽산건설', '1991-11-20', 'https://idsd.co.kr/result/01_view.php?num=9'],
+  'catalog-88a3ca0d1d86b7e6369143d9': ['우성건설', '1992-07-30', 'https://kbland.kr/se/c/4784'],
+  'catalog-e83e9856009013104c81772a': ['동보건설', '1995-04-07', 'https://kbland.kr/se/c/4188'],
+  'catalog-b753aaddcd297739473df0a5': ['벽산건설', '2003-03-20', 'https://kbland.kr/se/c/855'],
+  'catalog-591fa24c277a2f82f70c82ca': ['벽산건설', '2004-12-20', 'https://kbland.kr/se/c/13063'],
+  'catalog-5d11af4a7c283e06a33ebbbd': ['벽산건설', '1997-12-12', 'https://kbland.kr/se/c/1270'],
+  'catalog-c1bea24a55c72ec78c156d88': ['벽산건설', '1998-10-28', 'https://kbland.kr/se/c/930'],
+  'catalog-774ddbbf4af0ff42a3f8b17a': ['벽산건설', '1998-11-05', 'https://www.knowingasset.com/app/land/house/1150010100102900000'],
+  'catalog-3655d14a19f0d542a1fb1f39': ['벽산건설', '2003-06-20', 'https://www.knowingasset.com/app/land/house/1141011100104650000'],
+  'catalog-cd59444e5d83943be2ce370e': ['벽산건설', '2006-09-25', 'https://kbland.kr/se/c/14549'],
+  'catalog-258a642bb1e0d9b53b58ef01': ['벽산건설', '1998-06-01', 'https://kbland.kr/se/c/1143'],
+  'catalog-62562a4c846362fe4d292e2a': ['벽산건설', '1999-09-21', 'https://www.aptdamoa.com/apt/A13922103/contents.html'],
+  'catalog-b2785cbd79806112f70c646c': ['벽산건설', '1996-12-07', 'https://kbland.kr/se/c/2289'],
+  'catalog-b3846059fac59f18bd46a145': ['대림산업,벽산건설', '1993-06-30', 'https://apt.koreacharts.com/apt/A13922903/contents.html'],
+  'catalog-1b0e1a690be8d68eb56a769b': ['벽산건설', '2005-09-22', 'https://kbland.kr/se/c/13678'],
+  'catalog-b36c06af941b42c9971586db': ['벽산건설,우남건설', '2010-06-24', 'https://apt.hilite.co.kr/apt/A41383130/'],
+  'catalog-2596063ec7dd6140530d5f6f': ['벽산건설', '2002-10-31', 'https://kbland.kr/se/c/4228'],
+  'catalog-e6d30bded5d24a3c53382e47': ['벽산건설,삼익건설,선경건설', '1994-05-27', 'https://kbland.kr/se/c/36524'],
+  'catalog-0be6e5ed77f0fac0c3531f36': ['벽산건설', '1997-12-12', 'https://kbland.kr/se/c/296913'],
+  'catalog-115e46f4b8bde45f1d076aa9': ['벽산건설,삼익건설', '1999-08-30', 'https://kbland.kr/se/c/3847'],
+  'catalog-fea1cb71183e1a5f7eb5127a': ['벽산건설', '1989-07-18', 'https://kbland.kr/se/c/3475'],
+  'catalog-5a6765275fbb05a64c724dff': ['벽산건설', '2007-04-30', 'https://aptsite.kr/apartment/25771'],
+  'catalog-56658d0c309b30f285ba6feb': ['벽산건설', '1997-11-05', 'https://kbland.kr/se/c/20971'],
+  'catalog-aedfa2dab66b94cc5d41a4de': ['벽산건설', '1994-02-24', 'https://apt.koreacharts.com/apt/A46392716/contents.html'],
+  'catalog-2506ad7a44353fafb81fa743': ['벽산건설', '1997-09-27', 'https://kbland.kr/se/c/4176'],
+  'catalog-f0297ed34b936f1dffec1d2a': ['벽산건설', '2006-03-29', 'https://kbland.kr/se/c/13982'],
+  'catalog-f866654c3597d29dafc32d9d': ['벽산개발', '1997-09-02', 'https://www.knowingasset.com/app/land/house/4146510200108320001'],
+  'catalog-17a0504234db7277d83d00b7': ['벽산개발', '1992-05-30', 'https://apt.koreacharts.com/apt/A43173304/contents.html'],
+  'catalog-c3c616a0fcdb7cc94dc9edfe': ['벽산개발,이연건설', '2000-05-15', 'https://kbland.kr/se/c/1754'],
+};
+
 export function aptBrandNameGrade(name: string, registeredBuilders?: string | null, id?: string,
   approvalDate?: string | null): AptLocationGrade {
   const compact = name.normalize('NFKC').toLowerCase().replace(/[\s·_.-]+/g, '');
   const year = approvalDate && /^\d{4}-\d{2}-\d{2}$/.test(approvalDate) ? Number(approvalDate.slice(0, 4)) : undefined;
   const earlyHillstate = year !== undefined && year < 2019 && /힐스테이트|hillstate/.test(compact);
   const uberfield = /^과천위버필드(?:아파트)?$/.test(compact);
-  const builderNames = (uberfield ? 'SK건설,롯데건설' : registeredBuilders ?? '').split(/[,/·&]|\s+및\s+/);
+  const verified = id ? verifiedRankById.get(id) : undefined;
+  const historicReview = id ? reviewedHistoricBuilders[id] : undefined;
+  const archivedBuilder = historicReview && historicReview[1] === approvalDate ? historicReview : undefined;
+  const seoulRecord = id ? verifiedSeoulBuilders[id] : undefined;
+  const seoulBuilder = seoulRecord && seoulRecord[1] === approvalDate ? seoulRecord[0] : undefined;
+  const suppliedBuilder = registeredBuilders?.trim();
+  const builder = archivedBuilder?.[0] || suppliedBuilder || verified?.owner || seoulBuilder || '';
+  const builderSource = archivedBuilder?.[2] ?? (suppliedBuilder || verified || !seoulBuilder ? kaptSource : seoulSource);
+  const builderNames = (uberfield ? 'SK건설,롯데건설' : builder).split(/[,/·&]|\s+및\s+/);
   const builderKeys = [...new Set(builderNames.map(contractorNameKey).filter(Boolean))];
   const legacyNames = earlierTrademarks.filter(([owner, pattern]) => pattern.test(compact)
     || (owner === '현대건설' && builderKeys.includes(owner) && /홈타운/.test(compact)));
@@ -145,7 +203,7 @@ export function aptBrandNameGrade(name: string, registeredBuilders?: string | nu
       label: consortium.map(({ owner }) => owner).join('·') + ` 공동시공 · ${rank}위`,
       source: uberfield
         ? 'https://www.sujeong-gu.go.kr/dong_office/mobile/sub/content.asp?actionMode=view&cIdx=336&fboard=board_dong11&num=23922'
-        : kaptSource,
+        : builderSource,
       summary: '공동시공사 중 2026년 시공능력평가 상위 업체 기준',
     };
   }
@@ -183,14 +241,22 @@ export function aptBrandNameGrade(name: string, registeredBuilders?: string | nu
         grade: rankGrade(rank),
         score: scoreAptContractorRank(rank),
         label: `${owner} 시공 · ${rank}위`,
-        source: kaptSource,
+        source: builderSource,
         summary: '등록 시공사의 2026년 시공능력평가 기준',
       };
     }
     const historic = builderKeys.map(key => closedContractors[key]).find(entry =>
       entry !== undefined && year !== undefined && year <= entry[0]);
-    return historic ? adjustedBrand(1, historic[1])
-      : { grade: 1, score: 0, label: '단지명·시공사 자료에서 확인된 브랜드 없음' };
+    if (historic) return adjustedBrand(1, builderSource === kaptSource ? historic[1] : builderSource);
+    if (verified && builderKeys.includes(contractorNameKey(verified.owner))) {
+      const { owner, rank } = verified;
+      return {
+        grade: rankGrade(rank), score: scoreAptContractorRank(rank),
+        label: `${owner} 시공 · ${rank}위`, source: kaptSource,
+        summary: '등록 시공사의 2026년 시공능력평가 기준',
+      };
+    }
+    return { grade: 1, score: 0, label: '단지명·시공사 자료에서 확인된 브랜드 없음' };
   }
   if (namedScores.length > 1 && first.result.label) {
     return { ...first.result, summary: '단지명에 확인된 여러 브랜드 중 점수가 높은 브랜드 기준' };

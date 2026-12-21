@@ -88,7 +88,22 @@ test('closed historical contractors score one only with matching names and time 
   assert.equal(aptBrandNameGrade('우성아파트', '우성건설', undefined, '2019-03-01').score, 0);
   assert.equal(aptBrandNameGrade('우성아파트', '우성건설').score, 0);
   assert.equal(aptBrandNameGrade('벽산블루밍', '벽산엔지니어링', undefined, '2021-03-01').score, 0);
+  assert.equal(aptBrandNameGrade('은하수벽산', '벽산개발', undefined, '1992-05-30').score, 1);
+  assert.equal(aptBrandNameGrade('벽산개발아파트', '벽산개발', undefined, '2010-03-01').score, 0);
   assert.equal(aptBrandNameGrade('홈타운').score, 0);
+});
+
+test('verified catalog and search contractor records use the same rule', () => {
+  const suyu = aptBrandNameGrade('수유벽산', '벽산건설(주)', 'A14207203', '1993-11-17');
+  const suyu201 = aptCatalogLocationGrades(146, '1994-02-12', 2026, '수유벽산201아파트',
+    'catalog-e27e9a39080b8bef84db75d6')[0];
+  assert.equal(suyu.score, 1);
+  assert.equal(suyu201.score, suyu.score);
+  assert.equal(aptCatalogLocationGrades(146, '1994-02-12', 2026, '수유벽산201아파트', 'catalog-unknown')[0].score, 0);
+  const seoul = aptBrandNameGrade('구로우성(1동)', undefined, 'catalog-a3683966c49cd6d7a08196bb', '1995-11-16');
+  assert.equal(seoul.score, 1);
+  assert.match(seoul.source ?? '', /OA-15818/);
+  assert.equal(aptBrandNameGrade('수원성 중흥S-클래스', '중흥토건(주)', 'A10020288', '2026-01-01').score, 3);
 });
 
 test('documented historical builders score the exact complex with no additional display text', () => {

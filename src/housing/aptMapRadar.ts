@@ -27,6 +27,7 @@ export function aptMapRadar(complex: RadarComplex, year: number, options: {
   // complexes. A missing facts shard must not erase them during rendering.
   const grades = base.map((grade, i) => {
     const original = complex.grades[i];
+    if (i === 0 && original && readAptLocationScore(original) !== null) return original;
     if (i===5 && original?.schoolDistanceReference) return original;
     if (original && readAptLocationScore(grade) === null && readAptLocationScore(original) !== null) return original;
     return grade;

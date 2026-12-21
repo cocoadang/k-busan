@@ -52,7 +52,7 @@ import { scoreAptLocation, type AptLocationGrade } from './aptLocationScores';
 import { applyAptHexAccess, type AptHexAccess } from "./aptHexAccess";
 import { applyAptSchoolProximity } from './aptSchoolProximity';
 import hexAccess from "./aptHexAccess.20261209.json";
-import { aptLivingMinimumArea, aptLivingMinimumHouseholds, aptLivingRepresentativeSeparation, aptLivingRepresentativePriceRatio, aptLivingRepresentativeHouseholdRatio, aptLivingPriceMonths, aptLivingPriceRows, aptMetropolitanSaleWindowMonths, aptRepresentativeMedian, aptLivingAssignment, aptLivingCenters, type AptSmallReferenceRow, type AptTierVerifiedRow, type AptTierComplex, type AptTierRepresentativeLocation } from './aptLivingPriceMap';
+import { aptLivingMinimumArea, aptLivingMinimumHouseholds, aptLivingRepresentativeSeparation, aptLivingRepresentativePriceRatio, aptLivingRepresentativeHouseholdRatio, aptLivingPriceMonths, aptLivingPriceRows, aptMetropolitanSaleWindowMonths, aptReferenceLivingPlaces, aptRepresentativeMedian, aptLivingAssignment, aptLivingCenters, type AptSmallReferenceRow, type AptTierVerifiedRow, type AptTierComplex, type AptTierRepresentativeLocation } from './aptLivingPriceMap';
 import smallReference from './aptSmallReference.json';
 import referencePeaks from './aptSmallReferencePeaks.json';
 import verifiedTierSupplement from './aptTierVerifiedSupplements.json';
@@ -68,6 +68,7 @@ import expansionGapComparables from './aptExpansionGapComparables.json';
 import metropolitanArchive from './aptMetropolitanTierArchive.json';
 import metropolitanCatalogOutlines from './aptMetropolitanTierCatalogOutlines.json';
 import metropolitanIncheonOutlines from './apt-map-outlines/metro-incheon-osm-20261221.json';
+import { aptStationTierReviews, aptStationTierSaleRows, aptStationTierSourceKey } from './aptStationTierReview';
 import officialStock from './aptOfficialRepresentativeStock.json';
 import { aptLivingArea } from './aptLivingAreas';
 import { aptSchoolBoundaryGrade, selectAptReviewedSchool } from './aptSchoolBoundaryDistances';
@@ -834,7 +835,13 @@ export function createAptLivingPriceHandler(makeDb = firestore): RequestHandler 
           return {...complex,coordinates,planningArea:aptLivingArea(complex.id,complex.lawd)};
         });
         const centers = aptLivingCenters(located);
-        const reference = located.filter(complex=>aptLivingAssignment(complex,centers));
+        const assignments = new Map(located.map(complex=>[complex.id,aptLivingAssignment(complex,centers)]));
+        const reference = located.filter(complex=>assignments.get(complex.id));
+        const stationAreas = new Set(aptReferenceLivingPlaces.filter(area=>area.minimumRepresentatives).map(area=>area.name));
+        const verifiedStations = aptStationTierReviews.filter(review=>
+          aptLivingAssignment({...review,id:review.id.startsWith('A') ? review.id : aptStationTierSourceKey(review.id)},centers)===review.area);
+        const stationByKey = new Map(verifiedStations.map(review=>[aptStationTierSourceKey(review.id),review]));
+        const stationRows = verifiedStations.flatMap(aptStationTierSaleRows);
         const districts = new Set(reference.filter(c=>!entirelyRental(c)).map(c=>c.lawd));
         const batchRefs = months.flatMap(month=>[...districts].map(district=>store.collection(batches).doc(district+'_'+month)));
         const [csv, ...batchesRead] = await Promise.all([
@@ -857,7 +864,9 @@ export function createAptLivingPriceHandler(makeDb = firestore): RequestHandler 
         const directory: AptTierComplex[] = reference.map(complex=>{
           const {id,name,district,dong,coordinates,homes,planningArea} = complex;
           const seed = new Map<string,Sale[]>();
-          for (const sale of JSON.parse(complex.seedSalesJson) as Sale[]) {
+          const archivedSales = stationAreas.has(assignments.get(id) ?? '') ? aptMarketBackfillSales[id] ?? [] : [];
+          const registeredSales = JSON.parse(complex.seedSalesJson) as Sale[];
+          for (const sale of [...registeredSales,...archivedSales]) {
             const month = sale[0].slice(0,7).replace('-','');
             const previous = seed.get(month) ?? [];
             previous.push(sale);
@@ -901,8 +910,12 @@ export function createAptLivingPriceHandler(makeDb = firestore): RequestHandler 
           const incheonOutline = incheon?.name===item.name && item.coordinates &&
             incheon.coordinates[0]===item.coordinates[0] && incheon.coordinates[1]===item.coordinates[1]
             ? {outline:incheon.outline,outlineSource:'osm' as const,outlineReference:incheon.source} : undefined;
+          const station = item.sourceKey ? stationByKey.get(item.sourceKey) : undefined;
+          const stationOutline = station?.outline && station.outlineSource ? {
+            outline:station.outline,outlineSource:station.outlineSource,outlineReference:station.outlineReference,
+          } : undefined;
           return (complex ? publicMapOutline(complex) ?? reviewedDisplayOutline(complex) : undefined)
-            ?? marketOutline ?? archivedOutline ?? incheonOutline ?? linkedReference ??
+            ?? marketOutline ?? archivedOutline ?? incheonOutline ?? stationOutline ?? linkedReference ??
             reviewedAptTierReferenceOutline(area,item) ?? verifiedAptBatchReferenceBoundary(area,item.name,item.coordinates) ??
             officialReference;
         };
@@ -926,14 +939,17 @@ export function createAptLivingPriceHandler(makeDb = firestore): RequestHandler 
           },
           priceBasis:'highest-unit-price' as const,householdWeight:true,minimumHouseholds:aptLivingMinimumHouseholds,
           referencePeaks:referencePeaks.rows,
-          referenceHouseholds:{...metropolitanArchive.homes,...expansionComparables.homes,...expansionGapComparables.homes,...verifiedTierHouseholds.reference},
-          representativeLocations:{...metropolitanArchive.coordinates,...expansionComparables.coordinates,...tierRepresentativeLocations.coordinates,...indeogwonTierReview.coordinates,...expansionRepresentativeLocations.coordinates},
+          referenceHouseholds:{...metropolitanArchive.homes,...expansionComparables.homes,...expansionGapComparables.homes,...verifiedTierHouseholds.reference,
+            ...Object.fromEntries(verifiedStations.map(review=>[review.id,review.homes]))},
+          representativeLocations:{...metropolitanArchive.coordinates,...expansionComparables.coordinates,...tierRepresentativeLocations.coordinates,...indeogwonTierReview.coordinates,...expansionRepresentativeLocations.coordinates,
+            ...Object.fromEntries([...stationByKey].map(([key,review])=>[key,review.coordinates]))},
           verifiedSupplement:[...tierSupplementRows,...(expansionComparables.rows as unknown as AptTierVerifiedRow[]),...(expansionGapComparables.rows as unknown as AptTierVerifiedRow[])],
           smallReference:smallReference.rows as unknown as AptSmallReferenceRow[],
         };
         const initial = aptLivingPriceRows({...tierFeed,olderMonths:[]});
         const missing = new Set(initial.rows.filter(row=>row.price===null && row.eligibleComplexes>0).map(row=>row.name));
-        const verifiedArchive = metropolitanArchive.rows as unknown as AptTierVerifiedRow[];
+        const stationMonths = new Set(stationRows.map(row=>row[2]+'/'+row[4]));
+        const verifiedArchive = [...(metropolitanArchive.rows as unknown as AptTierVerifiedRow[]).filter(row=>!stationMonths.has(row[2]+'/'+row[4])),...stationRows];
         const olderMonths = new Set(verifiedArchive.map(row=>row[4]));
         if (missing.size) {
           const older = await readOlderAptSearchMonths(store,months[0]).catch(()=>undefined);
@@ -945,7 +961,7 @@ export function createAptLivingPriceHandler(makeDb = firestore): RequestHandler 
               byDistrict.set(report.lawd,districtMonths);
             }
             for (const complex of reference) {
-              if (!missing.has(aptLivingAssignment(complex,centers) ?? '')) continue;
+              if (!missing.has(assignments.get(complex.id) ?? '')) continue;
               for (const month of byDistrict.get(complex.lawd) ?? older.official.keys()) {
                 olderMonths.add(month);
                 prices[complex.id].push(...reconcileSales(complex,month,older.official,older.live));
@@ -967,10 +983,12 @@ export function createAptLivingPriceHandler(makeDb = firestore): RequestHandler 
             // public map places the pin at the verified complex center.
             const reference = {...representative, sourceKey, coordinates:sourceCoordinates};
             const geometry = representativeGeometry(row.name,reference);
-            const marketId = representative.id ? undefined : archiveMarketEntry(sourceKey)?.id ?? archiveCatalogEntry(sourceKey)?.id ?? aptCatalogMarketTierLink(row.name,reference);
+            const station = sourceKey ? stationByKey.get(sourceKey) : undefined;
+            const stationMarketId = station && aptMarketBackfillSales[station.id]?.length ? station.id : undefined;
+            const marketId = representative.id ? undefined : archiveMarketEntry(sourceKey)?.id ?? archiveCatalogEntry(sourceKey)?.id ?? aptCatalogMarketTierLink(row.name,reference) ?? stationMarketId;
             const projectReference = representative.id ? undefined : aptVerifiedRightsProjectLink(row.name,reference);
-            const archivedPoint = sourceKey && Object.hasOwn(metropolitanArchive.coordinates,sourceKey)
-              ? (metropolitanArchive.coordinates as Readonly<Record<string,number[]>>)[sourceKey] : undefined;
+            const archivedPoint = station?.coordinates ?? (sourceKey && Object.hasOwn(metropolitanArchive.coordinates,sourceKey)
+              ? (metropolitanArchive.coordinates as Readonly<Record<string,number[]>>)[sourceKey] : undefined);
             const mapPointUrl = !representative.id && !marketId && archivedPoint?.length===2 && archivedPoint.every(Number.isFinite)
               ? `https://map.kakao.com/link/map/${archivedPoint[0]},${archivedPoint[1]}` : undefined;
             return {...representative,...geometry,coordinates:representative.coordinates,...(marketId ? {marketId} : {}),

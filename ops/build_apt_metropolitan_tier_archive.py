@@ -59,6 +59,7 @@ def scoped(site, zones):
         return False
     return any(
         any(district_key(site["district"]).startswith(district_key(scope)) for scope in zone["scopeAliases"])
+        and (not zone.get("scopeDongs") or site["dong"] in zone["scopeDongs"])
         and distance(site["coordinates"], zone["anchor"]) <= zone["radiusKm"]
         for zone in zones
     )

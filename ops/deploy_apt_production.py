@@ -858,6 +858,9 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
             and len(tier_map["months"]) == 12 and len(tier_rows) == len(tier_map["rows"]) == 107 + len(additional_tiers)
             and all(name in tier_rows and tier_rows[name]["region"] == definition["region"]
                     for name, definition in additional_tiers.items())
+            and all(not tier_rows[name]["rankedComparisons"] or
+                    len(tier_rows[name]["rankedComparisons"]) >= definition.get("minimumRepresentatives", 1)
+                    for name, definition in additional_tiers.items())
             and all(tier_rows[name]["price"] and tier_rows[name]["score"] is not None for name in
                     ("킨텍스", "대화·주엽", "마두·백마", "백석", "탄현", "풍동숲속마을", "식사위시티",
                      "고덕국제신도시", "소사벌지구"))
@@ -909,6 +912,10 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
                         (row["coverage"]["standard"], row["coverage"]["alternate"])))
                     for row in tier_rows.values()),
             "Apt living-area tier coverage or minimum sample count is incorrect")
+    if tier_map["months"][-1] == "202611":
+        require(all(tier_rows[name]["price"] is not None and tier_rows[name]["score"] is not None
+                    for name, definition in additional_tiers.items() if definition.get("minimumRepresentatives")),
+                "Reviewed standalone station clusters require a qualifying sale price")
     if tier_map["months"][0] <= "202512" and tier_map["months"][-1] >= "202611":
         require(all(tier_rows[name]["price"] is not None for name in ("미금", "태전", "고등")),
                 "The confirmed December gap-fill tiers must have prices in their verified window")
@@ -1118,6 +1125,9 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     regional_archive = json.loads((review_dir.parent / "aptMetropolitanTierArchive.json").read_text(encoding="utf-8"))
     archived_outlines = json.loads((review_dir.parent / "aptMetropolitanTierCatalogOutlines.json").read_text(encoding="utf-8"))
     incheon_outlines = json.loads((review_dir / "metro-incheon-osm-20261221.json").read_text(encoding="utf-8"))
+    station_reviews = json.loads((review_dir.parent / "aptStationTierReview.json").read_text(encoding="utf-8"))
+    station_identities = {(record["area"], record["name"], record["homes"], tuple(record["coordinates"])): record
+                          for record in station_reviews if record["id"].startswith("catalog-")}
     archive_points = {}
     for _, _, key, name, *_ in regional_archive["rows"]:
         if key.startswith("reference:"):
@@ -1131,16 +1141,22 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
         for row in tier_rows[area]["rankedComparisons"]:
             identity = (row["name"], row["homes"], tuple(row["coordinates"]))
             archived_ids = archive_points.get(identity, set())
+            station_review = station_identities.get((area, *identity))
             link_id = row.get("id") or row.get("marketId")
             map_link = row.get("mapPointUrl")
             if link_id:
                 archived_outline = archived_outlines.get(link_id)
-                require(link_id in detailed_complexes or
+                station_detail = False
+                if link_id not in detailed_complexes and station_review and station_review["id"] == link_id:
+                    history = json.loads(read(origin, f"/api/apt/market-history?complex={link_id}"))
+                    station_detail = any(entry[1] >= 59 for entry in history.get("rows", ()))
+                require(link_id in detailed_complexes or station_detail or
                         (link_id in archived_ids and archived_outline and archived_outline ==
                          [row["coordinates"], row.get("outline"), row.get("outlineSource")]),
                         f"Apt regional representative detail does not resolve: {area} {row['name']}")
             else:
-                require(archived_ids and map_link, f"Apt regional representative has no verified map point: {area} {row['name']}")
+                require((archived_ids or station_review) and map_link,
+                        f"Apt regional representative has no verified map point: {area} {row['name']}")
                 parsed = urlsplit(map_link)
                 lat, lon = parsed.path.removeprefix("/link/map/").split(",")
                 require(parsed.scheme == "https" and parsed.netloc == "map.kakao.com"

@@ -25,7 +25,7 @@ export function aptRankedSchoolDistanceFallback(existing:AptLocationGrade, site:
       (site.outlineSource??null)!==row.outlineSource || site.coordinates.length!==2 ||
       row.coordinates.length!==2 || site.coordinates.some((point,i)=>point!==row.coordinates[i]) ||
       createHash('sha256').update(JSON.stringify(site.outline??null)).digest('hex')!==row.outlineHash ||
-      (formal && formal.school.id!==row.verifiedSchoolId)) return existing;
+      (formal && (formal.coverage==='split-zone' || formal.school.id!==row.verifiedSchoolId))) return existing;
   if (joint && (site.id!=='catalog-5b693594d444e85b51194bf1' || row.candidateBasis!=='school-outline' ||
       joint.options.length!==row.options.length || joint.options.some(a=>!row.options.some(b=>a.id===b.id && a.metres===b.metres && a.source===b.source)))) return existing;
   if (!row.outlineSource && row.candidateBasis!=='center-to-school-point') return existing;
@@ -33,7 +33,8 @@ export function aptRankedSchoolDistanceFallback(existing:AptLocationGrade, site:
       row.options.some(c=>!/^B[0-9]{9}$/.test(c.id)||!c.name||!Number.isFinite(c.metres)||c.metres<0||!c.source.startsWith('https://'))) return existing;
   const sorted=[...row.options].sort((a,b)=>a.metres-b.metres || a.id.localeCompare(b.id));
   // A formally assigned school always supersedes a geographically closer candidate.
-  const selected=formal ? sorted.find(c=>c.id===formal.school.id) : sorted[0];
+  const formalSchoolId=formal?.coverage==='split-zone' ? undefined : formal?.school.id;
+  const selected=formalSchoolId ? sorted.find(c=>c.id===formalSchoolId) : sorted[0];
   if (!selected || (row.mode==='touching-geometry' && (row.candidateBasis!=='school-outline' || selected.metres!==0))) return existing;
   const name=selected.name;
   const method=row.mode==='nearby-school' ? '인근 학교' : row.mode==='nearest-in-zone-options' ? '통학구역 후보'

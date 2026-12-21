@@ -41,6 +41,25 @@ test('exposes the full metropolitan expansion and respects scoped catchments',()
   assert.equal(aptLivingAssignment({...kintex,coordinates:[37.7,126.67]},centers),undefined);
 });
 
+test('scores a newly reviewed station only when multiple eligible complexes fit in the same cluster',()=>{
+  const centers=aptLivingCenters([]);
+  const directory=[
+    {...make('world','안산시 상록구','본오동'),coordinates:[37.2998542,126.8651526] as [number,number],homes:1070},
+    {...make('woosung','안산시 상록구','본오동'),coordinates:[37.2980016,126.8651588] as [number,number],homes:1080},
+    {...make('outside','안산시 상록구','사동'),coordinates:[37.3032052,126.8563357] as [number,number],homes:1343},
+  ];
+  const options={directory,centers,months:month,minimumHouseholds:400,priceBasis:'highest-unit-price' as const,
+    representativeSeparationMetres:aptLivingRepresentativeSeparation,representativePriceRatio:aptLivingRepresentativePriceRatio};
+  const find=(prices:Record<string,Sale[]>)=>aptLivingPriceRows({...options,prices}).rows.find(row=>row.name==='상록수역')!;
+  const prices={world:trades(59,30000),outside:trades(59,35000)};
+  assert.equal(find(prices).candidateComplexes,1);
+  assert.equal(find(prices).score,null);
+  assert.ok(!hasAptTierRepresentatives(find(prices)));
+  assert.deepEqual(find({...prices,woosung:trades(84,40000)}).rankedComparisons.map(row=>row.id),['world','woosung']);
+  assert.equal(aptLivingAssignment({...make('old','시흥시','장곡동'),coordinates:[37.3779801,126.7911288]},centers),'장현지구');
+  assert.equal(aptLivingAssignment({...make('west','평택시','고덕동'),coordinates:[37.053711,127.0420559]},centers),undefined);
+});
+
 test('fills only missing metropolitan prices from the latest eligible older six-month window',()=>{
   const centers=aptLivingCenters([]);
   const directory=[

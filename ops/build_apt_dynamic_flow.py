@@ -353,11 +353,17 @@ def km(a,b):
  lat1,lon1,lat2,lon2=map(radians,(*a,*b))
  return 12742*asin(sqrt(sin((lat2-lat1)/2)**2+cos(lat1)*cos(lat2)*sin((lon2-lon1)/2)**2))
 new_zones=[z for z in expanded['areas']]
-def scope_ok(zone, i, region):
- d=metadata[i]
+def scope_ok(zone, d, region):
  ctx=' '.join((d.get('address') or '',d.get('district') or '',d.get('dong') or ''))
  if region!=zone['region']:return False
- return any(all(token in ctx for token in key.split()) for key in zone['scopeAliases'])
+ return (not zone.get('scopeDongs') or d.get('dong') in zone['scopeDongs']) and any(all(token in ctx for token in key.split()) for key in zone['scopeAliases'])
+def nearest_expanded(point, d, region):
+ eligible=[]
+ for z in new_zones:
+  if scope_ok(z,d,region):
+   distance=km(point,z['anchor'])
+   if distance<=z['radiusKm']:eligible.append(('minimumRepresentatives' in z,distance,z['name']))
+ return min(eligible)[2] if eligible else None
 for i, keys in matches.items():
  fixed_zone=verified_new.get(i,{}).get('fixedArea')
  if fixed_zone:
@@ -370,9 +376,8 @@ for i, keys in matches.items():
  region=next(iter(regions))
  point=metadata[i].get('coordinates')
  if not point:continue
- ranked=[(km(point,z['anchor']),z['name'],z['radiusKm']) for z in new_zones if scope_ok(z,i,region)]
- eligible_zones=[(distance,n) for distance,n,radius in ranked if distance<=radius]
- if eligible_zones:assignment[i]=min(eligible_zones)[1]
+ nearest=nearest_expanded(point,metadata[i],region)
+ if nearest:assignment[i]=nearest
 # Supplement only missing periods from independently evidenced identities. These rows never
 # compete with the existing regular samples, even if they have more than 400 households.
 fallback_matches={};fallback_meta={};fallback_below={}
@@ -430,11 +435,7 @@ for i,keys in fallback_matches.items():
  # Match the same independently bounded existing area (if any), then nearest valid expanded anchor.
  k=v.get('fixedArea') or fallback_assignment.get(i)
  if k not in existing_area_names and not v.get('fixedArea'):
-  ctx=' '.join(v[k] for k in ('address','district','dong'))
-  valid=[(km(v['coordinates'],z['anchor']),z['name'],z['radiusKm']) for z in new_zones if
-   z['region']==region and any(all(t in ctx for t in x.split()) for x in z['scopeAliases'])]
-  possible=[(dist,zn) for dist,zn,radius in valid if dist<=radius]
-  k=min(possible)[1] if possible else None
+  k=nearest_expanded(v['coordinates'],v,region)
  if k not in areas:continue
  linked=set().union(*(prior_owner[q] for q in keys))
  if any(assignment.get(old)!=k or not rule_ok(old,k,historical=i in curated_ids) for old in linked):continue

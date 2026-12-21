@@ -1104,6 +1104,78 @@
    "radiusKm": 1.25,
    "source": "https://www.data.go.kr/data/15166820/fileData.do",
    "referent": "신연수역"
+  },
+  {
+   "name": "서정리역",
+   "district": "평택시",
+   "region": "경기",
+   "anchor": [37.056459, 127.052844],
+   "scopeAliases": ["평택시"],
+   "scopeDongs": ["이충동", "장당동", "서정동"],
+   "radiusKm": 1.5,
+   "minimumRepresentatives": 2,
+   "source": "https://www.data.go.kr/data/15013205/standard.do",
+   "referent": "서정리역"
+  },
+  {
+   "name": "시흥능곡역",
+   "district": "시흥시",
+   "region": "경기",
+   "anchor": [37.3699903, 126.808594],
+   "scopeAliases": ["시흥시"],
+   "scopeDongs": ["능곡동", "장현동", "군자동"],
+   "radiusKm": 1.35,
+   "minimumRepresentatives": 2,
+   "source": "https://cppr.koti.re.kr/site/stnDetail?railwyId=RID241201000007&stnId=ST000047",
+   "referent": "시흥능곡역"
+  },
+  {
+   "name": "상록수역",
+   "district": "안산시 상록구",
+   "region": "경기",
+   "anchor": [37.302845, 126.866533],
+   "scopeAliases": ["안산시 상록구", "안산상록구"],
+   "scopeDongs": ["본오동"],
+   "radiusKm": 1.2,
+   "minimumRepresentatives": 2,
+   "source": "https://www.data.go.kr/data/15013205/standard.do",
+   "referent": "상록수역"
+  },
+  {
+   "name": "창동역",
+   "district": "도봉구",
+   "region": "서울",
+   "anchor": [37.653181, 127.047663],
+   "scopeAliases": ["도봉구", "서울특별시 도봉구"],
+   "scopeDongs": ["창동"],
+   "radiusKm": 0.8,
+   "minimumRepresentatives": 2,
+   "source": "https://www.data.go.kr/data/15013205/standard.do",
+   "referent": "창동역"
+  },
+  {
+   "name": "덕정역",
+   "district": "양주시",
+   "region": "경기",
+   "anchor": [37.843216, 127.061511],
+   "scopeAliases": ["양주시"],
+   "scopeDongs": ["고암동", "덕정동"],
+   "radiusKm": 1.4,
+   "minimumRepresentatives": 2,
+   "source": "https://www.data.go.kr/data/15013205/standard.do",
+   "referent": "덕정역"
+  },
+  {
+   "name": "장기역",
+   "district": "김포시",
+   "region": "경기",
+   "anchor": [37.644028, 126.669],
+   "scopeAliases": ["김포시"],
+   "scopeDongs": ["장기동"],
+   "radiusKm": 0.9,
+   "minimumRepresentatives": 2,
+   "source": "https://www.data.go.kr/data/15013205/standard.do",
+   "referent": "김포골드라인 장기역"
   }
  ],
  "complexes": [

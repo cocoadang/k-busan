@@ -166,7 +166,7 @@ def verify_apt_finder_ui(origin, entry, source):
     for label in ("아파트 찾기", "최대 매매가 (억 원)", "회사 위치 추가", "아파트 목록"):
         require(label in source, "Apt max-price search entry is missing: " + label)
     modules = apt_static_module_graph(origin, entry, source)
-    for href, label in (("/", "내집검색"), ("/?view=map", "지도"), ("/?view=redevelopment", "정비사업")):
+    for href, label in (("/", "내집 찾기"), ("/?view=map", "지도"), ("/?view=redevelopment", "정비사업")):
         # Require the exact link and label on the same menu object, not an
         # unrelated description containing just "지도" or "정비사업".
         menu_item = re.compile(

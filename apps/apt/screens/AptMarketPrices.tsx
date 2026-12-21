@@ -50,7 +50,15 @@ function PriceChart({ rows, asks }: { rows: Sale[]; asks: Ask[] }) {
   </figure>;
 }
 
-export default function AptMarketPrices({ id, preferredArea, marketOnly }: { id: string; preferredArea?: number | null; marketOnly?: boolean }) {
+type MarketProps = { id: string; preferredArea?: number | null; marketOnly?: boolean };
+
+export default function AptMarketPrices(props: MarketProps) {
+  // Changing the selected complex must not preserve the last price, source,
+  // chosen floor plan or period while its new history is loading.
+  return <MarketHistory key={props.id} {...props} />;
+}
+
+function MarketHistory({ id, preferredArea, marketOnly }: MarketProps & {key?: string}) {
   const [history, setHistory] = useState<History | null>(null);
   const [error, setError] = useState(false);
   const [period, setPeriod] = useState(12);
@@ -70,7 +78,11 @@ export default function AptMarketPrices({ id, preferredArea, marketOnly }: { id:
   const now = new Date(Date.now() + 9 * 3600000);
   const archiveEnd=marketOnly && history?.officialThrough ? new Date(history.officialThrough+'T00:00:00Z') : now;
   const start = new Date(Date.UTC(archiveEnd.getUTCFullYear(), archiveEnd.getUTCMonth() - period + 1, 1)).toISOString().slice(0, 10);
-  const periods=marketOnly ? (history?.officialSince && history?.officialThrough && Number(history.officialThrough.slice(0,4))>Number(history.officialSince.slice(0,4))+1 ? [12,24] : [12]) : [12,36];
+  const since = history?.officialSince && new Date(history.officialSince+'T00:00:00Z');
+  const months = since ? (archiveEnd.getUTCFullYear() - since.getUTCFullYear()) * 12 +
+    archiveEnd.getUTCMonth() - since.getUTCMonth() + 1 : 0;
+  const periods = marketOnly ? [12,24,36].filter(value => value === 12 || months > value-12) : [12,36];
+  const sourceLabel = history?.historySource?.startsWith('https://land.seoul.go.kr/') ? '서울시' : '국토부';
   const rows = excludeUnusuallyLowSales(id, history?.rows ?? []).sort((a, b) => b[0].localeCompare(a[0]));
   const asks = [...(history?.asks ?? [])].sort((a, b) => a.price - b.price);
   const areas = [...new Set([...rows.map(row => row[1]), ...asks.map(row => row.area)])].sort((a,b) => a-b);
@@ -109,6 +121,9 @@ export default function AptMarketPrices({ id, preferredArea, marketOnly }: { id:
     {history.layoutSource && <a className="mt-2 block text-xs text-blue-800 underline" href={history.layoutSource} target="_blank" rel="noreferrer">{history.layoutLabel ?? '공식 단지배치도'}</a>}
   </section> : null;
   if (rightsPanel && history && !history.rows.length) return rightsPanel;
+  if (history && !history.rows.length && !history.asks.length && !history.historySource && history.historyNote) {
+    return <p className="mt-3 border-t pt-2 text-sm text-slate-600">{history.historyNote}</p>;
+  }
 
   return <section aria-label="평형별 매매 시세" className="mt-4 border-t border-slate-200 pt-3">
     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -144,7 +159,10 @@ export default function AptMarketPrices({ id, preferredArea, marketOnly }: { id:
           className="rounded border border-slate-200 px-2 py-1 text-xs aria-pressed:bg-blue-50 aria-pressed:text-blue-800">{value/12}년</button>)}
       </div>
     </div>
-    {history?.officialSince && !history.hideMarketCoverage && <p className="mt-2 text-xs text-slate-600">국토부 일반 매매 · {history.officialSince}~{history.officialThrough}</p>}
+    {history?.officialSince && history.officialThrough && !history.hideMarketCoverage && <p className="mt-2 text-xs text-slate-600">
+      {sourceLabel} 일반 매매 · {marketOnly && history.officialSince < start ? start : history.officialSince}
+      {history.officialSince !== history.officialThrough && <>~{history.officialThrough}</>}
+    </p>}
     {error && <p role="status" className="mt-2 text-xs text-amber-800">실거래 이력을 불러오지 못했습니다.</p>}
     {!error && !history && <p role="status" className="mt-2 text-xs text-slate-600">실거래 이력을 불러오는 중입니다.</p>}
     {history?.historyNote && <p className="mt-1 text-xs text-slate-600">{history.historyNote}</p>}

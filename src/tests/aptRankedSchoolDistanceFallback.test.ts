@@ -6,7 +6,7 @@ import seed from '../housing/aptRankedSchoolDistanceFallback.20261221.json';
 
 test('school proximity fallbacks change the exact eligible school axis only, never a legal assignment',()=>{
   const rows=aptCatalogMarketDirectory(new Date('2026-12-21T22:57:00+09:00'));
-  assert.equal(rows.length,253);
+  assert.equal(rows.length,255);
   assert.equal(Object.keys(seed.rows).length,48);
   const fallback=rows.filter(r=>r.grades[5].schoolDistanceReference);
   assert.equal(fallback.length,48);

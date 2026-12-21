@@ -70,7 +70,7 @@ test('all registered plans and floors have readable canonical assets', () => {
   const prefix = '/assets/plans';
   const files = new Set(readdirSync(root, { recursive: true, withFileTypes: true })
     .filter(entry => entry.isFile())
-    .map(entry => '/' + path.relative(root, path.join(entry.parentPath, entry.name))));
+    .map(entry => '/' + path.relative(root, path.join(entry.parentPath, entry.name)).split(path.sep).join('/')));
   for (const file of files) {
     assert.match(file, /^\/[A-Za-z0-9]+\/[a-z0-9-]+\.webp$/);
   }

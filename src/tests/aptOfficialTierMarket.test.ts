@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import reviewedTierLinks from '../housing/apt-map-outlines/market-reviewed-dec20-tier-links.json';
+import reviewedSingilMarket from '../housing/apt-map-outlines/market-reviewed-dec21-singil.json';
 import bundangHaanReview from '../housing/aptTierBundangHaanReview.json';
 import stationReviewsDec21 from '../housing/aptTierRepresentativeReviewDec21.json';
+import { aptMapRadar } from '../housing/aptMapRadar';
 import { aptCatalogMarketDirectory, aptCatalogMarketHistory, aptCatalogMarketTierLink, aptVerifiedRightsProjectLink, cleanKnownAptOutlineOverlap, officialAptTierBoundary } from '../housing/aptOfficialTierMarket';
 test('verified Jamwon boundaries preserve the existing two tier reference identities', () => {
   for(const [name,coords] of [
@@ -25,7 +27,7 @@ test('map-only identities link to source-matched transaction history, not the ex
     assert.equal(aptCatalogMarketHistory(known.id)?.rows.length,expected);
   }
   const records=aptCatalogMarketDirectory();
-  const addedIds = new Set([...Object.keys(reviewedTierLinks), ...stationReviewsDec21.filter(row => row.market).map(row => row.id)]);
+  const addedIds = new Set([...Object.keys(reviewedTierLinks), ...Object.keys(reviewedSingilMarket), ...stationReviewsDec21.filter(row => row.market).map(row => row.id)]);
   assert.equal(records.length,226 + addedIds.size);
   assert.equal(records.filter(value=>!addedIds.has(value.id))
     .reduce((n,value)=>n+(aptCatalogMarketHistory(value.id)?.rows.length ?? 0),0),7237);
@@ -44,6 +46,37 @@ test('reviewed station market links have a map boundary and exact sale history',
     assert.deepEqual(item.coordinates, review.coordinates);
     assert.equal(item.homes, review.homes);
     assert.deepEqual(aptCatalogMarketHistory(review.id)?.rows, review.sales);
+  }
+});
+
+test('reviewed Singil lots publish the original catalog identities with their own details and access scores', () => {
+  const directory = aptCatalogMarketDirectory(new Date('2026-12-21T22:57:00+09:00'));
+  const expected = [
+    ['catalog-289ff5840cda5666c64a1055', '래미안프레비뉴', 949, 442, 5, 55.38, 74, ['2026-11-21', 84.98, 172400, 5]],
+    ['catalog-410424ccc78d87c38cedaa58', '신길센트럴아이파크', 612, 426, 4, 14.60, 62, ['2026-10-17', 84.98, 176000, 9]],
+  ] as const;
+  for (const [id, name, homes, building, exit, schoolMetres, sales, latestSale] of expected) {
+    const matches = directory.filter(item => item.name === name);
+    assert.equal(matches.length, 1, name);
+    const [item] = matches;
+    assert.equal(item.id, id);
+    assert.equal(item.homes, homes);
+    assert.equal(item.address, `서울특별시 영등포구 가마산로 ${building}`);
+    assert.ok(item.details?.parkingPerHome);
+    assert.equal(item.outlineSource, 'seoul_kras');
+    assert.match(item.outlineReference ?? '', /kras\.seoul\.go\.kr/);
+    const ring = item.outline?.[0][0];
+    assert.ok(ring && ring.length > 20);
+    assert.deepEqual(ring[0], ring.at(-1));
+    const radar = aptMapRadar(item, 2026);
+    assert.equal(radar[1].score, 6);
+    assert.match(radar[1].label ?? '', new RegExp(`^신풍역 ${exit}번 출입구`));
+    assert.equal(radar[5].score, 8);
+    assert.equal(radar[5].schoolDistanceMetres, schoolMetres);
+    assert.match(radar[5].label ?? '', /^서울대영초등학교 · 공동 학교부지 경계/);
+    const history = aptCatalogMarketHistory(id);
+    assert.equal(history?.rows.length, sales);
+    assert.deepEqual(history?.rows.at(-1), latestSale);
   }
 });
 

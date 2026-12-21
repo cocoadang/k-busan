@@ -1,4 +1,5 @@
 import { aptRoadAddressFields } from './aptRoadAddressEvidence';
+import { aptUnifiedCatalogDirectory, completeAptGrades } from './aptUnifiedCatalog';
 import { reviewedAnsanMapReference } from './aptAnsanMapReference';
 import { reviewedPajuGoyangMapReference } from './aptPajuGoyangMapReference';
 import { reviewedAnsanHwaseongMapReference } from './aptAnsanHwaseongMapReference';
@@ -573,7 +574,8 @@ function aptPublicComplex(complex: Omit<Complex, 'seedSalesJson'>) {
     ...(livingArea ? { livingArea } : {}),
     ...(coordinates ? { coordinates } : {}),
     details: { ...complex.details, ...official, rentalShare: official.rentalShare ?? complex.details?.rentalShare },
-    grades: scoreAptLocation(fullGrades, homes, age),
+    unifiedGrades: true,
+    grades: completeAptGrades(complex.id, scoreAptLocation(fullGrades, homes, age)),
   };
 }
 
@@ -640,15 +642,33 @@ export async function collectAptSalesForOperation(db = firestore()) {
 // The map's exact catalog sidecar shares the ordinary-sale history, not its
 // price-per-m² peak pins or separate pre-sale rights. Existing loaded month
 // snapshots supply cancellation and explicit unresolved-identity evidence.
-export function catalogAptSearchSidecar(
+type CatalogSearchCandidate = {
+  id: string;
+  name: string;
+  grades: AptLocationGrade[];
+  details?: { rentalShare?: number };
+  outline?: AptOutline;
+  outlineSource?: AptOutlineSource;
+  outlineReference?: string;
+};
+
+export function catalogAptSearchSidecar<T extends CatalogSearchCandidate = ReturnType<typeof aptCatalogMarketDirectory>[number]>(
   existingIds:ReadonlySet<string>, selectedMonths:ReadonlySet<string>, through:string,
   archives:ReadonlyMap<string,{sales:Record<string,Sale[]>;cancelled:Record<string,string[]>}>,
-  reports:Iterable<{month:string;sales:Record<string,Sale[]>;cancelled:Record<string,string[]>;unresolved?:string[]}>,
+  reports:Iterable<{month:string;sales:Record<string,Sale[]>;cancelled:Record<string,string[]>;direct?:Record<string,string[]>;unresolved?:string[]}>,
+  candidates?: readonly T[],
 ) {
-  const directory=aptCatalogMarketDirectory().flatMap(({outline:_outline,outlineSource:_source,outlineReference:_reference,...complex})=>
-    existingIds.has(complex.id)?[]:[complex]);
-  const catalogIds=new Set(directory.map(row=>row.id));
-  const cancelled=new Map<string,Set<string>>();
+  const catalogIds = new Set<string>();
+  const sourceDirectory: readonly (T | ReturnType<typeof aptCatalogMarketDirectory>[number])[] =
+    candidates ?? aptCatalogMarketDirectory();
+  const directory = sourceDirectory.flatMap(
+    ({outline: _outline, outlineSource: _source, outlineReference: _reference, ...complex}) => {
+      if (existingIds.has(complex.id) || catalogIds.has(complex.id)) return [];
+      catalogIds.add(complex.id);
+      return [complex];
+    },
+  );
+  const excluded=new Map<string,Set<string>>();
   const unresolved=new Map<string,Set<string>>();
   const additional=new Map<string,Sale[]>();
   const addSales=(source:Record<string,Sale[]>)=>{
@@ -659,17 +679,18 @@ export function catalogAptSearchSidecar(
       additional.set(id,sales);
     }
   };
-  const addCancelled=(source:Record<string,string[]>)=>{
+  const addExclusions=(source:Record<string,string[]>)=>{
     for(const [id,keys] of Object.entries(source)) {
       if(!catalogIds.has(id))continue;
-      const set=cancelled.get(id)??new Set<string>();
+      const set=excluded.get(id)??new Set<string>();
       for(const key of keys)set.add(key);
-      cancelled.set(id,set);
+      excluded.set(id,set);
     }
   };
-  for(const archive of archives.values()) { addCancelled(archive.cancelled); addSales(archive.sales); }
+  for(const archive of archives.values()) { addExclusions(archive.cancelled); addSales(archive.sales); }
   for(const report of reports) {
-    addCancelled(report.cancelled);
+    addExclusions(report.cancelled);
+    if (report.direct) addExclusions(report.direct);
     addSales(report.sales);
     for(const id of report.unresolved??[]) {
       if(!catalogIds.has(id))continue;
@@ -688,17 +709,30 @@ export function catalogAptSearchSidecar(
     officialHomes,catalogHomes,source:'https://openapt.seoul.go.kr/openApt/index.do?aptCode='+id,
   }]));
   for(const {id,details} of directory) {
-    if(Object.hasOwn(identityHolds,id)||details?.rentalShare===100)continue;
-    const candidates=[...(aptCatalogMarketHistory(id)?.rows??[]),...(additional.get(id)??[])];
-    const rows=[...new Map(candidates.map(row=>[row.join('|'),row])).values()].filter(row=>
-      /^\d{4}-\d{2}-\d{2}$/.test(row[0]) && row[0]<=through
-      && Number.isFinite(row[1]) && row[1]>0 && Number.isSafeInteger(row[2]) && row[2]>0 && Number.isSafeInteger(row[3])
-      && !cancelled.get(id)?.has(row.join('|'))
-      && !unresolved.get(id)?.has(row[0].slice(0,7).replace('-','')));
-    if(rows.length)recordedSaleIds.push(id);
-    const recent=rows.filter(row=>selectedMonths.has(row[0].slice(0,7).replace('-','')));
+    if (Object.hasOwn(identityHolds,id) || entirelyRental({id,details})) continue;
+    const history = aptCatalogMarketHistory(id)?.rows ?? [];
+    const loaded = additional.get(id) ?? [];
+    if (!history.length && !loaded.length) continue;
+    const rejected = excluded.get(id);
+    const heldMonths = unresolved.get(id);
+    const seen = new Set<string>();
+    const recent: Sale[] = [];
+    const older: Sale[] = [];
+    for (const row of [...history, ...loaded]) {
+      const [date, area, price, floor] = row;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > through || !Number.isFinite(area) || area <= 0 ||
+          !Number.isSafeInteger(price) || price <= 0 || !Number.isSafeInteger(floor)) continue;
+      const key = row.join('|');
+      const month = date.slice(0, 7).replace('-', '');
+      if (seen.has(key) || rejected?.has(key) || heldMonths?.has(month)) continue;
+      seen.add(key);
+      if (selectedMonths.has(month)) recent.push(row);
+      else older.push(row);
+    }
+    if (!seen.size) continue;
+    recordedSaleIds.push(id);
     if(recent.length)prices[id]=recent;
-    const fallback=latestOlderAptSearchSale(id,recent,()=>rows.filter(row=>!selectedMonths.has(row[0].slice(0,7).replace('-',''))));
+    const fallback=latestOlderAptSearchSale(id,recent,()=>older);
     if(fallback)fallbackPrices[id]=fallback;
   }
   return {directory,prices,fallbackPrices,recordedSaleIds,identityHolds};
@@ -793,7 +827,7 @@ export function createAptSearchHandler(): RequestHandler {
           expectedDistrictMonths: districts.size * recent.length, latestContractDate, latestApiSyncAt,
           retainedMonths: months.filter(month => !recent.includes(month)), directory, prices, fallbackPrices, fallbackPriceEvidence,
           mapSearch: catalogAptSearchSidecar(new Set(directory.map(complex=>complex.id)), searchMonths,
-            new Date(now + 9*3_600_000).toISOString().slice(0,10), official, live.values()) };
+            new Date(now + 9*3_600_000).toISOString().slice(0,10), official, live.values(), aptUnifiedCatalogDirectory(new Date(now))) };
       })();
       cache = { key, until: Date.now() + 60_000, value };
       void value.catch(() => { if (cache?.value === value) cache = undefined; });

@@ -24,7 +24,7 @@ import { aptComplexGroup, aptDisplayName } from '../../../src/housing/aptComplex
 import { mixedTenureOwnershipId, mixedTenureHouseholds } from '../../../src/housing/aptMixedTenure';
 import 'leaflet/dist/leaflet.css';
 import './aptPinPreview.css';
-import { ApartmentFacts, aptCompletionYearLabel, LocationRadar, CatalogJointSchoolNote, SchoolEnrollmentNote, RepresentativeSchoolDetail, type Complex } from './ApartmentBudgetSearch';
+import { ApartmentFacts, aptCompletionYearLabel, LocationRadar, LocationScoreEvidence, CatalogJointSchoolNote, SchoolEnrollmentNote, RepresentativeSchoolDetail, type Complex } from './ApartmentBudgetSearch';
 import { aptRentalMapLabel, type RentalMapLabel } from '../../../src/housing/aptRentalMap';
 import AptMarketPrices from './AptMarketPrices';
 import { RaemianSurFloorPlans } from './RaemianSurFloorPlans';
@@ -265,8 +265,8 @@ function ComplexMap({ complexes, selected, onSelect, peaks, preserveViewport, on
   </div>;
 }
 
-function MarketDetails({ complex, preferredArea, facts, catalogOnly, catalogMarketAvailable, catalogMarketState, terrain, school, plannedMoveIn, access, verifiedParcel }: {
-  complex: Complex; preferredArea: number | null; facts?: AptCatalogFacts; catalogOnly?: boolean; catalogMarketAvailable?: boolean; catalogMarketState?: 'loading' | 'unavailable' | 'ready'; terrain?: AptLocationGrade; school?: AptCatalogMapExtras[1]; plannedMoveIn?: AptCatalogMapExtras[3]; access?: AptHexAccess; verifiedParcel?: CorrectedAptParcel;
+function MarketDetails({ complex, preferredArea, facts, catalogOnly, catalogMarketAvailable, catalogMarketState, terrain, school, assignedSchool, plannedMoveIn, access, verifiedParcel }: {
+  complex: Complex; preferredArea: number | null; facts?: AptCatalogFacts; catalogOnly?: boolean; catalogMarketAvailable?: boolean; catalogMarketState?: 'loading' | 'unavailable' | 'ready'; terrain?: AptLocationGrade; school?: AptCatalogMapExtras[1]; assignedSchool?: AptCatalogMapExtras[2]; plannedMoveIn?: AptCatalogMapExtras[3]; access?: AptHexAccess; verifiedParcel?: CorrectedAptParcel;
 }) {
   const groupName = aptComplexGroup(complex.id);
   const name = aptDisplayName(complex);
@@ -278,6 +278,8 @@ function MarketDetails({ complex, preferredArea, facts, catalogOnly, catalogMark
   const kstYear = Number(new Intl.DateTimeFormat('en', { year:'numeric',timeZone:'Asia/Seoul' }).format(now));
   const mixed = mixedTenureHouseholds(complex.id);
   const displayGrades = aptMapRadar(complex, kstYear, { facts, terrain, school, access, asOf:now });
+  const showAssignedSchool = assignedSchool && readAptLocationScore(displayGrades[5]) === null &&
+    !complex.reviewedSchoolAssignment && !complex.schoolEnrollment2027 && !complex.catalogJointSchool2027;
   return <article className="rounded-xl border border-slate-200 bg-white p-4" aria-labelledby="market-complex">
     <h2 id="market-complex" className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 pr-10 text-lg font-bold">
       <span className="min-w-0 truncate" title={name}>{name}</span>
@@ -296,6 +298,8 @@ function MarketDetails({ complex, preferredArea, facts, catalogOnly, catalogMark
     {aptMapDisplaysSchoolNotice(complex.schoolEnrollment2027,complex.marketOnly) &&
       <SchoolEnrollmentNote notice={complex.schoolEnrollment2027} representative={displayGrades[5]} />}
     <RepresentativeSchoolDetail grade={displayGrades[5]} notice={complex.schoolEnrollment2027} reviewed={complex.reviewedSchoolAssignment} />
+    <LocationScoreEvidence grades={displayGrades} />
+    {showAssignedSchool && <p className="mt-1 text-xs text-slate-600">배정 초등학교 {assignedSchool} · 거리 미확인</p>}
     {construction && <p className="mt-1 text-xs text-slate-600"><a className="underline" href={construction.reference}>{construction.label}</a> · 계획 기준</p>}
     {!hasAptReviewedConstruction(complex.id) && plannedMoveIn && !approvalDate && <p className="mt-1 text-xs text-slate-600"><a className="underline" href={plannedMoveIn[1]}>{plannedMoveIn[0]} 입주 예정</a> · 사용승인 전</p>}
     {floorPlanNames.has(complex.name) && <RaemianSurFloorPlans name={complex.name}
@@ -375,7 +379,11 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
     }).catch(()=>{});
     return ()=>{current=false;};
   }, []);
-  const visibleDirectory = useMemo(() => [...(feed?.directory ?? []),...extraDirectory].map(complex => {
+  // The complete search directory also contains viewport-loaded tiles.
+  // Keep their grades by ID, but let the viewport manage their pins.
+  const tiledDirectory = useMemo(() => new Map(extraDirectory.filter(row=>row.catalogTile)
+    .map(row=>[row.id,row] as const)),[extraDirectory]);
+  const visibleDirectory = useMemo(() => [...(feed?.directory ?? []),...extraDirectory.filter(row=>!row.catalogTile)].map(complex => {
     const correction=parcelCorrections[complex.id];
     if (correction) return {...complex,...aptParcelCorrectionAddress(complex,correction[0]),
       ...(correction[1] ? {coordinates:correction[1],outline:undefined,outlineSource:undefined} : {outline:[],outlineSource:undefined})};
@@ -511,17 +519,20 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
     return ()=>{current=false;};
   },[selectedId]);
   const liveSelection = visibleDirectory.find(complex => complex.id === selectedId);
+  const tileSelection = selectedId ? tiledDirectory.get(selectedId) : undefined;
+  const selectionForBoundary = liveSelection ?? tileSelection;
   const [boundTile, setBoundTile] = useState<{ row: CatalogBoundary; coordinates: [number, number] }>();
   useEffect(() => {
-    if (!liveSelection || liveSelection.outline?.length || !usablePoint(liveSelection) ||
-        parcelCorrections[liveSelection.id]?.[1] === null || !auditedTileBoundaryIds.has(liveSelection.id) || (shape?.[0] === liveSelection.id && shape[4].length)) return;
+    const row = selectionForBoundary;
+    if (!row || row.outline?.length || !usablePoint(row) ||
+        parcelCorrections[row.id]?.[1] === null || (!row.catalogTile && !auditedTileBoundaryIds.has(row.id)) || (shape?.[0] === row.id && shape[4].length)) return;
     let current = true;
-    const coordinates = liveSelection.coordinates;
-    void catalogBoundaryRecordForSelection(liveSelection.id, coordinates).then(row => {
+    const coordinates = row.coordinates;
+    void catalogBoundaryRecordForSelection(row.id, coordinates).then(row => {
       if (current && row) setBoundTile({ row, coordinates });
     });
     return () => { current = false; };
-  }, [liveSelection, shape, parcelCorrections]);
+  }, [selectionForBoundary, shape, parcelCorrections]);
   const [terrainResult,setTerrainResult] = useState<{id:string;grade?:AptLocationGrade}>();
   useEffect(() => {
     if (!selectedId) return;
@@ -551,7 +562,14 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
   const match = catalogResult?.id === selectedId ? catalogResult : undefined;
   const facts = match?.facts;
   const selectedParcel = selectedId ? parcelCorrections[selectedId] : undefined;
-  const catalogSelection = useMemo<Complex | undefined>(() => selectedId && facts ? {
+  const catalogSelection = useMemo<Complex | undefined>(() => {
+    if (tileSelection) {
+      const feature = shape?.[0] === tileSelection.id ? shape :
+        boundTile?.row[0] === tileSelection.id ? boundTile.row : undefined;
+      const outline = feature?.[4] ?? officialPoint?.[6] ?? [];
+      return {...tileSelection,outline,...(outline.length ? {outlineSource:feature?.[5] ?? officialPoint?.[7] ?? 'vworld' as const} : {})};
+    }
+    return !extraLoading && selectedId && facts ? {
     id:selectedId, name:facts[0], address:selectedParcel?.[0] ?? facts[1], region:facts[2], district:facts[3],
     dong:facts[4], homes:facts[5] ?? 0, approvalDate:facts[6], marketOnly:true, grades:[],
     ...(shape?.[0] === selectedId
@@ -560,7 +578,8 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
       : officialPoint
         ? {coordinates:[officialPoint[1],officialPoint[2]],outline:officialPoint[6] ?? [],...(officialPoint[6]?.length ? {outlineSource:officialPoint[7] ?? 'vworld' as const} : {}),...(officialPoint[3] ? {details:{rentalShare:100}} : {})}
         : selectedParcel?.[1] ? {coordinates:selectedParcel[1]} : supplementalMapData ? {coordinates:supplementalMapData[0]} : {}),
-  } : undefined, [selectedId, facts, shape, supplementalMapData, selectedParcel, officialPoint]);
+    } : undefined;
+  }, [selectedId, facts, shape, supplementalMapData, selectedParcel, officialPoint, tileSelection, boundTile, extraLoading]);
   const selected = useMemo(() => {
     if (!liveSelection || liveSelection.outline?.length) return liveSelection ?? catalogSelection;
     const audited = auditedTileBoundaryIds.has(liveSelection.id);
@@ -603,7 +622,9 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
         schoolName={previewMatchesSelection ? confirmedPreviewSchool : undefined} /></Fragment>}
       {selected && detailOpen && <Fragment key={selected.id}>
         <MarketDetailSheet onClose={closeDetails}>
-          <MarketDetails complex={selected} preferredArea={preferredArea ?? peaks[selected.id]?.area} facts={facts} catalogOnly={!liveSelection} catalogMarketAvailable={officialPoint?.[4] === true || (mapExtras?.id === selectedId && mapExtras?.verifiedMarket === true)} school={supplementalMapData?.[1]} plannedMoveIn={supplementalMapData?.[3]} access={mapExtras?.id === selectedId ? mapExtras?.access : undefined} verifiedParcel={selectedParcel} terrain={terrainResult?.id === selectedId ? terrainResult?.grade : undefined} catalogMarketState={extraLoading ? 'loading' : extraFailed ? 'unavailable' : 'ready'} />
+          <MarketDetails complex={selected} preferredArea={preferredArea ?? peaks[selected.id]?.area} facts={facts} catalogOnly={!liveSelection} catalogMarketAvailable={officialPoint?.[4] === true || (mapExtras?.id === selectedId && mapExtras?.verifiedMarket === true)} school={supplementalMapData?.[1]}
+            assignedSchool={supplementalMapData?.[2] ?? officialPoint?.[5]} plannedMoveIn={supplementalMapData?.[3]} access={selectedAccess} verifiedParcel={selectedParcel}
+            terrain={selectedTerrain} catalogMarketState={extraLoading ? 'loading' : extraFailed ? 'unavailable' : 'ready'} />
         </MarketDetailSheet>
       </Fragment>}
     </div>}

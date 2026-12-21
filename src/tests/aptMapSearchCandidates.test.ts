@@ -1,9 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { aptCatalogMarketDirectory } from '../housing/aptOfficialTierMarket';
+import { aptCatalogMarketDirectory, aptCatalogMarketHistory, aptCatalogSavedMarketRows } from '../housing/aptOfficialTierMarket';
 import { catalogAptSearchSidecar } from '../housing/aptIndependentSearch';
 import { appendAptMapSearchCandidates, findAptMatches, type AptMapSearchFeed } from '../housing/aptSearchMatches';
 import type { Sale } from '../housing/aptBudgetSales';
+import addressCoverage from '../housing/aptCatalogAddressCoverage.json';
+import seoulAddressCoverage from '../housing/aptCatalogSeoulAddressCoverage.json';
+import tierAddressCoverage from '../housing/aptCatalogTierAddressCoverage.json';
+import addressHistory from '../housing/aptCatalogAddressHistory.20261222.json';
 
 const grades=Array.from({length:6},()=>({grade:4,score:8,source:'https://example.org/source'}));
 const row=(id:string)=>({id,name:id,grades});
@@ -42,6 +46,63 @@ test('an explicitly scored zero is usable brand evidence without display-label m
   });
   assert.deepEqual(joined.feed?.directory.map(entry=>entry.id), ['brand-zero']);
   assert.deepEqual(joined.unranked.map(entry=>entry.missingAxes), [[0]]);
+});
+
+test('expanded catalog preserves primary ids, rejects rental and unresolved sales and uses verified older prices', () => {
+  const recent = 'catalog-1ff36fe6891855d98d00d206';
+  const older = 'catalog-af9c224ba32aaa4246404673';
+  const saved:Sale = ['2026-11-16',59.87,22700,23];
+  const direct = sale(70000);
+  const feed = catalogAptSearchSidecar(new Set(['original']), new Set(['202611','202612']), '2026-12-20',
+    new Map(), [{ month:'202612', cancelled:{}, direct:{direct:[direct.join('|')]}, unresolved:['pending'],
+      sales:{ [recent]:[saved], original:[direct], direct:[direct], pending:[direct], rental:[direct], A14276311:[direct] } }],
+    [row('original'),row(recent),row(recent),row(older),row('direct'),row('pending'),
+      {...row('rental'),details:{rentalShare:100}},row('A14276311')]);
+  assert.equal(feed.directory.length,6);
+  assert.deepEqual(feed.recordedSaleIds,[recent,older]);
+  assert.equal(feed.prices[recent].filter(r=>r.join('|')===saved.join('|')).length,1);
+  assert.deepEqual(Object.keys(feed.prices),[recent]);
+  assert.deepEqual(feed.fallbackPrices,{ [older]:['2026-03-19',59.9809,28000,7] });
+});
+
+test('corrected parcels share verified ordinary sales across map detail, pins and budget search', () => {
+  const singil = 'catalog-609352d201f7058ecaa71f58';
+  const uiwang = 'catalog-bb4427a634276b1c1e65d455';
+  const unverified = 'catalog-86423c50fab254ce4102778e';
+  const feed = catalogAptSearchSidecar(new Set(),new Set(['202611','202612']),'2026-12-22',new Map(),[],
+    [row(singil),row(uiwang),row(unverified)]);
+  for (const id of [singil,uiwang]) {
+    const history = aptCatalogMarketHistory(id)!;
+    assert.deepEqual(history.rows,aptCatalogSavedMarketRows[id]);
+    assert.deepEqual(feed.prices[id],history.rows.filter(([date])=>date>='2026-11-01'));
+  }
+  assert.ok(aptCatalogMarketHistory(singil)?.historySource?.startsWith('https://land.seoul.go.kr/'));
+  assert.ok(feed.prices[singil].some(r=>r.join('|')==='2026-11-07|59.687|150000|20'));
+  assert.ok(feed.prices[uiwang].some(r=>r.join('|')==='2026-12-01|59.995|64000|4'));
+  assert.ok(!feed.prices[uiwang].some(r=>r.join('|')==='2026-11-26|74.9106|75000|10'));
+  assert.deepEqual(aptCatalogMarketHistory(unverified)?.rows,[]);
+  assert.deepEqual(feed.recordedSaleIds,[singil,uiwang]);
+  assert.equal(aptCatalogMarketHistory('catalog-000000000000000000000000'),undefined);
+});
+
+test('new official addresses never borrow a price when their own ordinary sale archive is absent', () => {
+  const registered = {...addressCoverage,...seoulAddressCoverage,...tierAddressCoverage};
+  for (const [id,record] of Object.entries(registered)) {
+    const history = aptCatalogMarketHistory(id);
+    assert.ok(history,id);
+    if ('rental' in record && record.rental || !Object.hasOwn(addressHistory,id)) {
+      assert.deepEqual(history.rows,[],id);
+      assert.equal(history.historySource,null,id);
+      continue;
+    }
+    const keys = history.rows.map(sale=>sale.join('|'));
+    assert.equal(new Set(keys).size,keys.length,id);
+    assert.ok(keys.length>0,id);
+    assert.equal(history.officialThrough,history.rows[0][0],id);
+    assert.equal(history.officialSince,history.rows.at(-1)?.[0],id);
+    assert.ok(!history.rightsRows?.length && !history.asks.length,id);
+  }
+  for (const id of Object.keys(addressHistory)) assert.ok(Object.hasOwn(registered,id),id);
 });
 
 test('bulk map candidate feed matches exact map directory and never counts cancelled or future contracts',()=>{

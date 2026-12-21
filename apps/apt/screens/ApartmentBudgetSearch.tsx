@@ -19,7 +19,7 @@ import { mixedTenureHouseholds, usesMixedTenureResidentialRegister } from '../..
 import { aptDisplayName } from '../../../src/housing/aptComplexNames';
 
 type Grades = AptLocationGrade[];
-export type Complex = { catalogJointSchool2027?: AptCatalogJointSchool2027; schoolEnrollment2027?: AptSchoolEnrollmentNotice; reviewedSchoolAssignment?: AptReviewedSchoolAssignment; marketOnly?: boolean; id: string; name: string; dong: string; district: string; region: string; livingArea?: string; homes: number; address: string; roadAddress?: string; roadAddressSource?: string; roadAddressBasis?: 'verified-building'; approvalDate?: string | null; coordinates?: [number, number]; routeEntrances?: [number, number][]; outline?: AptOutline; outlineSource?: AptOutlineSource; outlineReference?: string; unitTypes?: AptUnitType[]; details?: CardDetails; grades: Grades };
+export type Complex = { catalogTile?: boolean; unifiedGrades?: boolean; originalAddress?: string; catalogJointSchool2027?: AptCatalogJointSchool2027; schoolEnrollment2027?: AptSchoolEnrollmentNotice; reviewedSchoolAssignment?: AptReviewedSchoolAssignment; marketOnly?: boolean; id: string; name: string; dong: string; district: string; region: string; livingArea?: string; homes: number; address: string; roadAddress?: string; roadAddressSource?: string; roadAddressBasis?: 'verified-building'; approvalDate?: string | null; coordinates?: [number, number]; routeEntrances?: [number, number][]; outline?: AptOutline; outlineSource?: AptOutlineSource; outlineReference?: string; unitTypes?: AptUnitType[]; details?: CardDetails; grades: Grades };
 export type SearchFeed = AptSearchFeed<Complex> & { revision?: string; mapSearch?: AptMapSearchFeed<Complex> };
 type TierFeed = { revision: string; tiers: AptRecommendationTiers };
 const pageSize = 24;
@@ -136,7 +136,9 @@ export function RepresentativeSchoolDetail({ grade, notice, reviewed }: {
   const basis = grade.distanceBasis === 'center' ? '학교 중심점 기준, 통학로와 별개'
     : grade.distanceBasis === 'boundary' || /직선거리/.test(grade.label ?? '')
     ? '지도 경계 기준, 통학로와 별개' : /추정/.test(grade.label ?? '') ? '보행망 추정' : undefined;
-  const visible = <>{label}{metres && ` · ${metres}m`}</>;
+  const nearby = grade.schoolDistanceReference === 'nearby-school' && !label.includes('인근 학교 추정');
+  const visible = <>{label}{nearby && ' (인근 학교 추정)'}{metres && ` · ${metres}m`}
+    {grade.schoolDistanceReference === 'nearest-in-zone-options' && ' (통학구역 내 최단거리)'}</>;
   return <p className="mt-1 text-xs text-slate-600" aria-label={basis ? `대표 초등학교: ${basis}` : '대표 초등학교'} title={basis}>
     {grade.source ? <a href={grade.source} className="underline-offset-2 hover:underline">{visible}</a> : visible}
   </p>;
@@ -201,6 +203,26 @@ export function LocationRadar({ grades, compact = false, rankingAxes }: { grades
         })}
       </dl>}
   </div>;
+}
+
+export function LocationScoreEvidence({grades}:{grades:Grades}) {
+  return <details className="mt-2 text-xs text-slate-600">
+    <summary className="cursor-pointer font-semibold text-slate-700">점수 산정 근거</summary>
+    <dl className="mt-2 grid gap-2 rounded-lg bg-slate-50 p-3 leading-relaxed">
+      {grades.map(({label,summary,source},index)=>{
+        if (!label && !summary) return null;
+        const axis=locationGradeAxes[index][1];
+        return <div key={axis} className="grid grid-cols-[4rem_1fr] gap-1">
+          <dt className="font-semibold text-slate-800">{axis} 기준</dt>
+          <dd className="min-w-0 break-words">{label}
+            {summary && <p>{summary}</p>}
+            {source && /^https:\/\//.test(source) &&
+              <a className="text-blue-800 underline" href={source} target="_blank" rel="noopener noreferrer" aria-label={axis+' 근거 자료'}>자료 보기</a>}
+          </dd>
+        </div>;
+      })}
+    </dl>
+  </details>;
 }
 
 function SearchResultPrice({ area, price }: {area: number; price: number}) {
@@ -288,28 +310,34 @@ const mapSearchAxisLabels=['브랜드','역세권','세대수','연식','지형'
 
 export function MapSearchCandidates({rows,directory}:{rows:AptMapSearchCandidate<Complex>[];directory:Complex[]}) {
   const [lookup,setLookup]=useState('');
+  const [limits,setLimits]=useState<Record<string,number>>({});
+  const limit = (section:string) => limits[section] ?? pageSize;
+  const more = (section:string,total:number) => total > limit(section) &&
+    <button type="button" className="mt-2 rounded border px-3 py-2 text-sm font-medium text-blue-800"
+      onClick={()=>setLimits(current=>({...current,[section]:(current[section] ?? pageSize)+pageSize}))}>
+      더 보기 ({limit(section)} / {total})</button>;
   if(!directory.length)return null;
   const normalize=(value:string)=>value.toLowerCase().replace(/\s+/g,'');
   const term=normalize(lookup);
-  const found=term ? directory.filter(complex=>[complex.name,complex.address,complex.roadAddress ?? '',complex.id].some(value=>normalize(value).includes(term))) : [];
+  const found=term ? directory.filter(complex=>[complex.name,complex.address,complex.originalAddress ?? '',complex.roadAddress ?? '',complex.id].some(value=>normalize(value).includes(term))) : [];
   return <details className="mt-4 rounded-lg border border-slate-200 p-3">
-    <summary className="cursor-pointer text-sm font-semibold text-slate-900">전체 단지 · 지도 보기</summary>
+    <summary className="cursor-pointer text-sm font-semibold text-slate-900">전체 단지 · 지도 보기 <span className="text-xs font-normal text-slate-600">{directory.length.toLocaleString('ko-KR')}곳</span></summary>
     <label className="mt-3 grid gap-1 text-xs font-semibold">단지명 또는 주소
-      <input className="min-w-0 rounded-lg border border-slate-300 p-2.5 text-base" value={lookup} onChange={event=>setLookup(event.target.value)} />
+      <input className="min-w-0 rounded-lg border border-slate-300 p-2.5 text-base" value={lookup} onChange={event=>{setLookup(event.target.value); setLimits({});}} />
     </label>
-    {term ? (found.length ? <ul className="mt-2 grid gap-1 sm:grid-cols-2">
-      {found.map(complex=><li key={complex.id} className="min-w-0 border-t border-slate-100 px-1 py-2 text-xs">
+    {term ? (found.length ? <><ul className="mt-2 grid gap-1 sm:grid-cols-2">
+      {found.slice(0,limit('lookup')).map(complex=><li key={complex.id} className="min-w-0 border-t border-slate-100 px-1 py-2 text-xs">
         <a href={'/?view=map&complex='+encodeURIComponent(complex.id)} className="break-keep font-semibold text-blue-800 underline-offset-2 hover:underline">{complex.name} 지도 보기</a>
         <p className="break-words text-slate-600">{aptDisplayRoadAddress(complex)}</p>
       </li>)}
-    </ul> : <p className="mt-2 text-xs text-slate-600">이름이나 주소와 일치하는 단지가 없습니다.</p>) :
+    </ul>{more('lookup',found.length)}</> : <p className="mt-2 text-xs text-slate-600">이름이나 주소와 일치하는 단지가 없습니다.</p>) :
     <div className="mt-3 space-y-2">{mapCandidateSections.map(([reason,title])=>{
       const items=rows.filter(row=>row.reason===reason).sort((a,b)=>a.complex.name.localeCompare(b.complex.name,'ko'));
       if(!items.length)return null;
       return <details key={reason} className="rounded-lg border border-slate-200 p-3">
         <summary className="cursor-pointer text-sm font-semibold text-slate-900">{title} {items.length}곳</summary>
         <ul className="mt-2 grid gap-1 sm:grid-cols-2">
-          {items.map(({complex,listing,missingAxes,identityHold})=><li key={complex.id} className="min-w-0 border-t border-slate-100 px-1 py-2 text-xs">
+          {items.slice(0,limit(reason)).map(({complex,listing,missingAxes,identityHold})=><li key={complex.id} className="min-w-0 border-t border-slate-100 px-1 py-2 text-xs">
             <a href={'/?view=map&complex='+encodeURIComponent(complex.id)} className="break-keep font-semibold text-blue-800 underline-offset-2 hover:underline">
               {complex.name} <span className="font-normal">지도 보기</span>
             </a>
@@ -319,6 +347,7 @@ export function MapSearchCandidates({rows,directory}:{rows:AptMapSearchCandidate
             {listing&&<SearchResultPrice area={listing[1]} price={listing[2]} />}
           </li>)}
         </ul>
+        {more(reason,items.length)}
       </details>;
     })}</div>}
   </details>;
@@ -465,6 +494,8 @@ export default function ApartmentBudgetSearch() {
       {query && <div aria-live="polite">
         {loading ? <p role="status">저장된 단지와 실거래를 불러오고 있습니다.</p> : (
           <section aria-label="아파트 목록" className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+            {candidateCoverage?.feed && feed?.mapSearch && <MapSearchCandidates rows={candidateCoverage.unranked}
+              directory={[...candidateCoverage.feed.directory,...candidateCoverage.unranked.map(row=>row.complex)]} />}
             {salesError && feed && <p role="status" className="mt-1 text-sm text-amber-800">실거래 갱신에 실패해 직전에 불러온 자료를 표시합니다.</p>}
             {query.workplaces.length > 0 && networkError && !measured?.size && <p role="status" className="mt-1 text-sm text-amber-800">지하철 노선망을 불러오지 못해 확인된 항목으로 정렬했습니다. 다시 검색하면 재시도합니다.</p>}
             {!feed && <p role="alert" className="mt-2 text-sm text-red-700">내집 찾기 데이터를 불러오지 못했습니다. 잠시 후 다시 검색해 주세요.</p>}
@@ -487,8 +518,6 @@ export default function ApartmentBudgetSearch() {
               <button type="button" disabled={page === pageCount} onClick={() => setPage(page + 1)}
                 className="rounded border border-slate-300 px-3 py-1.5 disabled:opacity-40">다음</button>
             </nav>}
-            {candidateCoverage?.feed && feed?.mapSearch && <MapSearchCandidates rows={candidateCoverage.unranked}
-              directory={[...candidateCoverage.feed.directory,...candidateCoverage.unranked.map(row=>row.complex)]} />}
           </section>
         )}
       </div>}

@@ -4,6 +4,15 @@ import { aptBrandNameGrade } from '../housing/aptBrandNameGrade';
 import { aptCatalogLocationGrades } from '../housing/aptCatalogFacts';
 import { readAptLocationScore, scoreAptLocation } from '../housing/aptLocationScores';
 
+test('Dongjak trademark scores distinguish an older builder from an active builder outside the top 100', () => {
+  assert.equal(aptBrandNameGrade('성원상떼빌',undefined,undefined,'2001-10-01').score,1);
+  assert.equal(aptBrandNameGrade('성원상떼빌',undefined,undefined,'2020-10-01').score,0);
+  assert.equal(aptBrandNameGrade('동작상떼빌주상복합',undefined,'catalog-3b7333936d310ae4273acd33','2006-08-25').score,1);
+  const grade=aptBrandNameGrade('동작협성휴포레시그니처아파트');
+  assert.match(grade.label ?? '',/협성건설 · 288위/);
+  assert.equal(grade.score,0);
+});
+
 test('name-based brand uses existing contractor brackets, spacing, and specific names first', () => {
   const cases = [
     ['과천자이', 9, '자이 · GS건설'],

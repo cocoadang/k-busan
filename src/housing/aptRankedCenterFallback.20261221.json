@@ -1,5 +1,33 @@
 {
   "station": {
+    "catalog-289ff5840cda5666c64a1055": {
+      "address": "서울특별시 영등포구 가마산로 442",
+      "outlineSource": "seoul_kras",
+      "outlineHash": "d43972585a4e1c75cabe4edb3022565b609631cf20443a9be3c56b0ae725202d",
+      "metres": 419.0415,
+      "station": "신풍역",
+      "source": "https://data.seoul.go.kr/dataList/OA-22449/L/1/datasetView.do",
+      "exit": {
+        "ref": "5",
+        "node": 3401287155,
+        "version": 5,
+        "officialReference": "https://www.g2b.go.kr/pn/pnp/pnpe/UntyAtchFile/downloadFile.do?bidPbancNo=20241033511&bidPbancOrd=000&fileSeq=13&fileType=&prcmBsneSeCd=05#page=2"
+      }
+    },
+    "catalog-410424ccc78d87c38cedaa58": {
+      "address": "서울특별시 영등포구 가마산로 426",
+      "outlineSource": "seoul_kras",
+      "outlineHash": "3f552910757461c6c4ac8a3c791d42016e2bb3002ad3b87dd1b31a6fc4d001ce",
+      "metres": 489.7159,
+      "station": "신풍역",
+      "source": "https://data.seoul.go.kr/dataList/OA-22449/L/1/datasetView.do",
+      "exit": {
+        "ref": "4",
+        "node": 3401287157,
+        "version": 5,
+        "officialReference": "https://www.g2b.go.kr/pn/pnp/pnpe/UntyAtchFile/downloadFile.do?bidPbancNo=20241033511&bidPbancOrd=000&fileSeq=13&fileType=&prcmBsneSeCd=05#page=2"
+      }
+    },
     "A12009304": {
       "address": "서울특별시 서대문구 세검정로 134",
       "outlineSource": "osm",

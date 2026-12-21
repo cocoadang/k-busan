@@ -59,6 +59,7 @@ const patterns: readonly Pattern[] = [
   ['휴먼빌', '일신건영', 68, /휴먼빌|일신건영/],
   ['중앙하이츠', 'CA이앤씨', 79, /중앙하이츠|(?:ca|씨에이)이앤씨/],
   ['예미지', '금성백조주택', 81, /예미지|금성백조주택/],
+  ['협성휴포레', '협성건설', 288, /협성휴포레/],
 ];
 
 const consortiumAliases: Readonly<Record<string, string>> = {
@@ -143,6 +144,7 @@ const reviewedHistoricBuilders: Readonly<Partial<Record<string, readonly [owner:
   A15005603: ['삼성종합건설', '1984-04-14', seoulSource],
   A42984208: ['벽산건설,임광토건', '1999-08-30', 'https://www.hankyung.com/article/1997012201391'],
   'catalog-d51dfe7596fc8a2d9c2b8f44': ['삼성종합건설', '1984-04-14', seoulSource],
+  'catalog-f7ca9356bb861c72f4bb46be': ['우성건설', '1986-09-25', 'https://apt.koreacharts.com/apt/A15086007/contents.html'],
   'catalog-e27e9a39080b8bef84db75d6': ['벽산건설', '1994-02-12', 'https://kbland.kr/se/c/403'],
   'catalog-309a005c2789235afddf0b67': ['벽산건설', '2000-06-30', 'https://kbland.kr/se/c/3520'],
   'catalog-1e08d374f84863000993c321': ['벽산건설', '1996-02-17', 'https://idsd.co.kr/result/01_view.php?num=12'],
@@ -237,7 +239,8 @@ export function aptBrandNameGrade(name: string, registeredBuilders?: string | nu
     .reverse().map(pattern => [pattern[1], pattern])).values()];
   const namedScores = matches.map(([brand, owner, rank]) => ({
     owner, rank, result: scoreFor(owner, rank) ?? {
-      grade: rankGrade(rank), score: scoreAptContractorRank(rank), label: `${brand} · ${owner} · ${rank}위`, source,
+      grade: rankGrade(rank), score: scoreAptContractorRank(rank), label: `${brand} · ${owner} · ${rank}위`,
+      source: owner === '협성건설' ? 'https://www.cak.or.kr/download.do?uuid=3f3883eb-ff28-498a-b021-73cc2456ff9b.xlsx' : source,
     },
   }));
   for (const [owner] of legacyNames) {
@@ -279,6 +282,11 @@ export function aptBrandNameGrade(name: string, registeredBuilders?: string | nu
         label: `${owner} 시공 · ${rank}위`, source: kaptSource,
         summary: '등록 시공사의 2026년 시공능력평가 기준',
       };
+    }
+    // Match the former trademark and period, not today's namesake contractors.
+    if (year && year <= 2014 && (/성원상떼(?:빌|레이크뷰)/.test(compact) ||
+      (id === 'catalog-3b7333936d310ae4273acd33' && year === 2006 && /동작상떼빌/.test(compact)))) {
+      return {...adjustedBrand(1,'https://www.bizhankook.com/articles/2391.html'),label:'성원건설 · 옛 상떼 브랜드'};
     }
     const brandEvidence = (id ? reviewedFormerTrademarks[id] : undefined)
       ?? (/월드메르디앙/.test(compact) ? worldMeridianSource : undefined);

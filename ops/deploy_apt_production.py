@@ -477,6 +477,24 @@ def verify_official_school_zone_matches(rows, evidence):
     return published
 
 
+def verify_apt_hexagon_directory(search, map_directory, supplement):
+    """Check the entire public inventory, including sites without a comparable sale."""
+    map_rows = map_directory["directory"] + supplement["directory"]
+    search_rows = search["directory"] + search["mapSearch"]["directory"]
+    mapped = {row["id"]: row for row in map_rows}
+    searchable = {row["id"]: row for row in search_rows}
+    require(len(mapped) == len(map_rows) and len(searchable) == len(search_rows),
+            "Duplicate apartment ID in the map or search directory")
+    require(mapped.keys() == searchable.keys(), "Apt map and search coverage differ")
+    for key, row in mapped.items():
+        grades = row["grades"]
+        require(len(grades) == 6 and all(type(g.get("score")) in (int, float)
+                and 0 <= g["score"] <= 10 and not (g.get("pending") or "").startswith("경로 재확인 필요")
+                for g in grades), f"Missing or invalid public hexagon score for {key}")
+        require(grades == searchable[key]["grades"], f"Map and search grades differ for {key}")
+    print(f"Verified six map and search scores for all {len(mapped)} active complexes", flush=True)
+
+
 def verify(origin, expected_entries=None, *, verify_cdn=False):
     health = json.loads(read(origin, "/api/health"))
     require(health.get("status") == "ok" and health.get("firestoreReady") is True, "Apt health check failed")
@@ -1094,6 +1112,7 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
             require(bool(map_by_id[apt_id].get("outline")), f"Apt map boundary missing for {apt_id}")
         print(f"Verified {len(supplemental_ids & map_by_id.keys())} supplemental map boundaries", flush=True)
     catalog_ref = json.loads(read(origin, "/api/apt/catalog-market-directory"))
+    verify_apt_hexagon_directory(search, map_directory, catalog_ref)
     catalog_ids = {row["id"] for row in catalog_ref["directory"]}
     require(len(catalog_ids) >= 114 and "catalog-d9ab675f3ab0ee2acce2c16f" in catalog_ids
             and "catalog-5d74e47161b6e725d8e9cf50" in catalog_ids

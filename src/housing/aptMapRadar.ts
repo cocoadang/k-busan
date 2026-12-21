@@ -10,11 +10,13 @@ import { aptReviewedConstruction } from './aptReviewedConstruction';
 
 type RadarComplex = {
   id: string; name: string; homes: number; approvalDate?: string | null;
-  marketOnly?: boolean; grades: AptLocationGrade[];
+  marketOnly?: boolean; unifiedGrades?: boolean; grades: AptLocationGrade[];
 };
 export function aptMapRadar(complex: RadarComplex, year: number, options: {
   facts?: AptCatalogFacts; terrain?: AptLocationGrade; school?: AptCatalogMapExtras[1]; access?: AptHexAccess; asOf?: Date;
 } = {}): AptLocationGrade[] {
+  // A late tile or an older browser cache must not override the server's search scores.
+  if (complex.unifiedGrades && complex.grades.length === 6) return complex.grades;
   const { facts, terrain, school, access, asOf } = options;
   const base = complex.marketOnly
     ? aptCatalogLocationGrades(

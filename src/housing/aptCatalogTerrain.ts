@@ -35,9 +35,13 @@ function surveyAsset(file: string) {
   return pending;
 }
 
+export function aptReviewedTerrainGrade(id: string) {
+  return aptCatalogTerrainGrade(reviewedTerrain[id], copernicusSource);
+}
+
 export async function fetchAptMapTerrain(id: string): Promise<AptLocationGrade | undefined> {
   if (!/^(?:catalog-[a-f0-9]{24}|A\d{8})$/.test(id)) return undefined;
-  const reviewed = aptCatalogTerrainGrade(reviewedTerrain[id], copernicusSource);
+  const reviewed = aptReviewedTerrainGrade(id);
   if (reviewed) return reviewed;
   const [legacy, additions] = await Promise.allSettled([
     surveyAsset('seoul-survey-v1.json'),

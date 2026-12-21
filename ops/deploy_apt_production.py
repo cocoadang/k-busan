@@ -974,11 +974,26 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
             "Apt living-area relative price bands are incorrect")
     expected_seoul_refresh = {
         "방화": {"방화동성아파트", "방화4단지", "방화동부센트레빌"},
-        "자양": {"자양우성7차", "롯데캐슬 리버파크 시그니처"},
+        "자양": {"자양우성7차"},
         "장위": {"푸르지오 라디우스 파크"},
     }
     refresh_ranges = tier_map["months"][0] <= "202512" and tier_map["months"][-1] >= "202611"
     if refresh_ranges:
+        jayang = tier_rows["자양"]
+        jayang_representatives = jayang["rankedComparisons"]
+        seoul_refresh_path = regional_definition.parents[1] / "src/housing/aptTierSeoulRefresh.json"
+        seoul_exact = json.loads(seoul_refresh_path.read_text(encoding="utf-8"))["exactComparisons"]
+        riverpark = next(c for c in seoul_exact if c.get("kaptId") == "A10023099" and c["tier"] == "자양")
+        riverpark_sale = any(area >= 59 and price > 0 and floor > 0 and kind == 0
+                             and date[:7].replace("-", "") in tier_map["months"]
+                             for date, area, price, floor, kind in riverpark["rows"])
+        # The verified River Park comparison is outside the operating directory.
+        # A complete group may exclude it when its location breaks the 2 km limit.
+        require(any(c.get("id") == "A10023099" for c in jayang_representatives)
+                or (len(jayang_representatives) == 5 and jayang["candidateComplexes"] >= 6 and riverpark_sale
+                    and any(metres_between(c["coordinates"], riverpark["coordinates"]) > 2000
+                            for c in jayang_representatives)),
+                "Apt tier Jayang must retain its verified River Park Signature coverage")
         require(all(names.issubset({c["name"] for c in tier_rows[zone]["rankedComparisons"]})
                     for zone, names in expected_seoul_refresh.items())
                 and any(c.get("id") == "A10022859" and c.get("price", 0) >= 293159
@@ -1121,21 +1136,31 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     points = verified_point_index["points"]
     # Verified supplemental map entries can also open the detail view by ID.
     point_details = {key for key, point in points.items() if len(point) > 4 and point[4] is True}
-    detailed_complexes = map_by_id.keys() | by_catalog.keys() | point_details
+    market_backfill_ids = set(json.loads(read(origin, "/apt-catalog-market-backfill/20261209.json")))
+    detailed_complexes = map_by_id.keys() | by_catalog.keys() | point_details | market_backfill_ids
+    station_reviews = [record for filename in (
+        "aptStationTierReview.json", "aptRegionalTierReviewSeoul.json", "aptRegionalTierReviewGyeonggi.json",
+    ) for record in json.loads((review_dir.parent / filename).read_text(encoding="utf-8"))
+        if record["id"].startswith("catalog-")]
+    station_ids = {(record["area"], record["id"]): record for record in station_reviews}
+    station_identities = {(record["area"], record["name"], record["homes"], tuple(record["coordinates"])): record
+                          for record in station_reviews}
+    def reviewed_station(area, row):
+        link_id = row.get("id") or row.get("marketId")
+        return (station_ids.get((area, link_id)) if link_id else
+                station_identities.get((area, row["name"], row["homes"], tuple(row["coordinates"]))))
     missing_details = [
         (area, row["name"])
         for area, tier in tier_rows.items()
         if area not in additional_tiers
         for row in tier["rankedComparisons"]
-        if (row.get("id") or row.get("marketId")) not in detailed_complexes or not row.get("outline")
+        if not row.get("outline") or ((row.get("id") or row.get("marketId")) not in detailed_complexes
+                                      and not reviewed_station(area, row))
     ]
     require(not missing_details, f"Apt tier representatives missing a detail link or outline: {missing_details}")
     regional_archive = json.loads((review_dir.parent / "aptMetropolitanTierArchive.json").read_text(encoding="utf-8"))
     archived_outlines = json.loads((review_dir.parent / "aptMetropolitanTierCatalogOutlines.json").read_text(encoding="utf-8"))
     incheon_outlines = json.loads((review_dir / "metro-incheon-osm-20261221.json").read_text(encoding="utf-8"))
-    station_reviews = json.loads((review_dir.parent / "aptStationTierReview.json").read_text(encoding="utf-8"))
-    station_identities = {(record["area"], record["name"], record["homes"], tuple(record["coordinates"])): record
-                          for record in station_reviews if record["id"].startswith("catalog-")}
     archive_points = {}
     for _, _, key, name, *_ in regional_archive["rows"]:
         if key.startswith("reference:"):
@@ -1145,11 +1170,11 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
             archive_points.setdefault(identity, set()).add(record_id)
     require(tier_map["metropolitanArchiveSources"] == regional_archive["sources"],
             "Apt regional reference sources differ from the reviewed transaction archive")
-    for area in additional_tiers:
+    for area in sorted(additional_tiers.keys() | {record["area"] for record in station_reviews}):
         for row in tier_rows[area]["rankedComparisons"]:
             identity = (row["name"], row["homes"], tuple(row["coordinates"]))
             archived_ids = archive_points.get(identity, set())
-            station_review = station_identities.get((area, *identity))
+            station_review = reviewed_station(area, row)
             link_id = row.get("id") or row.get("marketId")
             map_link = row.get("mapPointUrl")
             if link_id:
@@ -1202,9 +1227,13 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
         ("신동탄", "A10028055", "osm"),
         ("신동탄", "A10027830", "osm"),
     ):
-        row = next(x for x in tier_rows[area]["rankedComparisons"] if (x.get("id") or x.get("marketId")) == apt_id)
+        row = next((x for x in tier_rows[area]["rankedComparisons"] if (x.get("id") or x.get("marketId")) == apt_id), None)
         record = map_by_id.get(apt_id) or by_catalog[apt_id]
-        require(row.get("outlineSource") == source and bool(row.get("outline"))
+        if row is None and apt_id == "A10023099":
+            require(record.get("outlineSource") == source and bool(record.get("outline")),
+                    "Jayang River Park Signature must retain its verified map outline")
+            continue
+        require(row and row.get("outlineSource") == source and bool(row.get("outline"))
                 and row["outline"] == record.get("outline") and not row.get("projectReference"),
                 f"December 10 detail link or outline did not verify: {apt_id}")
     seongsan = map_by_id["A12185004"]

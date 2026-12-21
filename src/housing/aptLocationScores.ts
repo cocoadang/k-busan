@@ -12,6 +12,7 @@ export type AptLocationGrade = {
   schoolProximity?: 'touch' | 'near-five' | 'near-five-road' | 'near-eight-reviewed' | 'near';
   distanceBasis?: "walk" | "boundary" | "boundary-touch" | "center";
   schoolDistanceMetres?: number;
+  schoolDistanceReference?: 'nearest-in-zone-options' | 'assumed-complex-outline' | 'nearby-school' | 'touching-geometry';
   stationDistanceMetres?: number;
   stationOfficialReference?: string;
 };
@@ -91,3 +92,4 @@ export function scoreAptLocation(grades: AptLocationGrade[], homes: number, age:
   ];
   return grades.map((metric, index) => ({ ...metric, score: scores[index] }));
 }
+

@@ -48,6 +48,7 @@ import { aptRankedOfficialSchoolExterior } from './aptRankedOfficialSchoolExteri
 import { aptRankedSchoolCenter, aptRankedStationCenter, aptRankedStationComplexCenter, type SchoolCenter, type StationCenter } from './aptRankedCenterFallback';
 import centerEvidence from './aptRankedCenterFallback.20261221.json';
 import { aptRankedConstructionGrade } from './aptReviewedConstruction';
+import { aptRankedSchoolDistanceFallback } from './aptRankedSchoolDistanceFallback';
 import { aptRankedUiwangSchoolNotice } from './aptRankedUiwangSchoolNotice';
 import recheckedSchoolBoundaries from './aptRankedSchoolBoundaryRecheck.20261221.odbl.json';
 import { aptRankedJointSchool, type JointSchoolPoints } from './aptRankedJointSchool';
@@ -182,6 +183,7 @@ export function aptCatalogMarketDirectory(now = new Date()) {
     const jointPoints = jointSchoolPoints as Readonly<Partial<Record<string, JointSchoolPoints>>>;
     grades[5] = aptRankedJointSchool(grades[5], { ...centerSite, id, homes, coordinates:value.coordinates },
       schoolEnrollment2027, catalogJointSchool2027, Object.hasOwn(jointPoints,id) ? jointPoints[id] : undefined, now);
+    grades[5] = aptRankedSchoolDistanceFallback(grades[5], {...centerSite,id,name:value.name,coordinates:value.coordinates}, schoolEnrollment2027, catalogJointSchool2027, now);
     return [{
       id,name:value.name,address:value.address,homes,coordinates:value.coordinates,
       ...addressFields,
@@ -241,3 +243,4 @@ export function cleanKnownAptOutlineOverlap(id:string,outline:AptOutline): AptOu
   const north=outline.filter(part=>part.every(ring=>ring.length>0 && ring.every(([lat])=>lat>37.604)));
   return south.length===1 && north.length===1 ? north : outline;
 }
+

@@ -27,6 +27,7 @@ export function aptMapRadar(complex: RadarComplex, year: number, options: {
   // complexes. A missing facts shard must not erase them during rendering.
   const grades = base.map((grade, i) => {
     const original = complex.grades[i];
+    if (i===5 && original?.schoolDistanceReference) return original;
     if (original && readAptLocationScore(grade) === null && readAptLocationScore(original) !== null) return original;
     return grade;
   });
@@ -47,7 +48,7 @@ export function aptMapRadar(complex: RadarComplex, year: number, options: {
     grades[5].schoolDistanceMetres !== undefined && grades[5] === complex.grades[5];
   const schoolName = (name?: string | null) => name?.split(' · ')[0].replace(/초등학교$/, '초').replace(/\s/g,'');
   const knownSchoolWalk = access?.school?.[3] === 'walk'
-    && (grades[5].distanceBasis !== 'center' || schoolName(access.school[0]) === schoolName(grades[5].label));
+    && ((grades[5].distanceBasis !== 'center' && !grades[5].schoolDistanceReference) || schoolName(access.school[0]) === schoolName(grades[5].label));
   const schoolAccess = rankedSchoolDistance && !knownSchoolWalk ? undefined : access?.school;
   const reviewedStationWalk = access?.station?.[3] === 'walk'
     && /^https:\/\/map\.kakao\.com\/\?map_type=TYPE_MAP&target=walk&rt=[\d%,]+&/.test(access.station[5] ?? '');
@@ -56,10 +57,11 @@ export function aptMapRadar(complex: RadarComplex, year: number, options: {
     ? undefined : access?.station;
   const inferred = access ? applyAptHexAccess(grades, { ...access, station:stationAccess, school:schoolAccess }) : grades;
   const reviewed = applyAptSchoolProximity(inferred, complex.id);
+  if (grades[5].schoolDistanceReference) reviewed[5] = grades[5];
   // Older proximity-only geometry does not establish the assigned school or
   // crossings. Keep explicit user-reviewed or road-verified evidence eligible.
   if (rankedSchoolDistance && reviewed[5] !== inferred[5] &&
-    reviewed[5].schoolProximity !== 'near-eight-reviewed' && reviewed[5].schoolProximity !== 'near-five-road') {
+    (grades[5].schoolDistanceReference || (reviewed[5].schoolProximity !== 'near-eight-reviewed' && reviewed[5].schoolProximity !== 'near-five-road'))) {
     reviewed[5] = inferred[5];
   }
   // Re-score only axes actually updated by a new access record. In particular,
@@ -68,3 +70,4 @@ export function aptMapRadar(complex: RadarComplex, year: number, options: {
   return reviewed.map((grade, i) =>
     (i === 1 || i === 5) && grade !== grades[i] && grade.score === undefined ? recalculated[i] : grade);
 }
+

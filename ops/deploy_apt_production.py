@@ -814,7 +814,10 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
         hav = math.sin((lat_a-lat_b)/2)**2 + math.cos(lat_a)*math.cos(lat_b)*math.sin((lon_a-lon_b)/2)**2
         return 12_742_000 * math.asin(math.sqrt(min(1, hav)))
 
-    priced_tiers = {row["price"] for row in tier_rows.values() if row["price"] is not None}
+    priced_tiers = [row["price"] for row in tier_rows.values() if row["price"] is not None]
+    require([row["price"] for row in tier_map["rows"]]
+            == sorted(priced_tiers, reverse=True) + [None] * (len(tier_rows) - len(priced_tiers)),
+            "Apt living areas must be ordered by descending price, with unpriced areas last")
     anchor_price = tier_rows.get("압구정", {}).get("price")
     if anchor_price is None:
         anchor_price = max(priced_tiers, default=0)
@@ -906,7 +909,6 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
             and len(tier_sample_ids) == len(set(tier_sample_ids))
             and sum(row["referenceDeals"] for row in tier_rows.values()) > 0
             and {"신천", "압구정"}.issubset(tier_rows)
-            and tier_map["rows"][0]["name"] == "압구정"
             and all(row["score"] is not None for row in tier_rows.values() if row["price"] is not None)
             and all((row["price"] is not None) == (row["complexCount"] > 0 and not row["missingHouseholds"])
                     and sum(item["sales"] for item in row["samples"]) + row["referenceDeals"] == row["deals"]

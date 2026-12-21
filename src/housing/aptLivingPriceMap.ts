@@ -834,8 +834,7 @@ export function aptLivingPriceRows<T extends AptTierComplex>(feed: Feed<T>) {
       }
     }
   }
-  const rows = [...byPlace.values()].sort((a,b)=>Number(b.name===aptLivingRankAnchor)-Number(a.name===aptLivingRankAnchor)
-    || (b.price ?? -1)-(a.price ?? -1) || a.name.localeCompare(b.name,'ko'));
+  const rows = [...byPlace.values()].sort((a,b)=>(b.price ?? -1)-(a.price ?? -1) || a.name.localeCompare(b.name,'ko'));
   const areaRanks = aptLivingPriceRanks(rows);
   const ranked = rows.map(({members,selectedTradeMonths:_selectedTradeMonths,...row}) => {
     const score = row.name === aptLivingRankAnchor && row.price === null && !feed.minimumHouseholds

@@ -14,16 +14,21 @@ const trades=(area:number,price:number,count=2):Sale[]=>Array.from({length:count
 const zone=(prefix:string,district:string,dong:string)=>[0,1,2,3,4].map(i=>make(prefix+i,district,dong));
 const month=['202611'];
 
-test('keeps the reference area identities and the rank anchor',()=>{
+test('sorts living areas by price with Apgujeong still serving as the rank anchor',()=>{
   assert.equal(new Set(aptReferenceLivingPlaces.map(x=>x.name)).size,107+metropolitanAreas.length);
   const keys=aptReferenceLivingPlaces.flatMap(p=>p.dongs.map(d=>p.district+'/'+d));
   assert.equal(new Set(keys).size,keys.length);
-  const directory=[make('a','송파구','잠실동'),make('b','송파구','신천동')];
-  const {rows}=aptLivingPriceRows({directory,prices:{a:trades(59,300000),b:trades(59,250000)},months:month});
+  const directory=[make('a','송파구','잠실동'),make('b','송파구','신천동'),make('c','강남구','압구정동')]
+    .map(complex=>({...complex,homes:500}));
+  const {rows}=aptLivingPriceRows({directory,prices:{a:trades(59,500000),b:trades(59,425000),c:trades(59,450000)},months:month,
+    minimumHouseholds:400,priceBasis:'highest-unit-price',householdWeight:true});
   assert.deepEqual(rows.find(x=>x.name==='잠실')?.samples.map(x=>x.complex.id),['a']);
   assert.deepEqual(rows.find(x=>x.name==='신천')?.samples.map(x=>x.complex.id),['b']);
-  assert.equal(aptLivingRankText(rows[0].score),'1.0');
-  assert.equal(rows[0].price,null);
+  assert.deepEqual(rows.slice(0,3).map(({name,price,score})=>[name,price,aptLivingRankText(score)]),[
+    ['잠실',500000,'1.0'], ['압구정',450000,'1.0'], ['신천',425000,'1.1'],
+  ]);
+  const firstUnpriced = rows.findIndex(row=>row.price===null);
+  assert.ok(firstUnpriced>=3 && rows.slice(firstUnpriced).every(row=>row.price===null));
   assert.notDeepEqual(aptLivingPriceColor(1,5),aptLivingPriceColor(5,5));
 });
 

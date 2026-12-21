@@ -6,7 +6,7 @@ import { readAptLocationScore, scoreAptLocation, type AptLocationGrade } from '.
 import { mixedTenureHouseholds } from './aptMixedTenure';
 import { applyAptSchoolProximity } from './aptSchoolProximity';
 
-import { aptReviewedConstruction } from './aptReviewedConstruction';
+import { aptReviewedConstruction, aptReviewedConstructionGrade } from './aptReviewedConstruction';
 
 type RadarComplex = {
   id: string; name: string; homes: number; approvalDate?: string | null;
@@ -34,15 +34,34 @@ export function aptMapRadar(complex: RadarComplex, year: number, options: {
     ...complex, approvalDate:complex.approvalDate || facts?.[6],
   }, asOf) : undefined;
   if (construction && readAptLocationScore(grades[3]) === null) {
-    grades[3] = {grade:null, score:10, label:'입주 전 신축 · ' + construction.label, source:construction.reference};
+    grades[3] = aptReviewedConstructionGrade(construction);
   }
   if (complex.marketOnly && school && readAptLocationScore(grades[5]) === null) {
     grades[5] = aptCatalogSchoolBoundaryGrade(school) ?? grades[5];
   }
   grades[4] = useSupplementalAptTerrain(grades[4], terrain);
   if (!complex.marketOnly) return grades;
-  const inferred = access ? applyAptHexAccess(grades, access) : grades;
+  // A server-reviewed assigned school distance must not be replaced by an
+  // older map-only boundary seed. A grounded walk remains eligible.
+  const rankedSchoolDistance = (grades[5].distanceBasis === 'boundary' || grades[5].distanceBasis === 'center') &&
+    grades[5].schoolDistanceMetres !== undefined && grades[5] === complex.grades[5];
+  const schoolName = (name?: string | null) => name?.split(' · ')[0].replace(/초등학교$/, '초').replace(/\s/g,'');
+  const knownSchoolWalk = access?.school?.[3] === 'walk'
+    && (grades[5].distanceBasis !== 'center' || schoolName(access.school[0]) === schoolName(grades[5].label));
+  const schoolAccess = rankedSchoolDistance && !knownSchoolWalk ? undefined : access?.school;
+  const reviewedStationWalk = access?.station?.[3] === 'walk'
+    && /^https:\/\/map\.kakao\.com\/\?map_type=TYPE_MAP&target=walk&rt=[\d%,]+&/.test(access.station[5] ?? '');
+  const stationAccess = grades[1].stationDistanceMetres !== undefined && grades[1] === complex.grades[1]
+    && (grades[1].distanceBasis === 'boundary' || grades[1].distanceBasis === 'center' && !reviewedStationWalk)
+    ? undefined : access?.station;
+  const inferred = access ? applyAptHexAccess(grades, { ...access, station:stationAccess, school:schoolAccess }) : grades;
   const reviewed = applyAptSchoolProximity(inferred, complex.id);
+  // Older proximity-only geometry does not establish the assigned school or
+  // crossings. Keep explicit user-reviewed or road-verified evidence eligible.
+  if (rankedSchoolDistance && reviewed[5] !== inferred[5] &&
+    reviewed[5].schoolProximity !== 'near-eight-reviewed' && reviewed[5].schoolProximity !== 'near-five-road') {
+    reviewed[5] = inferred[5];
+  }
   // Re-score only axes actually updated by a new access record. In particular,
   // keep explicit scores from a valid school boundary reference.
   const recalculated = scoreAptLocation(reviewed, complex.homes, null);

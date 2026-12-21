@@ -70,3 +70,38 @@ test('bulk map candidate feed matches exact map directory and never counts cance
     console.info('Map search coverage, checked-in sale archives only:',{maximum,matched:sample.matched,...coverage});
   }
 });
+
+test('adding a fully evidenced candidate changes a blank cap denominator, not a fixed one or original axis evidence', () => {
+  const old = {...row('old'), coordinates:[37.5,127] as [number,number]};
+  const previousMax = {...row('max'), coordinates:old.coordinates};
+  const newRow = {...row('new'), coordinates:old.coordinates};
+  const incomplete = {...row('held'), coordinates:old.coordinates, grades:grades.slice(0,5)};
+  const before = {directory:[old,previousMax], prices:{old:[sale(200_000)],max:[sale(250_000)]}};
+  const supplemental = {directory:[newRow,incomplete], prices:{new:[sale(300_000)],held:[sale(400_000)]},
+    fallbackPrices:{}, recordedSaleIds:['new','held']};
+  const office = {number:1,place:{label:'직장',address:'서울',coordinates:old.coordinates}};
+  const workplace2 = {...office, number:2};
+  const walk = {mode:'walk',minutes:5,km:0.2,source:'kakao'} as const;
+  for (const maximum of [450_000, Infinity]) for (const complete of [true,false]) {
+    const request = {minimum:0,maximum,workplaces:[office,workplace2]};
+    const measured = new Map([[old.id,[walk,walk]], [previousMax.id,[walk,walk]], [newRow.id,[walk,complete ? walk : null]]]);
+    const beforeRank = findAptMatches(request,before,null,measured);
+    const joined = appendAptMapSearchCandidates(request,before,supplemental);
+    const afterRank = findAptMatches(request,joined.feed,null,measured);
+    assert.deepEqual(joined.unranked.map(x=>[x.complex.id,x.reason,x.missingAxes]),[['held','insufficient-metrics',[5]]]);
+    const previous = beforeRank.find(x=>x.complex.id===old.id)!;
+    const updated = afterRank.find(x=>x.complex.id===old.id)!;
+    assert.deepEqual(updated.complex.grades, previous.complex.grades);
+    assert.equal(updated.points.location,previous.points.location);
+    assert.deepEqual(updated.commutes,previous.commutes);
+    if (maximum === Infinity) {
+      assert.equal(previous.points.price, 24);
+      assert.equal(updated.points.price, 20);
+    } else {
+      assert.equal(previous.points.price, updated.points.price);
+    }
+    assert.equal(afterRank.find(x=>x.complex.id===newRow.id)?.commuteCohort,complete ? null : 'partial');
+    assert.equal(beforeRank.slice(0,20).length,2);
+    assert.equal(afterRank.slice(0,20).length,3);
+  }
+});

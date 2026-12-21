@@ -1,3 +1,4 @@
+import rankedOsmOutlines from './apt-map-outlines/market-ranked-dec21-osm.odbl.json';
 import { aptRoadAddressFields } from './aptRoadAddressEvidence';
 import { aptCatalogHwaseong2027SchoolNotice } from './aptCatalogHwaseong2027SchoolNotice';
 import { aptCatalogSeongnam2027SchoolNotice } from './aptCatalogSeongnam2027SchoolNotice';
@@ -42,6 +43,15 @@ import m17 from './apt-map-outlines/market-official-dec08-18.json';
 import type { AptOutline, AptOutlineSource } from './aptComplexOutline';
 import type { Sale } from './aptBudgetSales';
 import { aptCatalogLocationGrades } from './aptCatalogFacts';
+import { aptRankedStationExterior } from './aptRankedStationExterior';
+import { aptRankedOfficialSchoolExterior } from './aptRankedOfficialSchoolExterior';
+import { aptRankedSchoolCenter, aptRankedStationCenter, type SchoolCenter, type StationCenter } from './aptRankedCenterFallback';
+import centerEvidence from './aptRankedCenterFallback.20261221.json';
+
+const stationCenters: Readonly<Partial<Record<string, StationCenter>>> = centerEvidence.station as Record<string, StationCenter>;
+const schoolCenters: Readonly<Partial<Record<string, SchoolCenter>>> = centerEvidence.school as Record<string, SchoolCenter>;
+import { aptRankedSeongnamSchool } from './aptRankedSeongnamSchool';
+import { aptRankedConstructionGrade } from './aptReviewedConstruction';
 import { applyAptPreoccupancyGrade } from './aptPreoccupancy';
 import { applyAptApprovedPlanAccess } from './aptApprovedPlanAccess';
 import { applyAptMarketSeoulTerrain } from './aptMarketSeoulTerrain';
@@ -123,34 +133,55 @@ export function aptVerifiedRightsProjectLink(area:string, item:Match & {tradeKin
   return url.protocol==='https:' && !url.username && !url.password && !url.port
     && explicitProjectHosts.has(url.hostname) ? url.href : undefined;
 }
-function catalogGrades(id:string, homes:number, approval:string|null, year:number, name:string, coordinates:Point, outlineSource?: AptOutlineSource) {
+function catalogGrades(id:string, homes:number, approval:string|null, year:number, now:Date, name:string, address:string, coordinates:Point, outlineSource?: AptOutlineSource) {
   const grades = applyAptApprovedPlanAccess(
     applyAptPreoccupancyGrade(aptCatalogLocationGrades(homes,approval,year,name,id), id, approval),
     id, outlineSource,
   );
   const reviewed = reviewedAptNearEightGrade(id);
-  return grades.map((grade, index) => index === 4 ? applyAptMarketSeoulTerrain(grade, id, name, coordinates)
+  return grades.map((grade, index) => index === 3 ? aptRankedConstructionGrade(grade, {id, name, homes, approvalDate:approval, address, coordinates, outlineSource}, now)
+    : index === 4 ? applyAptMarketSeoulTerrain(grade, id, name, coordinates, {address,homes})
     : index === 5 && reviewed ? reviewed : grade);
 }
-export function aptCatalogMarketDirectory() {
-  const year = new Date(Date.now() + 9 * 3_600_000).getUTCFullYear();
-  return Object.entries(table).flatMap(([id,value])=>{
-    if (!value) return [];
+export function aptCatalogMarketDirectory(now = new Date()) {
+  const year = new Date(now.getTime() + 9 * 3_600_000).getUTCFullYear();
+  return Object.entries(table).flatMap(([id,base])=>{
+    if (!base) return [];
+    const reviewed = Object.hasOwn(rankedOsmOutlines,id)
+      ? (rankedOsmOutlines as unknown as Readonly<Partial<Record<string, {
+        name:string;address:string;coordinates:Point;outline:AptOutline;
+        outlineSource:'osm';outlineReference:string;
+      }>>>)[id] : undefined;
+    const value = reviewed && !base.outline?.length && base.name === reviewed.name && base.address === reviewed.address
+      && base.coordinates[0] === reviewed.coordinates[0] && base.coordinates[1] === reviewed.coordinates[1]
+      ? {...base,outline:reviewed.outline,outlineSource:reviewed.outlineSource,outlineReference:reviewed.outlineReference}
+      : base;
     const mixed = mixedTenureHouseholds(id);
     const homes = mixed?.homes ?? value.homes;
-    const schoolEnrollment2027 = aptCatalog2027SchoolNotice(id, value.address, homes)
+    const addressFields = aptRoadAddressFields({id, name:value.name, address:value.address, homes});
+    const schoolEnrollment2027 = aptCatalog2027SchoolNotice(id, value.address, homes, addressFields.roadAddress)
       ?? aptCatalogSeongnam2027SchoolNotice(id, value.name, value.address, homes)
       ?? aptCatalogHwaseong2027SchoolNotice(id, value.name, value.address, homes);
     const catalogJointSchool2027 = aptCatalogJointSchoolNotice(id, value.address, homes);
+    const outlineSource = value.outline?.length ? value.outlineSource ?? 'vworld' : undefined;
+    const grades = catalogGrades(id, homes, value.approvalDate ?? null, year, now, value.name, value.address, value.coordinates, value.outline?.length ? value.outlineSource : undefined);
+    grades[1] = aptRankedStationExterior(grades[1], {id,address:value.address,coordinates:value.coordinates,outline:value.outline,outlineSource});
+    const centerSite = {address:value.address, outline:value.outline, outlineSource};
+    if (Object.hasOwn(stationCenters,id)) grades[1] = aptRankedStationCenter(grades[1], centerSite, stationCenters[id]);
+    if (!catalogJointSchool2027) {
+      grades[5] = aptRankedSeongnamSchool(grades[5], id, schoolEnrollment2027, value.outline, outlineSource);
+      grades[5] = aptRankedOfficialSchoolExterior(grades[5], id, schoolEnrollment2027, value.outline, outlineSource);
+      if (Object.hasOwn(schoolCenters,id)) grades[5] = aptRankedSchoolCenter(grades[5], centerSite, schoolEnrollment2027, schoolCenters[id], now);
+    }
     return [{
       id,name:value.name,address:value.address,homes,coordinates:value.coordinates,
-      ...aptRoadAddressFields({id, name:value.name, address:value.address, homes}),
+      ...addressFields,
       ...(schoolEnrollment2027 ? {schoolEnrollment2027} : {}),
       ...(catalogJointSchool2027 ? {catalogJointSchool2027} : {}),
       ...(mixed ? {details:{rentalShare:100*mixed.rentalHomes/homes}} : {}),
-      approvalDate:value.approvalDate,outline:value.outline,...(value.outline?.length ? {outlineSource:value.outlineSource ?? 'vworld' as const} : {}),marketOnly:true,
+      approvalDate:value.approvalDate,outline:value.outline,...(outlineSource ? {outlineSource} : {}),marketOnly:true,
       ...(value.outlineReference ? {outlineReference:value.outlineReference} : {}),
-      grades:catalogGrades(id, homes, value.approvalDate ?? null, year, value.name, value.coordinates, value.outlineSource),
+      grades,
       district:value.district ?? '',dong:value.dong ?? '',region:value.region ?? '',
     }];
   });

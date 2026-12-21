@@ -1157,6 +1157,18 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
         require(not (set(reviewed) & set(review_data)), "Duplicate reviewed Apt market IDs")
         review_data.update(reviewed)
     by_catalog = {row["id"]: row for row in catalog_ref["directory"]}
+    recent_market_reviews = {
+        row["id"]: row for row in json.loads(
+            (review_dir.parent / "aptTierRepresentativeReviewDec21.json").read_text(encoding="utf-8"))
+        if row.get("market")
+    }
+    for apt_id, review in recent_market_reviews.items():
+        record = by_catalog.get(apt_id)
+        history = json.loads(read(origin, f"/api/apt/market-history?complex={apt_id}"))
+        require(record and record.get("outline") and record["coordinates"] == review["coordinates"]
+                and record["name"] == review["name"] and record["homes"] == review["homes"]
+                and {tuple(sale) for sale in review["sales"]} <= {tuple(sale) for sale in history.get("rows", [])},
+                f"Apt reviewed station lacks a matching map detail or saved market history: {apt_id}")
     verified_point_index = json.loads(read(origin, "/apt-catalog-points/20261209.json"))
     points = verified_point_index["points"]
     # Verified supplemental map entries can also open the detail view by ID.
@@ -1664,6 +1676,9 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
     mixed_map_records = json.loads((review_dir / "market-mixed-tenure-dec09.json").read_text(encoding="utf-8"))
     require(not (mixed_map_records.keys() & pin_source_data.keys()), "Duplicate mixed-tenure market IDs")
     pin_source_data.update(mixed_map_records)
+    require(not (recent_market_reviews.keys() & pin_source_data.keys()), "Duplicate reviewed station market IDs")
+    pin_source_data.update({apt_id: {"name": row["name"], "homes": row["homes"], "rows": row["sales"]}
+                            for apt_id, row in recent_market_reviews.items()})
     require(set(pin_source_data) == catalog_ids, "Apt catalog pin audit does not cover every saved market entry")
     point_records = json.loads((Path(__file__).resolve().parents[1] /
                                 "src/housing/aptPointMarketHistory.20261209.json").read_text(encoding="utf-8"))

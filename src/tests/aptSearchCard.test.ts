@@ -24,9 +24,9 @@ const workplaces: SearchQuery['workplaces'] = [
 const route: AptCommute = { source: 'kakao', mode: 'rail', km: 6.5, minutes: 38, transfers: 0, boardings: {rail: 1, bus: 0},
   duration: { walking: 10, rail: 11, transfer: 0, waiting: 4 } };
 
-function render(offices: SearchQuery['workplaces'], routes: (AptCommute | null)[] = [], tierRank?: number, network?: AptTransitNetwork) {
+function render(offices: SearchQuery['workplaces'], routes: (AptCommute | null)[] = [], tierRank?: number, network?: AptTransitNetwork, area = 59.97) {
   const [match] = findAptMatches({ minimum: 0, maximum: 250000, workplaces: offices },
-    { directory: [complex], prices: { [complex.id]: [['2026-12-01', 59.97, 228000, 8]] } }, network,
+    { directory: [complex], prices: { [complex.id]: [['2026-12-01', area, 228000, 8]] } }, network,
     new Map([[complex.id, routes]]), tierRank === undefined ? undefined : { [complex.id]: {name:'왕십리', rank:tierRank} });
   return renderToStaticMarkup(createElement(ApartmentSearchResultCard, {
     match, rank: 1, workplaces: offices,
@@ -56,6 +56,13 @@ test('search card shows price and area, score and concise commute lines without 
   assert.match(html, /aria-label="브역대신평초 6각형:[^"]*초등학교 6\/10"/);
   assert.match(html, /<text[^>]*>초 6<\/text>/);
   assert.doesNotMatch(html, /<dt[^>]*>초등학교<\/dt>/);
+});
+
+test('finder rounds only the displayed exclusive area, not its map selection value', () => {
+  const html = render([], [], undefined, undefined, 59.9745);
+  assert.match(html, /전용 59\.97㎡/);
+  assert.match(html, /view=map&amp;complex=A10026207&amp;area=59\.9745/);
+  assert.doesNotMatch(html, /전용 59\.9745㎡/);
 });
 
 test('an unknown commute is omitted and no workplace shows only applicable scores', () => {

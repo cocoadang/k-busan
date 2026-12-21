@@ -1,3 +1,4 @@
+import { formatAptExclusiveArea } from '../../../src/housing/aptExclusiveAreaDisplay';
 import { useEffect, useState, type FormEvent } from 'react';
 import { kstContractMonth, tradeHistoryComplexes, tradeHistoryFirstMonth, type TradeHistoryResponse } from '../../../src/housing/apartmentTradeHistory';
 
@@ -80,7 +81,7 @@ export default function ApartmentTradeHistory({ initialComplex }: { initialCompl
       <label className="col-span-2 space-y-1 text-sm font-semibold sm:col-span-1">
         <span>전용면적군</span>
         <select className={inputStyle} value={family} onChange={event => setFamily(event.target.value)}>
-          {scope.families.map(f => <option key={f.id} value={f.id}>{f.area}㎡형</option>)}
+          {scope.families.map(f => <option key={f.id} value={f.id}>{formatAptExclusiveArea(f.area)}㎡형</option>)}
         </select>
       </label>
       <label className="space-y-1 text-sm font-semibold">
@@ -100,7 +101,7 @@ export default function ApartmentTradeHistory({ initialComplex }: { initialCompl
       {loading && <p role="status">저장 이력을 조회하고 있습니다.</p>}
       {current?.error && <p role="status" className="rounded-lg bg-amber-50 p-3 text-amber-900">{current.error}</p>}
       {data && <p role="status" className="text-slate-700">
-        {resultComplex?.label} · {resultFamily?.area}㎡형 · {dateInput(data.start)}~{dateInput(data.end)} · 미해제 저장 {won.format(data.activeRows)}행
+        {resultComplex?.label} · {resultFamily ? formatAptExclusiveArea(resultFamily.area) : ''}㎡형 · {dateInput(data.start)}~{dateInput(data.end)} · 미해제 저장 {won.format(data.activeRows)}행
         {' · API 수집 완료 ' + (data.completeMonths?.length ?? 0) + '개월'}
         {data.complex === 'mapo_raemian_prugio' ? ' · 차수 미제공' : ''}
         {' '}<small className="mt-1 block text-slate-500">저장본 확인 시각: {checkedAtKst.format(new Date(data.checkedAt))} (한국시간)</small>
@@ -115,7 +116,7 @@ export default function ApartmentTradeHistory({ initialComplex }: { initialCompl
         <tbody className="divide-y divide-slate-100">
           {data.rows.map((row, index) => <tr key={data.page + ':' + index + ':' + row.dealDate}>
             <td className="whitespace-nowrap px-2 py-2 sm:px-4">{row.dealDate}{row.cancelled && <span className="block font-semibold text-amber-800">해제</span>}</td>
-            <td className="whitespace-nowrap px-2 py-2 sm:px-4">{row.exactArea}㎡</td>
+            <td className="whitespace-nowrap px-2 py-2 sm:px-4">{formatAptExclusiveArea(row.exactArea)}㎡</td>
             <td className="whitespace-nowrap px-2 py-2 sm:px-4">{row.floor < 0 ? '지하 ' + Math.abs(row.floor) : row.floor}</td>
             <td className={'whitespace-nowrap px-2 py-2 text-right font-semibold tabular-nums sm:px-4' + (row.cancelled ? ' text-slate-500 line-through' : '')}>{prettyPrice(row.amountManwon)}</td>
           </tr>)}

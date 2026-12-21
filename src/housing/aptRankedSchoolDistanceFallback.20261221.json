@@ -1070,6 +1070,48 @@
         }
       ]
     },
+    "A14207202": {
+      "name": "래미안수유",
+      "address": "서울특별시 강북구 한천로159길 8",
+      "coordinates": [
+        37.64470904,
+        127.018063354
+      ],
+      "outlineSource": null,
+      "outlineHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "reviewBy": "2027-03-01T00:00:00+09:00",
+      "mode": "assumed-complex-outline",
+      "candidateBasis": "center-to-school-point",
+      "options": [
+        {
+          "id": "B000002428",
+          "name": "서울인수초",
+          "metres": 809.123,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        }
+      ]
+    },
+    "A13402002": {
+      "name": "천호태영",
+      "address": "서울특별시 강동구 천호대로 1055",
+      "coordinates": [
+        37.5381545,
+        127.130007
+      ],
+      "outlineSource": null,
+      "outlineHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "reviewBy": "2027-03-01T00:00:00+09:00",
+      "mode": "assumed-complex-outline",
+      "candidateBasis": "center-to-school-point",
+      "options": [
+        {
+          "id": "B000002170",
+          "name": "서울천동초",
+          "metres": 760.734,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        }
+      ]
+    },
     "catalog-35698bbd1e40feca6acdfe99": {
       "name": "인덕원삼호",
       "address": "경기도 의왕시 안양판교로 64 (포일동)",

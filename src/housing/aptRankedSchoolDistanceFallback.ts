@@ -28,7 +28,9 @@ export function aptRankedSchoolDistanceFallback(existing:AptLocationGrade, site:
       (formal && (formal.coverage==='split-zone' || formal.school.id!==row.verifiedSchoolId))) return existing;
   if (joint && (site.id!=='catalog-5b693594d444e85b51194bf1' || row.candidateBasis!=='school-outline' ||
       joint.options.length!==row.options.length || joint.options.some(a=>!row.options.some(b=>a.id===b.id && a.metres===b.metres && a.source===b.source)))) return existing;
-  if (!row.outlineSource && row.candidateBasis!=='center-to-school-point') return existing;
+  if (row.candidateBasis==='center-to-school-point'
+    ? (site.id!=='A14207202' && site.id!=='A13402002') || Boolean(site.outlineSource)
+    : !row.outlineSource) return existing;
   if (!row.options.length || new Set(row.options.map(c=>c.id)).size!==row.options.length ||
       row.options.some(c=>!/^B[0-9]{9}$/.test(c.id)||!c.name||!Number.isFinite(c.metres)||c.metres<0||!c.source.startsWith('https://'))) return existing;
   const sorted=[...row.options].sort((a,b)=>a.metres-b.metres || a.id.localeCompare(b.id));

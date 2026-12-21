@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Request, Response } from 'express';
-import { formatAptExclusiveArea } from '../housing/aptExclusiveAreaDisplay';
+import { aptExclusiveAreaOptions, formatAptExclusiveArea } from '../housing/aptExclusiveAreaDisplay';
 import { aptRecentMarketPinText } from '../../apps/apt/screens/aptRecentMarketPin';
 import { createAptMarketHistoryHandler } from '../housing/aptIndependentSearch';
 
@@ -37,4 +37,19 @@ test('verified Baekseok tier representative opens its own saved market history i
   assert.equal(status, 200);
   assert.match(body?.officialThrough ?? '', /^\d{4}-\d{2}-\d{2}$/);
   assert.ok(body?.rows?.some(row => row[0] === '2026-06-06' && row[1] === 84.69 && row[2] === 63000 && row[3] === 12));
+});
+
+test('market selector distinguishes colliding exact areas without changing option values or other labels', () => {
+  assert.deepEqual(aptExclusiveAreaOptions([59.9388, 84.9794, 84.9883, 84.9943]), [
+    { value: 59.9388, label: '59.94㎡' },
+    { value: 84.9794, label: '84.98㎡' },
+    { value: 84.9883, label: '84.9883㎡' },
+    { value: 84.9943, label: '84.9943㎡' },
+  ]);
+  assert.deepEqual(aptExclusiveAreaOptions([84.925, 84.927, 84.935, 84.935]), [
+    { value: 84.925, label: '84.925㎡' },
+    { value: 84.927, label: '84.927㎡' },
+    { value: 84.935, label: '84.94㎡' },
+  ]);
+  assert.deepEqual(aptExclusiveAreaOptions([84.9883]), [{ value: 84.9883, label: '84.99㎡' }]);
 });

@@ -32,6 +32,9 @@ const geometry: Readonly<Partial<Record<string, RecordEvidence>>> = {
   'catalog-d35b52cc764d974aa408cd27': [yongin2027SchoolEvidence.noticeUrl,'B000004000',27.945,422646322,5,'4a8f51add9977c51310af235f5ab182476fb1656f3394477f08bb37171dcd595','vworld'],
   'catalog-148a6424fcd5684323df9661': [gwangmyeong2027SchoolEvidence.noticeUrl,'B000024196',45.415,604819847,4,'5a244df3c33febd8d27cd663019d121092905dbfdae5e6eb83f011fbca139a69','vworld'],
   'catalog-223079372b32ea23086a7d9c': [gwangmyeong2027SchoolEvidence.noticeUrl,'B000024196',259.5,604819847,4,'32ba2beb1f717bbad028d5710821c289dd8aff6f44610e822de0d71695c4b6d4','vworld'],
+  'catalog-a3ba7b12c25d82260c2642ca': [seongnam2027SchoolNoticeUrl,'B000003743',7.465029,154830158,6,'8a4a0357c1dd077da478bd122f71c1cfde867308ad0707232b3c10a4f4e20dbc','vworld'],
+  'catalog-34ab74455c5a68975a382c54': [seongnam2027SchoolNoticeUrl,'B000003740',0.216643,436081905,3,'97d204e4503ffc42a64c99e643f415b7f7f85b59fe6d8dd58c8a742d46147c67','vworld'],
+  'catalog-0a1a50b16aa54329d12f0c61': ['https://www.goegh.kr/opo-e/na/ntt/selectNttInfo.do?bbsId=133&mi=221&nttSn=1237203','B000004288',8.084,469610239,6,'c223a4158934785bbae0acc6f12b64d228de30db2099f0970a27db782f030bed','vworld'],
 };
 
 /** Least distance between validated exterior rings, not an observed walk. A

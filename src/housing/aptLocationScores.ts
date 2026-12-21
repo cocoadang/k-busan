@@ -10,7 +10,7 @@ export type AptLocationGrade = {
   crossings?: number;
   adjacentSchool?: true;
   schoolProximity?: 'touch' | 'near-five' | 'near-five-road' | 'near-eight-reviewed' | 'near';
-  distanceBasis?: "walk" | "boundary" | "boundary-touch";
+  distanceBasis?: "walk" | "boundary" | "boundary-touch" | "center";
   schoolDistanceMetres?: number;
   stationDistanceMetres?: number;
   stationOfficialReference?: string;
@@ -53,7 +53,7 @@ function schoolScore(metric: AptLocationGrade) {
   if (metric.distanceBasis === 'boundary-touch') return maxAptLocationScore;
   if (metric.adjacentSchool && metric.crossings === 0) return maxAptLocationScore;
   const walk = measuredValue(metric.label, walkDistance);
-  const exactBoundary = metric.distanceBasis === 'boundary' ? metric.schoolDistanceMetres : undefined;
+  const exactBoundary = (metric.distanceBasis === 'boundary' || metric.distanceBasis === 'center') ? metric.schoolDistanceMetres : undefined;
   const distance = exactBoundary !== undefined && Number.isFinite(exactBoundary) && exactBoundary >= 0
     ? exactBoundary : walk ?? measuredValue(metric.label, /직선거리\s+([\d,]+)\s*m\b/);
   const label = metric.label ?? '';
@@ -76,7 +76,9 @@ function schoolScore(metric: AptLocationGrade) {
 
 export function scoreAptLocation(grades: AptLocationGrade[], homes: number, age: number | null) {
   const rank = measuredValue(grades[0].label, /(?:^|·\s*)([\d,]+)위(?:\s|$)/);
-  const station = measuredValue(grades[1].label, stationDistance);
+  const stationExact = grades[1].stationDistanceMetres;
+  const station = stationExact !== undefined && Number.isFinite(stationExact) && stationExact >= 0
+    ? stationExact : measuredValue(grades[1].label, stationDistance);
   const elevation = measuredValue(grades[4].label, /고도차\s+([\d.]+)\s*m\b/);
   const scores = [
     grades[0].score !== undefined ? grades[0].score : rank === null

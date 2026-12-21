@@ -23,6 +23,7 @@ test('ranked school perimeter fills reach both map and finder; 0m is geometry, n
     ['catalog-84e7f30c21c8fae6cfded37d',24.947,8],
     ['catalog-626a2b64642e86b230f8154a',75.381,8],
     ['catalog-40839329775509ae6c1f1ae8',152.886,8],
+    ['catalog-a3ba7b12c25d82260c2642ca',7.465029,8], ['catalog-34ab74455c5a68975a382c54',0.216643,8], ['catalog-0a1a50b16aa54329d12f0c61',8.084,8],
     ['catalog-d35b52cc764d974aa408cd27',27.945,8],
     ['catalog-148a6424fcd5684323df9661',45.415,8], ['catalog-223079372b32ea23086a7d9c',259.5,7],
   ] as const) {

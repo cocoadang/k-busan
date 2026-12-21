@@ -13,8 +13,12 @@ test('official school display evidence scores only when the perimeter and assign
     assert.equal(notice.assignmentOnly,true);
     assert.ok(notice.displayDistance);
     assert.equal(notice.boundaryDistance,undefined);
-    assert.equal(typeof row.grades[5]?.score, row.id === 'catalog-0a1a50b16aa54329d12f0c61' ? 'object' : 'number');
-    if (row.id !== 'catalog-0a1a50b16aa54329d12f0c61') assert.equal(row.grades[5].distanceBasis,'boundary');
+    assert.equal(typeof row.grades[5]?.score, 'number');
+    assert.equal(row.grades[5].distanceBasis,'boundary');
+    if (row.id === 'catalog-0a1a50b16aa54329d12f0c61') {
+      assert.equal(row.grades[5].schoolDistanceMetres,8.084);
+      assert.equal(row.grades[5].score,8);
+    }
     assert.equal(aptCatalog2027SchoolNotice(row.id, row.address+' 수정', row.homes),undefined);
     assert.equal(aptCatalog2027SchoolNotice(row.id, row.address, row.homes+1, row.roadAddress),undefined);
     if (!row.address) {

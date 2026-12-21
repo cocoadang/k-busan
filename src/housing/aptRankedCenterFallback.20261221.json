@@ -1,0 +1,4249 @@
+{
+  "station": {
+    "A12009304": {
+      "address": "서울특별시 서대문구 세검정로 134",
+      "outlineSource": "osm",
+      "outlineHash": "c589826ba1270f2d19acf2ec6c88bd0237718afb832b54d5fcbf6e517da0fea6",
+      "metres": 906.997,
+      "station": "홍제",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.588851,
+        126.944092
+      ],
+      "stationCode": "0324",
+      "lineCode": "I1103"
+    },
+    "A12119007": {
+      "address": "서울특별시 마포구 서강로 95",
+      "outlineSource": "osm",
+      "outlineHash": "bacc4b2b26cfbb451d4b67d2b5fb095fa0e2ef0acc000be4a5b39b6f370f78ab",
+      "metres": 253.483,
+      "station": "서강대역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.552132,
+        126.935389
+      ],
+      "stationCode": "1263",
+      "lineCode": "I4108"
+    },
+    "A13402305": {
+      "address": "서울특별시 강동구 성안로25길 6",
+      "outlineSource": "osm",
+      "outlineHash": "3d5af0c98b0ac54b6d4671b67e568b4ad8e2f11ebea2cb0e8765a45274aed78e",
+      "metres": 333.751,
+      "station": "강동",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.53581,
+        127.13249
+      ],
+      "stationCode": "0548",
+      "lineCode": "S1105"
+    },
+    "A13813006": {
+      "address": "서울특별시 송파구 양재대로72길 15",
+      "outlineSource": "osm",
+      "outlineHash": "2d2b200a0926904fbf0609bf2467fbabb7da49b36968c1731505f39295289384",
+      "metres": 223.719,
+      "station": "방이",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.508752,
+        127.126054
+      ],
+      "stationCode": "P551",
+      "lineCode": "S1105"
+    },
+    "A15210107": {
+      "address": "서울특별시 구로구 고척로 49",
+      "outlineSource": "osm",
+      "outlineHash": "c5cf53c2f68f72509602c2acce5a9fd989a704a5aba7a61fccbc14f92a1a85be",
+      "metres": 608.843,
+      "station": "오류동역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.4944,
+        126.844551
+      ],
+      "stationCode": "1802",
+      "lineCode": "I1101"
+    },
+    "A41183807": {
+      "address": "경기도 고양시 일산서구 주엽로 156",
+      "outlineSource": "osm",
+      "outlineHash": "bc272c5e8308ce5052723770736309ef485884e6a9dae81e65763bcfef34850f",
+      "metres": 120.893,
+      "station": "주엽역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.670138,
+        126.761232
+      ],
+      "stationCode": "1957",
+      "lineCode": "I4106"
+    },
+    "A41183811": {
+      "address": "경기도 고양시 일산서구 킨텍스로 340",
+      "outlineSource": "osm",
+      "outlineHash": "9285621d7f99cf6084ef3db724d399561d29974387248da56e84f8fb543debfa",
+      "metres": 542.547,
+      "station": "주엽역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.670138,
+        126.761232
+      ],
+      "stationCode": "1957",
+      "lineCode": "I4106"
+    },
+    "catalog-01f47fe26e43f2e28c37f820": {
+      "address": "경기도 의왕시 시청로 42",
+      "outlineSource": "osm",
+      "outlineHash": "c9a445ae8f4f22d95acfef5286a83e255b57ebfa76e454c9ed0aa45522d2ee6c",
+      "metres": 1983.388,
+      "station": "당정역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.34338,
+        126.948388
+      ],
+      "stationCode": "1729",
+      "lineCode": "I4101"
+    },
+    "catalog-022acec1ec5b41dcf5443cf7": {
+      "address": "서울특별시 강남구 선릉로 222 (대치동)",
+      "outlineSource": "vworld",
+      "outlineHash": "437ee1f08314dbfedbc30435dbe944aaae58b3f4aa4bd7db54dc7a2d1223a7dd",
+      "metres": 60.709357,
+      "station": "한티역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.496208,
+        127.052883
+      ],
+      "stationCode": "1024",
+      "lineCode": "I4105",
+      "exit": {
+        "ref": "5",
+        "node": 1925419743,
+        "version": 4,
+        "officialReference": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32",
+        "coordinates": [
+          37.4960422,
+          127.0526436
+        ]
+      }
+    },
+    "catalog-042492df51741fe6c0e7e863": {
+      "address": "경기도 성남시 분당구 동판교로 153 (삼평동 742)",
+      "outlineSource": "vworld",
+      "outlineHash": "9350e706a280add1e5dd5aa56388e272e9b8a0cc5b93e5df4eab88c7acda5a53",
+      "metres": 259.962,
+      "station": "판교",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.3957147534829,
+        127.111210738619
+      ],
+      "stationCode": "D011",
+      "lineCode": "I11D1"
+    },
+    "catalog-06725136f7db14613c1632ef": {
+      "address": "경기도 성남시 분당구 판교로 421 (야탑동)",
+      "outlineSource": "vworld",
+      "outlineHash": "42a87331fac11c6ffdc9240803eb173b2452673afc01caaf8acba0f57ac5a67d",
+      "metres": 686.234,
+      "station": "야탑역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.41132,
+        127.128661
+      ],
+      "stationCode": "1854",
+      "lineCode": "I4105"
+    },
+    "catalog-0a1a50b16aa54329d12f0c61": {
+      "address": "경기도 광주시 태봉로 50 (태전동 228)",
+      "outlineSource": "vworld",
+      "outlineHash": "c223a4158934785bbae0acc6f12b64d228de30db2099f0970a27db782f030bed",
+      "metres": 2295.396377,
+      "station": "경기광주역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.398974,
+        127.253201
+      ],
+      "stationCode": "1504",
+      "lineCode": "I41K5",
+      "exit": {
+        "ref": "2",
+        "node": 8233523245,
+        "version": 3,
+        "officialReference": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32",
+        "coordinates": [
+          37.3989292,
+          127.252855
+        ]
+      }
+    },
+    "catalog-1038496135c545adcf57f729": {
+      "address": "경기도 성남시 분당구 판교원로82번길 60 (운중동)",
+      "outlineSource": "vworld",
+      "outlineHash": "bf205de5bcba4f476dfc7307406f4eb259654fd7fcb13d0e06311736cebdc75e",
+      "metres": 3387.346402,
+      "station": "정자역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.3682101915529,
+        127.108385905864
+      ],
+      "stationCode": "D012",
+      "lineCode": "I11D1",
+      "exit": {
+        "ref": "5",
+        "node": 3406785264,
+        "version": 7,
+        "officialReference": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32",
+        "coordinates": [
+          37.3681909,
+          127.1078861
+        ]
+      }
+    },
+    "catalog-121f1d2d1595c0a9e10b68f8": {
+      "address": "서울특별시 동작구 현충로 119 (흑석동 10)",
+      "outlineSource": "vworld",
+      "outlineHash": "ad47d57856333304a7dcc50b258ba884348ae4234bbde6bf2f6d7df81017a1b2",
+      "metres": 104.729483,
+      "station": "흑석(중앙대입구)역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.508889,
+        126.963611
+      ],
+      "stationCode": "4119",
+      "lineCode": "S1109",
+      "exit": {
+        "ref": "2",
+        "node": 3401120488,
+        "version": 4,
+        "officialReference": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32",
+        "coordinates": [
+          37.5086538,
+          126.9641749
+        ]
+      }
+    },
+    "catalog-148a6424fcd5684323df9661": {
+      "address": "경기도 광명시 일직동 519",
+      "outlineSource": "vworld",
+      "outlineHash": "5a244df3c33febd8d27cd663019d121092905dbfdae5e6eb83f011fbca139a69",
+      "metres": 328.002,
+      "station": "광명역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.415995,
+        126.884523
+      ],
+      "stationCode": "1750",
+      "lineCode": "I4101"
+    },
+    "catalog-18c3847a0058ca3b2d195f93": {
+      "address": "경기도 화성시 동탄구 동탄시범한빛길 10 (반송동)",
+      "outlineSource": "vworld",
+      "outlineHash": "1e06f44a85c0b5ea2a538f6241e669e22db90c698bcc3e4d8a7ada64cacb974e",
+      "metres": 1728.358878,
+      "station": "서동탄역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.195675,
+        127.051893
+      ],
+      "stationCode": "1749",
+      "lineCode": "I4101",
+      "exit": {
+        "ref": "1",
+        "node": 3406666669,
+        "version": 6,
+        "officialReference": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32",
+        "coordinates": [
+          37.1961102,
+          127.0522925
+        ]
+      }
+    },
+    "catalog-1acb057cfef3baee6ae07703": {
+      "address": "서울특별시 광진구 아차산로70길 61 (광장동 554-7)",
+      "outlineSource": "vworld",
+      "outlineHash": "ba57d860f2d8bee5e33814bf82e314951e5d0e02b49a8d6ebe1a97492e916287",
+      "metres": 576.019,
+      "station": "강변(동서울터미널)",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.535161,
+        127.094684
+      ],
+      "stationCode": "0214",
+      "lineCode": "S1102"
+    },
+    "catalog-1e919067ebbcf599f1e6c236": {
+      "address": "경기도 성남시 분당구 분당로201번길 17",
+      "outlineSource": "osm",
+      "outlineHash": "66438eefaf7f84668a23c4d0f29f8f6495ed5855a508801b406938d060c3fd84",
+      "metres": 1241.303,
+      "station": "서현역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.384931,
+        127.123249
+      ],
+      "stationCode": "1855",
+      "lineCode": "I4105"
+    },
+    "catalog-1fce91a4b4fb97bb306a93a9": {
+      "address": "경기도 안양시 동안구 귀인로 213 (평촌동)",
+      "outlineSource": "vworld",
+      "outlineHash": "123eab97773d37cace6becd332613e86fd98d9e042de123b0cb705510aa25e86",
+      "metres": 667.170704,
+      "station": "평촌역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.394346,
+        126.963881
+      ],
+      "stationCode": "1456",
+      "lineCode": "I4103",
+      "exit": {
+        "ref": "1",
+        "node": 3403188126,
+        "version": 7,
+        "officialReference": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32",
+        "coordinates": [
+          37.3941157,
+          126.9638075
+        ]
+      }
+    },
+    "catalog-20171e3a1e432d783dc49288": {
+      "address": "경기도 의왕시 갈미1로 17 (내손동)",
+      "outlineSource": "vworld",
+      "outlineHash": "69fe7aa10896a209f3437d8a7de8ead4fd4c2d11cbf35b2f5172d3f50d01d15b",
+      "metres": 1855.480016,
+      "station": "평촌역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.394346,
+        126.963881
+      ],
+      "stationCode": "1456",
+      "lineCode": "I4103",
+      "exit": {
+        "ref": "4",
+        "node": 3403188124,
+        "version": 4,
+        "officialReference": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32",
+        "coordinates": [
+          37.394097,
+          126.9649496
+        ]
+      }
+    },
+    "catalog-223079372b32ea23086a7d9c": {
+      "address": "경기도 광명시 일직동 518",
+      "outlineSource": "vworld",
+      "outlineHash": "32ba2beb1f717bbad028d5710821c289dd8aff6f44610e822de0d71695c4b6d4",
+      "metres": 126.72,
+      "station": "광명역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.415995,
+        126.884523
+      ],
+      "stationCode": "1750",
+      "lineCode": "I4101"
+    },
+    "catalog-22472e05ee9dc58dbe43e373": {
+      "address": "서울특별시 영등포구 영신로 247 (당산동5가)",
+      "outlineSource": "vworld",
+      "outlineHash": "8a6e6eb75531151dce4f425d3b4a3431d63abc9f38e7865db4a2d0c0cb2c0cab",
+      "metres": 220.703588,
+      "station": "당산역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.533844,
+        126.902222
+      ],
+      "stationCode": "4113",
+      "lineCode": "S1109",
+      "exit": {
+        "ref": "9",
+        "node": 8217973921,
+        "version": 3,
+        "officialReference": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32",
+        "coordinates": [
+          37.5327045,
+          126.9038328
+        ]
+      }
+    },
+    "catalog-231d66cf37f413c2d51745f7": {
+      "address": "서울특별시 동작구 흑석동 336",
+      "outlineSource": "vworld",
+      "outlineHash": "adeb8728a4ddbc696f1b5e0d7e8074fae3d14647572160e88b30a76d4244fcad",
+      "metres": 390.197792,
+      "station": "흑석(중앙대입구)역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.508889,
+        126.963611
+      ],
+      "stationCode": "4119",
+      "lineCode": "S1109",
+      "exit": {
+        "ref": "3",
+        "node": 3401120489,
+        "version": 4,
+        "officialReference": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32",
+        "coordinates": [
+          37.5083985,
+          126.9638423
+        ]
+      }
+    },
+    "catalog-28fb17ef9f2275852689f319": {
+      "address": "경기도 안양시 동안구 귀인로 193 (평촌동 899-2)",
+      "outlineSource": "vworld",
+      "outlineHash": "f79aa4349f3f1e7e38ef65125a1f5896f8f03bab68f62c93574340936f93a30b",
+      "metres": 797.519,
+      "station": "범계역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.389783,
+        126.950752
+      ],
+      "stationCode": "1457",
+      "lineCode": "I4103"
+    },
+    "catalog-2e6580fa3a6b9fdfad7b16ae": {
+      "address": "경기도 성남분당구 분당동 38",
+      "outlineSource": "vworld",
+      "outlineHash": "a3e9c69f70de525309f9a69aaf47824f223b1c75d18f01317cbabac9ff067b87",
+      "metres": 1276.345,
+      "station": "수내역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.378435,
+        127.114216
+      ],
+      "stationCode": "1856",
+      "lineCode": "I4105"
+    },
+    "catalog-31448007f48ea9fe5117f36a": {
+      "address": "경기도 의왕시 어내들로 5",
+      "outlineSource": "osm",
+      "outlineHash": "8b5632ea86bc1c990782b429333b480317da5044789b2e6ff4e3d608477e2504",
+      "metres": 1522.242,
+      "station": "군포역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.353732,
+        126.948517
+      ],
+      "stationCode": "1709",
+      "lineCode": "I4101"
+    },
+    "catalog-336a2e7f79da7ec8937aa7c8": {
+      "address": "경기도 성남분당구 분당동 34",
+      "outlineSource": "vworld",
+      "outlineHash": "979c0c4bb6e4caabbde5211e2fb91c55d6a06ba5de5128a5406d6099fc3f6198",
+      "metres": 1269.399,
+      "station": "서현역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.384931,
+        127.123249
+      ],
+      "stationCode": "1855",
+      "lineCode": "I4105"
+    },
+    "catalog-339a5bb7f01d775aa9635a28": {
+      "address": "경기도 용인시 수지구 성복1로 13 (성복동)",
+      "outlineSource": "vworld",
+      "outlineHash": "7e63d8906184bd45ea5329a06732def98b1402a0b6c87cf75e6632a0b51e5ef1",
+      "metres": 377.19316,
+      "station": "성복역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.3140425091456,
+        127.080757826931
+      ],
+      "stationCode": "D016",
+      "lineCode": "I11D1",
+      "exit": {
+        "ref": "4",
+        "node": 6269662493,
+        "version": 5,
+        "officialReference": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32",
+        "coordinates": [
+          37.3131137,
+          127.0795508
+        ]
+      }
+    },
+    "catalog-34ab74455c5a68975a382c54": {
+      "address": "경기도 성남시 분당구 양현로94번길 29 (이매동)",
+      "outlineSource": "vworld",
+      "outlineHash": "97d204e4503ffc42a64c99e643f415b7f7f85b59fe6d8dd58c8a742d46147c67",
+      "metres": 61.269786,
+      "station": "이매역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.394736,
+        127.127048
+      ],
+      "stationCode": "1502",
+      "lineCode": "I41K5",
+      "exit": {
+        "ref": "4",
+        "node": 5882162373,
+        "version": 4,
+        "officialReference": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32",
+        "coordinates": [
+          37.394385,
+          127.127968
+        ]
+      }
+    },
+    "catalog-369cafb253a99731a0156f53": {
+      "address": "서울특별시 서대문구 북아현로1길 50",
+      "outlineSource": "seoul_kras",
+      "outlineHash": "0a483d945f9e769c5203b7cc5bea0d590e7940b80e449235bc14a958245d4951",
+      "metres": 262.469947,
+      "station": "아현역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.557407,
+        126.956079
+      ],
+      "stationCode": "0242",
+      "lineCode": "S1102",
+      "exit": {
+        "ref": "1",
+        "node": 3404904761,
+        "version": 5,
+        "officialReference": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32",
+        "coordinates": [
+          37.5575921,
+          126.9559431
+        ]
+      }
+    },
+    "catalog-36df16335fbc1e1cb613239a": {
+      "address": "서울특별시 동작구 본동 494",
+      "outlineSource": "vworld",
+      "outlineHash": "6c682d6ebe15efadd0c84bbde6eaef7cdccb39c9dffe6a0526955351efc4a8fd",
+      "metres": 34.110828,
+      "station": "노들역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.512726,
+        126.953096
+      ],
+      "stationCode": "4118",
+      "lineCode": "S1109",
+      "exit": {
+        "ref": "1",
+        "node": 3396422897,
+        "version": 6,
+        "officialReference": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32",
+        "coordinates": [
+          37.5128931,
+          126.9519919
+        ]
+      }
+    },
+    "catalog-3a6738d98907704b44224393": {
+      "address": "서울특별시 강서구 마곡서1로 81 (마곡동)",
+      "outlineSource": "vworld",
+      "outlineHash": "bdfda155eee125926ecc3b4fcb06f7d31363aa3d302106bb47b4c2fb8dcb13e2",
+      "metres": 299.625727,
+      "station": "신방화역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.5675,
+        126.816667
+      ],
+      "stationCode": "4104",
+      "lineCode": "S1109",
+      "exit": {
+        "ref": "5",
+        "node": 3396415919,
+        "version": 6,
+        "officialReference": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32",
+        "coordinates": [
+          37.5673527,
+          126.8180184
+        ]
+      }
+    },
+    "catalog-3ac78c0173156170c9f957ef": {
+      "address": "경기도 광명시 도덕공원로 59 (철산동)",
+      "outlineSource": "vworld",
+      "outlineHash": "d5b63a447676d37d9509cb449bc3c7a2323335ca28e8542a6695a739d1859ecd",
+      "metres": 290.489806,
+      "station": "철산역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.47616,
+        126.868217
+      ],
+      "stationCode": "0747",
+      "lineCode": "S1107",
+      "exit": {
+        "ref": "2",
+        "node": 3401275590,
+        "version": 5,
+        "officialReference": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32",
+        "coordinates": [
+          37.4756481,
+          126.8670227
+        ]
+      }
+    },
+    "catalog-3c38a5aac8bbbfe5b6915c04": {
+      "address": "서울특별시 구로구 고척동 339",
+      "outlineSource": "osm",
+      "outlineHash": "0fe4229de2a66df5c23433e7edee388203bacd038ce0cca64075ab60c2c80d01",
+      "metres": 731.988,
+      "station": "양천구청",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.5123294,
+        126.865593
+      ],
+      "stationCode": "2342",
+      "lineCode": "S1122"
+    },
+    "catalog-3dc7839829b50407a5a49d6b": {
+      "address": "서울특별시 용산구 서빙고로 67·69 (용산동5가 24·24-1)",
+      "outlineSource": "osm",
+      "outlineHash": "8b2e42576ede2a808818723224d7ed8c0b313cc0de585a69ce700c694f89ec9a",
+      "metres": 29.987,
+      "station": "이촌역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.522476,
+        126.973816
+      ],
+      "stationCode": "1008",
+      "lineCode": "I4102"
+    },
+    "catalog-3ef9ad13b11e28dc617bc8b5": {
+      "address": "경기도 성남시 분당구 양현로 220 (이매동)",
+      "outlineSource": "vworld",
+      "outlineHash": "c17b5e10cf0e337ffe8327c0a8dbb4d9725c70a7e1bb78695486a2c4e7105849",
+      "metres": 673.987,
+      "station": "야탑역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.41132,
+        127.128661
+      ],
+      "stationCode": "1854",
+      "lineCode": "I4105"
+    },
+    "catalog-40839329775509ae6c1f1ae8": {
+      "address": "경기도 용인시 수지구 대지로15번길 60 (죽전동 1118)",
+      "outlineSource": "vworld",
+      "outlineHash": "7d64a999252c4effb94ddab858a24fbd7a4ed547eeaa8a837c3d1b280ceac76f",
+      "metres": 783.532,
+      "station": "오리역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.339832,
+        127.108985
+      ],
+      "stationCode": "1859",
+      "lineCode": "I4105"
+    },
+    "catalog-4362fcc3f876458dcdc4761f": {
+      "address": "경기도 안양시 동안구 귀인로 210 (평촌동)",
+      "outlineSource": "vworld",
+      "outlineHash": "bdc4a7d6c80212a58589a19d08f8579478dc9c0a03b87727e328f7d1bf5e6b19",
+      "metres": 871.237228,
+      "station": "평촌역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.394346,
+        126.963881
+      ],
+      "stationCode": "1456",
+      "lineCode": "I4103",
+      "exit": {
+        "ref": "1",
+        "node": 3403188126,
+        "version": 7,
+        "officialReference": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32",
+        "coordinates": [
+          37.3941157,
+          126.9638075
+        ]
+      }
+    },
+    "catalog-43ba5434073a96a38710310b": {
+      "address": "서울특별시 동작구 매봉로 123 (본동 492)",
+      "outlineSource": "vworld",
+      "outlineHash": "d28cede3e440bc1cb5b9d82e8a52e3735d31b73cd0c23228a2ad7e60fdcf1ddc",
+      "metres": 224.56376,
+      "station": "노들역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.512726,
+        126.953096
+      ],
+      "stationCode": "4118",
+      "lineCode": "S1109",
+      "exit": {
+        "ref": "5",
+        "node": 3396422898,
+        "version": 5,
+        "officialReference": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32",
+        "coordinates": [
+          37.5124942,
+          126.9521844
+        ]
+      }
+    },
+    "catalog-43c775623cf1bbc803f32ddc": {
+      "address": "경기도 부천시 원미구 원미동 151-1",
+      "outlineSource": "vworld",
+      "outlineHash": "f4df930d3d09e8cf33568624c970307fc18500c938a5d1549cfd6b9ecd199593",
+      "metres": 967.267593,
+      "station": "춘의역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.50365,
+        126.787069
+      ],
+      "stationCode": "3755",
+      "lineCode": "S1107",
+      "exit": {
+        "ref": "3",
+        "node": 3401207441,
+        "version": 3,
+        "officialReference": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32",
+        "coordinates": [
+          37.5030011,
+          126.7868492
+        ]
+      }
+    },
+    "catalog-43f400f92cc9e5882a1f3ae8": {
+      "address": "서울특별시 강남구 선릉로69길 20 (역삼동 755-4)",
+      "outlineSource": "vworld",
+      "outlineHash": "61a545e534cbaae50feed808432e24fd55bdae572b842d603c4f61d783979bc0",
+      "metres": 288.114663,
+      "station": "한티역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.496208,
+        127.052883
+      ],
+      "stationCode": "1024",
+      "lineCode": "I4105",
+      "exit": {
+        "ref": "7",
+        "node": 1925419745,
+        "version": 4,
+        "officialReference": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32",
+        "coordinates": [
+          37.4961274,
+          127.0518943
+        ]
+      }
+    },
+    "catalog-46094eaeea15c64f909ff909": {
+      "address": "경기도 고양시 덕양구 대덕산로 70",
+      "outlineSource": "osm",
+      "outlineHash": "36ec39889ff6d724505a4400d980aea46051c294f2c0225ab06f3a200cee5952",
+      "metres": 2162.532,
+      "station": "가양",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.561111,
+        126.855078
+      ],
+      "stationCode": "4107",
+      "lineCode": "S1109"
+    },
+    "catalog-46e0354611e4826a8c92a141": {
+      "address": "서울특별시 영등포구 당산로42길 16 (당산동4가)",
+      "outlineSource": "vworld",
+      "outlineHash": "1a23060fccfc3f23a70f84b795aea69a992fe4ee728ee401bdde362f44485a8a",
+      "metres": 361.421286,
+      "station": "당산역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.533844,
+        126.902222
+      ],
+      "stationCode": "4113",
+      "lineCode": "S1109",
+      "exit": {
+        "ref": "10",
+        "node": 8217973920,
+        "version": 4,
+        "officialReference": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32",
+        "coordinates": [
+          37.5333563,
+          126.9019942
+        ]
+      }
+    },
+    "catalog-485a9785cf22ce370652f5bf": {
+      "address": "경기도 성남시 분당구 양현로 138 (이매동)",
+      "outlineSource": "vworld",
+      "outlineHash": "91e465f1602797668dbff0f4b84675bf765b328b473884addcddeee3f64aeaf6",
+      "metres": 2.599563,
+      "station": "이매역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.394736,
+        127.127048
+      ],
+      "stationCode": "1502",
+      "lineCode": "I41K5",
+      "exit": {
+        "ref": "7",
+        "node": 3406819215,
+        "version": 4,
+        "officialReference": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32",
+        "coordinates": [
+          37.3947939,
+          127.1277251
+        ]
+      }
+    },
+    "catalog-49889f75d2cf3d69e3828578": {
+      "address": "서울특별시 동작구 만양로8길 50 (노량진동 323)",
+      "outlineSource": "vworld",
+      "outlineHash": "88fd4628c9b574fbd0b3541ceff85162be2ed47d244ab0c3095f261d63def85e",
+      "metres": 402.157896,
+      "station": "노들역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.512726,
+        126.953096
+      ],
+      "stationCode": "4118",
+      "lineCode": "S1109",
+      "exit": {
+        "ref": "5",
+        "node": 3396422898,
+        "version": 5,
+        "officialReference": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32",
+        "coordinates": [
+          37.5124942,
+          126.9521844
+        ]
+      }
+    },
+    "catalog-4b155f007fbd318df1eae273": {
+      "address": "서울특별시 강서구 허준로 23 (가양동)",
+      "outlineSource": "vworld",
+      "outlineHash": "d2e0eae66293c79e44e6258fc1c3e446df29a2c5343e42f9e65dbd994c656234",
+      "metres": 229.311573,
+      "station": "양천향교역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.568333,
+        126.841389
+      ],
+      "stationCode": "4106",
+      "lineCode": "S1109",
+      "exit": {
+        "ref": "2",
+        "node": 3396415922,
+        "version": 5,
+        "officialReference": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32",
+        "coordinates": [
+          37.5692052,
+          126.84134
+        ]
+      }
+    },
+    "catalog-4b64b9f7fe42bdcb0a33f9a6": {
+      "address": "경기도 고양시 덕양구 대덕산로 90",
+      "outlineSource": "osm",
+      "outlineHash": "4adc4daee2338c7d16b8c7f96a84ada5455a9e32144a2ba313518485bcc0573e",
+      "metres": 2235.867,
+      "station": "수색역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.580855,
+        126.895681
+      ],
+      "stationCode": "1267",
+      "lineCode": "I4108"
+    },
+    "catalog-4cb021ec90beed51d508a5bb": {
+      "address": "경기도 군포시 금산로 47 (산본동)",
+      "outlineSource": "vworld",
+      "outlineHash": "777676c401661696686a85a0df9475b4ef290f2bcc21d3955485c74fcf3793bf",
+      "metres": 712.319,
+      "station": "금정역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.371957,
+        126.943411
+      ],
+      "stationCode": "1708",
+      "lineCode": "I4101"
+    },
+    "catalog-4f99483ac50b7beee7799446": {
+      "address": "경기도 성남시 분당구 돌마로 171",
+      "outlineSource": "vworld",
+      "outlineHash": "a545fd32125fa4e19052abed4d75b7c4480fcf082dbf95355f893adf80e5b565",
+      "metres": 785.157,
+      "station": "미금",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.3511833209472,
+        127.108902778591
+      ],
+      "stationCode": "D013",
+      "lineCode": "I11D1"
+    },
+    "catalog-51fdc9d261c385f582d6ae16": {
+      "address": "경기도 수원시 영통구 센트럴파크로 6 (하동)",
+      "outlineSource": "vworld",
+      "outlineHash": "a8472f6fb7278f26c5d811097d1e19fdb8cea4aa88c3cb8616ffbd6084138a01",
+      "metres": 983.587,
+      "station": "광교중앙(아주대)",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.2877375194967,
+        127.052625032841
+      ],
+      "stationCode": "D018",
+      "lineCode": "I11D1"
+    },
+    "catalog-53dad14d0562a4f68b302333": {
+      "address": "경기도 수원시 영통구 덕영대로1484번길 21 (망포동)",
+      "outlineSource": "vworld",
+      "outlineHash": "848c3cb0f557170fd2e8b1dd64c692752bc602d8039c8de3a8525199e2ceb122",
+      "metres": 85.414701,
+      "station": "망포역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.245793,
+        127.057367
+      ],
+      "stationCode": "1869",
+      "lineCode": "I4105",
+      "exit": {
+        "ref": "3",
+        "node": 2642115027,
+        "version": 9,
+        "officialReference": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32",
+        "coordinates": [
+          37.2454123,
+          127.0563297
+        ]
+      }
+    },
+    "catalog-5409def33f64cd74e0c24e62": {
+      "address": "서울특별시 동작구 본동 481",
+      "outlineSource": "vworld",
+      "outlineHash": "803cf28d8e5410eb56eb926f1c7f6fbd9d29c2281c16bafffcc8d8bc9eaacf6a",
+      "metres": 144.166083,
+      "station": "노들역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.512726,
+        126.953096
+      ],
+      "stationCode": "4118",
+      "lineCode": "S1109",
+      "exit": {
+        "ref": "5",
+        "node": 3396422898,
+        "version": 5,
+        "officialReference": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32",
+        "coordinates": [
+          37.5124942,
+          126.9521844
+        ]
+      }
+    },
+    "catalog-5bf75a94dc94fc8ea5adffc6": {
+      "address": "경기도 성남시 분당구 판교원로81번길 15 (운중동)",
+      "outlineSource": "vworld",
+      "outlineHash": "074d852c9826a72a1e8c91c4bdb8e3bbced7053e7f1b4746be31c72362212586",
+      "metres": 3161.58,
+      "station": "판교역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.394798,
+        127.111135
+      ],
+      "stationCode": "1501",
+      "lineCode": "I41K5"
+    },
+    "catalog-5c58251d0b616cf9aba0c1c4": {
+      "address": "",
+      "outlineSource": "vworld",
+      "outlineHash": "9da222c2499865eba1a9d9ff4f71b3c216092ad25094086879acc6af192b00da",
+      "metres": 738.751269,
+      "station": "수지구청역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.3230089609191,
+        127.095581285703
+      ],
+      "stationCode": "D015",
+      "lineCode": "I11D1",
+      "exit": {
+        "ref": "2",
+        "node": 4066059968,
+        "version": 7,
+        "officialReference": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32",
+        "coordinates": [
+          37.3222754,
+          127.0945543
+        ]
+      }
+    },
+    "catalog-5d8470606313aaf6fafed89a": {
+      "address": "경기도 수원영통구 이의동 1334",
+      "outlineSource": "vworld",
+      "outlineHash": "6e915ff20fa81f470ba14f6ee03288f37d864e3b60405b2ad657964cef4131e2",
+      "metres": 451.11,
+      "station": "광교중앙(아주대)",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.2877375194967,
+        127.052625032841
+      ],
+      "stationCode": "D018",
+      "lineCode": "I11D1"
+    },
+    "catalog-5e40fc484ca774c66b0e045a": {
+      "address": "경기도 화성시 동탄구 동탄반석로 70 (반송동)",
+      "outlineSource": "vworld",
+      "outlineHash": "a8b597557adce40320bb898a5282c562613c7ed41b7d2f26b1fa8c1bd32f7bd9",
+      "metres": 1704.767101,
+      "station": "동탄역",
+      "source": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=1294",
+      "stationCenter": [
+        37.200066805866,
+        127.09573727988
+      ],
+      "exit": {
+        "ref": "4",
+        "node": 13830663000,
+        "version": 3,
+        "officialReference": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32",
+        "coordinates": [
+          37.199683,
+          127.0950561
+        ]
+      }
+    },
+    "catalog-6269423171ad28631962de59": {
+      "address": "경기도 군포시 고산로539번길 7-12 (산본동 1148)",
+      "outlineSource": "vworld",
+      "outlineHash": "a84b247deb155751f71780b2d7a0ab87c4b04c7327fe8958e3d60ca78d032942",
+      "metres": 980.864924,
+      "station": "산본역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.358019,
+        126.932969
+      ],
+      "stationCode": "1751",
+      "lineCode": "I4103",
+      "exit": {
+        "ref": "2",
+        "node": 3403270353,
+        "version": 5,
+        "officialReference": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32",
+        "coordinates": [
+          37.3577148,
+          126.932343
+        ]
+      }
+    },
+    "catalog-626a2b64642e86b230f8154a": {
+      "address": "경기도 용인시 수지구 정평로 41 (풍덕천동)",
+      "outlineSource": "vworld",
+      "outlineHash": "930d66f7e5b43829af55f766b9028193fe5c5d3b4a72bb945b67ae5e6f4adb81",
+      "metres": 724.544,
+      "station": "성복",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.3140425091456,
+        127.080757826931
+      ],
+      "stationCode": "D016",
+      "lineCode": "I11D1"
+    },
+    "catalog-64d083b9f93d4a4bf9ed690b": {
+      "address": "경기도 성남시 분당구 미금로 177",
+      "outlineSource": "vworld",
+      "outlineHash": "d822ec44fdc707dcac823f608e0c83f0c7466b09d627a000d6ce37c9a3e66d32",
+      "metres": 280.623,
+      "station": "미금역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.350078,
+        127.108952
+      ],
+      "stationCode": "1858",
+      "lineCode": "I4105"
+    },
+    "catalog-697c9a1cea88481f9107d083": {
+      "address": "서울특별시 관악구 신림동 316-62",
+      "outlineSource": "osm",
+      "outlineHash": "2a606b939701ba3829939e7271b9bc37f98fec29c39790bdae029be4d56a8707",
+      "metres": 1175.317,
+      "station": "서울대벤처타운",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.47204068,
+        126.933976556
+      ],
+      "stationCode": "S410",
+      "lineCode": "L11SL"
+    },
+    "catalog-69d02c8104ad90b899404126": {
+      "address": "서울특별시 영등포구 영중로 154 (영등포동8가)",
+      "outlineSource": "vworld",
+      "outlineHash": "e6e8d4f83ecb66fe36a2a3f71fad2a00369c76c854654677f3fc2a64c3c0bdd5",
+      "metres": 238.398498,
+      "station": "당산역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.533844,
+        126.902222
+      ],
+      "stationCode": "4113",
+      "lineCode": "S1109",
+      "exit": {
+        "ref": "9",
+        "node": 8217973921,
+        "version": 3,
+        "officialReference": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32",
+        "coordinates": [
+          37.5327045,
+          126.9038328
+        ]
+      }
+    },
+    "catalog-6b173e7bb200a0ff5c7fc161": {
+      "address": "서울특별시 성동구 독서당로 344 (금호동4가)",
+      "outlineSource": "vworld",
+      "outlineHash": "3fa8c4353b320f6938cd52c10f201154f270a8d314e73598697e6045e29942b8",
+      "metres": 732.447997,
+      "station": "응봉역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.550433,
+        127.034824
+      ],
+      "stationCode": "1012",
+      "lineCode": "I4102",
+      "exit": {
+        "ref": "1",
+        "node": 3406577087,
+        "version": 5,
+        "officialReference": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32",
+        "coordinates": [
+          37.5511202,
+          127.0350658
+        ]
+      }
+    },
+    "catalog-6bbd4a0e350c30ea327e14a4": {
+      "address": "서울특별시 강남구 삼성로111길 8 (삼성동 50)",
+      "outlineSource": "vworld",
+      "outlineHash": "668b232de30c6c129d6a332b363e5d3376998688b99def517c9a0a3d34a10223",
+      "metres": 26.148801,
+      "station": "삼성중앙역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.513011,
+        127.053282
+      ],
+      "stationCode": "4128",
+      "lineCode": "S1109",
+      "exit": {
+        "ref": "1",
+        "node": 5021945747,
+        "version": 7,
+        "officialReference": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32",
+        "coordinates": [
+          37.5129343,
+          127.0524496
+        ]
+      }
+    },
+    "catalog-6d35718133dac6e818236b7d": {
+      "address": "서울특별시 강서구 가양동 1500",
+      "outlineSource": "vworld",
+      "outlineHash": "1ee6cd7b734b008c4889eee2a428867a7b8161bab717b1ff527cb04849587476",
+      "metres": 565.327,
+      "station": "양천향교",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.568333,
+        126.841389
+      ],
+      "stationCode": "4106",
+      "lineCode": "S1109"
+    },
+    "catalog-6dc7b27f22b588727fb09ac0": {
+      "address": "경기도 성남분당구 분당동 39",
+      "outlineSource": "vworld",
+      "outlineHash": "5168e7d327466780f384f365940f10ad97996f9890c08c1a3e037a031d5205f8",
+      "metres": 1471.09,
+      "station": "수내역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.378435,
+        127.114216
+      ],
+      "stationCode": "1856",
+      "lineCode": "I4105"
+    },
+    "catalog-6fa2c9f252a42b4d67ceef76": {
+      "address": "경기도 광주시 태봉로 61",
+      "outlineSource": "osm",
+      "outlineHash": "d10c3f634119cfb03ea3e013044b69cc8dd991008ce6b9ea23fe17d8947bdf8a",
+      "metres": 2271.815,
+      "station": "경기광주역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.398974,
+        127.253201
+      ],
+      "stationCode": "1504",
+      "lineCode": "I41K5"
+    },
+    "catalog-721dfd9c30c5dac200a7a295": {
+      "address": "서울특별시 성동구 왕십리로 16 (성수동1가)",
+      "outlineSource": "vworld",
+      "outlineHash": "290946791e2ff0036e13ce93fe00af56dea3e70340178284c93c6d5b5683a571",
+      "metres": 357.055136,
+      "station": "서울숲역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.543647,
+        127.044686
+      ],
+      "stationCode": "1847",
+      "lineCode": "I4105",
+      "exit": {
+        "ref": "3",
+        "node": 3408229360,
+        "version": 6,
+        "officialReference": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32",
+        "coordinates": [
+          37.5429175,
+          127.0443258
+        ]
+      }
+    },
+    "catalog-7422d6f2687181382cd26609": {
+      "address": "서울특별시 서초구 양재대로2길 109 (우면동)",
+      "outlineSource": "vworld",
+      "outlineHash": "2751d3261bdb6a955eed095554c728dd78ec3f9a491904456f07082fbf436713",
+      "metres": 912.814868,
+      "station": "선바위역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.451854,
+        127.002164
+      ],
+      "stationCode": "1450",
+      "lineCode": "I4103",
+      "exit": {
+        "ref": "4",
+        "node": 3403176401,
+        "version": 4,
+        "officialReference": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32",
+        "coordinates": [
+          37.4513642,
+          127.002755
+        ]
+      }
+    },
+    "catalog-7653e331db8d19856d5f8aa2": {
+      "address": "경기도 시흥시 장곡동 829",
+      "outlineSource": "vworld",
+      "outlineHash": "a63f3b8cdcd85fb5d2453012f8981a8174eee03ef7b589a92094d76f42fc3327",
+      "metres": 1514.439083,
+      "station": "시흥시청역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.3814109,
+        126.805946
+      ],
+      "stationCode": "4809",
+      "lineCode": "I41WS",
+      "exit": {
+        "ref": "3",
+        "node": 5715318310,
+        "version": 2,
+        "officialReference": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32",
+        "coordinates": [
+          37.3823271,
+          126.8054664
+        ]
+      }
+    },
+    "catalog-76fa049172b1fdc2d48cd749": {
+      "address": "경기도 용인시 수지구 용구대로 2720 (죽전동)",
+      "outlineSource": "vworld",
+      "outlineHash": "24b1b6e13f5b0ce781ad1e2cee898326a4e1929d43ad8c52c58cebad05783a14",
+      "metres": 267.67,
+      "station": "죽전역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.324575,
+        127.107385
+      ],
+      "stationCode": "1862",
+      "lineCode": "I4105"
+    },
+    "catalog-79273606ecd64ef93120a810": {
+      "address": "경기도 용인시 수지구 신수로683번길 19 (풍덕천동)",
+      "outlineSource": "vworld",
+      "outlineHash": "7154bac52485f86f868b28f79404959c45567261ac865fb7039b5587ca71822c",
+      "metres": 635.306,
+      "station": "수지구청",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.3230089609191,
+        127.095581285703
+      ],
+      "stationCode": "D015",
+      "lineCode": "I11D1"
+    },
+    "catalog-7a97960c690b472cd9ca96f7": {
+      "address": "경기도 군포시 고산로539번길 24 (산본동)",
+      "outlineSource": "vworld",
+      "outlineHash": "df0be3d488fc8e50bae78f3269e9309cab8540b6b76cedc8bfd897c376792857",
+      "metres": 1092.782,
+      "station": "산본역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.358019,
+        126.932969
+      ],
+      "stationCode": "1751",
+      "lineCode": "I4103"
+    },
+    "catalog-7f81596b40234136a609a91a": {
+      "address": "경기도 성남시 수정구 고등로 34 (고등동)",
+      "outlineSource": "vworld",
+      "outlineHash": "de26663c4813685b8dc237c01a478291ebce7d5654c28312915a6ff58f6cb5ce",
+      "metres": 2768.753864,
+      "station": "모란역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.432124,
+        127.129064
+      ],
+      "stationCode": "1853",
+      "lineCode": "I4105",
+      "exit": {
+        "ref": "9",
+        "node": 3401171661,
+        "version": 5,
+        "officialReference": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32",
+        "coordinates": [
+          37.433984,
+          127.1285572
+        ]
+      }
+    },
+    "catalog-80de6b2cca05dba7cdc30af2": {
+      "address": "서울특별시 영등포구 신길로28길 25",
+      "outlineSource": "seoul_kras",
+      "outlineHash": "11cb523dbc322e096bed4c1da8be2404bba9d5b3506d65285171703083ddd750",
+      "metres": 271.446613,
+      "station": "신풍역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.500107,
+        126.909806
+      ],
+      "stationCode": "0743",
+      "lineCode": "S1107",
+      "exit": {
+        "ref": "6",
+        "node": 3401287159,
+        "version": 5,
+        "officialReference": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32",
+        "coordinates": [
+          37.5001635,
+          126.9111742
+        ]
+      }
+    },
+    "catalog-842acfbbdbad10ea6625bf00": {
+      "address": "서울특별시 강남구 자곡동 602",
+      "outlineSource": "vworld",
+      "outlineHash": "0e8a3c4d3b843c808be76ea2216bca0fc8aa36cdafa26b33d314d8aaf48a5be9",
+      "metres": 1202.004,
+      "station": "수서 GTX-A",
+      "source": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=1294",
+      "stationCenter": [
+        37.486944,
+        127.101944
+      ]
+    },
+    "catalog-8446b0522c778715c441a74f": {
+      "address": "서울특별시 강남구 대치동 1014-3",
+      "outlineSource": "vworld",
+      "outlineHash": "8be4a8270ceefc582761efb2e462ce66f7f700eface9a96f39180829aa8e3b86",
+      "metres": 266.587875,
+      "station": "한티역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.496208,
+        127.052883
+      ],
+      "stationCode": "1024",
+      "lineCode": "I4105",
+      "exit": {
+        "ref": "3",
+        "node": 1925419741,
+        "version": 6,
+        "officialReference": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32",
+        "coordinates": [
+          37.4966006,
+          127.0539037
+        ]
+      }
+    },
+    "catalog-84e7f30c21c8fae6cfded37d": {
+      "address": "경기도 고양시 일산동구 백석동 1349",
+      "outlineSource": "vworld",
+      "outlineHash": "83bf0c90789d2b8e71d9c022d23c966c6d89a88710d9f3de38f4b9fb207e9eb1",
+      "metres": 193.865182,
+      "station": "백석역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.642973,
+        126.788109
+      ],
+      "stationCode": "1954",
+      "lineCode": "I4106",
+      "exit": {
+        "ref": "4",
+        "node": 3403538155,
+        "version": 4,
+        "officialReference": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32",
+        "coordinates": [
+          37.6432103,
+          126.7874247
+        ]
+      }
+    },
+    "catalog-88d27fbbb2b56884d16496bb": {
+      "address": "경기도 용인수지구 신봉동 905",
+      "outlineSource": "vworld",
+      "outlineHash": "3151833ae7290396a7ba8f21fb69c1965b144918534bd903b820cecfef7a9ba4",
+      "metres": 583.41791,
+      "station": "성복역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.3140425091456,
+        127.080757826931
+      ],
+      "stationCode": "D016",
+      "lineCode": "I11D1",
+      "exit": {
+        "ref": "5",
+        "node": 5021935288,
+        "version": 10,
+        "officialReference": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32",
+        "coordinates": [
+          37.3136508,
+          127.0802424
+        ]
+      }
+    },
+    "catalog-892d423f2f697a31a67a2d63": {
+      "address": "서울특별시 광진구 광장동 582",
+      "outlineSource": "vworld",
+      "outlineHash": "945dd12b86fc131af4448135a92b34743fbbb5071955e1a4b8a1ad0237d57211",
+      "metres": 309.192425,
+      "station": "광나루(장신대)역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.545301,
+        127.103478
+      ],
+      "stationCode": "0546",
+      "lineCode": "S1105",
+      "exit": {
+        "ref": "4",
+        "node": 3402953811,
+        "version": 3,
+        "officialReference": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32",
+        "coordinates": [
+          37.5446475,
+          127.1036373
+        ]
+      }
+    },
+    "catalog-8c25e605e08734a772babf0b": {
+      "address": "경기도 고양시 덕양구 대덕산로 20 (덕은동)",
+      "outlineSource": "vworld",
+      "outlineHash": "16378b73163a59f15c0a89391e8b7f21791b8b67560f7ee7868aae25118ce3ef",
+      "metres": 2134.585,
+      "station": "가양",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.561111,
+        126.855078
+      ],
+      "stationCode": "4107",
+      "lineCode": "S1109"
+    },
+    "catalog-8cd0cdce4f5b0cac22f79d90": {
+      "address": "서울특별시 서초구 양재대로2길 33 (우면동)",
+      "outlineSource": "vworld",
+      "outlineHash": "e72b88bba7651b9f2a95a5b4de515876f95edabd077c0bc93ed7adea6f6a98d2",
+      "metres": 1700.509292,
+      "station": "양재시민의숲(매헌)역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.4709638768813,
+        127.038420263319
+      ],
+      "stationCode": "D009",
+      "lineCode": "I11D1",
+      "exit": {
+        "ref": "5",
+        "node": 3408315049,
+        "version": 4,
+        "officialReference": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32",
+        "coordinates": [
+          37.4694559,
+          127.038591
+        ]
+      }
+    },
+    "catalog-8d1e632a56f07f0fa6ecc1b2": {
+      "address": "서울특별시 동대문구 휘경동 128-12",
+      "outlineSource": "osm",
+      "outlineHash": "ead05f6d5a8eb324a4a00ba9f59ffb87a8a63b1e368cfe0c28af8a6963866a1d",
+      "metres": 205.057,
+      "station": "외대앞역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.596157,
+        127.063572
+      ],
+      "stationCode": "1016",
+      "lineCode": "I4102"
+    },
+    "catalog-8e4253fc9552b55ff13cfd54": {
+      "address": "경기도 고양시 덕양구 대덕산로 123",
+      "outlineSource": "osm",
+      "outlineHash": "5574fe30ba9ff51bc17cbc0c60f89cfa22445785ae6b1cb419a50f4a620bd2e8",
+      "metres": 1971.355,
+      "station": "한국항공대",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.603102,
+        126.868291
+      ],
+      "stationCode": "1268",
+      "lineCode": "I4108"
+    },
+    "catalog-90b4e8c79f021b82f94d0020": {
+      "address": "경기도 수원시 영통구 망포로84번길 10 (망포동)",
+      "outlineSource": "vworld",
+      "outlineHash": "87ed6bcedb717a05354789d38ae055b531c0547835d06600438309b795dcac64",
+      "metres": 1184.147274,
+      "station": "매탄권선역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.252458,
+        127.040824
+      ],
+      "stationCode": "1870",
+      "lineCode": "I4105",
+      "exit": {
+        "ref": "1",
+        "node": 3406698022,
+        "version": 6,
+        "officialReference": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32",
+        "coordinates": [
+          37.2517542,
+          127.0411673
+        ]
+      }
+    },
+    "catalog-9933de7ecd7a0f4ae2dd34c1": {
+      "address": "경기도 군포시 고산로 596-15 (산본동)",
+      "outlineSource": "vworld",
+      "outlineHash": "01493cfffd0f3d95c87af4049fa41eef12291f762cd640e70846bf35006525b3",
+      "metres": 591.612,
+      "station": "산본역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.358019,
+        126.932969
+      ],
+      "stationCode": "1751",
+      "lineCode": "I4103"
+    },
+    "catalog-9ec142425bd2cbfffb8ee6dd": {
+      "address": "서울특별시 마포구 상암동 1637",
+      "outlineSource": "vworld",
+      "outlineHash": "c36e9bd59940878a9d8eee9b363d8b8065a8f9344cfcc050f4625c3de012cea1",
+      "metres": 504.140127,
+      "station": "디지털미디어시티역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.577355,
+        126.898025
+      ],
+      "stationCode": "A04",
+      "lineCode": "I28A1",
+      "exit": {
+        "ref": "9",
+        "node": 3401440802,
+        "version": 5,
+        "officialReference": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32",
+        "coordinates": [
+          37.5776534,
+          126.8971105
+        ]
+      }
+    },
+    "catalog-a236ac0dffdb808820d4232e": {
+      "address": "서울특별시 동작구 동작동 333",
+      "outlineSource": "vworld",
+      "outlineHash": "522d638b2ea86fa9b3bbe8ded8c18f55edb24be9d347972f975a7cb5c1874248",
+      "metres": 706.946,
+      "station": "총신대입구(이수)",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.487521,
+        126.982309
+      ],
+      "stationCode": "0432",
+      "lineCode": "I1104"
+    },
+    "catalog-a366663a8276ef94d810ca74": {
+      "address": "경기도 성남시 수정구 고등공원로 19 (고등동)",
+      "outlineSource": "vworld",
+      "outlineHash": "bb39acd1c729a9fa874508fba6c5dcdc34368ed4b47f3567e0943dcf428cdcfe",
+      "metres": 2526.945332,
+      "station": "모란역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.432124,
+        127.129064
+      ],
+      "stationCode": "1853",
+      "lineCode": "I4105",
+      "exit": {
+        "ref": "5",
+        "node": 3401171660,
+        "version": 5,
+        "officialReference": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32",
+        "coordinates": [
+          37.4312369,
+          127.1290527
+        ]
+      }
+    },
+    "catalog-a5a16483b481203fc2950b88": {
+      "address": "서울특별시 동작구 사당동 1160",
+      "outlineSource": "osm",
+      "outlineHash": "a7ad2227e3d0a9b9a8d95fcca9e75a6d8e2c63f56c0e0f87c9e4353565f5a31a",
+      "metres": 781.887,
+      "station": "숭실대입구(살피재)",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.496258,
+        126.953649
+      ],
+      "stationCode": "0738",
+      "lineCode": "S1107"
+    },
+    "catalog-a77e9bb1aa1177f369a66bde": {
+      "address": "경기도 화성시 동탄구 동탄중앙로 171 (반송동)",
+      "outlineSource": "vworld",
+      "outlineHash": "dfcaae1900197574b3c5516bfe71c34a3d52c86360285b24ec1a6e02bc7cd9c0",
+      "metres": 1222.837857,
+      "station": "서동탄역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.195675,
+        127.051893
+      ],
+      "stationCode": "1749",
+      "lineCode": "I4101",
+      "exit": {
+        "ref": "1",
+        "node": 3406666669,
+        "version": 6,
+        "officialReference": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32",
+        "coordinates": [
+          37.1961102,
+          127.0522925
+        ]
+      }
+    },
+    "catalog-a7d996e38ff0499d2827a609": {
+      "address": "서울특별시 성동구 왕십리로 36 (성수동1가)",
+      "outlineSource": "vworld",
+      "outlineHash": "0ca973f381b736c272377cab9a13f7fb4eaec43262005866e09a0adc4181abb2",
+      "metres": 205.214634,
+      "station": "서울숲역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.543647,
+        127.044686
+      ],
+      "stationCode": "1847",
+      "lineCode": "I4105",
+      "exit": {
+        "ref": "3",
+        "node": 3408229360,
+        "version": 6,
+        "officialReference": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32",
+        "coordinates": [
+          37.5429175,
+          127.0443258
+        ]
+      }
+    },
+    "catalog-aee6aa033759fe24ad57a2a2": {
+      "address": "서울특별시 강서구 양천로75길 19 (염창동)",
+      "outlineSource": "vworld",
+      "outlineHash": "006ce6f26d06e85f44a382ca38e8cfbddad09f964c0de6381b752fecc158654c",
+      "metres": 353.223074,
+      "station": "염창역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.546944,
+        126.874722
+      ],
+      "stationCode": "4110",
+      "lineCode": "S1109",
+      "exit": {
+        "ref": "2",
+        "node": 3396415951,
+        "version": 5,
+        "officialReference": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32",
+        "coordinates": [
+          37.5471661,
+          126.874869
+        ]
+      }
+    },
+    "catalog-af3d65ad283614a90250bf81": {
+      "address": "경기도 수원시 영통구 광교호수공원로 80 (원천동)",
+      "outlineSource": "vworld",
+      "outlineHash": "7daa5a7a039ac8a90d3843f248cfe2bebc1f7c1ccbbda3a6a6326b8eb0fa99a8",
+      "metres": 1553.604,
+      "station": "광교중앙(아주대)",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.2877375194967,
+        127.052625032841
+      ],
+      "stationCode": "D018",
+      "lineCode": "I11D1"
+    },
+    "catalog-b0d0a5faedfe9bca411c5e37": {
+      "address": "서울특별시 강서구 양천로 507 (가양동)",
+      "outlineSource": "vworld",
+      "outlineHash": "1c587f800467e8fe7c2f3ff6d4b950b68f169e387af21d8951aeea474f87e5e1",
+      "metres": 11.409354,
+      "station": "가양역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.561111,
+        126.855078
+      ],
+      "stationCode": "4107",
+      "lineCode": "S1109",
+      "exit": {
+        "ref": "5",
+        "node": 3396415934,
+        "version": 6,
+        "officialReference": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32",
+        "coordinates": [
+          37.5609392,
+          126.8556773
+        ]
+      }
+    },
+    "catalog-b164f6e2cc226078c2fc2b20": {
+      "address": "서울특별시 강남구 언주로 332 (역삼동)",
+      "outlineSource": "vworld",
+      "outlineHash": "36e667998d2d34bac11ab3ce0b6e29892af78a6a51b7d07fce5da7a9cd521a12",
+      "metres": 372.193054,
+      "station": "한티역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.496208,
+        127.052883
+      ],
+      "stationCode": "1024",
+      "lineCode": "I4105",
+      "exit": {
+        "ref": "7",
+        "node": 1925419745,
+        "version": 4,
+        "officialReference": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32",
+        "coordinates": [
+          37.4961274,
+          127.0518943
+        ]
+      }
+    },
+    "catalog-b242d3948e965726e6287b16": {
+      "address": "경기도 의왕시 내손순환로 7 (내손동)",
+      "outlineSource": "vworld",
+      "outlineHash": "bc83cd439e3bc4b471fec224dc33372e98acc78e95b7f6f2060465817b8dba8a",
+      "metres": 1199.73,
+      "station": "평촌역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.394346,
+        126.963881
+      ],
+      "stationCode": "1456",
+      "lineCode": "I4103"
+    },
+    "catalog-b459d74bbad049433d2758a8": {
+      "address": "경기도 성남시 분당구 미금로 184",
+      "outlineSource": "vworld",
+      "outlineHash": "332f355870f120e8479887992a7860991121824f50d419e72dfdbc532f9c58a8",
+      "metres": 598.492,
+      "station": "미금",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.3511833209472,
+        127.108902778591
+      ],
+      "stationCode": "D013",
+      "lineCode": "I11D1"
+    },
+    "catalog-b5e2d5e0eff83791a6439669": {
+      "address": "경기도 성남시 분당구 동판교로 123 (백현동)",
+      "outlineSource": "vworld",
+      "outlineHash": "48d33cf9aad25d5f0ffb6ae58827b197e926f0bec304b7308b41eb6aefe8632f",
+      "metres": 193.595,
+      "station": "판교역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.394798,
+        127.111135
+      ],
+      "stationCode": "1501",
+      "lineCode": "I41K5"
+    },
+    "catalog-b63fede45de22b7d91445a74": {
+      "address": "경기도 용인시 수지구 풍덕천로171번길 9",
+      "outlineSource": "osm",
+      "outlineHash": "5d3cc10512898a1a0d290c05ad8102b61ebd8649b9b65a967179bae63c7d9891",
+      "metres": 413.014,
+      "station": "수지구청",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.3230089609191,
+        127.095581285703
+      ],
+      "stationCode": "D015",
+      "lineCode": "I11D1"
+    },
+    "catalog-b7582e2648ba108dd54355b5": {
+      "address": "서울특별시 영등포구 여의도동 30-2",
+      "outlineSource": "osm",
+      "outlineHash": "f62834496cabbad1f36f690a9acc88c05778d13ae9caa4986ab5696791a9d928",
+      "metres": 130.792,
+      "station": "여의나루",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.527045,
+        126.932807
+      ],
+      "stationCode": "0527",
+      "lineCode": "S1105"
+    },
+    "catalog-b7bc088606950ebad1723836": {
+      "address": "경기도 의왕시 시청1로 10",
+      "outlineSource": "osm",
+      "outlineHash": "2da47e1de24457ac017c4e001d877eef9cc38e555583f6d091e4b10b71d07991",
+      "metres": 1654.699,
+      "station": "당정역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.34338,
+        126.948388
+      ],
+      "stationCode": "1729",
+      "lineCode": "I4101"
+    },
+    "catalog-be3459ffffbd6bd7d19cd586": {
+      "address": "서울특별시 서초구 서운로 107 (서초동)",
+      "outlineSource": "vworld",
+      "outlineHash": "1806064297ed4584d3b18ca56d7847f869bdd2a1e3dd87c73a5ae8b2f9eb8373",
+      "metres": 473.168,
+      "station": "강남",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.4973854397871,
+        127.02787893753
+      ],
+      "stationCode": "D007",
+      "lineCode": "I11D1"
+    },
+    "catalog-be6c807b8e8b78441baccc9b": {
+      "address": "경기도 용인시 수지구 대지로 49 (죽전동)",
+      "outlineSource": "vworld",
+      "outlineHash": "f4ba8dee22e48760ab71e9c3a31467f4ee607d70b92eeec85724d8da3376d2ee",
+      "metres": 762.081,
+      "station": "죽전역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.324575,
+        127.107385
+      ],
+      "stationCode": "1862",
+      "lineCode": "I4105"
+    },
+    "catalog-c79a95c02a7de8bb4d1a15ad": {
+      "address": "경기도 광주시 태봉로 62 (태전동 228-1)",
+      "outlineSource": "vworld",
+      "outlineHash": "b53f20bd02a4882ea9b22e9082fb1d07462c87d5d088bf86a85b4fd24717f731",
+      "metres": 2412.731981,
+      "station": "경기광주역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.398974,
+        127.253201
+      ],
+      "stationCode": "1504",
+      "lineCode": "I41K5",
+      "exit": {
+        "ref": "2",
+        "node": 8233523245,
+        "version": 3,
+        "officialReference": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32",
+        "coordinates": [
+          37.3989292,
+          127.252855
+        ]
+      }
+    },
+    "catalog-c8a6b14107b2d8c0eae10208": {
+      "address": "서울특별시 강서구 양천로 489 (가양동)",
+      "outlineSource": "vworld",
+      "outlineHash": "ae07c1086a774a02c9c28651118498d58e41d58ee5b0e7dd45de541f6fc832fe",
+      "metres": 0.270502,
+      "station": "가양역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.561111,
+        126.855078
+      ],
+      "stationCode": "4107",
+      "lineCode": "S1109",
+      "exit": {
+        "ref": "2",
+        "node": 3396415931,
+        "version": 6,
+        "officialReference": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32",
+        "coordinates": [
+          37.5614806,
+          126.8546757
+        ]
+      }
+    },
+    "catalog-c95eb2be5ffe1bd1ffd06bed": {
+      "address": "서울특별시 동작구 흑석동 335",
+      "outlineSource": "vworld",
+      "outlineHash": "9a9df3457ed4bee9ee210ea6346ca80540d6950458758e966733a0a94ea96efe",
+      "metres": 193.978392,
+      "station": "흑석(중앙대입구)역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.508889,
+        126.963611
+      ],
+      "stationCode": "4119",
+      "lineCode": "S1109",
+      "exit": {
+        "ref": "3",
+        "node": 3401120489,
+        "version": 4,
+        "officialReference": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32",
+        "coordinates": [
+          37.5083985,
+          126.9638423
+        ]
+      }
+    },
+    "catalog-cae038d00faa1a07e6da73a1": {
+      "address": "서울특별시 마포구 상암산로1길 24 (상암동)",
+      "outlineSource": "vworld",
+      "outlineHash": "ca949f6815703cc2b989bf8a4c65216a6c7f997c28cdac0fb13eb16e4b9ceb70",
+      "metres": 572.953,
+      "station": "수색역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.580855,
+        126.895681
+      ],
+      "stationCode": "1267",
+      "lineCode": "I4108"
+    },
+    "catalog-ccc3bad252e374e230e41690": {
+      "address": "경기도 화성시 동탄구 동탄반석로 71 (반송동)",
+      "outlineSource": "vworld",
+      "outlineHash": "93e75ded664e792e919323c32496b9f6d1e55a2f457825c024ce60be847c96f4",
+      "metres": 1586.948427,
+      "station": "서동탄역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.195675,
+        127.051893
+      ],
+      "stationCode": "1749",
+      "lineCode": "I4101",
+      "exit": {
+        "ref": "1",
+        "node": 3406666669,
+        "version": 6,
+        "officialReference": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32",
+        "coordinates": [
+          37.1961102,
+          127.0522925
+        ]
+      }
+    },
+    "catalog-ce233c5cd74b93996561fa71": {
+      "address": "경기도 성남시 분당구 산운로 126 (운중동)",
+      "outlineSource": "vworld",
+      "outlineHash": "11850aa840ff6498b60ec1a9af458e2d36961cecd3482cd0e607252887ae193a",
+      "metres": 3132.33,
+      "station": "판교역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.394798,
+        127.111135
+      ],
+      "stationCode": "1501",
+      "lineCode": "I41K5"
+    },
+    "catalog-cf757824b47cfcdc6acefabc": {
+      "address": "서울특별시 강남구 역삼동 762-3",
+      "outlineSource": "osm",
+      "outlineHash": "b3ab07b93408815d2f8da20029aa16fc2f36355d55938c23bc93a1e014099736",
+      "metres": 424.295,
+      "station": "한티역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.496208,
+        127.052883
+      ],
+      "stationCode": "1024",
+      "lineCode": "I4105"
+    },
+    "catalog-d29f84bc11f780a77d5dc5a8": {
+      "address": "경기도 화성시 동탄구 동탄문화센터로 38 (반송동)",
+      "outlineSource": "vworld",
+      "outlineHash": "b13f49b389f43e36e3b8fcdc050e74b70ebf8b3ce7153a9225adfc5714b90201",
+      "metres": 1445.869403,
+      "station": "서동탄역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.195675,
+        127.051893
+      ],
+      "stationCode": "1749",
+      "lineCode": "I4101",
+      "exit": {
+        "ref": "1",
+        "node": 3406666669,
+        "version": 6,
+        "officialReference": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32",
+        "coordinates": [
+          37.1961102,
+          127.0522925
+        ]
+      }
+    },
+    "catalog-d35b52cc764d974aa408cd27": {
+      "address": "경기도 용인시 수지구 대지로 139 (죽전동)",
+      "outlineSource": "vworld",
+      "outlineHash": "4a8f51add9977c51310af235f5ab182476fb1656f3394477f08bb37171dcd595",
+      "metres": 1553.508,
+      "station": "죽전역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.324575,
+        127.107385
+      ],
+      "stationCode": "1862",
+      "lineCode": "I4105"
+    },
+    "catalog-d59e00e7dd8baf43e995d59e": {
+      "address": "경기도 성남시 분당구 미금로 251 (금곡동 143)",
+      "outlineSource": "vworld",
+      "outlineHash": "9cb06dab99bc64bfb63f20f6e63ececbf3c9e7c9409b2424f6710eff52e785c3",
+      "metres": 44.659,
+      "station": "미금",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.3511833209472,
+        127.108902778591
+      ],
+      "stationCode": "D013",
+      "lineCode": "I11D1"
+    },
+    "catalog-d9ab675f3ab0ee2acce2c16f": {
+      "address": "서울특별시 서초구 반포대로 310-6 (잠원동)",
+      "outlineSource": "vworld",
+      "outlineHash": "28d5672c0258d6c3880c5b581a307af2e231a278dceea60e6941b13f17b1a0db",
+      "metres": 115.647,
+      "station": "고속터미널",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.505933,
+        127.004044
+      ],
+      "stationCode": "4123",
+      "lineCode": "S1109"
+    },
+    "catalog-db14c5b23f7c83ff4d3869a4": {
+      "address": "경기도 군포시 고산로539번길 6 (산본동)",
+      "outlineSource": "vworld",
+      "outlineHash": "4a62bd65e261794bd5eadbfb6a59c9a81334005e35c3099c065464b8bda7e710",
+      "metres": 929.684,
+      "station": "산본역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.358019,
+        126.932969
+      ],
+      "stationCode": "1751",
+      "lineCode": "I4103"
+    },
+    "catalog-db5aea5ea0fa79e17248dbe3": {
+      "address": "서울특별시 강남구 세곡동 579",
+      "outlineSource": "vworld",
+      "outlineHash": "2571d0a7c09e16c0c747dbf83a16e3a9311bfd60899a10a1cc0c844f5f27c6d9",
+      "metres": 1989.766,
+      "station": "복정역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.469753,
+        127.126627
+      ],
+      "stationCode": "1031",
+      "lineCode": "I4105"
+    },
+    "catalog-dbab8cd6c409c161ef623a65": {
+      "address": "경기도 광주시 태봉로 86 (태전동 692)",
+      "outlineSource": "vworld",
+      "outlineHash": "54c5d8e982f44af296b2c1311c51fa9bd67e48656fb4c3e287ea1196e4db2293",
+      "metres": 2485.302529,
+      "station": "경기광주역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.398974,
+        127.253201
+      ],
+      "stationCode": "1504",
+      "lineCode": "I41K5",
+      "exit": {
+        "ref": "2",
+        "node": 8233523245,
+        "version": 3,
+        "officialReference": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32",
+        "coordinates": [
+          37.3989292,
+          127.252855
+        ]
+      }
+    },
+    "catalog-dff26b1009bb70c593983e5f": {
+      "address": "경기도 광명시 오리로 835 (철산동)",
+      "outlineSource": "vworld",
+      "outlineHash": "9d937c327196e2d3a1a8feb6096dc772a8ba975674c311f4cf0de7f38cf6ff22",
+      "metres": 246.94798,
+      "station": "철산역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.47616,
+        126.868217
+      ],
+      "stationCode": "0747",
+      "lineCode": "S1107",
+      "exit": {
+        "ref": "2",
+        "node": 3401275590,
+        "version": 5,
+        "officialReference": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32",
+        "coordinates": [
+          37.4756481,
+          126.8670227
+        ]
+      }
+    },
+    "catalog-e15a6d39f857a8318bb46fae": {
+      "address": "경기도 성남시 분당구 미금일로 22 (구미동)",
+      "outlineSource": "vworld",
+      "outlineHash": "f443b16d0ad8cc0d16a4c199120dd7182b284d31fb7d0d8f8a3fb9d5adf91095",
+      "metres": 669.688,
+      "station": "미금역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.350078,
+        127.108952
+      ],
+      "stationCode": "1858",
+      "lineCode": "I4105"
+    },
+    "catalog-e21738fd87f15267aaebf998": {
+      "address": "서울특별시 광진구 구의강변로 94 (구의동 610)",
+      "outlineSource": "vworld",
+      "outlineHash": "527585c99ade527e7b7da4d7d658a4e3b2c8a6e4ea1ed6d91a7c647bcd1656ba",
+      "metres": 277.983866,
+      "station": "강변(동서울터미널)역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.535161,
+        127.094684
+      ],
+      "stationCode": "0214",
+      "lineCode": "S1102",
+      "exit": {
+        "ref": "1",
+        "node": 3404864814,
+        "version": 4,
+        "officialReference": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32",
+        "coordinates": [
+          37.5351898,
+          127.0948525
+        ]
+      }
+    },
+    "catalog-e2ddd16e3b4100c1e81c079a": {
+      "address": "경기도 성남시 수정구 고등로 33 (고등동)",
+      "outlineSource": "vworld",
+      "outlineHash": "d1f186668a3c31fb401b99920c87f264e7c6e09f1246560a3eb6a2f98b1c7760",
+      "metres": 2790.444499,
+      "station": "모란역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.432124,
+        127.129064
+      ],
+      "stationCode": "1853",
+      "lineCode": "I4105",
+      "exit": {
+        "ref": "9",
+        "node": 3401171661,
+        "version": 5,
+        "officialReference": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32",
+        "coordinates": [
+          37.433984,
+          127.1285572
+        ]
+      }
+    },
+    "catalog-e370fd4fe9e7459fa1fbafe8": {
+      "address": "경기도 의왕시 시청1로 11",
+      "outlineSource": "osm",
+      "outlineHash": "092daa4e18a593ef101980a9c912fc10a3ae1e7e7dff30e24965d7b0beb06519",
+      "metres": 1616.825,
+      "station": "당정역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.34338,
+        126.948388
+      ],
+      "stationCode": "1729",
+      "lineCode": "I4101"
+    },
+    "catalog-e47c95bce3449012f9c26e3f": {
+      "address": "서울특별시 송파구 장지동 849",
+      "outlineSource": "vworld",
+      "outlineHash": "509afc8b2cd820d879dd580086b53b255c67585fcbbd2dc42aede3f302c502dd",
+      "metres": 633.819983,
+      "station": "장지역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.478609,
+        127.126229
+      ],
+      "stationCode": "0819",
+      "lineCode": "S1108",
+      "exit": {
+        "ref": "1",
+        "node": 3401171623,
+        "version": 5,
+        "officialReference": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32",
+        "coordinates": [
+          37.4787639,
+          127.1264189
+        ]
+      }
+    },
+    "catalog-e84261c0df6596c8b2b892fc": {
+      "address": "서울특별시 강남구 삼성로 629",
+      "outlineSource": "vworld",
+      "outlineHash": "cf196bcd3cfe79e36af12d69fbbe8a4ece55a07323937d888bab9a43c7549bf0",
+      "metres": 176.315939,
+      "station": "삼성중앙역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.513011,
+        127.053282
+      ],
+      "stationCode": "4128",
+      "lineCode": "S1109",
+      "exit": {
+        "ref": "3",
+        "node": 5021945749,
+        "version": 7,
+        "officialReference": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32",
+        "coordinates": [
+          37.5137154,
+          127.0531484
+        ]
+      }
+    },
+    "catalog-e9b625382649c36885d630fa": {
+      "address": "경기도 고양시 덕양구 대덕산로 31",
+      "outlineSource": "osm",
+      "outlineHash": "19729ff16138963cd1491caa398e5c2ad844aa5fac5197c8dff5986716fae360",
+      "metres": 2239.075,
+      "station": "양천향교",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.568333,
+        126.841389
+      ],
+      "stationCode": "4106",
+      "lineCode": "S1109"
+    },
+    "catalog-ea28b17aba22695e4bfe07dc": {
+      "address": "서울특별시 서대문구 홍제동 331",
+      "outlineSource": "vworld",
+      "outlineHash": "82f7c16589351b1f146f9f2b07e71256bd773ef6d4466e457075092c8b584a79",
+      "metres": 104.728055,
+      "station": "홍제역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.588851,
+        126.944092
+      ],
+      "stationCode": "0324",
+      "lineCode": "I1103",
+      "exit": {
+        "ref": "4",
+        "node": 3403538903,
+        "version": 4,
+        "officialReference": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32",
+        "coordinates": [
+          37.5891915,
+          126.9433902
+        ]
+      }
+    },
+    "catalog-eb90c76bb06d03403a07e642": {
+      "address": "경기도 성남시 분당구 미금로 215",
+      "outlineSource": "osm",
+      "outlineHash": "227c959c3476430e8bbca9d5dde8ff7b1be1eebea531155b2c347421d9cc8b1a",
+      "metres": 193.897,
+      "station": "미금",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.3511833209472,
+        127.108902778591
+      ],
+      "stationCode": "D013",
+      "lineCode": "I11D1"
+    },
+    "catalog-ebb4afed706c3a5b6b784abd": {
+      "address": "서울특별시 강남구 삼성동 11",
+      "outlineSource": "osm",
+      "outlineHash": "fc842de33d9c698d24c7e7081c8904452d82661aed89d5f67032746a17ccc5df",
+      "metres": 220.074,
+      "station": "강남구청역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.516572,
+        127.041575
+      ],
+      "stationCode": "1849",
+      "lineCode": "I4105"
+    },
+    "catalog-ebf5c9af670cda436f2ab4e4": {
+      "address": "경기도 성남분당구 분당동 35",
+      "outlineSource": "vworld",
+      "outlineHash": "2d428baa103d7ac683d57ba448bfa4540c3758fb3481d76445c961b4114e901e",
+      "metres": 1507.827,
+      "station": "서현역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.384931,
+        127.123249
+      ],
+      "stationCode": "1855",
+      "lineCode": "I4105"
+    },
+    "catalog-ec6920a5e95b331a43f3b3d7": {
+      "address": "서울특별시 중랑구 상봉동 81-5",
+      "outlineSource": "osm",
+      "outlineHash": "842ca5bc1bb590552121a7d947840c4be828051758b9882c9b98f7a9d91864d9",
+      "metres": 192.675,
+      "station": "망우역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.599288,
+        127.092318
+      ],
+      "stationCode": "1203",
+      "lineCode": "I4108"
+    },
+    "catalog-ecaa883ba81916896d1fa94a": {
+      "address": "서울특별시 동대문구 정릉천동로 36 (용두동)",
+      "outlineSource": "vworld",
+      "outlineHash": "ce3906b6040c0eb476d078d197f0c8f4a7cd548a0947e0f45f797791ef63df0e",
+      "metres": 46.170562,
+      "station": "용두(동대문구청)역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.574012,
+        127.03811
+      ],
+      "stationCode": "2113",
+      "lineCode": "S1121",
+      "exit": {
+        "ref": "1",
+        "node": 3404936951,
+        "version": 5,
+        "officialReference": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32",
+        "coordinates": [
+          37.5742203,
+          127.0377645
+        ]
+      }
+    },
+    "catalog-ed78c49d69c46d7835adb94c": {
+      "address": "경기도 성남시 분당구 판교원로 68 (운중동)",
+      "outlineSource": "vworld",
+      "outlineHash": "3fb3b6102f95f025e4ccfcc9b5f51d137cecf20a6c19bb0a8c867b84c816d0fe",
+      "metres": 3224.429,
+      "station": "판교역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.394798,
+        127.111135
+      ],
+      "stationCode": "1501",
+      "lineCode": "I41K5"
+    },
+    "catalog-ef44ab861270dc4b20824888": {
+      "address": "서울특별시 용산구 이촌동 300-101",
+      "outlineSource": "osm",
+      "outlineHash": "40730f8511dd64864fe0fbfb9c426c0073f9184462c850d4d2440786bb7bdc12",
+      "metres": 266.78,
+      "station": "이촌역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.522476,
+        126.973816
+      ],
+      "stationCode": "1008",
+      "lineCode": "I4102"
+    },
+    "catalog-f18b53877dc3747472872049": {
+      "address": "경기도 성남시 분당구 동판교로 155 (삼평동)",
+      "outlineSource": "vworld",
+      "outlineHash": "7c25690ef71f5b6d70918652dadd92fb090c8ff104f95f383ca814b3838e495e",
+      "metres": 270.853,
+      "station": "판교",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.3957147534829,
+        127.111210738619
+      ],
+      "stationCode": "D011",
+      "lineCode": "I11D1"
+    },
+    "catalog-f349046640d43c3e2431349a": {
+      "address": "서울특별시 강남구 도곡로43길 20 (역삼동 763-16)",
+      "outlineSource": "vworld",
+      "outlineHash": "1db8cf5c9c136b333ae0bb00973bf1e87cd1e1fd5165a5f30b51b2db806829eb",
+      "metres": 234.251001,
+      "station": "한티역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.496208,
+        127.052883
+      ],
+      "stationCode": "1024",
+      "lineCode": "I4105",
+      "exit": {
+        "ref": "7",
+        "node": 1925419745,
+        "version": 4,
+        "officialReference": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32",
+        "coordinates": [
+          37.4961274,
+          127.0518943
+        ]
+      }
+    },
+    "catalog-f4450b03b41e4485e51f0f0b": {
+      "address": "경기도 시흥시 장곡동 936",
+      "outlineSource": "vworld",
+      "outlineHash": "77267b7e70c1dc551cf81af188a088e3271f4e648c13eb22beff8d28e426b7ff",
+      "metres": 1251.850858,
+      "station": "시흥시청역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.3814109,
+        126.805946
+      ],
+      "stationCode": "4809",
+      "lineCode": "I41WS",
+      "exit": {
+        "ref": "3",
+        "node": 5715318310,
+        "version": 2,
+        "officialReference": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32",
+        "coordinates": [
+          37.3823271,
+          126.8054664
+        ]
+      }
+    },
+    "catalog-f5d8c52c7be11db789c6fa3c": {
+      "address": "경기도 용인수지구 죽전동 883-1",
+      "outlineSource": "osm",
+      "outlineHash": "39b6d5fc2d212f3300147f8d2a2422548a44d65efeeee1e10dfd963bcf92297c",
+      "metres": 769.89,
+      "station": "오리역",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.339832,
+        127.108985
+      ],
+      "stationCode": "1859",
+      "lineCode": "I4105"
+    },
+    "catalog-f6aabde6b164cacb24293bee": {
+      "address": "서울특별시 서초구 서초동 1312-3",
+      "outlineSource": "vworld",
+      "outlineHash": "3314d006ec1426fc8c5b21c584ce2a6d1c120d1f5ced154d14abb27ba72c5511",
+      "metres": 292.16,
+      "station": "신논현",
+      "source": "https://www.data.go.kr/data/15013205/standard.do",
+      "stationCenter": [
+        37.504444,
+        127.024417
+      ],
+      "stationCode": "4125",
+      "lineCode": "S1109"
+    }
+  },
+  "school": {
+    "A13302001": {
+      "address": "서울특별시 성동구 무학로 50",
+      "outlineSource": "osm",
+      "outlineHash": "fa132899944131b90d6bbed0d7873554e04b1be14da774b4a3a113d2454c0d87",
+      "metres": 140.056,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002355",
+      "schoolName": "서울동명초등학교",
+      "assignmentYear": 2026
+    },
+    "A13373301": {
+      "address": "서울특별시 성동구 마장로 137",
+      "outlineSource": "osm",
+      "outlineHash": "dc47568bca5258332563b0127af9b6fca87c518cf10fab0d9bd5a635ba6ae274",
+      "metres": 152.893,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000026371",
+      "schoolName": "서울숭신초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 612506391,
+        "version": 3
+      }
+    },
+    "A13402305": {
+      "address": "서울특별시 강동구 성안로25길 6",
+      "outlineSource": "osm",
+      "outlineHash": "3d5af0c98b0ac54b6d4671b67e568b4ad8e2f11ebea2cb0e8765a45274aed78e",
+      "metres": 271.574,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002170",
+      "schoolName": "서울천동초등학교",
+      "assignmentYear": 2026
+    },
+    "A13813006": {
+      "address": "서울특별시 송파구 양재대로72길 15",
+      "outlineSource": "osm",
+      "outlineHash": "2d2b200a0926904fbf0609bf2467fbabb7da49b36968c1731505f39295289384",
+      "metres": 208.811,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002150",
+      "schoolName": "서울오금초등학교",
+      "assignmentYear": 2026
+    },
+    "catalog-011c416a41c2867d486fb52f": {
+      "address": "서울특별시 강남구 언주로 117 (도곡동 465)",
+      "outlineSource": "vworld",
+      "outlineHash": "9e2dd26056605307db58e31e25d648a572c5ddbc94ce15a88ed0a35d516cc189",
+      "metres": 393.861,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002281",
+      "schoolName": "서울구룡초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 361603123,
+        "version": 8
+      }
+    },
+    "catalog-0308dd405ac56483572347af": {
+      "address": "서울특별시 종로구 평동 233",
+      "outlineSource": "vworld",
+      "outlineHash": "5b0a8d206e5e39a113a99d79e87af124fe202589e3176e6db6a09b2ffddf4260",
+      "metres": 634.932,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002097",
+      "schoolName": "서울덕수초등학교",
+      "assignmentYear": 2026
+    },
+    "catalog-06725136f7db14613c1632ef": {
+      "address": "경기도 성남시 분당구 판교로 421 (야탑동)",
+      "outlineSource": "vworld",
+      "outlineHash": "42a87331fac11c6ffdc9240803eb173b2452673afc01caaf8acba0f57ac5a67d",
+      "metres": 386.177,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000003753",
+      "schoolName": "성남매송초등학교",
+      "assignmentYear": 2027,
+      "noticeUrl": "https://www.goesn.kr/goesn/na/ntt/selectNttInfo.do?bbsId=17768&mi=23444&nttSn=1972042"
+    },
+    "catalog-121f1d2d1595c0a9e10b68f8": {
+      "address": "서울특별시 동작구 현충로 119 (흑석동 10)",
+      "outlineSource": "vworld",
+      "outlineHash": "ad47d57856333304a7dcc50b258ba884348ae4234bbde6bf2f6d7df81017a1b2",
+      "metres": 8.281,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002323",
+      "schoolName": "서울흑석초등학교",
+      "assignmentYear": 2026
+    },
+    "catalog-164d8a01c2580a3dd9abdf3c": {
+      "address": "서울특별시 강동구 올림픽로91길 30 (암사동 675)",
+      "outlineSource": "vworld",
+      "outlineHash": "ed0b05320a8925341aa5ff807d11599c276454ed9f2e1fdff583ff7a68d79b62",
+      "metres": 8.327,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002185",
+      "schoolName": "서울신암초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 419352616,
+        "version": 4
+      }
+    },
+    "catalog-1acb057cfef3baee6ae07703": {
+      "address": "서울특별시 광진구 아차산로70길 61 (광장동 554-7)",
+      "outlineSource": "vworld",
+      "outlineHash": "ba57d860f2d8bee5e33814bf82e314951e5d0e02b49a8d6ebe1a97492e916287",
+      "metres": 45.897,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002368",
+      "schoolName": "서울광남초등학교",
+      "assignmentYear": 2026
+    },
+    "catalog-1d0bf2b1c5c43e44331166c3": {
+      "address": "경기도 의왕시 포일동 646",
+      "outlineSource": "vworld",
+      "outlineHash": "ca6ebf27193fb6c5b030d09ebf9bf7bdcf9300979b8b80d9f69746cd559df7b0",
+      "metres": 33.924,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000004060",
+      "schoolName": "포일초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 381695294,
+        "version": 5
+      }
+    },
+    "catalog-1e10034f25519559aaced0be": {
+      "address": "서울특별시 강남구 언주로 123 (도곡동 464)",
+      "outlineSource": "vworld",
+      "outlineHash": "3b69edb0aa7907929c03b8424208a8b240563507509400160c5269d37ca0e534",
+      "metres": 573.184,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002281",
+      "schoolName": "서울구룡초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 361603123,
+        "version": 8
+      }
+    },
+    "catalog-20a159f0fa87a65ee2816a9e": {
+      "address": "서울특별시 강남구 광평로19길 15 (일원동 716)",
+      "outlineSource": "vworld",
+      "outlineHash": "acecced6731c7ec78f3af7efeee0cfe272e110577a1e45174ea143d5f84cd9a7",
+      "metres": 10.167,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002294",
+      "schoolName": "서울왕북초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 548704036,
+        "version": 5
+      }
+    },
+    "catalog-22472e05ee9dc58dbe43e373": {
+      "address": "서울특별시 영등포구 영신로 247 (당산동5가)",
+      "outlineSource": "vworld",
+      "outlineHash": "8a6e6eb75531151dce4f425d3b4a3431d63abc9f38e7865db4a2d0c0cb2c0cab",
+      "metres": 256.72,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000001998",
+      "schoolName": "서울당서초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 464781235,
+        "version": 7
+      }
+    },
+    "catalog-26195dd51c0459efd4401a04": {
+      "address": "서울특별시 영등포구 국제금융로7길 20 (여의도동)",
+      "outlineSource": "vworld",
+      "outlineHash": "0b64ca76eb83f879efa6318c358c4c93af75e076ccef6d1cc85fe05ddadf9ec0",
+      "metres": 125.424,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000001994",
+      "schoolName": "서울여의도초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 681813648,
+        "version": 7
+      }
+    },
+    "catalog-28fb17ef9f2275852689f319": {
+      "address": "경기도 안양시 동안구 귀인로 193 (평촌동 899-2)",
+      "outlineSource": "vworld",
+      "outlineHash": "f79aa4349f3f1e7e38ef65125a1f5896f8f03bab68f62c93574340936f93a30b",
+      "metres": 38.318,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000003859",
+      "schoolName": "평촌초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 249856081,
+        "version": 10
+      }
+    },
+    "catalog-2e6580fa3a6b9fdfad7b16ae": {
+      "address": "경기도 성남분당구 분당동 38",
+      "outlineSource": "vworld",
+      "outlineHash": "a3e9c69f70de525309f9a69aaf47824f223b1c75d18f01317cbabac9ff067b87",
+      "metres": 245.874,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000003739",
+      "schoolName": "당촌초등학교",
+      "assignmentYear": 2026
+    },
+    "catalog-2fdf0cdd5fcf5096759c04dc": {
+      "address": "서울특별시 영등포구 국제금융로 39 (여의도동)",
+      "outlineSource": "vworld",
+      "outlineHash": "b18976603f2e4f4e53e309be6fe8888c551470653dc0a5b7fe3801b1fb1d859f",
+      "metres": 433.932,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000001994",
+      "schoolName": "서울여의도초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 681813648,
+        "version": 7
+      }
+    },
+    "catalog-336a2e7f79da7ec8937aa7c8": {
+      "address": "경기도 성남분당구 분당동 34",
+      "outlineSource": "vworld",
+      "outlineHash": "979c0c4bb6e4caabbde5211e2fb91c55d6a06ba5de5128a5406d6099fc3f6198",
+      "metres": 46.144,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000003739",
+      "schoolName": "당촌초등학교",
+      "assignmentYear": 2026
+    },
+    "catalog-339a5bb7f01d775aa9635a28": {
+      "address": "경기도 용인시 수지구 성복1로 13 (성복동)",
+      "outlineSource": "vworld",
+      "outlineHash": "7e63d8906184bd45ea5329a06732def98b1402a0b6c87cf75e6632a0b51e5ef1",
+      "metres": 4.147,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000025542",
+      "schoolName": "매봉초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 367628097,
+        "version": 5
+      }
+    },
+    "catalog-369cafb253a99731a0156f53": {
+      "address": "서울특별시 서대문구 북아현로1길 50",
+      "outlineSource": "seoul_kras",
+      "outlineHash": "0a483d945f9e769c5203b7cc5bea0d590e7940b80e449235bc14a958245d4951",
+      "metres": 16.479,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000001916",
+      "schoolName": "서울북성초등학교",
+      "assignmentYear": 2026
+    },
+    "catalog-3a6738d98907704b44224393": {
+      "address": "서울특별시 강서구 마곡서1로 81 (마곡동)",
+      "outlineSource": "vworld",
+      "outlineHash": "bdfda155eee125926ecc3b4fcb06f7d31363aa3d302106bb47b4c2fb8dcb13e2",
+      "metres": 16.562,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000022763",
+      "schoolName": "서울공항초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 465316163,
+        "version": 10
+      }
+    },
+    "catalog-3ac78c0173156170c9f957ef": {
+      "address": "경기도 광명시 도덕공원로 59 (철산동)",
+      "outlineSource": "vworld",
+      "outlineHash": "d5b63a447676d37d9509cb449bc3c7a2323335ca28e8542a6695a739d1859ecd",
+      "metres": 22.012,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000004277",
+      "schoolName": "광명광덕초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 579229627,
+        "version": 5
+      }
+    },
+    "catalog-3c38a5aac8bbbfe5b6915c04": {
+      "address": "서울특별시 구로구 고척동 339",
+      "outlineSource": "osm",
+      "outlineHash": "0fe4229de2a66df5c23433e7edee388203bacd038ce0cca64075ab60c2c80d01",
+      "metres": 63.225,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000001963",
+      "schoolName": "서울덕의초등학교",
+      "assignmentYear": 2026
+    },
+    "catalog-3c52641af5fb62f9ebdca293": {
+      "address": "서울특별시 은평구 불광로2길 7 (불광동)",
+      "outlineSource": "vworld",
+      "outlineHash": "a6b2d9d6161fe9dc5ded6d41b18aabf51e8875972789ee5d152d01ae9e4b2432",
+      "metres": 49.444,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000001894",
+      "schoolName": "서울불광초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 31565093,
+        "version": 9
+      }
+    },
+    "catalog-3dc7839829b50407a5a49d6b": {
+      "address": "서울특별시 용산구 서빙고로 67·69 (용산동5가 24·24-1)",
+      "outlineSource": "osm",
+      "outlineHash": "8b2e42576ede2a808818723224d7ed8c0b313cc0de585a69ce700c694f89ec9a",
+      "metres": 266.953,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002121",
+      "schoolName": "서울신용산초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 412420711,
+        "version": 5
+      }
+    },
+    "catalog-3e85dabbaed18e2298e62ec7": {
+      "address": "서울특별시 마포구 토정로31길 24 (용강동 508)",
+      "outlineSource": "osm",
+      "outlineHash": "1cad972d9d5ace5544b6531650c655ce5f95cc3202fb15a9a539f385f96ef92c",
+      "metres": 75.73,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000001946",
+      "schoolName": "서울염리초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 463926229,
+        "version": 8
+      }
+    },
+    "catalog-3f0ba9c357f994860440a34d": {
+      "address": "서울특별시 강서구 방화대로47가길 22",
+      "outlineSource": "vworld",
+      "outlineHash": "9d69ea12110d81de4a006e7e032ff261717c9337b3063f6129041d763d1ef0a7",
+      "metres": 17.379,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002225",
+      "schoolName": "서울치현초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 263497857,
+        "version": 4
+      }
+    },
+    "catalog-41841e89aed422deb3836011": {
+      "address": "서울특별시 강남구 압구정로 113 (압구정동)",
+      "outlineSource": "vworld",
+      "outlineHash": "20051effc998ad6b53040c3cc4aafc1ed7695d8d69b1e2fd7657ebfb9b3f36db",
+      "metres": 211.381,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002295",
+      "schoolName": "서울신구초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 507874071,
+        "version": 8
+      }
+    },
+    "catalog-43ba5434073a96a38710310b": {
+      "address": "서울특별시 동작구 매봉로 123 (본동 492)",
+      "outlineSource": "vworld",
+      "outlineHash": "d28cede3e440bc1cb5b9d82e8a52e3735d31b73cd0c23228a2ad7e60fdcf1ddc",
+      "metres": 8.374,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002317",
+      "schoolName": "서울영본초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 306877890,
+        "version": 6
+      }
+    },
+    "catalog-43c775623cf1bbc803f32ddc": {
+      "address": "경기도 부천시 원미구 원미동 151-1",
+      "outlineSource": "vworld",
+      "outlineHash": "f4df930d3d09e8cf33568624c970307fc18500c938a5d1549cfd6b9ecd199593",
+      "metres": 263.188,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000003793",
+      "schoolName": "부일초등학교",
+      "assignmentYear": 2026
+    },
+    "catalog-43f400f92cc9e5882a1f3ae8": {
+      "address": "서울특별시 강남구 선릉로69길 20 (역삼동 755-4)",
+      "outlineSource": "vworld",
+      "outlineHash": "61a545e534cbaae50feed808432e24fd55bdae572b842d603c4f61d783979bc0",
+      "metres": 108.175,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002297",
+      "schoolName": "서울도성초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 510394401,
+        "version": 9
+      }
+    },
+    "catalog-46094eaeea15c64f909ff909": {
+      "address": "경기도 고양시 덕양구 대덕산로 70",
+      "outlineSource": "osm",
+      "outlineHash": "36ec39889ff6d724505a4400d980aea46051c294f2c0225ab06f3a200cee5952",
+      "metres": 128.634,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000027415",
+      "schoolName": "덕은한강초등학교",
+      "assignmentYear": 2026
+    },
+    "catalog-46e0354611e4826a8c92a141": {
+      "address": "서울특별시 영등포구 당산로42길 16 (당산동4가)",
+      "outlineSource": "vworld",
+      "outlineHash": "1a23060fccfc3f23a70f84b795aea69a992fe4ee728ee401bdde362f44485a8a",
+      "metres": 51.899,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000001998",
+      "schoolName": "서울당서초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 464781235,
+        "version": 7
+      }
+    },
+    "catalog-485a9785cf22ce370652f5bf": {
+      "address": "경기도 성남시 분당구 양현로 138 (이매동)",
+      "outlineSource": "vworld",
+      "outlineHash": "91e465f1602797668dbff0f4b84675bf765b328b473884addcddeee3f64aeaf6",
+      "metres": 13.567,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000003763",
+      "schoolName": "이매초등학교",
+      "assignmentYear": 2027,
+      "noticeUrl": "https://www.goesn.kr/goesn/na/ntt/selectNttInfo.do?bbsId=17768&mi=23444&nttSn=1972042"
+    },
+    "catalog-49889f75d2cf3d69e3828578": {
+      "address": "서울특별시 동작구 만양로8길 50 (노량진동 323)",
+      "outlineSource": "vworld",
+      "outlineHash": "88fd4628c9b574fbd0b3541ceff85162be2ed47d244ab0c3095f261d63def85e",
+      "metres": 0.773,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002317",
+      "schoolName": "서울영본초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 306877890,
+        "version": 6
+      }
+    },
+    "catalog-4b155f007fbd318df1eae273": {
+      "address": "서울특별시 강서구 허준로 23 (가양동)",
+      "outlineSource": "vworld",
+      "outlineHash": "d2e0eae66293c79e44e6258fc1c3e446df29a2c5343e42f9e65dbd994c656234",
+      "metres": 249.057,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002230",
+      "schoolName": "서울양천초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 465322810,
+        "version": 6
+      }
+    },
+    "catalog-4b64b9f7fe42bdcb0a33f9a6": {
+      "address": "경기도 고양시 덕양구 대덕산로 90",
+      "outlineSource": "osm",
+      "outlineHash": "4adc4daee2338c7d16b8c7f96a84ada5455a9e32144a2ba313518485bcc0573e",
+      "metres": 332.955,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000027415",
+      "schoolName": "덕은한강초등학교",
+      "assignmentYear": 2026
+    },
+    "catalog-4e4fd8591d77bf1a60579fc8": {
+      "address": "서울특별시 송파구 양산로4길 8 (거여동)",
+      "outlineSource": "vworld",
+      "outlineHash": "2ebb1e13ddcb7237dcaff4eaa9b7af26acc19aaf0835077a402ac84ceb27b164",
+      "metres": 14.625,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002141",
+      "schoolName": "서울거원초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 693284516,
+        "version": 5
+      }
+    },
+    "catalog-4f6f3a9d3d2ef9b60cee35bd": {
+      "address": "서울특별시 강남구 영동대로 640 (삼성동 87)",
+      "outlineSource": "vworld",
+      "outlineHash": "ba531e91b74b67909208b807940c9e1e14117ebadb034018f63992d809970fa4",
+      "metres": 127.805,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002275",
+      "schoolName": "서울봉은초등학교",
+      "assignmentYear": 2026
+    },
+    "catalog-51e83fbe3b4d4fd840dc5c9b": {
+      "address": "서울특별시 강동구 천호대로 1050 (성내동)",
+      "outlineSource": "vworld",
+      "outlineHash": "d598c2ab28487f8a3cf6033cc486bfe1106c30448291352c5ebece04ad3378c5",
+      "metres": 650.764,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002179",
+      "schoolName": "서울성내초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 418994893,
+        "version": 6
+      }
+    },
+    "catalog-597d91cadcae0e21dfaa7323": {
+      "address": "서울특별시 강서구 방화대로45길 32 (방화동 875)",
+      "outlineSource": "vworld",
+      "outlineHash": "5bf0d81e6082cc0459726875d877f8e3597f00672a31bdf58fdf49b7222dd905",
+      "metres": 10.726,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002225",
+      "schoolName": "서울치현초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 263497857,
+        "version": 4
+      }
+    },
+    "catalog-5d74e47161b6e725d8e9cf50": {
+      "address": "서울특별시 서초구 잠원로 117 (잠원동)",
+      "outlineSource": "vworld",
+      "outlineHash": "1e9d0cdee34c9f201b009be2b132fdcc84f3188c7f850cb31e10aeddbc55e848",
+      "metres": 307.829,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002258",
+      "schoolName": "서울반원초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 413360474,
+        "version": 6
+      }
+    },
+    "catalog-5d8470606313aaf6fafed89a": {
+      "address": "경기도 수원영통구 이의동 1334",
+      "outlineSource": "vworld",
+      "outlineHash": "6e915ff20fa81f470ba14f6ee03288f37d864e3b60405b2ad657964cef4131e2",
+      "metres": 23.706,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000003683",
+      "schoolName": "산의초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 363003770,
+        "version": 9
+      }
+    },
+    "catalog-5e40fc484ca774c66b0e045a": {
+      "address": "경기도 화성시 동탄구 동탄반석로 70 (반송동)",
+      "outlineSource": "vworld",
+      "outlineHash": "a8b597557adce40320bb898a5282c562613c7ed41b7d2f26b1fa8c1bd32f7bd9",
+      "metres": 52.492,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000004167",
+      "schoolName": "솔빛초등학교",
+      "assignmentYear": 2027,
+      "noticeUrl": "https://www.goehs.kr/goehs/na/ntt/selectNttInfo.do?bbsId=9826&mi=21960&nttSn=1328744",
+      "buildings": [
+        431,
+        432,
+        433,
+        434,
+        435,
+        436,
+        437,
+        438
+      ]
+    },
+    "catalog-6141e06d2a6a12de9c905eae": {
+      "address": "서울특별시 강남구 청담동 134-38",
+      "outlineSource": "vworld",
+      "outlineHash": "7e52fba4081ea878567e2a5e3d4d757ae43c17ad102aa213830ffea3e9d2df9c",
+      "metres": 427.703,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002275",
+      "schoolName": "서울봉은초등학교",
+      "assignmentYear": 2026
+    },
+    "catalog-61a0011004d5d8fff4a4f235": {
+      "address": "서울특별시 관악구 은천로33길 5 (봉천동)",
+      "outlineSource": "vworld",
+      "outlineHash": "c45cf32017bada171b2e318406e7c764ffe43bd75b103c2f462cd9b214ffa6fa",
+      "metres": 376.201,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002341",
+      "schoolName": "서울구암초등학교",
+      "assignmentYear": 2026
+    },
+    "catalog-6269423171ad28631962de59": {
+      "address": "경기도 군포시 고산로539번길 7-12 (산본동 1148)",
+      "outlineSource": "vworld",
+      "outlineHash": "a84b247deb155751f71780b2d7a0ab87c4b04c7327fe8958e3d60ca78d032942",
+      "metres": 215.167,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000004044",
+      "schoolName": "수리초등학교",
+      "assignmentYear": 2026
+    },
+    "catalog-65fbce84c68c2779a93d7b1d": {
+      "address": "서울특별시 동대문구 서울시립대로 14 (답십리동)",
+      "outlineSource": "vworld",
+      "outlineHash": "2ecbb58e392136925a87601040cc2cc8bc21bc496193e724cda897e44c6147c2",
+      "metres": 100.772,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000001841",
+      "schoolName": "서울신답초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 405479636,
+        "version": 4
+      }
+    },
+    "catalog-6721714fa666fb74ace10503": {
+      "address": "서울특별시 서대문구 홍은중앙로3길 9 (홍은동)",
+      "outlineSource": "vworld",
+      "outlineHash": "4bacd4c1826905944aa798abacfb047829a7698c9503ac87455860d004b0cbb0",
+      "metres": 334.301,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000001915",
+      "schoolName": "서울홍제초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 463337314,
+        "version": 5
+      }
+    },
+    "catalog-67b5201a85a883c0960d8c04": {
+      "address": "서울특별시 송파구 양산로4길 16 (거여동)",
+      "outlineSource": "vworld",
+      "outlineHash": "5eb69e3b3dcc9f532c965b41e7efc1648152ed0f864c66cd65a7212b8f26afa6",
+      "metres": 8.48,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002141",
+      "schoolName": "서울거원초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 693284516,
+        "version": 5
+      }
+    },
+    "catalog-67ff1c1902a78a8e0ac4f7c0": {
+      "address": "서울특별시 강동구 천호대로 1077 (천호동)",
+      "outlineSource": "vworld",
+      "outlineHash": "222d25bc51e94c4207d26e8b79e3ad6dd1fc82099bf43d5f2cc03c06858e1ee2",
+      "metres": 463.97,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002170",
+      "schoolName": "서울천동초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 790243383,
+        "version": 3
+      }
+    },
+    "catalog-697c9a1cea88481f9107d083": {
+      "address": "서울특별시 관악구 신림동 316-62",
+      "outlineSource": "osm",
+      "outlineHash": "2a606b939701ba3829939e7271b9bc37f98fec29c39790bdae029be4d56a8707",
+      "metres": 52.975,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002327",
+      "schoolName": "서울신우초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 439667330,
+        "version": 5
+      }
+    },
+    "catalog-69d02c8104ad90b899404126": {
+      "address": "서울특별시 영등포구 영중로 154 (영등포동8가)",
+      "outlineSource": "vworld",
+      "outlineHash": "e6e8d4f83ecb66fe36a2a3f71fad2a00369c76c854654677f3fc2a64c3c0bdd5",
+      "metres": 184.588,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000001997",
+      "schoolName": "서울영동초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 464777206,
+        "version": 4
+      }
+    },
+    "catalog-6a96ff690620a8e0087fd06d": {
+      "address": "서울특별시 은평구 불광로 64 (불광동)",
+      "outlineSource": "vworld",
+      "outlineHash": "6d0b6634989fad00b227b4bfbf78c5aec83d4897f78b5c6eebfc47d0d90ad39c",
+      "metres": 29.121,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000001894",
+      "schoolName": "서울불광초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 31565093,
+        "version": 9
+      }
+    },
+    "catalog-6bbd4a0e350c30ea327e14a4": {
+      "address": "서울특별시 강남구 삼성로111길 8 (삼성동 50)",
+      "outlineSource": "vworld",
+      "outlineHash": "668b232de30c6c129d6a332b363e5d3376998688b99def517c9a0a3d34a10223",
+      "metres": 279.061,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002293",
+      "schoolName": "서울삼릉초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 480579180,
+        "version": 5
+      }
+    },
+    "catalog-6d35718133dac6e818236b7d": {
+      "address": "서울특별시 강서구 가양동 1500",
+      "outlineSource": "vworld",
+      "outlineHash": "1ee6cd7b734b008c4889eee2a428867a7b8161bab717b1ff527cb04849587476",
+      "metres": 158.025,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002232",
+      "schoolName": "서울탑산초등학교",
+      "assignmentYear": 2026
+    },
+    "catalog-6dc7b27f22b588727fb09ac0": {
+      "address": "경기도 성남분당구 분당동 39",
+      "outlineSource": "vworld",
+      "outlineHash": "5168e7d327466780f384f365940f10ad97996f9890c08c1a3e037a031d5205f8",
+      "metres": 249.305,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000003739",
+      "schoolName": "당촌초등학교",
+      "assignmentYear": 2026
+    },
+    "catalog-6fa2c9f252a42b4d67ceef76": {
+      "address": "경기도 광주시 태봉로 61",
+      "outlineSource": "osm",
+      "outlineHash": "d10c3f634119cfb03ea3e013044b69cc8dd991008ce6b9ea23fe17d8947bdf8a",
+      "metres": 197.542,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000004288",
+      "schoolName": "태전초등학교",
+      "assignmentYear": 2026
+    },
+    "catalog-721dfd9c30c5dac200a7a295": {
+      "address": "서울특별시 성동구 왕십리로 16 (성수동1가)",
+      "outlineSource": "vworld",
+      "outlineHash": "290946791e2ff0036e13ce93fe00af56dea3e70340178284c93c6d5b5683a571",
+      "metres": 191.58,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002358",
+      "schoolName": "서울경일초등학교",
+      "assignmentYear": 2026
+    },
+    "catalog-7422d6f2687181382cd26609": {
+      "address": "서울특별시 서초구 양재대로2길 109 (우면동)",
+      "outlineSource": "vworld",
+      "outlineHash": "2751d3261bdb6a955eed095554c728dd78ec3f9a491904456f07082fbf436713",
+      "metres": 310.797,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000024506",
+      "schoolName": "서울우솔초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 582383952,
+        "version": 9
+      }
+    },
+    "catalog-7442b20dad0737218db7df6a": {
+      "address": "서울특별시 강남구 광평로10길 6 (일원동)",
+      "outlineSource": "vworld",
+      "outlineHash": "1d2a80b38e61139fdfd4ed1704d0cb6bd3d0d172b723e40b1d723bd5c28c66d4",
+      "metres": 500.144,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002278",
+      "schoolName": "서울대모초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 548704030,
+        "version": 5
+      }
+    },
+    "catalog-7653e331db8d19856d5f8aa2": {
+      "address": "경기도 시흥시 장곡동 829",
+      "outlineSource": "vworld",
+      "outlineHash": "a63f3b8cdcd85fb5d2453012f8981a8174eee03ef7b589a92094d76f42fc3327",
+      "metres": 14.097,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000004080",
+      "schoolName": "진말초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 766597689,
+        "version": 5
+      }
+    },
+    "catalog-7a97960c690b472cd9ca96f7": {
+      "address": "경기도 군포시 고산로539번길 24 (산본동)",
+      "outlineSource": "vworld",
+      "outlineHash": "df0be3d488fc8e50bae78f3269e9309cab8540b6b76cedc8bfd897c376792857",
+      "metres": 89.747,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000004047",
+      "schoolName": "궁내초등학교",
+      "assignmentYear": 2026
+    },
+    "catalog-80de6b2cca05dba7cdc30af2": {
+      "address": "서울특별시 영등포구 신길로28길 25",
+      "outlineSource": "seoul_kras",
+      "outlineHash": "11cb523dbc322e096bed4c1da8be2404bba9d5b3506d65285171703083ddd750",
+      "metres": 325.418,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002013",
+      "schoolName": "서울대방초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 466730053,
+        "version": 6
+      }
+    },
+    "catalog-82c58beaec2eb8d0c0f57cfc": {
+      "address": "서울특별시 강동구 고덕로62길 76 (명일동 42)",
+      "outlineSource": "vworld",
+      "outlineHash": "35c2bcf952d7c1fc8679b3c8409d1e44c6957ef0b55b134611fdf2c9abd4c158",
+      "metres": 49.231,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002173",
+      "schoolName": "서울명원초등학교",
+      "assignmentYear": 2026
+    },
+    "catalog-8446b0522c778715c441a74f": {
+      "address": "서울특별시 강남구 대치동 1014-3",
+      "outlineSource": "vworld",
+      "outlineHash": "8be4a8270ceefc582761efb2e462ce66f7f700eface9a96f39180829aa8e3b86",
+      "metres": 528.618,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002283",
+      "schoolName": "서울대치초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 549692901,
+        "version": 5
+      }
+    },
+    "catalog-892d423f2f697a31a67a2d63": {
+      "address": "서울특별시 광진구 광장동 582",
+      "outlineSource": "vworld",
+      "outlineHash": "945dd12b86fc131af4448135a92b34743fbbb5071955e1a4b8a1ad0237d57211",
+      "metres": 94.669,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002367",
+      "schoolName": "서울양진초등학교",
+      "assignmentYear": 2026
+    },
+    "catalog-8cd0cdce4f5b0cac22f79d90": {
+      "address": "서울특별시 서초구 양재대로2길 33 (우면동)",
+      "outlineSource": "vworld",
+      "outlineHash": "e72b88bba7651b9f2a95a5b4de515876f95edabd077c0bc93ed7adea6f6a98d2",
+      "metres": 250.674,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000024506",
+      "schoolName": "서울우솔초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 582383952,
+        "version": 9
+      }
+    },
+    "catalog-8d1e632a56f07f0fa6ecc1b2": {
+      "address": "서울특별시 동대문구 휘경동 128-12",
+      "outlineSource": "osm",
+      "outlineHash": "ead05f6d5a8eb324a4a00ba9f59ffb87a8a63b1e368cfe0c28af8a6963866a1d",
+      "metres": 862.358,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000001855",
+      "schoolName": "서울휘봉초등학교",
+      "assignmentYear": 2026
+    },
+    "catalog-8e4253fc9552b55ff13cfd54": {
+      "address": "경기도 고양시 덕양구 대덕산로 123",
+      "outlineSource": "osm",
+      "outlineHash": "5574fe30ba9ff51bc17cbc0c60f89cfa22445785ae6b1cb419a50f4a620bd2e8",
+      "metres": 361.359,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000027415",
+      "schoolName": "덕은한강초등학교",
+      "assignmentYear": 2026
+    },
+    "catalog-932953896e235819aa0690b4": {
+      "address": "서울특별시 은평구 통일로 796 (불광동 643)",
+      "outlineSource": "vworld",
+      "outlineHash": "88578870d9e80d3c81236923922f61fae53c33e2a23255d0665fcb5a7873a4cd",
+      "metres": 355.229,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000001894",
+      "schoolName": "서울불광초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 31565093,
+        "version": 9
+      }
+    },
+    "catalog-9526f2b22cb93c57ca270f75": {
+      "address": "서울특별시 성동구 금호로 15 (금호동4가)",
+      "outlineSource": "vworld",
+      "outlineHash": "ff0ef4126309aa6a2b4481c486c461978701d08e505a09e2e4911ac3b9346270",
+      "metres": 19.35,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002353",
+      "schoolName": "서울옥수초등학교",
+      "assignmentYear": 2026
+    },
+    "catalog-97735913f4ecd57db8a8da45": {
+      "address": "서울특별시 강남구 광평로10길 15 (일원동)",
+      "outlineSource": "vworld",
+      "outlineHash": "80ad2ce450c6c756e2d56b5cd654cb7b75cd7303c0f5513d5ec50e67389947c2",
+      "metres": 134.035,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002278",
+      "schoolName": "서울대모초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 548704030,
+        "version": 5
+      }
+    },
+    "catalog-9933de7ecd7a0f4ae2dd34c1": {
+      "address": "경기도 군포시 고산로 596-15 (산본동)",
+      "outlineSource": "vworld",
+      "outlineHash": "01493cfffd0f3d95c87af4049fa41eef12291f762cd640e70846bf35006525b3",
+      "metres": 99.359,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000004041",
+      "schoolName": "광정초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 468681126,
+        "version": 11
+      }
+    },
+    "catalog-9ac9aa45354121a7ec9768e8": {
+      "address": "서울특별시 용산구 독서당로 111 (한남동)",
+      "outlineSource": "vworld",
+      "outlineHash": "aaa633c3f09b92408eb94592cae903c51231746301b684006fbc875dd78b8d8b",
+      "metres": 215.154,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002117",
+      "schoolName": "서울한남초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 420183942,
+        "version": 7
+      }
+    },
+    "catalog-9b17ced866d082309d2f3cfd": {
+      "address": "서울특별시 서대문구 이화여대길 50-12 (대현동)",
+      "outlineSource": "vworld",
+      "outlineHash": "56cae143c63436afe1bee169cef7a6f099e685df8ab0715759db04f0904464ef",
+      "metres": 46.426,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000001918",
+      "schoolName": "서울대신초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 463985185,
+        "version": 6
+      }
+    },
+    "catalog-9e4f36d61c3ae69716f8dfd8": {
+      "address": "경기도 화성시 동탄구 동탄대로시범길 19",
+      "outlineSource": "vworld",
+      "outlineHash": "3209b59a8f5337dc433c0be72cb6d477ed4d410fbe3836cf2a5d33790f789dc2",
+      "metres": 59.226,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000024674",
+      "schoolName": "화성청계초등학교",
+      "assignmentYear": 2027,
+      "noticeUrl": "https://www.goehs.kr/goehs/na/ntt/selectNttInfo.do?bbsId=9826&mi=21960&nttSn=1328744",
+      "buildings": [
+        1401,
+        1402,
+        1403,
+        1404,
+        1405,
+        1406,
+        1407,
+        1408
+      ]
+    },
+    "catalog-9e7c69413f7f46664d541546": {
+      "address": "서울특별시 마포구 토정로 158 (하중동)",
+      "outlineSource": "vworld",
+      "outlineHash": "d77f962d77e74fef8035ee79d067b303142c099b1e01cc83eb211f1c61671ae4",
+      "metres": 241.461,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000001936",
+      "schoolName": "서울서강초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 463199316,
+        "version": 6
+      }
+    },
+    "catalog-a236ac0dffdb808820d4232e": {
+      "address": "서울특별시 동작구 동작동 333",
+      "outlineSource": "vworld",
+      "outlineHash": "522d638b2ea86fa9b3bbe8ded8c18f55edb24be9d347972f975a7cb5c1874248",
+      "metres": 60.526,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002310",
+      "schoolName": "서울동작초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 77030902,
+        "version": 7
+      }
+    },
+    "catalog-a4e53e69ede680c54a207493": {
+      "address": "경기도 화성시 동탄구 동탄역로 102 (여울동)",
+      "outlineSource": "vworld",
+      "outlineHash": "928f967afbb51c14201af88bfb86f0c03f0ed15718e48c37c998c4366301553c",
+      "metres": 415.61,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000024674",
+      "schoolName": "화성청계초등학교",
+      "assignmentYear": 2027,
+      "noticeUrl": "https://www.goehs.kr/goehs/na/ntt/selectNttInfo.do?bbsId=9826&mi=21960&nttSn=1328744",
+      "buildings": [
+        101,
+        102,
+        103
+      ]
+    },
+    "catalog-a59a6b929c2a0874f2d4b1f1": {
+      "address": "경기도 용인시 수지구 수지로 166 (풍덕천동)",
+      "outlineSource": "vworld",
+      "outlineHash": "f4297342a2fccc7c430870cee329ce105a0fb164c9f7f5f9e4bd3114a4709a45",
+      "metres": 100.465,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000003995",
+      "schoolName": "수지초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 365699458,
+        "version": 4
+      }
+    },
+    "catalog-a7d996e38ff0499d2827a609": {
+      "address": "서울특별시 성동구 왕십리로 36 (성수동1가)",
+      "outlineSource": "vworld",
+      "outlineHash": "0ca973f381b736c272377cab9a13f7fb4eaec43262005866e09a0adc4181abb2",
+      "metres": 42.423,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002358",
+      "schoolName": "서울경일초등학교",
+      "assignmentYear": 2026
+    },
+    "catalog-aaaa54d1bc7995c8c0ac4e8f": {
+      "address": "서울특별시 양천구 중앙로29길 11 (신정동)",
+      "outlineSource": "vworld",
+      "outlineHash": "4db361ee7b432c7997ee0486560030ecdffee1b42c553b5c544f0721714ab9fc",
+      "metres": 4.576,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002196",
+      "schoolName": "서울남명초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 249933288,
+        "version": 5
+      }
+    },
+    "catalog-ad373f34aca1895cbc5976dc": {
+      "address": "서울특별시 용산구 서빙고로 35 (한강로3가 63-389)",
+      "outlineSource": "osm",
+      "outlineHash": "6f21922719af7b2c607f75286fe42862dd26a2b26daa06e9e44cf47143dc91ad",
+      "metres": 271.856,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002116",
+      "schoolName": "서울한강초등학교",
+      "assignmentYear": 2026
+    },
+    "catalog-aecf06461efb62b6673357ab": {
+      "address": "서울특별시 동작구 성대로 164 (상도동)",
+      "outlineSource": "vworld",
+      "outlineHash": "11276a66ed3e0be54d4a057254b1ceb51310f5b567b80b8054e44ec9e56451e3",
+      "metres": 242.645,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002320",
+      "schoolName": "서울상도초등학교",
+      "assignmentYear": 2026
+    },
+    "catalog-aee6aa033759fe24ad57a2a2": {
+      "address": "서울특별시 강서구 양천로75길 19 (염창동)",
+      "outlineSource": "vworld",
+      "outlineHash": "006ce6f26d06e85f44a382ca38e8cfbddad09f964c0de6381b752fecc158654c",
+      "metres": 92.857,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002242",
+      "schoolName": "서울염동초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 465546901,
+        "version": 4
+      }
+    },
+    "catalog-af3d65ad283614a90250bf81": {
+      "address": "경기도 수원시 영통구 광교호수공원로 80 (원천동)",
+      "outlineSource": "vworld",
+      "outlineHash": "7daa5a7a039ac8a90d3843f248cfe2bebc1f7c1ccbbda3a6a6326b8eb0fa99a8",
+      "metres": 11.413,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000003706",
+      "schoolName": "매원초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 491438468,
+        "version": 4
+      }
+    },
+    "catalog-af471889833315ca254cf9c2": {
+      "address": "서울특별시 서대문구 통일로 319 (홍제동)",
+      "outlineSource": "vworld",
+      "outlineHash": "2e141af92b1214a98c7609776073ec796b4d9dc0159932a070cfee307432cb6e",
+      "metres": 15.135,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000001923",
+      "schoolName": "서울안산초등학교",
+      "assignmentYear": 2026
+    },
+    "catalog-b0d0a5faedfe9bca411c5e37": {
+      "address": "서울특별시 강서구 양천로 507 (가양동)",
+      "outlineSource": "vworld",
+      "outlineHash": "1c587f800467e8fe7c2f3ff6d4b950b68f169e387af21d8951aeea474f87e5e1",
+      "metres": 161.104,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002233",
+      "schoolName": "서울가양초등학교",
+      "assignmentYear": 2026
+    },
+    "catalog-b164f6e2cc226078c2fc2b20": {
+      "address": "서울특별시 강남구 언주로 332 (역삼동)",
+      "outlineSource": "vworld",
+      "outlineHash": "36e667998d2d34bac11ab3ce0b6e29892af78a6a51b7d07fce5da7a9cd521a12",
+      "metres": 200.376,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002297",
+      "schoolName": "서울도성초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 510394401,
+        "version": 9
+      }
+    },
+    "catalog-b231daf20a57763f90676041": {
+      "address": "서울특별시 마포구 토정로31길 23 (용강동 502)",
+      "outlineSource": "vworld",
+      "outlineHash": "b9242fb91816c6880e46723c73780a00341af008a1a23ddad2b491d80683e207",
+      "metres": 154.505,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000001946",
+      "schoolName": "서울염리초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 463926229,
+        "version": 8
+      }
+    },
+    "catalog-b5e2d5e0eff83791a6439669": {
+      "address": "경기도 성남시 분당구 동판교로 123 (백현동)",
+      "outlineSource": "vworld",
+      "outlineHash": "48d33cf9aad25d5f0ffb6ae58827b197e926f0bec304b7308b41eb6aefe8632f",
+      "metres": 165,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000003743",
+      "schoolName": "보평초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 154830158,
+        "version": 6
+      }
+    },
+    "catalog-b7582e2648ba108dd54355b5": {
+      "address": "서울특별시 영등포구 여의도동 30-2",
+      "outlineSource": "osm",
+      "outlineHash": "f62834496cabbad1f36f690a9acc88c05778d13ae9caa4986ab5696791a9d928",
+      "metres": 202.458,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000001994",
+      "schoolName": "서울여의도초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 681813648,
+        "version": 7
+      }
+    },
+    "catalog-ba85d020d0665b971dbf9884": {
+      "address": "서울특별시 성동구 성수일로4길 26 (성수동2가)",
+      "outlineSource": "vworld",
+      "outlineHash": "8dd5637d9b76609c583d5542367b33c835ca9ec333c41d4f42456181676df16e",
+      "metres": 21.041,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002349",
+      "schoolName": "서울경동초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 417377434,
+        "version": 5
+      }
+    },
+    "catalog-be3459ffffbd6bd7d19cd586": {
+      "address": "서울특별시 서초구 서운로 107 (서초동)",
+      "outlineSource": "vworld",
+      "outlineHash": "1806064297ed4584d3b18ca56d7847f869bdd2a1e3dd87c73a5ae8b2f9eb8373",
+      "metres": 84.025,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002268",
+      "schoolName": "서울서이초등학교",
+      "assignmentYear": 2026
+    },
+    "catalog-be7753b48518f0977bf97827": {
+      "address": "서울특별시 마포구 독막로42길 2 (염리동)",
+      "outlineSource": "vworld",
+      "outlineHash": "73d87d5fb8721a804c4d6908a9576dcb6dc1683e8353a34764e467f13b04c1bb",
+      "metres": 8.693,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000001946",
+      "schoolName": "서울염리초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 463926229,
+        "version": 8
+      }
+    },
+    "catalog-c4901254e5eab4e1031984c1": {
+      "address": "서울특별시 마포구 현석동 225",
+      "outlineSource": "vworld",
+      "outlineHash": "88de61130c8f8d0c6b821db0c58379824396b0ecf650035a105a17aaef494a8a",
+      "metres": 44.409,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000001942",
+      "schoolName": "서울신석초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 463918752,
+        "version": 6
+      }
+    },
+    "catalog-c511b6c4f4fca9135e3fc1d2": {
+      "address": "서울특별시 강남구 일원로14길 25 (일원동 719)",
+      "outlineSource": "vworld",
+      "outlineHash": "f97149c93eb5e9fa9a85775dc945b08a5d283747f348f407be5cf947289845ef",
+      "metres": 378.019,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002294",
+      "schoolName": "서울왕북초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 548704036,
+        "version": 5
+      }
+    },
+    "catalog-c8a6b14107b2d8c0eae10208": {
+      "address": "서울특별시 강서구 양천로 489 (가양동)",
+      "outlineSource": "vworld",
+      "outlineHash": "ae07c1086a774a02c9c28651118498d58e41d58ee5b0e7dd45de541f6fc832fe",
+      "metres": 459.255,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002232",
+      "schoolName": "서울탑산초등학교",
+      "assignmentYear": 2026
+    },
+    "catalog-c96b989b40f87750062b7fa9": {
+      "address": "서울특별시 금천구 범안로 1212 (독산동)",
+      "outlineSource": "vworld",
+      "outlineHash": "dbfbfb845fbee446c3588268eb5d264e51f82321e5a074c0ebde08cfe300fd37",
+      "metres": 376.691,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000001976",
+      "schoolName": "서울두산초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 407459009,
+        "version": 7
+      }
+    },
+    "catalog-cb4a44570dcb0c26ff987b41": {
+      "address": "서울특별시 서초구 방배천로18길 11 (방배동 424-28)",
+      "outlineSource": "vworld",
+      "outlineHash": "539fd31db8c86e7ae6f23369066810ec5a0cc3faaac01c6985822b1e0f18832d",
+      "metres": 444.863,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002263",
+      "schoolName": "서울이수초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 418137131,
+        "version": 6
+      }
+    },
+    "catalog-d03ee9a530e60e14b839f3f5": {
+      "address": "서울특별시 종로구 동망산길 47 (숭인동)",
+      "outlineSource": "vworld",
+      "outlineHash": "ad24cd0a1d1133b00003056f7fa472bb03044bb4d9744101bab3c71432568bbb",
+      "metres": 32.187,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002088",
+      "schoolName": "서울명신초등학교",
+      "assignmentYear": 2026
+    },
+    "catalog-d8e2509bda8bbb42f085de41": {
+      "address": "서울특별시 강동구 상암로 225",
+      "outlineSource": "vworld",
+      "outlineHash": "79912e9ece33cfa5d0071e972923304632c27f5d472fad611ec5441abd8ec4e0",
+      "metres": 324.798,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002174",
+      "schoolName": "서울대명초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 419366848,
+        "version": 2
+      }
+    },
+    "catalog-d913290f73f5956ad513e9e6": {
+      "address": "서울특별시 강남구 일원로 127 (일원동 735)",
+      "outlineSource": "vworld",
+      "outlineHash": "562d55ae458d60c6faec77f5e174ef6712dfac1c874427d5cba470e42cfef426",
+      "metres": 15.01,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002278",
+      "schoolName": "서울대모초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 548704030,
+        "version": 5
+      }
+    },
+    "catalog-d9ab675f3ab0ee2acce2c16f": {
+      "address": "서울특별시 서초구 반포대로 310-6 (잠원동)",
+      "outlineSource": "vworld",
+      "outlineHash": "28d5672c0258d6c3880c5b581a307af2e231a278dceea60e6941b13f17b1a0db",
+      "metres": 185.426,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002258",
+      "schoolName": "서울반원초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 413360474,
+        "version": 6
+      }
+    },
+    "catalog-db14c5b23f7c83ff4d3869a4": {
+      "address": "경기도 군포시 고산로539번길 6 (산본동)",
+      "outlineSource": "vworld",
+      "outlineHash": "4a62bd65e261794bd5eadbfb6a59c9a81334005e35c3099c065464b8bda7e710",
+      "metres": 237.423,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000004047",
+      "schoolName": "궁내초등학교",
+      "assignmentYear": 2026
+    },
+    "catalog-dc34a53bdb8803c9caa0f8cd": {
+      "address": "서울특별시 광진구 아차산로36길 39 (자양동 783-1)",
+      "outlineSource": "vworld",
+      "outlineHash": "bc6c4fcecc251d03c113c90a48cdf173cbd45f7e5a18d5fa3edfb2689a87064b",
+      "metres": 180.265,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002375",
+      "schoolName": "서울동자초등학교",
+      "assignmentYear": 2026
+    },
+    "catalog-dfe784369b7870d6f6594287": {
+      "address": "서울특별시 송파구 위례광장로 230 (장지동 884)",
+      "outlineSource": "vworld",
+      "outlineHash": "999d90e480bf97d60688e239dfceef8c8824c2d8809250162826f78b32740e33",
+      "metres": 73.617,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000025375",
+      "schoolName": "서울위례별초등학교",
+      "assignmentYear": 2026
+    },
+    "catalog-e21738fd87f15267aaebf998": {
+      "address": "서울특별시 광진구 구의강변로 94 (구의동 610)",
+      "outlineSource": "vworld",
+      "outlineHash": "527585c99ade527e7b7da4d7d658a4e3b2c8a6e4ea1ed6d91a7c647bcd1656ba",
+      "metres": 140.625,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002372",
+      "schoolName": "서울구남초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 175320276,
+        "version": 5
+      }
+    },
+    "catalog-e384dedf9c7e5c073e75df61": {
+      "address": "경기도 부천시 원미구 원미동 114-1",
+      "outlineSource": "vworld",
+      "outlineHash": "82ac6675d091a19424f5138fef5472a7ef929156f8f2bfb1f57332e2e362ef20",
+      "metres": 125.544,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000003794",
+      "schoolName": "부천북초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 483467590,
+        "version": 5
+      }
+    },
+    "catalog-e47c95bce3449012f9c26e3f": {
+      "address": "서울특별시 송파구 장지동 849",
+      "outlineSource": "vworld",
+      "outlineHash": "509afc8b2cd820d879dd580086b53b255c67585fcbbd2dc42aede3f302c502dd",
+      "metres": 27.482,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002130",
+      "schoolName": "서울문현초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 1020177506,
+        "version": 3
+      }
+    },
+    "catalog-e84261c0df6596c8b2b892fc": {
+      "address": "서울특별시 강남구 삼성로 629",
+      "outlineSource": "vworld",
+      "outlineHash": "cf196bcd3cfe79e36af12d69fbbe8a4ece55a07323937d888bab9a43c7549bf0",
+      "metres": 340.816,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002293",
+      "schoolName": "서울삼릉초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 480579180,
+        "version": 5
+      }
+    },
+    "catalog-e9b625382649c36885d630fa": {
+      "address": "경기도 고양시 덕양구 대덕산로 31",
+      "outlineSource": "osm",
+      "outlineHash": "19729ff16138963cd1491caa398e5c2ad844aa5fac5197c8dff5986716fae360",
+      "metres": 102.922,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000027415",
+      "schoolName": "덕은한강초등학교",
+      "assignmentYear": 2026
+    },
+    "catalog-ea28b17aba22695e4bfe07dc": {
+      "address": "서울특별시 서대문구 홍제동 331",
+      "outlineSource": "vworld",
+      "outlineHash": "82f7c16589351b1f146f9f2b07e71256bd773ef6d4466e457075092c8b584a79",
+      "metres": 352.016,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000001925",
+      "schoolName": "서울고은초등학교",
+      "assignmentYear": 2026
+    },
+    "catalog-eb4e71791459f42194d2d62e": {
+      "address": "경기도 화성시 동탄구 동탄광역환승로 63 (여울동)",
+      "outlineSource": "vworld",
+      "outlineHash": "b3f672393b941ae67ee8af41291740b29fd5b3a2ec36227901ee8ebc8e98c352",
+      "metres": 229.134,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000024655",
+      "schoolName": "치동초등학교",
+      "assignmentYear": 2027,
+      "noticeUrl": "https://www.goehs.kr/goehs/na/ntt/selectNttInfo.do?bbsId=9826&mi=21960&nttSn=1328744",
+      "buildings": [
+        101,
+        102,
+        103,
+        104
+      ],
+      "campus": {
+        "way": 614136449,
+        "version": 4
+      }
+    },
+    "catalog-ebb4afed706c3a5b6b784abd": {
+      "address": "서울특별시 강남구 삼성동 11",
+      "outlineSource": "osm",
+      "outlineHash": "fc842de33d9c698d24c7e7081c8904452d82661aed89d5f67032746a17ccc5df",
+      "metres": 318.432,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002302",
+      "schoolName": "서울언북초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 564321596,
+        "version": 11
+      }
+    },
+    "catalog-ebf5c9af670cda436f2ab4e4": {
+      "address": "경기도 성남분당구 분당동 35",
+      "outlineSource": "vworld",
+      "outlineHash": "2d428baa103d7ac683d57ba448bfa4540c3758fb3481d76445c961b4114e901e",
+      "metres": 83.855,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000003739",
+      "schoolName": "당촌초등학교",
+      "assignmentYear": 2026
+    },
+    "catalog-ec6920a5e95b331a43f3b3d7": {
+      "address": "서울특별시 중랑구 상봉동 81-5",
+      "outlineSource": "osm",
+      "outlineHash": "842ca5bc1bb590552121a7d947840c4be828051758b9882c9b98f7a9d91864d9",
+      "metres": 719.147,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000001859",
+      "schoolName": "서울면목초등학교",
+      "assignmentYear": 2026
+    },
+    "catalog-ecaa883ba81916896d1fa94a": {
+      "address": "서울특별시 동대문구 정릉천동로 36 (용두동)",
+      "outlineSource": "vworld",
+      "outlineHash": "ce3906b6040c0eb476d078d197f0c8f4a7cd548a0947e0f45f797791ef63df0e",
+      "metres": 461.228,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000001842",
+      "schoolName": "서울용두초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 416556424,
+        "version": 7
+      }
+    },
+    "catalog-ed08ad7506a7e1e8598ceb58": {
+      "address": "서울특별시 성동구 왕십리로 137 (성수동1가 721)",
+      "outlineSource": "vworld",
+      "outlineHash": "d9a9d54cb686a08638e716b33ec98b9148997c90d640a9d3034882b2b16110dc",
+      "metres": 829.709,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002349",
+      "schoolName": "서울경동초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 417377434,
+        "version": 5
+      }
+    },
+    "catalog-ee208827c1cdb130d1197e35": {
+      "address": "서울특별시 강남구 남부순환로 2803 (도곡동 91-5)",
+      "outlineSource": "vworld",
+      "outlineHash": "fb0a4901dbab7c4fff48aac26d21cb53dde6bc6e5793bddc0814d956439e7dd8",
+      "metres": 220.011,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002285",
+      "schoolName": "서울대도초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 354878682,
+        "version": 5
+      }
+    },
+    "catalog-ef44ab861270dc4b20824888": {
+      "address": "서울특별시 용산구 이촌동 300-101",
+      "outlineSource": "osm",
+      "outlineHash": "40730f8511dd64864fe0fbfb9c426c0073f9184462c850d4d2440786bb7bdc12",
+      "metres": 17.91,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002121",
+      "schoolName": "서울신용산초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 412420711,
+        "version": 5
+      }
+    },
+    "catalog-f19b8c2e66b4817688cb3b7b": {
+      "address": "서울특별시 서대문구 통일로 510 (홍은동)",
+      "outlineSource": "vworld",
+      "outlineHash": "c61acd1bd489d2d48ed1ad20985fe81686475f68549b9c6d1c432a187fe53528",
+      "metres": 95.393,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000001915",
+      "schoolName": "서울홍제초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 463337314,
+        "version": 5
+      }
+    },
+    "catalog-f349046640d43c3e2431349a": {
+      "address": "서울특별시 강남구 도곡로43길 20 (역삼동 763-16)",
+      "outlineSource": "vworld",
+      "outlineHash": "1db8cf5c9c136b333ae0bb00973bf1e87cd1e1fd5165a5f30b51b2db806829eb",
+      "metres": 500.052,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002284",
+      "schoolName": "서울도곡초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 548803576,
+        "version": 9
+      }
+    },
+    "catalog-f5d8c52c7be11db789c6fa3c": {
+      "address": "경기도 용인수지구 죽전동 883-1",
+      "outlineSource": "osm",
+      "outlineHash": "39b6d5fc2d212f3300147f8d2a2422548a44d65efeeee1e10dfd963bcf92297c",
+      "metres": 15.339,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000003999",
+      "schoolName": "죽전초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 232374970,
+        "version": 8
+      }
+    },
+    "catalog-f5fe1acece67ceed18e9c35b": {
+      "address": "서울특별시 성동구 한림말길 50 (옥수동 100)",
+      "outlineSource": "osm",
+      "outlineHash": "f5494687b8948e992348fd8e427ca2524d69217b11b699bac3b682df73ba9f3d",
+      "metres": 132.488,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002361",
+      "schoolName": "서울옥정초등학교",
+      "assignmentYear": 2026
+    },
+    "catalog-f62fb402d90fbeb653c2c356": {
+      "address": "서울특별시 강남구 영동대로128길 15 (삼성동 79)",
+      "outlineSource": "osm",
+      "outlineHash": "d7fcedb01965fc980d45f71f70256963b175b30b03585901911999ea03d7e125",
+      "metres": 39.04,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002275",
+      "schoolName": "서울봉은초등학교",
+      "assignmentYear": 2026
+    },
+    "catalog-f6aabde6b164cacb24293bee": {
+      "address": "서울특별시 서초구 서초동 1312-3",
+      "outlineSource": "vworld",
+      "outlineHash": "3314d006ec1426fc8c5b21c584ce2a6d1c120d1f5ced154d14abb27ba72c5511",
+      "metres": 48.523,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002267",
+      "schoolName": "서울서초초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 484858614,
+        "version": 7
+      }
+    },
+    "catalog-fa9336b6ef61283292c3380d": {
+      "address": "서울특별시 용산구 이촌로64길 15 (이촌동)",
+      "outlineSource": "vworld",
+      "outlineHash": "af48b899182f33a2b6d268e3974abdc998b535725162656ed62cc3b2b4294ce0",
+      "metres": 248.244,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002121",
+      "schoolName": "서울신용산초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 412420711,
+        "version": 5
+      }
+    },
+    "catalog-fc1a2d6641c1a50626368985": {
+      "address": "서울특별시 강서구 금낭화로23길 8 (방화동 817)",
+      "outlineSource": "vworld",
+      "outlineHash": "b6dbb1fdbe074c7ebbb8d0aea0731db36b487c9a17895fc719cb8ed04eac5400",
+      "metres": 23.758,
+      "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+      "schoolId": "B000002226",
+      "schoolName": "서울삼정초등학교",
+      "assignmentYear": 2026,
+      "campus": {
+        "way": 263497837,
+        "version": 4
+      }
+    }
+  }
+}

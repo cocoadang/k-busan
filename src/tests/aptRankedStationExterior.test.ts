@@ -10,7 +10,8 @@ import supplemental from '../housing/aptSupplementalStationExits.20261221.odbl.j
 
 test('only identified physical outlines gain sourced station straight-line scores in map and search', () => {
   const catalog = aptCatalogMarketDirectory(new Date('2026-12-21T10:00Z'));
-  const selected = catalog.filter(row => row.grades[1].stationDistanceMetres !== undefined);
+  const originalIds = new Set([...Object.keys(distances), ...Object.keys(supplemental.records)]);
+  const selected = catalog.filter(row => originalIds.has(row.id));
   assert.equal(selected.length, 98);
   assert.deepEqual(selected.map(row=>row.id).sort(),[...Object.keys(distances), ...Object.keys(supplemental.records)].sort());
   for (const row of selected) {
@@ -34,7 +35,7 @@ test('only identified physical outlines gain sourced station straight-line score
     const existing = {grade:1,score:0};
     assert.equal(aptRankedStationExterior(existing,row),existing);
   }
-  assert.equal(catalog.find(row=>row.id==='catalog-3dc7839829b50407a5a49d6b')?.grades[1]?.stationDistanceMetres,undefined);
+  assert.notEqual(catalog.find(row=>row.id==='catalog-3dc7839829b50407a5a49d6b')?.grades[1]?.distanceBasis,'boundary');
   assert.equal(scoreAptStationDistance(150),10);
   assert.equal(scoreAptStationDistance(150.01),9);
   assert.equal(scoreAptStationDistance(1250.01),0);

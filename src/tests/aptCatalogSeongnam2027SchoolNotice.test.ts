@@ -34,6 +34,13 @@ const boundaryScores: Record<string, readonly [number, number]> = {
   'catalog-a8afbd8fbee1fee5b08a5e18': [563.810,3],
   'catalog-e30fda3b1d3b4dc050eceb2f': [104.019,8],
   'catalog-f18b53877dc3747472872049': [46.437,8],
+  'catalog-a3ba7b12c25d82260c2642ca': [7.465029,8],
+  'catalog-34ab74455c5a68975a382c54': [0.216643,8],
+};
+
+const centerScores: Record<string, readonly [number, number]> = {
+  'catalog-06725136f7db14613c1632ef': [386.177,5],
+  'catalog-485a9785cf22ce370652f5bf': [13.567,8],
 };
 
 test('the exact 29 Seongnam final school assignments do not imply distance without reviewed geometry', () => {
@@ -50,8 +57,10 @@ test('the exact 29 Seongnam final school assignments do not imply distance witho
     assert.equal(n.boundaryDistance,undefined);
     assert.equal(n.displayDistance,undefined);
     const expectedBoundary = row.id === 'catalog-f7b5c9ec64a3b81a954c0996' ? [0,8] : boundaryScores[row.id];
-    assert.equal(row.grades[5]?.score,expectedBoundary?.[1] ?? null);
-    assert.equal(row.grades[5]?.schoolDistanceMetres,expectedBoundary?.[0]);
+    const expectedDistance = expectedBoundary ?? centerScores[row.id];
+    assert.equal(row.grades[5]?.score,expectedDistance?.[1] ?? null);
+    assert.equal(row.grades[5]?.schoolDistanceMetres,expectedDistance?.[0]);
+    if (centerScores[row.id]) assert.equal(row.grades[5].distanceBasis,'center');
     if (expectedBoundary) {
       assert.equal(row.grades[5].distanceBasis,'boundary');
       assert.match(row.grades[5].label ?? '', /직선거리/);
@@ -68,10 +77,10 @@ test('the exact 29 Seongnam final school assignments do not imply distance witho
     assert.equal(aptMapDisplaysSchoolNotice(n,false),false);
     assert.equal(aptCatalogSeongnam2027SchoolNotice(row.id,row.name,row.address+'!',row.homes),undefined);
   }
-  for (const [id, score] of [['catalog-a3ba7b12c25d82260c2642ca',9],['catalog-34ab74455c5a68975a382c54',10]] as const) {
+  for (const id of ['catalog-a3ba7b12c25d82260c2642ca','catalog-34ab74455c5a68975a382c54']) {
     const row = rows.find(r=>r.id===id)!;
-    assert.equal(row.grades[5].score,null);
-    assert.equal(aptMapRadar(row,2026)[5].score,score);
+    assert.equal(row.grades[5].score,8);
+    assert.deepEqual(aptMapRadar(row,2026)[5],row.grades[5]);
   }
   for (const id of ['catalog-c7544eac20fb20c346187d09','catalog-b5e2d5e0eff83791a6439669']) {
     const rejected = catalog.find(row=>row.id===id);

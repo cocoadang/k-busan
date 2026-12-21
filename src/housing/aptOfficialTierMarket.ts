@@ -47,6 +47,7 @@ import { aptRankedStationExterior } from './aptRankedStationExterior';
 import { aptRankedOfficialSchoolExterior } from './aptRankedOfficialSchoolExterior';
 import { aptRankedSchoolCenter, aptRankedStationCenter, aptRankedStationComplexCenter, type SchoolCenter, type StationCenter } from './aptRankedCenterFallback';
 import centerEvidence from './aptRankedCenterFallback.20261221.json';
+import { aptRankedUiwangSchoolNotice } from './aptRankedUiwangSchoolNotice';
 import recheckedSchoolBoundaries from './aptRankedSchoolBoundaryRecheck.20261221.odbl.json';
 import { aptRankedJointSchool, type JointSchoolPoints } from './aptRankedJointSchool';
 import jointSchoolPoints from './aptRankedJointSchool.20261221.json';
@@ -173,13 +174,12 @@ export function aptCatalogMarketDirectory(now = new Date()) {
     if (!catalogJointSchool2027) {
       grades[5] = aptRankedSeongnamSchool(grades[5], id, schoolEnrollment2027, value.outline, outlineSource);
       grades[5] = aptRankedOfficialSchoolExterior(grades[5], id, schoolEnrollment2027, value.outline, outlineSource);
+      grades[5] = aptRankedUiwangSchoolNotice(grades[5], {...centerSite,id,name:value.name,coordinates:value.coordinates}, schoolEnrollment2027, now);
       if (Object.hasOwn(schoolCenters,id)) grades[5] = aptRankedSchoolCenter(grades[5], centerSite, schoolEnrollment2027, schoolCenters[id], now);
     }
     const jointPoints = jointSchoolPoints as Readonly<Partial<Record<string, JointSchoolPoints>>>;
-    if (catalogJointSchool2027 || Object.hasOwn(jointPoints,id)) {
-      grades[5] = aptRankedJointSchool(grades[5], { ...centerSite, id, homes, coordinates:value.coordinates },
-        schoolEnrollment2027, catalogJointSchool2027, jointPoints[id], now);
-    }
+    grades[5] = aptRankedJointSchool(grades[5], { ...centerSite, id, homes, coordinates:value.coordinates },
+      schoolEnrollment2027, catalogJointSchool2027, Object.hasOwn(jointPoints,id) ? jointPoints[id] : undefined, now);
     return [{
       id,name:value.name,address:value.address,homes,coordinates:value.coordinates,
       ...addressFields,

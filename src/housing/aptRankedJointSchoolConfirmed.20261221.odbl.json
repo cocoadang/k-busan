@@ -1,0 +1,89 @@
+{
+  "license": "ODbL-1.0 for derived OSM measurements",
+  "attribution": "© OpenStreetMap contributors",
+  "records": {
+    "catalog-4362fcc3f876458dcdc4761f": {
+      "address": "경기도 안양시 동안구 귀인로 210 (평촌동)",
+      "homes": 967,
+      "coordinates": [
+        37.385013945,
+        126.961751868
+      ],
+      "outlineSource": "vworld",
+      "outlineHash": "bdc4a7d6c80212a58589a19d08f8579478dc9c0a03b87727e328f7d1bf5e6b19",
+      "source": "https://www.goeay.kr/goeay/na/ntt/selectNttInfo.do?bbsId=5143&mi=10173&nttSn=1337367",
+      "priorSource": "https://www.goeay.kr/goeay/na/ntt/selectNttInfo.do?bbsId=5143&mi=10173&nttSn=1293876",
+      "sourceAttachments": [
+        "https://www.goeay.kr/upload/goeay/na/bbs_5143/2025/11/2f77bfdb-5006-4431-aaa3-5cde2035a1be.hwp",
+        "https://www.goeay.kr/upload/goeay/na/bbs_5143/2026/11/c28a392c-70f2-45fc-91d8-4242bd3c96aa.hwp"
+      ],
+      "reference": "https://www.anyang.go.kr/dongan/contents.do?key=1190",
+      "options": [
+        {
+          "id": "B000003860",
+          "name": "귀인초등학교",
+          "metres": 204.895,
+          "source": "https://www.goeay.kr/goeay/na/ntt/selectNttInfo.do?bbsId=5143&mi=10173&nttSn=1337367",
+          "buildings": [
+            201,
+            202,
+            203,
+            204,
+            205,
+            206
+          ],
+          "tong": 9
+        },
+        {
+          "id": "B000003859",
+          "name": "평촌초등학교",
+          "metres": 318.418,
+          "source": "https://www.goeay.kr/goeay/na/ntt/selectNttInfo.do?bbsId=5143&mi=10173&nttSn=1337367",
+          "buildings": [
+            101,
+            102,
+            103,
+            104,
+            105
+          ],
+          "tong": 10
+        }
+      ],
+      "scope": "separate-building-assignments"
+    },
+    "catalog-b63fede45de22b7d91445a74": {
+      "address": "경기도 용인시 수지구 풍덕천로171번길 9",
+      "homes": 430,
+      "coordinates": [
+        37.3274259,
+        127.0982829
+      ],
+      "outlineSource": "osm",
+      "outlineHash": "5d3cc10512898a1a0d290c05ad8102b61ebd8649b9b65a967179bae63c7d9891",
+      "source": "https://www.goeyi.kr/goeyi/na/ntt/selectNttInfo.do?bbsId=12212&mi=20156&nttSn=1586334",
+      "priorSource": "https://www.goeyi.kr/goeyi/cm/cntnts/cntntsView.do?cntntsId=3355&mi=20280",
+      "sourceAttachments": [
+        "https://www.goeyi.kr/upload/goeyi/na/bbs_12212/2026/11/df22f076-d957-456a-9565-6168b6a40800.xlsx"
+      ],
+      "options": [
+        {
+          "id": "B000003997",
+          "name": "풍덕초등학교",
+          "metres": 230.893,
+          "source": "https://www.openstreetmap.org/way/363535208/history/5",
+          "campusWay": 363535208,
+          "campusVersion": 5
+        },
+        {
+          "id": "B000003992",
+          "name": "토월초등학교",
+          "metres": 464.814,
+          "source": "https://www.openstreetmap.org/way/363536646/history/3",
+          "campusWay": 363536646,
+          "campusVersion": 3
+        }
+      ],
+      "scope": "whole-compound-joint"
+    }
+  }
+}

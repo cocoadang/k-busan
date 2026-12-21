@@ -1,0 +1,76 @@
+{
+  "license": "ODbL-1.0",
+  "attribution": "© OpenStreetMap contributors",
+  "noticeWorkbook": "https://www.goegu.kr/upload/goegu/na/bbs_4306/2026/11/5cb1c9a2-79de-4673-8d91-83898452b978.xlsx",
+  "noticeWorkbookSha256": "1b42522fdacca02d7bcf2830fc774277c76212571400aa15ec21bb24a0274638",
+  "noticeScope": "고천동 2통·17~25통 => 의왕푸른초 both years, worksheet 통학구역 신구대조표 OGR FID 5",
+  "councilReferences": [
+    "https://council.uiwang.go.kr/kr/assembly/bill.do?key=296d8a0a9fbebb38015c6029064c9df26c7212d63db236c642b1400e4b8b03eebedadb98cf7b65b1&reform=view",
+    "https://council.uiwang.go.kr/kr/assembly/bill.do?key=ffd4ffb725fa50f1b767ecd10d3456ddac21d23f443d6bdd02eddce0e79760bba87d352e86387b2b&reform=view",
+    "https://www.law.go.kr/LSW/ordinInfoP.do?ordinSeq=2128147"
+  ],
+  "records": {
+    "catalog-b7bc088606950ebad1723836": {
+      "name": "e편한세상고천파크루체",
+      "address": "경기도 의왕시 시청1로 10",
+      "coordinates": [
+        37.347158,
+        126.9687392
+      ],
+      "outlineHash": "2da47e1de24457ac017c4e001d877eef9cc38e555583f6d091e4b10b71d07991",
+      "noticeUrl": "https://www.goegu.kr/goegu/na/ntt/selectNttInfo.do?bbsId=4306&mi=7110&nttSn=525826",
+      "notifiedTong": [
+        21,
+        22
+      ],
+      "apartmentWay": 1231690962,
+      "apartmentVersion": 3,
+      "campusWay": 1231690963,
+      "campusVersion": 4,
+      "schoolId": "B000026968",
+      "schoolName": "의왕푸른초등학교",
+      "metres": 17.38
+    },
+    "catalog-01f47fe26e43f2e28c37f820": {
+      "name": "의왕시청역 풍경채어바니티",
+      "address": "경기도 의왕시 시청로 42",
+      "coordinates": [
+        37.3466789,
+        126.9720597
+      ],
+      "outlineHash": "c9a445ae8f4f22d95acfef5286a83e255b57ebfa76e454c9ed0aa45522d2ee6c",
+      "noticeUrl": "https://www.goegu.kr/goegu/na/ntt/selectNttInfo.do?bbsId=4306&mi=7110&nttSn=525826",
+      "notifiedTong": [
+        24,
+        25
+      ],
+      "apartmentWay": 1231690965,
+      "apartmentVersion": 8,
+      "campusWay": 1231690963,
+      "campusVersion": 4,
+      "schoolId": "B000026968",
+      "schoolName": "의왕푸른초등학교",
+      "metres": 52.298
+    },
+    "catalog-e370fd4fe9e7459fa1fbafe8": {
+      "name": "고천지구 대방디에트르센트럴",
+      "address": "경기도 의왕시 시청1로 11",
+      "coordinates": [
+        37.3463812,
+        126.9675819
+      ],
+      "outlineHash": "092daa4e18a593ef101980a9c912fc10a3ae1e7e7dff30e24965d7b0beb06519",
+      "noticeUrl": "https://www.goegu.kr/goegu/na/ntt/selectNttInfo.do?bbsId=4306&mi=7110&nttSn=525826",
+      "notifiedTong": [
+        23
+      ],
+      "apartmentWay": 1231690964,
+      "apartmentVersion": 3,
+      "campusWay": 1231690963,
+      "campusVersion": 4,
+      "schoolId": "B000026968",
+      "schoolName": "의왕푸른초등학교",
+      "metres": 0
+    }
+  }
+}

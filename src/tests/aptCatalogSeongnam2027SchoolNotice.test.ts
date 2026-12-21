@@ -10,6 +10,11 @@ import { aptRankedSeongnamSchool } from '../housing/aptRankedSeongnamSchool';
 import { aptMapDisplaysSchoolNotice } from '../housing/aptSchoolEnrollmentNotice';
 
 const boundaryScores: Record<string, readonly [number, number]> = {
+  'catalog-b459d74bbad049433d2758a8': [123.309,8],
+  'catalog-64d083b9f93d4a4bf9ed690b': [106.108,8],
+  'catalog-e15a6d39f857a8318bb46fae': [30.098,8],
+  'catalog-aa59aef395c56404a4c6eb7c': [10.529,8],
+  'catalog-76e820cfd14d0dc5a1a9d79e': [135.010,8],
   'catalog-1e919067ebbcf599f1e6c236': [16.135,8],
   'catalog-7f81596b40234136a609a91a': [10.978,8],
   'catalog-a366663a8276ef94d810ca74': [14.588,8],
@@ -62,6 +67,11 @@ test('the exact 29 Seongnam final school assignments do not imply distance witho
     assert.equal(aptMapDisplaysSchoolNotice(n,row.marketOnly),true);
     assert.equal(aptMapDisplaysSchoolNotice(n,false),false);
     assert.equal(aptCatalogSeongnam2027SchoolNotice(row.id,row.name,row.address+'!',row.homes),undefined);
+  }
+  for (const [id, score] of [['catalog-a3ba7b12c25d82260c2642ca',9],['catalog-34ab74455c5a68975a382c54',10]] as const) {
+    const row = rows.find(r=>r.id===id)!;
+    assert.equal(row.grades[5].score,null);
+    assert.equal(aptMapRadar(row,2026)[5].score,score);
   }
   for (const id of ['catalog-c7544eac20fb20c346187d09','catalog-b5e2d5e0eff83791a6439669']) {
     const rejected = catalog.find(row=>row.id===id);

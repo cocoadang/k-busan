@@ -5,6 +5,11 @@ import type { AptSchoolEnrollmentNotice } from './aptSchoolEnrollmentNotice';
 
 type SchoolGeometry = readonly [schoolId:string, metres:number, campus:number, version:number, outlineHash:string, outlineSource?:'osm'];
 const verified: Readonly<Record<string, SchoolGeometry>> = {
+  'catalog-b459d74bbad049433d2758a8': ['B000003754',123.309,469279245,6,'332f355870f120e8479887992a7860991121824f50d419e72dfdbc532f9c58a8'],
+  'catalog-64d083b9f93d4a4bf9ed690b': ['B000003754',106.108,469279245,6,'d822ec44fdc707dcac823f608e0c83f0c7466b09d627a000d6ce37c9a3e66d32'],
+  'catalog-e15a6d39f857a8318bb46fae': ['B000003754',30.098,469279245,6,'f443b16d0ad8cc0d16a4c199120dd7182b284d31fb7d0d8f8a3fb9d5adf91095'],
+  'catalog-aa59aef395c56404a4c6eb7c': ['B000003738',10.529,469094547,2,'69ec55e143d6232694fba4558114ca271ca40dfafb3287cb9e9defb88b5f1dfd','osm'],
+  'catalog-76e820cfd14d0dc5a1a9d79e': ['B000003738',135.010,469094547,2,'48107b29c4f432a4d7c4e0a33ad66a34e079ae34db1c306902968da0ecffc5f3','osm'],
   'catalog-1e919067ebbcf599f1e6c236': ['B000003758',16.135,476459043,4,'66438eefaf7f84668a23c4d0f29f8f6495ed5855a508801b406938d060c3fd84','osm'],
   'catalog-7f81596b40234136a609a91a': ['B000003711',10.978,776091310,5,'de26663c4813685b8dc237c01a478291ebce7d5654c28312915a6ff58f6cb5ce'],
   'catalog-a366663a8276ef94d810ca74': ['B000003711',14.588,776091310,5,'bb39acd1c729a9fa874508fba6c5dcdc34368ed4b47f3567e0943dcf428cdcfe'],

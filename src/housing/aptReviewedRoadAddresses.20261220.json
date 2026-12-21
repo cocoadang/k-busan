@@ -1,5 +1,5 @@
 {
-  "checkedOn": "2026-12-20",
+  "checkedOn": "2026-12-21",
   "complexes": {
     "catalog-1d0bf2b1c5c43e44331166c3": {
       "name": "인덕원숲속마을4단지",
@@ -370,6 +370,34 @@
       "homes": 514,
       "roadAddress": "경기도 성남시 분당구 판교역로 145",
       "source": "https://www.data.go.kr/data/15000796/fileData.do"
+    },
+    "catalog-9ec142425bd2cbfffb8ee6dd": {
+      "name": "상암월드컵파크2단지",
+      "originalAddress": "서울특별시 마포구 상암동 1637",
+      "homes": 657,
+      "roadAddress": "서울특별시 마포구 월드컵북로47길 46",
+      "source": "https://openapt.seoul.go.kr/openApt/index.do?aptCode=A12127004"
+    },
+    "catalog-3c38a5aac8bbbfe5b6915c04": {
+      "name": "고척파크푸르지오",
+      "originalAddress": "서울특별시 구로구 고척동 339",
+      "homes": 662,
+      "roadAddress": "서울특별시 구로구 중앙로 121",
+      "source": "https://openapt.seoul.go.kr/openApt/index.do?aptCode=A15279403"
+    },
+    "catalog-a5a16483b481203fc2950b88": {
+      "name": "사당롯데캐슬골든포레",
+      "originalAddress": "서울특별시 동작구 사당동 1160",
+      "homes": 996,
+      "roadAddress": "서울특별시 동작구 사당로 90",
+      "source": "https://openapt.seoul.go.kr/openApt/index.do?aptCode=A10025013"
+    },
+    "catalog-e47c95bce3449012f9c26e3f": {
+      "name": "송파파인타운3단지",
+      "originalAddress": "서울특별시 송파구 장지동 849",
+      "homes": 625,
+      "roadAddress": "서울특별시 송파구 충민로 152",
+      "source": "https://www.songpa.go.kr/www/detailInfo.do?cpn=14&key=3051&resrceCd=LV0061-1067607&sc1=LV0061"
     }
   }
 }

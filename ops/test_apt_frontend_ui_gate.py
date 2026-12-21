@@ -9,7 +9,7 @@ ENTRY = "/assets/apt-main.js"
 FINDER = 'const controls=["아파트 찾기","최대 매매가 (억 원)","회사 위치 추가","아파트 목록"];'
 MENU = '''
 const menu=[
-  {href:"/",label:"내집검색",active:true},
+  {href:"/",label:"내집 찾기",active:true},
   {href:"/?view=map",label:"지도"},
   {label:"정비사업",href:"/?view=redevelopment"}
 ];

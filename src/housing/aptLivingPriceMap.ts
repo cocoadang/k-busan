@@ -89,11 +89,16 @@ const establishedLivingPlaces: readonly Place[] = definitions.flatMap(([district
   Object.entries(names).map(([name,dongs]) => ({name,district,dongs}))).concat([{name:'위례',district:'송파·성남·하남',dongs:[]}],
     aptReferenceExpansion.map(([name,district,scopes])=>({name,district,dongs:scopes.flatMap(([,dongs])=>[...dongs])})));
 const compactDistrict = (district:string) => district.replace(/\s/g,'');
-const metropolitanZones = metropolitanAreaDefinitions.map(({name,district,region,anchor,scopeAliases,radiusKm,scopeDongs,minimumRepresentatives})=>({
+type MetropolitanAreaDefinition = {
+  name:string; district:string; region:string; anchor:number[]; scopeAliases:string[]; radiusKm:number;
+  scopeDongs?:string[]; minimumRepresentatives?:number; reviewedMemberIds?:string[];
+};
+const metropolitanZones = (metropolitanAreaDefinitions as readonly MetropolitanAreaDefinition[]).map(({name,district,region,anchor,scopeAliases,radiusKm,scopeDongs,minimumRepresentatives,reviewedMemberIds})=>({
   name,district,region,anchor:anchor as [number,number],scope:scopeAliases.map(compactDistrict),radius:radiusKm*1000,
-  scopeDongs,minimumRepresentatives,
+  scopeDongs,minimumRepresentatives,reviewedMemberIds:reviewedMemberIds && new Set(reviewedMemberIds),
 }));
 const metropolitanNames = new Set(metropolitanZones.map(zone=>zone.name));
+export const aptStationArchiveSeedAreas = new Set(metropolitanZones.filter(zone=>zone.minimumRepresentatives && !zone.reviewedMemberIds).map(zone=>zone.name));
 export const aptReferenceLivingPlaces: readonly Place[] = [...establishedLivingPlaces,
   ...metropolitanZones.map(({name,district,region,minimumRepresentatives})=>({name,district,region,dongs:[],minimumRepresentatives}))];
 
@@ -221,15 +226,18 @@ export function aptLivingDistance(a:[number,number],b:[number,number]) {
   return 12_742_000*Math.asin(Math.sqrt(Math.min(1,hav)));
 }
 
-function metropolitanLivingArea(district:string, dong:string, coordinates:[number,number]) {
+function metropolitanLivingArea({district,dong,id}:Location, coordinates:[number,number]) {
   const addressDistrict = compactDistrict(district);
+  const memberId = id?.replace(/^reference:/,'');
   const nearby = metropolitanZones.flatMap(zone=>{
     if (!zone.scope.some(scope=>addressDistrict.startsWith(scope)) || (zone.scopeDongs && !zone.scopeDongs.includes(dong))) return [];
+    if (zone.reviewedMemberIds && (!memberId || !zone.reviewedMemberIds.has(memberId))) return [];
     const distance = aptLivingDistance(coordinates,zone.anchor);
-    return distance<=zone.radius ? [{name:zone.name,distance,newStationScope:zone.minimumRepresentatives!==undefined}] : [];
+    const priority = zone.reviewedMemberIds ? 2 : zone.minimumRepresentatives ? 1 : 0;
+    return distance<=zone.radius ? [{name:zone.name,distance,priority}] : [];
   });
-  // A reviewed station extends coverage without taking an already assigned complex.
-  nearby.sort((a,b)=>Number(a.newStationScope)-Number(b.newStationScope) || a.distance-b.distance || a.name.localeCompare(b.name,'ko'));
+  // New reviews expand coverage while keeping earlier living-area assignments.
+  nearby.sort((a,b)=>a.priority-b.priority || a.distance-b.distance || a.name.localeCompare(b.name,'ko'));
   return nearby[0]?.name;
 }
 
@@ -318,7 +326,7 @@ export function aptLivingAssignment(location: Location, centers: AptLivingCenter
     return distance<=radius ? [{name,distance}] : [];
   }).sort((a,b)=>a.distance-b.distance || a.name.localeCompare(b.name,'ko'));
   const nearest = candidates[0];
-  if (!nearest) return named ?? metropolitanLivingArea(location.district,location.dong,coordinates);
+  if (!nearest) return named ?? metropolitanLivingArea(location,coordinates);
   // Keep established names, including 반포자이 in 반포 rather than the
   // neighboring 잠원 center. 월계 and 광운대 share a legal dong by design,
   // so that one pair uses two station centers to separate the catchments.

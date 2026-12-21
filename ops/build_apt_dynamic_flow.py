@@ -49,7 +49,7 @@ extended={v['id']:v for v in expanded.get('complexes',[])}
 verified_link_ids={v['id'] for v in verified_links}
 for row in verified_links:extended[row['id']]=row
 for zone in expanded['areas']:
- if not (zone['region'] in ('경기','인천') and len(zone['anchor'])==2):
+ if not (zone['region'] in ('서울','경기','인천') and len(zone['anchor'])==2):
   raise ValueError(f'Invalid additional living area: {zone}')
 
 S=load(H/'tiers.json');areas={v['name']:v for v in S['rows']}
@@ -362,7 +362,9 @@ def nearest_expanded(point, d, region):
  for z in new_zones:
   if scope_ok(z,d,region):
    distance=km(point,z['anchor'])
-   if distance<=z['radiusKm']:eligible.append(('minimumRepresentatives' in z,distance,z['name']))
+   if distance<=z['radiusKm']:
+    priority=2 if z.get('reviewedMemberIds') else int('minimumRepresentatives' in z)
+    eligible.append((priority,distance,z['name']))
  return min(eligible)[2] if eligible else None
 for i, keys in matches.items():
  fixed_zone=verified_new.get(i,{}).get('fixedArea')

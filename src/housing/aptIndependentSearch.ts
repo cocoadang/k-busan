@@ -52,7 +52,7 @@ import { scoreAptLocation, type AptLocationGrade } from './aptLocationScores';
 import { applyAptHexAccess, type AptHexAccess } from "./aptHexAccess";
 import { applyAptSchoolProximity } from './aptSchoolProximity';
 import hexAccess from "./aptHexAccess.20261209.json";
-import { aptLivingMinimumArea, aptLivingMinimumHouseholds, aptLivingRepresentativeSeparation, aptLivingRepresentativePriceRatio, aptLivingRepresentativeHouseholdRatio, aptLivingPriceMonths, aptLivingPriceRows, aptMetropolitanSaleWindowMonths, aptReferenceLivingPlaces, aptRepresentativeMedian, aptLivingAssignment, aptLivingCenters, type AptSmallReferenceRow, type AptTierVerifiedRow, type AptTierComplex, type AptTierRepresentativeLocation } from './aptLivingPriceMap';
+import { aptLivingMinimumArea, aptLivingMinimumHouseholds, aptLivingRepresentativeSeparation, aptLivingRepresentativePriceRatio, aptLivingRepresentativeHouseholdRatio, aptLivingPriceMonths, aptLivingPriceRows, aptMetropolitanSaleWindowMonths, aptStationArchiveSeedAreas, aptRepresentativeMedian, aptLivingAssignment, aptLivingCenters, type AptSmallReferenceRow, type AptTierVerifiedRow, type AptTierComplex, type AptTierRepresentativeLocation } from './aptLivingPriceMap';
 import smallReference from './aptSmallReference.json';
 import referencePeaks from './aptSmallReferencePeaks.json';
 import verifiedTierSupplement from './aptTierVerifiedSupplements.json';
@@ -837,7 +837,6 @@ export function createAptLivingPriceHandler(makeDb = firestore): RequestHandler 
         const centers = aptLivingCenters(located);
         const assignments = new Map(located.map(complex=>[complex.id,aptLivingAssignment(complex,centers)]));
         const reference = located.filter(complex=>assignments.get(complex.id));
-        const stationAreas = new Set(aptReferenceLivingPlaces.filter(area=>area.minimumRepresentatives).map(area=>area.name));
         const verifiedStations = aptStationTierReviews.filter(review=>
           aptLivingAssignment({...review,id:review.id.startsWith('A') ? review.id : aptStationTierSourceKey(review.id)},centers)===review.area);
         const stationByKey = new Map(verifiedStations.map(review=>[aptStationTierSourceKey(review.id),review]));
@@ -864,7 +863,7 @@ export function createAptLivingPriceHandler(makeDb = firestore): RequestHandler 
         const directory: AptTierComplex[] = reference.map(complex=>{
           const {id,name,district,dong,coordinates,homes,planningArea} = complex;
           const seed = new Map<string,Sale[]>();
-          const archivedSales = stationAreas.has(assignments.get(id) ?? '') ? aptMarketBackfillSales[id] ?? [] : [];
+          const archivedSales = aptStationArchiveSeedAreas.has(assignments.get(id) ?? '') ? aptMarketBackfillSales[id] ?? [] : [];
           const registeredSales = JSON.parse(complex.seedSalesJson) as Sale[];
           for (const sale of [...registeredSales,...archivedSales]) {
             const month = sale[0].slice(0,7).replace('-','');

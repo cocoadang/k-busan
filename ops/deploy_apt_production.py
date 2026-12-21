@@ -913,9 +913,17 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
                     for row in tier_rows.values()),
             "Apt living-area tier coverage or minimum sample count is incorrect")
     if tier_map["months"][-1] == "202611":
-        require(all(tier_rows[name]["price"] is not None and tier_rows[name]["score"] is not None
-                    for name, definition in additional_tiers.items() if definition.get("minimumRepresentatives")),
-                "Reviewed standalone station clusters require a qualifying sale price")
+        for name, definition in additional_tiers.items():
+            if not definition.get("minimumRepresentatives"):
+                continue
+            row = tier_rows[name]
+            require(row["price"] is not None and row["score"] is not None
+                    and all(item.get("tradeKind") == 0 and (item.get("id") or item.get("marketId") or item.get("mapPointUrl"))
+                            for item in row["rankedComparisons"]),
+                    f"Reviewed living area {name} requires verified ordinary sales and map links")
+            reviewed_ids = definition.get("reviewedMemberIds")
+            require(reviewed_ids is None or all(member["id"] in reviewed_ids for member in row["assignedMembers"]),
+                    f"Reviewed living area {name} absorbed a complex outside its reviewed membership")
     if tier_map["months"][0] <= "202512" and tier_map["months"][-1] >= "202611":
         require(all(tier_rows[name]["price"] is not None for name in ("미금", "태전", "고등")),
                 "The confirmed December gap-fill tiers must have prices in their verified window")

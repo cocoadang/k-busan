@@ -47,11 +47,12 @@ import { aptRankedStationExterior } from './aptRankedStationExterior';
 import { aptRankedOfficialSchoolExterior } from './aptRankedOfficialSchoolExterior';
 import { aptRankedSchoolCenter, aptRankedStationCenter, aptRankedStationComplexCenter, type SchoolCenter, type StationCenter } from './aptRankedCenterFallback';
 import centerEvidence from './aptRankedCenterFallback.20261221.json';
+import recheckedSchoolBoundaries from './aptRankedSchoolBoundaryRecheck.20261221.odbl.json';
 import { aptRankedJointSchool, type JointSchoolPoints } from './aptRankedJointSchool';
 import jointSchoolPoints from './aptRankedJointSchool.20261221.json';
 
 const stationCenters: Readonly<Partial<Record<string, StationCenter>>> = centerEvidence.station as Record<string, StationCenter>;
-const schoolCenters: Readonly<Partial<Record<string, SchoolCenter>>> = centerEvidence.school as Record<string, SchoolCenter>;
+const schoolCenters: Readonly<Partial<Record<string, SchoolCenter>>> = {...recheckedSchoolBoundaries.records, ...centerEvidence.school} as Record<string, SchoolCenter>;
 import { aptRankedSeongnamSchool } from './aptRankedSeongnamSchool';
 import { applyAptPreoccupancyGrade } from './aptPreoccupancy';
 import { applyAptApprovedPlanAccess } from './aptApprovedPlanAccess';

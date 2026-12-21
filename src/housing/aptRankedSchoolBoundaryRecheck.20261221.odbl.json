@@ -1,0 +1,218 @@
+{
+  "license": "ODbL-1.0",
+  "attribution": "© OpenStreetMap contributors",
+  "zoneSource": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2966&atchFileId=FILE_000000100002996&fileSn=0",
+  "schoolPointSource": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+  "records": {
+    "catalog-28b2de8cad6dd8b23d8a9ed4": {
+      "name": "서울숲2차푸르지오",
+      "schoolName": "서울옥수초등학교",
+      "schoolId": "B000002353",
+      "schoolCoordinates": [
+        37.54552939,
+        127.0218696
+      ],
+      "academicYear": 2026,
+      "metres": 35.293,
+      "source": "https://www.openstreetmap.org/way/420181749/history/5",
+      "campus": {
+        "way": 420181749,
+        "version": 5,
+        "matchedName": "옥수초등학교",
+        "areaMetresSquared": 13116.47
+      },
+      "address": "서울특별시 성동구 금호로 17 (금호동4가)",
+      "coordinates": [
+        37.546159168,
+        127.024043603
+      ],
+      "outlineSource": "vworld",
+      "outlineHash": "b2731b68cd568b42a76542f726ccdec1e0aacd62267a4a29fb1eca06863af261",
+      "zoneIds": [
+        "Z000100508"
+      ],
+      "coverage": 1,
+      "assignmentYear": 2026
+    },
+    "catalog-cae038d00faa1a07e6da73a1": {
+      "name": "상암월드컵파크4단지",
+      "schoolName": "서울상암초등학교",
+      "schoolId": "B000001950",
+      "schoolCoordinates": [
+        37.57633795,
+        126.8923219
+      ],
+      "academicYear": 2026,
+      "metres": 237.892,
+      "source": "https://www.openstreetmap.org/way/690426994/history/5",
+      "campus": {
+        "way": 690426994,
+        "version": 5,
+        "matchedName": "상암초등학교",
+        "areaMetresSquared": 11648.02
+      },
+      "address": "서울특별시 마포구 상암산로1길 24 (상암동)",
+      "coordinates": [
+        37.577686399,
+        126.88868878
+      ],
+      "outlineSource": "vworld",
+      "outlineHash": "ca949f6815703cc2b989bf8a4c65216a6c7f997c28cdac0fb13eb16e4b9ceb70",
+      "zoneIds": [
+        "Z000100060"
+      ],
+      "coverage": 1,
+      "assignmentYear": 2026
+    },
+    "catalog-7f6ea24477a4fbe781a01da4": {
+      "name": "신동아",
+      "schoolName": "서울명원초등학교",
+      "schoolId": "B000002173",
+      "schoolCoordinates": [
+        37.55128785,
+        127.1505002
+      ],
+      "academicYear": 2026,
+      "metres": 116.146,
+      "source": "https://www.openstreetmap.org/way/381967103/history/3",
+      "campus": {
+        "way": 381967103,
+        "version": 3,
+        "matchedName": "명원초등학교",
+        "areaMetresSquared": 14846.2
+      },
+      "address": "서울특별시 강동구 고덕로 240 (명일동 44)",
+      "coordinates": [
+        37.553738812,
+        127.152109107
+      ],
+      "outlineSource": "vworld",
+      "outlineHash": "c9d3e1eddca37001e5194c59cbcbd22eda3e71105d6d2b9ed69f1edb81c4e224",
+      "zoneIds": [
+        "Z000100276"
+      ],
+      "coverage": 1,
+      "assignmentYear": 2026
+    },
+    "catalog-9ec142425bd2cbfffb8ee6dd": {
+      "name": "상암월드컵파크2단지",
+      "schoolName": "서울상암초등학교",
+      "schoolId": "B000001950",
+      "schoolCoordinates": [
+        37.57633795,
+        126.8923219
+      ],
+      "academicYear": 2026,
+      "metres": 9.974,
+      "source": "https://www.openstreetmap.org/way/690426994/history/5",
+      "campus": {
+        "way": 690426994,
+        "version": 5,
+        "matchedName": "상암초등학교",
+        "areaMetresSquared": 11648.02
+      },
+      "address": "서울특별시 마포구 상암동 1637",
+      "coordinates": [
+        37.574839873,
+        126.89157704
+      ],
+      "outlineSource": "vworld",
+      "outlineHash": "c36e9bd59940878a9d8eee9b363d8b8065a8f9344cfcc050f4625c3de012cea1",
+      "zoneIds": [
+        "Z000100060"
+      ],
+      "coverage": 1,
+      "assignmentYear": 2026
+    },
+    "catalog-1dad99426cc50deab3f90db1": {
+      "name": "힐스테이트녹번역아파트",
+      "schoolName": "서울은평초등학교",
+      "schoolId": "B000001889",
+      "schoolCoordinates": [
+        37.60230404,
+        126.9340336
+      ],
+      "academicYear": 2026,
+      "metres": 35.692,
+      "source": "https://www.openstreetmap.org/way/792461816/history/3",
+      "campus": {
+        "way": 792461816,
+        "version": 3,
+        "matchedName": "은평초등학교",
+        "areaMetresSquared": 13575.57
+      },
+      "address": "서울특별시 은평구 은평로 240 (응암동)",
+      "coordinates": [
+        37.599499598,
+        126.934498631
+      ],
+      "outlineSource": "vworld",
+      "outlineHash": "43be714668ab30603ba79884cd31c624df57ccc390b0fa5fca976f72b4ffec29",
+      "zoneIds": [
+        "Z000100089"
+      ],
+      "coverage": 1,
+      "assignmentYear": 2026
+    },
+    "catalog-bfc52d7f45a1f6eceeb5a681": {
+      "name": "보문리슈빌하우트",
+      "schoolName": "서울안암초등학교",
+      "schoolId": "B000002392",
+      "schoolCoordinates": [
+        37.5871587,
+        127.0220989
+      ],
+      "academicYear": 2026,
+      "metres": 155.453,
+      "source": "https://www.openstreetmap.org/way/416461493/history/4",
+      "campus": {
+        "way": 416461493,
+        "version": 4,
+        "matchedName": "안암초등학교",
+        "areaMetresSquared": 9802.86
+      },
+      "address": "서울특별시 성북구 보문로26길 17 (보문동1가)",
+      "coordinates": [
+        37.587208751,
+        127.019565301
+      ],
+      "outlineSource": "vworld",
+      "outlineHash": "967e9ad798ef815bac055c468b3314d3d7df8bbb0c53bcf4d3aca98af5a2d9cc",
+      "zoneIds": [
+        "Z000100542"
+      ],
+      "coverage": 1,
+      "assignmentYear": 2026
+    },
+    "catalog-e7f98fc8d9562c9ed7f49bcb": {
+      "name": "공덕자이 아파트",
+      "schoolName": "서울소의초등학교",
+      "schoolId": "B000001944",
+      "schoolCoordinates": [
+        37.55278186,
+        126.9606556
+      ],
+      "academicYear": 2026,
+      "metres": 25.23,
+      "source": "https://www.openstreetmap.org/way/544140065/history/4",
+      "campus": {
+        "way": 544140065,
+        "version": 4,
+        "matchedName": "소의초등학교",
+        "areaMetresSquared": 15615.32
+      },
+      "address": "서울특별시 마포구 마포대로24길 16 (아현동)",
+      "coordinates": [
+        37.553014031,
+        126.958517136
+      ],
+      "outlineSource": "vworld",
+      "outlineHash": "f87b8c1bb3e9d545195928b6e4bcd1d3e0e24a3065d72984a34255c809fa5785",
+      "zoneIds": [
+        "Z000100068"
+      ],
+      "coverage": 1,
+      "assignmentYear": 2026
+    }
+  }
+}

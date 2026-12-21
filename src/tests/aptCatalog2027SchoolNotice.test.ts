@@ -33,7 +33,7 @@ test('official school display evidence scores only when the perimeter and assign
 });
 
 test('joint zones retain both choices and only validated whole-compound geometry enters the score', () => {
-  const rows = aptCatalogMarketDirectory().filter(row=>row.catalogJointSchool2027);
+  const rows = aptCatalogMarketDirectory(new Date('2026-12-21T22:05:00+09:00')).filter(row=>row.catalogJointSchool2027);
   assert.deepEqual(rows.map(row=>row.id).sort(), ["catalog-5b693594d444e85b51194bf1","catalog-c0c6b388a518471fe27a71d3"]);
   for (const row of rows) {
     const n = row.catalogJointSchool2027;

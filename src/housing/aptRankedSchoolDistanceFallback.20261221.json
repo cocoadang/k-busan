@@ -1,0 +1,1182 @@
+{
+  "docs": "https://www.data.go.kr/data/15159265/fileData.do",
+  "pointSource": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+  "license": "OpenStreetMap source for the three campus geometries: ODbL-1.0; © OpenStreetMap contributors",
+  "rows": {
+    "catalog-31448007f48ea9fe5117f36a": {
+      "name": "의왕더샵캐슬",
+      "address": "경기도 의왕시 어내들로 5",
+      "coordinates": [
+        37.3617212,
+        126.9646423
+      ],
+      "outlineSource": "osm",
+      "outlineHash": "8b5632ea86bc1c990782b429333b480317da5044789b2e6ff4e3d608477e2504",
+      "reviewBy": "2027-03-01T00:00:00+09:00",
+      "mode": "nearest-in-zone-options",
+      "candidateBasis": "school-point",
+      "options": [
+        {
+          "id": "B000004070",
+          "name": "의왕초등학교",
+          "metres": 237.088,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        },
+        {
+          "id": "B000003863",
+          "name": "호성초등학교",
+          "metres": 479.033,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        }
+      ]
+    },
+    "catalog-bf79f5cd4a124e9781120899": {
+      "name": "홍제한양",
+      "address": "서울특별시 서대문구 통일로25길 30",
+      "coordinates": [
+        37.583006,
+        126.947545
+      ],
+      "outlineSource": "vworld",
+      "outlineHash": "8398317f36ff3da5c8eb26c78823df167f208337fce4e2d58d8ff1cdadb9d571",
+      "reviewBy": "2027-03-01T00:00:00+09:00",
+      "mode": "nearest-in-zone-options",
+      "candidateBasis": "school-point",
+      "options": [
+        {
+          "id": "B000001925",
+          "name": "서울고은초등학교",
+          "metres": 225.778,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        },
+        {
+          "id": "B000001923",
+          "name": "서울안산초등학교",
+          "metres": 452.613,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        }
+      ]
+    },
+    "catalog-f8df8c9b99dc5e7a0b45b9e8": {
+      "name": "대치동부센트레빌",
+      "address": "서울특별시 강남구 선릉로 206 (대치동 670)",
+      "coordinates": [
+        37.49279311,
+        127.055744497
+      ],
+      "outlineSource": "vworld",
+      "outlineHash": "f8e60113805e775a3ff12cc3798e498fa43cacd65f161c3ce945fdd6fc9dc056",
+      "reviewBy": "2027-03-01T00:00:00+09:00",
+      "mode": "nearest-in-zone-options",
+      "candidateBasis": "school-point",
+      "options": [
+        {
+          "id": "B000002285",
+          "name": "서울대도초등학교",
+          "metres": 117.856,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        },
+        {
+          "id": "B000002283",
+          "name": "서울대치초등학교",
+          "metres": 449.147,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        },
+        {
+          "id": "B000002284",
+          "name": "서울도곡초등학교",
+          "metres": 566.108,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        }
+      ]
+    },
+    "catalog-dbab8cd6c409c161ef623a65": {
+      "name": "태전우림필유",
+      "address": "경기도 광주시 태봉로 86 (태전동 692)",
+      "coordinates": [
+        37.386243578,
+        127.228394077
+      ],
+      "outlineSource": "vworld",
+      "outlineHash": "54c5d8e982f44af296b2c1311c51fa9bd67e48656fb4c3e287ea1196e4db2293",
+      "reviewBy": "2027-03-01T00:00:00+09:00",
+      "mode": "nearest-in-zone-options",
+      "candidateBasis": "school-point",
+      "options": [
+        {
+          "id": "B000022654",
+          "name": "태성초등학교",
+          "metres": 52.978,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        },
+        {
+          "id": "B000004288",
+          "name": "태전초등학교",
+          "metres": 214.379,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        },
+        {
+          "id": "B000004284",
+          "name": "광남초등학교",
+          "metres": 774.396,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        }
+      ]
+    },
+    "catalog-c79a95c02a7de8bb4d1a15ad": {
+      "name": "태전성원상떼빌5단지",
+      "address": "경기도 광주시 태봉로 62 (태전동 228-1)",
+      "coordinates": [
+        37.387833521,
+        127.228041853
+      ],
+      "outlineSource": "vworld",
+      "outlineHash": "b53f20bd02a4882ea9b22e9082fb1d07462c87d5d088bf86a85b4fd24717f731",
+      "reviewBy": "2027-03-01T00:00:00+09:00",
+      "mode": "nearest-in-zone-options",
+      "candidateBasis": "school-point",
+      "options": [
+        {
+          "id": "B000004288",
+          "name": "태전초등학교",
+          "metres": 28.804,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        },
+        {
+          "id": "B000022654",
+          "name": "태성초등학교",
+          "metres": 245.555,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        }
+      ]
+    },
+    "catalog-2fdf5c205fa93a91516632e4": {
+      "name": "두산",
+      "address": "서울특별시 서대문구 이화여대8길 62 (북아현동 1009)",
+      "coordinates": [
+        37.559179083,
+        126.950108921
+      ],
+      "outlineSource": "vworld",
+      "outlineHash": "7984f04d57d62088f0b7781c806cfd79b0a371de10578351741202db71edd813",
+      "reviewBy": "2027-03-01T00:00:00+09:00",
+      "mode": "nearest-in-zone-options",
+      "candidateBasis": "school-point",
+      "options": [
+        {
+          "id": "B000001916",
+          "name": "서울북성초등학교",
+          "metres": 68.284,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        },
+        {
+          "id": "B000001918",
+          "name": "서울대신초등학교",
+          "metres": 119.65,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        }
+      ]
+    },
+    "catalog-2d1712769a6cd8421f0c4a91": {
+      "name": "한남하이츠",
+      "address": "서울특별시 성동구 독서당로 156 (옥수동 220-1)",
+      "coordinates": [
+        37.539739836,
+        127.014157788
+      ],
+      "outlineSource": "vworld",
+      "outlineHash": "16d73fa19118b1626df5982869e3ecdc85913dd2a5a779750a2e04fc53186020",
+      "reviewBy": "2027-03-01T00:00:00+09:00",
+      "mode": "nearest-in-zone-options",
+      "candidateBasis": "school-point",
+      "options": [
+        {
+          "id": "B000002361",
+          "name": "서울옥정초등학교",
+          "metres": 170.164,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        },
+        {
+          "id": "B000002117",
+          "name": "서울한남초등학교",
+          "metres": 530.106,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        }
+      ]
+    },
+    "catalog-cf757824b47cfcdc6acefabc": {
+      "name": "래미안그레이튼",
+      "address": "서울특별시 강남구 역삼동 762-3",
+      "coordinates": [
+        37.4951609,
+        127.0472661
+      ],
+      "outlineSource": "osm",
+      "outlineHash": "b3ab07b93408815d2f8da20029aa16fc2f36355d55938c23bc93a1e014099736",
+      "reviewBy": "2027-03-01T00:00:00+09:00",
+      "mode": "nearest-in-zone-options",
+      "candidateBasis": "school-point",
+      "options": [
+        {
+          "id": "B000002285",
+          "name": "서울대도초등학교",
+          "metres": 449.936,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        },
+        {
+          "id": "B000002284",
+          "name": "서울도곡초등학교",
+          "metres": 723.216,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        }
+      ]
+    },
+    "catalog-a5a16483b481203fc2950b88": {
+      "name": "사당롯데캐슬골든포레",
+      "address": "서울특별시 동작구 사당동 1160",
+      "coordinates": [
+        37.492635,
+        126.962381
+      ],
+      "outlineSource": "osm",
+      "outlineHash": "a7ad2227e3d0a9b9a8d95fcca9e75a6d8e2c63f56c0e0f87c9e4353565f5a31a",
+      "reviewBy": "2027-03-01T00:00:00+09:00",
+      "mode": "nearest-in-zone-options",
+      "candidateBasis": "school-point",
+      "options": [
+        {
+          "id": "B000002313",
+          "name": "서울신남성초등학교",
+          "metres": 224.196,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        },
+        {
+          "id": "B000002333",
+          "name": "서울봉현초등학교",
+          "metres": 488.352,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        }
+      ]
+    },
+    "catalog-5409def33f64cd74e0c24e62": {
+      "name": "신동아",
+      "address": "서울특별시 동작구 본동 481",
+      "coordinates": [
+        37.5096875,
+        126.9518111
+      ],
+      "outlineSource": "vworld",
+      "outlineHash": "803cf28d8e5410eb56eb926f1c7f6fbd9d29c2281c16bafffcc8d8bc9eaacf6a",
+      "reviewBy": "2027-03-01T00:00:00+09:00",
+      "mode": "nearest-in-zone-options",
+      "candidateBasis": "school-point",
+      "options": [
+        {
+          "id": "B000002308",
+          "name": "서울본동초등학교",
+          "metres": 123.789,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        },
+        {
+          "id": "B000002317",
+          "name": "서울영본초등학교",
+          "metres": 239.702,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        }
+      ]
+    },
+    "catalog-022acec1ec5b41dcf5443cf7": {
+      "name": "대치아이파크",
+      "address": "서울특별시 강남구 선릉로 222 (대치동)",
+      "coordinates": [
+        37.495056689,
+        127.054562668
+      ],
+      "outlineSource": "vworld",
+      "outlineHash": "437ee1f08314dbfedbc30435dbe944aaae58b3f4aa4bd7db54dc7a2d1223a7dd",
+      "reviewBy": "2027-03-01T00:00:00+09:00",
+      "mode": "nearest-in-zone-options",
+      "candidateBasis": "school-point",
+      "options": [
+        {
+          "id": "B000002285",
+          "name": "서울대도초등학교",
+          "metres": 132.558,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        },
+        {
+          "id": "B000002284",
+          "name": "서울도곡초등학교",
+          "metres": 355.78,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        }
+      ]
+    },
+    "catalog-1839052fc54bfa19dd666c84": {
+      "name": "마곡중앙하이츠아파트",
+      "address": "서울특별시 강서구 양천로6길 28 (방화동)",
+      "coordinates": [
+        37.570674147,
+        126.807145817
+      ],
+      "outlineSource": "vworld",
+      "outlineHash": "0feec0cbea296cdffd74381c5af298e012c620e4490eeb519cba41d4566f5874",
+      "reviewBy": "2027-03-01T00:00:00+09:00",
+      "mode": "nearest-in-zone-options",
+      "candidateBasis": "school-point",
+      "options": [
+        {
+          "id": "B000002241",
+          "name": "서울방화초등학교",
+          "metres": 70.633,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        },
+        {
+          "id": "B000002240",
+          "name": "서울개화초등학교",
+          "metres": 255.08,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        }
+      ]
+    },
+    "catalog-1916c46bb9f2a7f776bc6d75": {
+      "name": "상도역롯데캐슬파크엘",
+      "address": "서울특별시 동작구 양녕로 220 (상도동)",
+      "coordinates": [
+        37.500702451,
+        126.946753594
+      ],
+      "outlineSource": "vworld",
+      "outlineHash": "876b593c3a9882fc5446e08263411177e9118bfa14c27d0c64b878b7a4f7bab4",
+      "reviewBy": "2027-03-01T00:00:00+09:00",
+      "mode": "nearest-in-zone-options",
+      "candidateBasis": "school-point",
+      "options": [
+        {
+          "id": "B000002305",
+          "name": "서울신상도초등학교",
+          "metres": 58.893,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        },
+        {
+          "id": "B000002306",
+          "name": "서울강남초등학교",
+          "metres": 727.214,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        }
+      ]
+    },
+    "catalog-231d66cf37f413c2d51745f7": {
+      "name": "흑석한강푸르지오",
+      "address": "서울특별시 동작구 흑석동 336",
+      "coordinates": [
+        37.503211463,
+        126.96544215
+      ],
+      "outlineSource": "vworld",
+      "outlineHash": "adeb8728a4ddbc696f1b5e0d7e8074fae3d14647572160e88b30a76d4244fcad",
+      "reviewBy": "2027-03-01T00:00:00+09:00",
+      "mode": "nearest-in-zone-options",
+      "candidateBasis": "school-point",
+      "options": [
+        {
+          "id": "B000002323",
+          "name": "서울흑석초등학교",
+          "metres": 329.969,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        },
+        {
+          "id": "B000002309",
+          "name": "서울은로초등학교",
+          "metres": 394.829,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        }
+      ]
+    },
+    "catalog-34d03df2c5526c987fce3200": {
+      "name": "힐스테이트녹번",
+      "address": "서울특별시 은평구 통일로 610 (녹번동)",
+      "coordinates": [
+        37.601743309,
+        126.936822028
+      ],
+      "outlineSource": "vworld",
+      "outlineHash": "128f3e008e2a5ca01288f4571213aebd9d431d36f4d8ce852ce337b7a71c2bcc",
+      "reviewBy": "2027-03-01T00:00:00+09:00",
+      "mode": "nearest-in-zone-options",
+      "candidateBasis": "school-point",
+      "options": [
+        {
+          "id": "B000001889",
+          "name": "서울은평초등학교",
+          "metres": 135.485,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        },
+        {
+          "id": "B000024102",
+          "name": "서울어울초등학교",
+          "metres": 439.777,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        }
+      ]
+    },
+    "catalog-36df16335fbc1e1cb613239a": {
+      "name": "래미안트윈파크",
+      "address": "서울특별시 동작구 본동 494",
+      "coordinates": [
+        37.514095107,
+        126.950802123
+      ],
+      "outlineSource": "vworld",
+      "outlineHash": "6c682d6ebe15efadd0c84bbde6eaef7cdccb39c9dffe6a0526955351efc4a8fd",
+      "reviewBy": "2027-03-01T00:00:00+09:00",
+      "mode": "nearest-in-zone-options",
+      "candidateBasis": "school-point",
+      "options": [
+        {
+          "id": "B000002317",
+          "name": "서울영본초등학교",
+          "metres": 304.211,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        },
+        {
+          "id": "B000002308",
+          "name": "서울본동초등학교",
+          "metres": 398.28,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        }
+      ]
+    },
+    "catalog-4cb021ec90beed51d508a5bb": {
+      "name": "e편한세상금정역에코센트럴",
+      "address": "경기도 군포시 금산로 47 (산본동)",
+      "coordinates": [
+        37.366024117,
+        126.937891044
+      ],
+      "outlineSource": "vworld",
+      "outlineHash": "777676c401661696686a85a0df9475b4ef290f2bcc21d3955485c74fcf3793bf",
+      "reviewBy": "2027-03-01T00:00:00+09:00",
+      "mode": "nearest-in-zone-options",
+      "candidateBasis": "school-point",
+      "options": [
+        {
+          "id": "B000004056",
+          "name": "한얼초등학교",
+          "metres": 80.255,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        },
+        {
+          "id": "B000004054",
+          "name": "금정초등학교",
+          "metres": 172.176,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        }
+      ]
+    },
+    "catalog-a7caad5bc6e9b1b0a2c02058": {
+      "name": "신반포자이아파트",
+      "address": "서울특별시 서초구 잠원로 60 (잠원동)",
+      "coordinates": [
+        37.51014214,
+        127.008401526
+      ],
+      "outlineSource": "vworld",
+      "outlineHash": "455a446f6bafaf50fcf15211e07a6887eef476669ce104ed6e4ea34317e36f6f",
+      "reviewBy": "2027-03-01T00:00:00+09:00",
+      "mode": "nearest-in-zone-options",
+      "candidateBasis": "school-point",
+      "options": [
+        {
+          "id": "B000002258",
+          "name": "서울반원초등학교",
+          "metres": 296.031,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        },
+        {
+          "id": "B000002256",
+          "name": "서울원촌초등학교",
+          "metres": 441.162,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        }
+      ]
+    },
+    "catalog-b242d3948e965726e6287b16": {
+      "name": "래미안에버하임",
+      "address": "경기도 의왕시 내손순환로 7 (내손동)",
+      "coordinates": [
+        37.388106104,
+        126.976584855
+      ],
+      "outlineSource": "vworld",
+      "outlineHash": "bc83cd439e3bc4b471fec224dc33372e98acc78e95b7f6f2060465817b8dba8a",
+      "reviewBy": "2027-03-01T00:00:00+09:00",
+      "mode": "nearest-in-zone-options",
+      "candidateBasis": "school-point",
+      "options": [
+        {
+          "id": "B000004066",
+          "name": "백운초등학교",
+          "metres": 171.415,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        },
+        {
+          "id": "B000022600",
+          "name": "내동초등학교",
+          "metres": 197.289,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        }
+      ]
+    },
+    "catalog-c95eb2be5ffe1bd1ffd06bed": {
+      "name": "흑석한강센트레빌",
+      "address": "서울특별시 동작구 흑석동 335",
+      "coordinates": [
+        37.505793094,
+        126.965162548
+      ],
+      "outlineSource": "vworld",
+      "outlineHash": "9a9df3457ed4bee9ee210ea6346ca80540d6950458758e966733a0a94ea96efe",
+      "reviewBy": "2027-03-01T00:00:00+09:00",
+      "mode": "nearest-in-zone-options",
+      "candidateBasis": "school-point",
+      "options": [
+        {
+          "id": "B000002323",
+          "name": "서울흑석초등학교",
+          "metres": 173.239,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        },
+        {
+          "id": "B000002309",
+          "name": "서울은로초등학교",
+          "metres": 427.013,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        }
+      ]
+    },
+    "catalog-e358b731595a05205fa061ed": {
+      "name": "서초교대e편한세상",
+      "address": "서울특별시 서초구 서초중앙로24길 33 (서초동)",
+      "coordinates": [
+        37.496644939,
+        127.017214134
+      ],
+      "outlineSource": "vworld",
+      "outlineHash": "922b108016214b76ab5c2e78c482c63c1673e5d1ce09d7c24ee37af2f8da0c53",
+      "reviewBy": "2027-03-01T00:00:00+09:00",
+      "mode": "nearest-in-zone-options",
+      "candidateBasis": "school-point",
+      "options": [
+        {
+          "id": "B000002270",
+          "name": "서울원명초등학교",
+          "metres": 360.062,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        },
+        {
+          "id": "B000002267",
+          "name": "서울서초초등학교",
+          "metres": 600.48,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        }
+      ]
+    },
+    "A15210107": {
+      "name": "오류동부골든",
+      "address": "서울특별시 구로구 고척로 49",
+      "coordinates": [
+        37.499349484,
+        126.839635674
+      ],
+      "outlineSource": "osm",
+      "outlineHash": "c5cf53c2f68f72509602c2acce5a9fd989a704a5aba7a61fccbc14f92a1a85be",
+      "reviewBy": "2027-03-01T00:00:00+09:00",
+      "mode": "nearest-in-zone-options",
+      "candidateBasis": "school-point",
+      "options": [
+        {
+          "id": "B000001973",
+          "name": "서울오류초등학교",
+          "metres": 197.354,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        },
+        {
+          "id": "B000001960",
+          "name": "서울매봉초등학교",
+          "metres": 590.672,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        }
+      ]
+    },
+    "A12119007": {
+      "name": "창전삼성",
+      "address": "서울특별시 마포구 서강로 95",
+      "coordinates": [
+        37.550960316,
+        126.930399008
+      ],
+      "outlineSource": "osm",
+      "outlineHash": "bacc4b2b26cfbb451d4b67d2b5fb095fa0e2ef0acc000be4a5b39b6f370f78ab",
+      "reviewBy": "2027-03-01T00:00:00+09:00",
+      "mode": "nearest-in-zone-options",
+      "candidateBasis": "school-point",
+      "options": [
+        {
+          "id": "B000001936",
+          "name": "서울서강초등학교",
+          "metres": 162.342,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        },
+        {
+          "id": "B000001938",
+          "name": "서울서교초등학교",
+          "metres": 606.654,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        }
+      ]
+    },
+    "A12009304": {
+      "name": "홍제유원하나",
+      "address": "서울특별시 서대문구 세검정로 134",
+      "coordinates": [
+        37.5951028,
+        126.9523764
+      ],
+      "outlineSource": "osm",
+      "outlineHash": "c589826ba1270f2d19acf2ec6c88bd0237718afb832b54d5fcbf6e517da0fea6",
+      "reviewBy": "2027-03-01T00:00:00+09:00",
+      "mode": "nearest-in-zone-options",
+      "candidateBasis": "school-point",
+      "options": [
+        {
+          "id": "B000001914",
+          "name": "서울홍은초등학교",
+          "metres": 290.54,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        },
+        {
+          "id": "B000001924",
+          "name": "서울인왕초등학교",
+          "metres": 755.192,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        }
+      ]
+    },
+    "catalog-f4450b03b41e4485e51f0f0b": {
+      "name": "시흥장현 유승한내들 퍼스트파크",
+      "address": "경기도 시흥시 장곡동 936",
+      "coordinates": [
+        37.3779801,
+        126.7911288
+      ],
+      "outlineSource": "vworld",
+      "outlineHash": "77267b7e70c1dc551cf81af188a088e3271f4e648c13eb22beff8d28e426b7ff",
+      "reviewBy": "2027-03-01T00:00:00+09:00",
+      "mode": "nearby-school",
+      "candidateBasis": "school-point",
+      "options": [
+        {
+          "id": "B000004080",
+          "name": "진말초등학교",
+          "metres": 245.264,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        }
+      ]
+    },
+    "catalog-51fdc9d261c385f582d6ae16": {
+      "name": "힐스테이트광교아파트",
+      "address": "경기도 수원시 영통구 센트럴파크로 6 (하동)",
+      "coordinates": [
+        37.285192265,
+        127.064568124
+      ],
+      "outlineSource": "vworld",
+      "outlineHash": "a8472f6fb7278f26c5d811097d1e19fdb8cea4aa88c3cb8616ffbd6084138a01",
+      "reviewBy": "2027-03-01T00:00:00+09:00",
+      "mode": "nearby-school",
+      "candidateBasis": "school-point",
+      "options": [
+        {
+          "id": "B000025978",
+          "name": "광교호수초등학교",
+          "metres": 640.334,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        }
+      ]
+    },
+    "catalog-6b173e7bb200a0ff5c7fc161": {
+      "name": "힐스테이트서울숲리버",
+      "address": "서울특별시 성동구 독서당로 344 (금호동4가)",
+      "coordinates": [
+        37.546803552,
+        127.026565073
+      ],
+      "outlineSource": "vworld",
+      "outlineHash": "3fa8c4353b320f6938cd52c10f201154f270a8d314e73598697e6045e29942b8",
+      "reviewBy": "2027-03-01T00:00:00+09:00",
+      "mode": "nearby-school",
+      "candidateBasis": "school-point",
+      "options": [
+        {
+          "id": "B000002353",
+          "name": "서울옥수초등학교",
+          "metres": 324.764,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        }
+      ]
+    },
+    "catalog-842acfbbdbad10ea6625bf00": {
+      "name": "강남자곡아이파크",
+      "address": "서울특별시 강남구 자곡동 602",
+      "coordinates": [
+        37.474661609,
+        127.101432171
+      ],
+      "outlineSource": "vworld",
+      "outlineHash": "0e8a3c4d3b843c808be76ea2216bca0fc8aa36cdafa26b33d314d8aaf48a5be9",
+      "reviewBy": "2027-03-01T00:00:00+09:00",
+      "mode": "nearby-school",
+      "candidateBasis": "school-point",
+      "options": [
+        {
+          "id": "B000025000",
+          "name": "서울자곡초등학교",
+          "metres": 144.043,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        }
+      ]
+    },
+    "catalog-db5aea5ea0fa79e17248dbe3": {
+      "name": "강남엘에이치1단지",
+      "address": "서울특별시 강남구 세곡동 579",
+      "coordinates": [
+        37.466790798,
+        127.102869633
+      ],
+      "outlineSource": "vworld",
+      "outlineHash": "2571d0a7c09e16c0c747dbf83a16e3a9311bfd60899a10a1cc0c844f5f27c6d9",
+      "reviewBy": "2027-03-01T00:00:00+09:00",
+      "mode": "nearby-school",
+      "candidateBasis": "school-point",
+      "options": [
+        {
+          "id": "B000002276",
+          "name": "서울대왕초등학교",
+          "metres": 181.039,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        }
+      ]
+    },
+    "catalog-ff3eb283f5c4103dc642f834": {
+      "name": "북한산힐스테이트1차",
+      "address": "서울특별시 은평구 불광로2길 33 (불광동)",
+      "coordinates": [
+        37.612646738,
+        126.937009548
+      ],
+      "outlineSource": "vworld",
+      "outlineHash": "62016654b80b280d4393803532dd10c27d4673823b82474e9e58066de0866663",
+      "reviewBy": "2027-03-01T00:00:00+09:00",
+      "mode": "nearby-school",
+      "candidateBasis": "school-point",
+      "options": [
+        {
+          "id": "B000001894",
+          "name": "서울불광초등학교",
+          "metres": 389.347,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        }
+      ]
+    },
+    "catalog-0b52061cbb81b106e7e3ab27": {
+      "name": "의왕센트라인데시앙",
+      "address": "경기도 의왕시 어내들로 8",
+      "coordinates": [
+        37.3607958,
+        126.9655303
+      ],
+      "outlineSource": "sales_plan",
+      "outlineHash": "0accafea24764aab60ae1b7f5a667a38ebdf624418936681032f56d59bbc261b",
+      "reviewBy": "2027-03-01T00:00:00+09:00",
+      "mode": "assumed-complex-outline",
+      "candidateBasis": "school-outline",
+      "options": [
+        {
+          "id": "B000004070",
+          "name": "의왕초",
+          "metres": 265.602698,
+          "source": "https://www.openstreetmap.org/way/378665977/history/6"
+        }
+      ]
+    },
+    "catalog-5b693594d444e85b51194bf1": {
+      "name": "태전쌍용3단지",
+      "address": "경기도 광주시 회안대로 350-23",
+      "coordinates": [
+        37.387047,
+        127.236666
+      ],
+      "outlineSource": "lx_parcel",
+      "outlineHash": "fe220457e01204177ae411c97f3c7c947266591dae68066567e1696c6ac99196",
+      "reviewBy": "2027-03-01T00:00:00+09:00",
+      "mode": "assumed-complex-outline",
+      "candidateBasis": "school-outline",
+      "options": [
+        {
+          "id": "B000022654",
+          "name": "태성초등학교",
+          "metres": 544.295,
+          "source": "https://www.openstreetmap.org/way/1311199530/history/1"
+        },
+        {
+          "id": "B000004288",
+          "name": "태전초등학교",
+          "metres": 779.1,
+          "source": "https://www.openstreetmap.org/way/469610239/history/6"
+        }
+      ]
+    },
+    "catalog-2cd284bfdb2e5ddac15ab4d4": {
+      "name": "의왕시청역 SK VIEW IPARK",
+      "address": "경기도 의왕시 고천동 265번지 일원",
+      "coordinates": [
+        37.3481427,
+        126.9767825
+      ],
+      "outlineSource": "sales_plan",
+      "outlineHash": "092747dac263b523d4bb4af55e68e195411bd5309a3ae1c1c5f63817eb71120b",
+      "reviewBy": "2027-03-01T00:00:00+09:00",
+      "mode": "assumed-complex-outline",
+      "candidateBasis": "school-point",
+      "options": [
+        {
+          "id": "B000004067",
+          "name": "고천초",
+          "metres": 29.115786,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        }
+      ]
+    },
+    "catalog-598ce860ac986c697efa8996": {
+      "name": "서울원 아이파크",
+      "address": "서울특별시 노원구 월계동 85-7 일원",
+      "coordinates": [
+        37.6192601,
+        127.0653469
+      ],
+      "outlineSource": "sales_plan",
+      "outlineHash": "01fcf24cf82f52988ece8d193f89510c27de1f6740450422a9e842391dd9c65a",
+      "reviewBy": "2027-03-01T00:00:00+09:00",
+      "mode": "assumed-complex-outline",
+      "candidateBasis": "school-outline",
+      "options": [
+        {
+          "id": "B000002065",
+          "name": "서울한천초",
+          "metres": 124.498034,
+          "source": "https://www.openstreetmap.org/way/548930503/history/7"
+        }
+      ],
+      "assignmentPlanned": true,
+      "assignmentSource": "https://files-scs.pstatic.net/2024/11/15/thHdeqv6wZ/2024000659%20%EC%84%9C%EC%9A%B8%EC%9B%90%20%EC%95%84%EC%9D%B4%ED%8C%8C%ED%81%AC%20%EC%9E%85%EC%A3%BC%EC%9E%90%EB%AA%A8%EC%A7%91%EA%B3%B5%EA%B3%A0%EB%AC%B8.pdf#page=59"
+    },
+    "catalog-1dc98fa28ce385c20c430641": {
+      "name": "평촌자이퍼스니티",
+      "address": "경기도 안양시 동안구 비산동 354-10 일원",
+      "coordinates": [
+        37.402427,
+        126.945401
+      ],
+      "outlineSource": "sales_plan",
+      "outlineHash": "01221192dc396fbfbd0bee3718bdee00151ba34691c8b51ac264664df84bff92",
+      "reviewBy": "2027-03-01T00:00:00+09:00",
+      "mode": "assumed-complex-outline",
+      "candidateBasis": "school-point",
+      "options": [
+        {
+          "id": "B000003876",
+          "name": "비산초",
+          "metres": 193.688,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        }
+      ]
+    },
+    "catalog-9b2bf36db8e440d8e5c7de23": {
+      "name": "광장극동1차",
+      "address": "서울특별시 광진구 아차산로 552 (광장동 218-1)",
+      "coordinates": [
+        37.5431884,
+        127.1042868
+      ],
+      "outlineSource": "building_layout",
+      "outlineHash": "d8e5870a71f4d04b3402830d70db5827e86bf4bc4bf09a13b674de9484139f48",
+      "reviewBy": "2027-03-01T00:00:00+09:00",
+      "mode": "assumed-complex-outline",
+      "candidateBasis": "school-point",
+      "options": [
+        {
+          "id": "B000002368",
+          "name": "서울광남초",
+          "metres": 266.602,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        }
+      ]
+    },
+    "catalog-73d677522b97604ecfefe7f8": {
+      "name": "광장극동2차",
+      "address": "서울특별시 광진구 아차산로 552 (광장동 218-1)",
+      "coordinates": [
+        37.5433489,
+        127.104712
+      ],
+      "outlineSource": "building_layout",
+      "outlineHash": "1e0d840c7282486a4dd3bc601fad526a80b0b5ff21cbc56419b3e40d2ad646a2",
+      "reviewBy": "2027-03-01T00:00:00+09:00",
+      "mode": "assumed-complex-outline",
+      "candidateBasis": "school-point",
+      "options": [
+        {
+          "id": "B000002368",
+          "name": "서울광남초",
+          "metres": 413.282,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        }
+      ]
+    },
+    "catalog-b322aac0280f35453c4ee2ad": {
+      "name": "라체르보푸르지오써밋",
+      "address": "서울특별시 성동구 고산자로2길 71",
+      "coordinates": [
+        37.5576522,
+        127.037622
+      ],
+      "outlineSource": "sales_plan",
+      "outlineHash": "52c31a48a2e84b5bf809ddc2205a337270742e1806d5fb392fdcd0e5bc693e4d",
+      "reviewBy": "2027-03-01T00:00:00+09:00",
+      "mode": "assumed-complex-outline",
+      "candidateBasis": "school-point",
+      "options": [
+        {
+          "id": "B000002347",
+          "name": "서울행당초",
+          "metres": 129.632,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        }
+      ]
+    },
+    "catalog-28d332097b302b33ffd531077": {
+      "name": "더샵 분당티에르원",
+      "address": "경기도 성남시 분당구 정자동 88",
+      "coordinates": [
+        37.36738223,
+        127.11111914
+      ],
+      "outlineSource": "sales_plan",
+      "outlineHash": "c5b61a9ce07e24409f7af86c55773a6acf04475d0032b9fa7f5af2136fbba1e7",
+      "reviewBy": "2027-03-01T00:00:00+09:00",
+      "mode": "assumed-complex-outline",
+      "candidateBasis": "school-outline",
+      "options": [
+        {
+          "id": "B000003737",
+          "name": "성남신기초",
+          "metres": 0,
+          "source": "https://www.openstreetmap.org/way/788045090/history/3"
+        }
+      ]
+    },
+    "A10020081": {
+      "name": "청량리롯데캐슬하이루체",
+      "address": "서울특별시 동대문구 제기로 109",
+      "coordinates": [
+        37.5870922,
+        127.0444551
+      ],
+      "outlineSource": "sales_plan",
+      "outlineHash": "eb4c2dcaa6c9928067f191c66d3f15e92170eea3e12caf84ab88318bd3212ca9",
+      "reviewBy": "2027-03-01T00:00:00+09:00",
+      "mode": "assumed-complex-outline",
+      "candidateBasis": "school-outline",
+      "options": [
+        {
+          "id": "B000001853",
+          "name": "서울홍릉초",
+          "metres": 237.25904,
+          "source": "https://www.openstreetmap.org/way/794606924/history/3"
+        }
+      ]
+    },
+    "catalog-ac34d79510a8d843bcd11809": {
+      "name": "푸르지오 라디우스 파크",
+      "address": "서울특별시 성북구 장위동 25-55 일원",
+      "coordinates": [
+        37.615806,
+        127.058852
+      ],
+      "outlineSource": "sales_plan",
+      "outlineHash": "c63177835e3eeeba037e0706ff7e7a08c25f094f067a4360496f348366ef0622",
+      "reviewBy": "2027-03-01T00:00:00+09:00",
+      "mode": "assumed-complex-outline",
+      "candidateBasis": "school-point",
+      "options": [
+        {
+          "id": "B000002067",
+          "name": "서울선곡초",
+          "metres": 200.088,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        }
+      ]
+    },
+    "catalog-8fbb8efce4d91eaae3cb59d4": {
+      "name": "더샵강동센트럴시티",
+      "address": "서울특별시 강동구 천호동 410-100",
+      "coordinates": [
+        37.5391786,
+        127.1289403
+      ],
+      "outlineSource": "project_area",
+      "outlineHash": "492fbd19476450bd17884da0e462a495cdae2e5a180b12c62169051eafdd2749",
+      "reviewBy": "2027-03-01T00:00:00+09:00",
+      "mode": "assumed-complex-outline",
+      "candidateBasis": "school-point",
+      "options": [
+        {
+          "id": "B000002181",
+          "name": "서울천일초",
+          "metres": 653.329,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        }
+      ]
+    },
+    "catalog-cf9c5d99f0e9099a8923b3d9": {
+      "name": "더샵 퍼스트월드",
+      "address": "서울특별시 중랑구 상봉동 83-1",
+      "coordinates": [
+        37.5958892,
+        127.0920252
+      ],
+      "outlineSource": "project_area",
+      "outlineHash": "59fcd7b85c46f39c7ae35e5f0433224bdff2eea4e269f76332d49e3c032072c5",
+      "reviewBy": "2027-03-01T00:00:00+09:00",
+      "mode": "assumed-complex-outline",
+      "candidateBasis": "school-point",
+      "options": [
+        {
+          "id": "B000001859",
+          "name": "서울면목초",
+          "metres": 604.975,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        }
+      ]
+    },
+    "A14207202": {
+      "name": "래미안수유",
+      "address": "서울특별시 강북구 한천로159길 8",
+      "coordinates": [
+        37.64470904,
+        127.018063354
+      ],
+      "outlineSource": null,
+      "outlineHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "reviewBy": "2027-03-01T00:00:00+09:00",
+      "mode": "assumed-complex-outline",
+      "candidateBasis": "center-to-school-point",
+      "options": [
+        {
+          "id": "B000002428",
+          "name": "서울인수초",
+          "metres": 809.123,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        }
+      ]
+    },
+    "A13402002": {
+      "name": "천호태영",
+      "address": "서울특별시 강동구 천호대로 1055",
+      "coordinates": [
+        37.5381545,
+        127.130007
+      ],
+      "outlineSource": null,
+      "outlineHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "reviewBy": "2027-03-01T00:00:00+09:00",
+      "mode": "assumed-complex-outline",
+      "candidateBasis": "center-to-school-point",
+      "options": [
+        {
+          "id": "B000002170",
+          "name": "서울천동초",
+          "metres": 760.734,
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        }
+      ]
+    },
+    "catalog-35698bbd1e40feca6acdfe99": {
+      "name": "인덕원삼호",
+      "address": "경기도 의왕시 안양판교로 64 (포일동)",
+      "coordinates": [
+        37.396883761,
+        126.980912389
+      ],
+      "outlineSource": "vworld",
+      "outlineHash": "a07246d8848d3a236c42192af6855723f8f8484224ba187978bccd5a6ffc477c",
+      "reviewBy": "2027-03-01T00:00:00+09:00",
+      "mode": "touching-geometry",
+      "candidateBasis": "school-outline",
+      "options": [
+        {
+          "id": "B000003868",
+          "name": "인덕원초등학교",
+          "metres": 0,
+          "source": "https://www.openstreetmap.org/way/808258891/history/3"
+        }
+      ],
+      "verifiedSchoolId": "B000003868"
+    },
+    "catalog-dff26b1009bb70c593983e5f": {
+      "name": "철산센트럴푸르지오",
+      "address": "경기도 광명시 오리로 835 (철산동)",
+      "coordinates": [
+        37.472092781,
+        126.866694638
+      ],
+      "outlineSource": "vworld",
+      "outlineHash": "9d937c327196e2d3a1a8feb6096dc772a8ba975674c311f4cf0de7f38cf6ff22",
+      "reviewBy": "2027-03-01T00:00:00+09:00",
+      "mode": "touching-geometry",
+      "candidateBasis": "school-outline",
+      "options": [
+        {
+          "id": "B000004277",
+          "name": "광명광덕초등학교",
+          "metres": 0,
+          "source": "https://www.openstreetmap.org/way/579229627/history/5"
+        }
+      ],
+      "verifiedSchoolId": "B000004277"
+    },
+    "catalog-640b38f5bf67d0fd900fa6f7": {
+      "name": "여의도광장",
+      "address": "서울특별시 영등포구 여의나루로 7 (여의도동 28)",
+      "coordinates": [
+        37.520651,
+        126.9207006
+      ],
+      "outlineSource": "osm",
+      "outlineHash": "5f43fba78ad802504e6c16ef6b9e7e0815d242a8cd14848d2573f94c51446e12",
+      "reviewBy": "2027-03-01T00:00:00+09:00",
+      "mode": "touching-geometry",
+      "candidateBasis": "school-outline",
+      "options": [
+        {
+          "id": "B000002016",
+          "name": "서울윤중초등학교",
+          "metres": 0,
+          "source": "https://www.openstreetmap.org/way/38106791/history/15"
+        }
+      ],
+      "verifiedSchoolId": "B000002016"
+    }
+  }
+}

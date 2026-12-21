@@ -27,6 +27,7 @@ export function aptMapRadar(complex: RadarComplex, year: number, options: {
   // complexes. A missing facts shard must not erase them during rendering.
   const grades = base.map((grade, i) => {
     const original = complex.grades[i];
+    if (i===5 && original?.schoolDistanceReference) return original;
     if (original && readAptLocationScore(grade) === null && readAptLocationScore(original) !== null) return original;
     return grade;
   });
@@ -48,7 +49,7 @@ export function aptMapRadar(complex: RadarComplex, year: number, options: {
   const schoolName = (name?: string | null) => name?.split(' · ')[0].replace(/초등학교$/, '초').replace(/\s/g,'');
   const knownSchoolWalk = access?.school?.[3] === 'walk'
     && (grades[5].distanceBasis !== 'center' || schoolName(access.school[0]) === schoolName(grades[5].label));
-  const schoolAccess = rankedSchoolDistance && !knownSchoolWalk ? undefined : access?.school;
+  const schoolAccess = grades[5].schoolDistanceReference || (rankedSchoolDistance && !knownSchoolWalk) ? undefined : access?.school;
   const reviewedStationWalk = access?.station?.[3] === 'walk'
     && /^https:\/\/map\.kakao\.com\/\?map_type=TYPE_MAP&target=walk&rt=[\d%,]+&/.test(access.station[5] ?? '');
   const stationAccess = grades[1].stationDistanceMetres !== undefined && grades[1] === complex.grades[1]
@@ -56,9 +57,10 @@ export function aptMapRadar(complex: RadarComplex, year: number, options: {
     ? undefined : access?.station;
   const inferred = access ? applyAptHexAccess(grades, { ...access, station:stationAccess, school:schoolAccess }) : grades;
   const reviewed = applyAptSchoolProximity(inferred, complex.id);
+  if (grades[5].schoolDistanceReference) reviewed[5] = grades[5];
   // Older proximity-only geometry does not establish the assigned school or
   // crossings. Keep explicit user-reviewed or road-verified evidence eligible.
-  if (rankedSchoolDistance && reviewed[5] !== inferred[5] &&
+  if (!grades[5].schoolDistanceReference && rankedSchoolDistance && reviewed[5] !== inferred[5] &&
     reviewed[5].schoolProximity !== 'near-eight-reviewed' && reviewed[5].schoolProximity !== 'near-five-road') {
     reviewed[5] = inferred[5];
   }

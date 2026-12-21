@@ -166,7 +166,7 @@ export function aptCatalogMarketDirectory(now = new Date()) {
     const outlineSource = value.outline?.length ? value.outlineSource ?? 'vworld' : undefined;
     const grades = catalogGrades(id, homes, value.approvalDate ?? null, year, value.name, value.address, value.coordinates, value.outline?.length ? value.outlineSource : undefined);
     grades[1] = aptRankedStationExterior(grades[1], {id,address:value.address,coordinates:value.coordinates,outline:value.outline,outlineSource});
-    const centerSite = {address:value.address, outline:value.outline, outlineSource};
+    const centerSite = {address:value.address, outline:value.outline, outlineSource, outlineReference:value.outlineReference};
     if (Object.hasOwn(stationCenters,id)) grades[1] = aptRankedStationCenter(grades[1], centerSite, stationCenters[id]);
     grades[1] = aptRankedStationComplexCenter(grades[1], {...centerSite, id, name:value.name, coordinates:value.coordinates});
     if (!catalogJointSchool2027) {

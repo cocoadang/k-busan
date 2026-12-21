@@ -1,4 +1,4 @@
-import { formatAptExclusiveArea } from '../../../src/housing/aptExclusiveAreaDisplay';
+import { aptExclusiveAreaOptions, formatAptExclusiveArea } from '../../../src/housing/aptExclusiveAreaDisplay';
 import { useEffect, useState } from 'react';
 import { formatPrice } from './ApartmentBudgetSearch';
 import { excludeUnusuallyLowSales, type Sale } from '../../../src/housing/aptBudgetSales';
@@ -115,7 +115,7 @@ export default function AptMarketPrices({ id, preferredArea, marketOnly }: { id:
       <h3 className="text-sm font-bold">평형별 매매 시세</h3>
       {areas.length > 0 && <label className="flex items-center gap-2 text-xs">전용면적
         <select value={area} onChange={event => { setSelected(Number(event.target.value)); setExpanded(false); }} className="rounded-md border border-slate-300 bg-white px-2 py-1.5">
-          {areas.map(value => <option key={value} value={value}>{formatAptExclusiveArea(value)}㎡</option>)}
+          {aptExclusiveAreaOptions(areas).map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
         </select>
       </label>}
     </div>

@@ -60,6 +60,17 @@ test('scores a newly reviewed station only when multiple eligible complexes fit 
   assert.equal(aptLivingAssignment({...make('west','평택시','고덕동'),coordinates:[37.053711,127.0420559]},centers),undefined);
 });
 
+test('assigns the reviewed complexes without absorbing unreviewed neighbors',()=>{
+  const directory = [
+    {id:'A10024000',name:'수원하늘채더퍼스트1단지',district:'수원시 권선구',dong:'곡반정동',coordinates:[37.2431605,127.0357232] as [number,number],homes:1403},
+    {id:'A10023989',name:'수원하늘채더퍼스트2단지',district:'수원시 권선구',dong:'곡반정동',coordinates:[37.2419212,127.0342755] as [number,number],homes:1833},
+  ];
+  const centers = aptLivingCenters(directory);
+  for (const complex of directory) assert.equal(aptLivingAssignment(complex,centers),'권선·곡반정');
+  assert.equal(aptLivingAssignment({...directory[0],id:'unreviewed-identity'},centers),undefined);
+  assert.equal(aptLivingAssignment({...directory[0],coordinates:[37.21,127.0357232]},centers),undefined);
+});
+
 test('fills only missing metropolitan prices from the latest eligible older six-month window',()=>{
   const centers=aptLivingCenters([]);
   const directory=[

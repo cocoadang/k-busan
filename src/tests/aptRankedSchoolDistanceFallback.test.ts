@@ -24,6 +24,7 @@ test('school proximity fallbacks change the exact eligible school axis only, nev
     const s=rows.find(r=>r.id===id)?.grades[5];
     assert.equal(s?.schoolDistanceMetres,0,id);
     assert.equal(s?.score,10,id);
+    assert.equal(s?.grade,5,id);
   }
   for(const id of ['A14207202','A13402002']){
     assert.equal(rows.find(r=>r.id===id)?.grades[5].score,null,id);
@@ -31,4 +32,3 @@ test('school proximity fallbacks change the exact eligible school axis only, nev
   const after=aptCatalogMarketDirectory(new Date('2027-03-01T00:00:00+09:00'));
   assert.equal(after.filter(x=>x.grades[5].schoolDistanceReference).length,0);
 });
-

@@ -48,7 +48,7 @@ export function aptRankedSchoolDistanceFallback(existing:AptLocationGrade, site:
         : row.candidateBasis==='center-to-school-point'
           ? '단지 전체 외곽선을 확보하지 못해 단지 대표 좌표를 사용했습니다.'
           : '현재 지도 도형을 단지 전체 외곽선으로 가정한 직선거리이며 실제 통학로가 아닙니다.';
-  const grade:AptLocationGrade={grade:1, distanceBasis:row.mode==='touching-geometry'?'boundary-touch':row.candidateBasis==='school-outline'?'boundary':'center',
+  const grade:AptLocationGrade={grade:row.mode==='touching-geometry'?5:1, distanceBasis:row.mode==='touching-geometry'?'boundary-touch':row.candidateBasis==='school-outline'?'boundary':'center',
     schoolDistanceMetres:selected.metres, source:selected.source, summary:description, schoolDistanceReference:row.mode,
     label:name+(method?' · '+method:'')+' · 직선거리 '+Math.round(selected.metres).toLocaleString('ko-KR')+'m'};
   return scoreAptLocation([{grade:null},{grade:null},{grade:null},{grade:null},{grade:null},grade],0,null)[5];

@@ -1,0 +1,20 @@
+# Missing-only apartment location distance review
+
+The ranked market catalogue replay is scoped to 253 exact entries. Initial missing axis scores after the original PR #374 reviews: 153 station, 203 school. Zeros are present scores, not missing.
+
+- Keep verified walks, reviewed exit distances, and independently identified school perimeter distances. Do not infer a station has no entrances: a center is used when a matching verified exit or walk was not available to this catalogue review.
+- Use the shortest distance from the entire validated complex perimeter to the public official point (EPSG:5186). No centroid-to-centroid measurement and no estimated route or crossing. Center provenance remains distinct in data; existing straight-distance display is reused. School centers with no crossing evidence are capped at eight.
+- Station point roster: [Korea National Railway—national station information](https://www.data.go.kr/data/15013205/standard.do), 2026-06-30 XLSX SHA-256 `cdf1d84a7e5c898b2aacd622783ba8ba9af35c40bee0561dc97d55ce8e063f94`. Dates are based on the public official snapshot, not a live walking service. Do not assume a new station is in that snapshot. Separate Seoul official sources corroborate 삼성중앙's station location.
+- School point source: [educational facility safety data, elementary schools](https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0), 2026-10-01. For no conflicting newer notice, the autumn 2026 official zone overlay requires unique assignment and full coverage; a 2026 result is held from 2027-03-01 KST. Recorded 2027 notice assignments have exact notice, school ID and whole compound guards. Joint, conflicting, and partial geometry stay unresolved rather than using a school nearby.
+- Three additional exact existing compound outlines (천호삼성, 오금현대백조, 홍제유원하나) use named OSM residential ways pinned to matching IDs, addresses and coordinates with a missing-outline guard. Geometry © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL. They are not building footprints; existing outline attribution remains enabled.
+
+The station replay also independently reprojected exact existing named/numbered exit leads to the current apartment exteriors. A lead had to agree with its existing boundary distance to within three metres, match the official station identity, and preserve the OSM node/version. The selected exit is confirmed; it is not claimed to be the nearest of every physical exit. Derived OSM input SHA-256 `c409a3ccfdbc9d44546e7e4c86d9abfbd4cc761eb771755fc858cec570355735`; © OpenStreetMap contributors, ODbL. Seven additional old map-only walk leads are not asserted as verified walks. Existing confirmed routes keep priority. The separately cross-checked active [GTX-A official coordinates](https://data.kric.go.kr/rips/M_01_01/detail.do?id=1294) change two center choices.
+
+| 253 ranked catalogue entries | Missing before | Confirmed distance fills | Missing after |
+| --- | ---: | --- | ---: |
+| Station | 153 | 138 (64 confirmed exits, 74 station centers) | 15 |
+| Assigned school | 203 | 134 (85 school perimeters, 49 school centers) | 69 |
+
+Of the same set, 69 have at least one of these two axes still unresolved. The replay compares each row and preserves all existing non-null axes. Four exact Hwaseong building scopes were corroborated with K-apt (three centers, one campus exterior); a separate 2027 notice already carried the mapped 8.084 m Taejeon perimeter and now receives the distance-only school score. A nonqualifying source or compound outline remains unresolved; it is not shown as 0 m. A legitimate threshold score of zero still differs from missing.
+
+School holds: 35 joint/multiple school assignments (34 in 2026, one 2027), 15 unverified complex outlines, nine incomplete zone coverages, seven invalid/mismatched campus boundaries, two material overlaps, and one unsupported near-contact case. No score was manufactured for these holds. Station holds lack a qualifying whole complex outline.

@@ -4,7 +4,7 @@ import { aptCatalogHwaseong2027SchoolNotice, hwaseong2027SchoolNoticeUrl } from 
 import { aptCatalogMarketDirectory } from '../housing/aptOfficialTierMarket';
 import { aptMapDisplaysSchoolNotice } from '../housing/aptSchoolEnrollmentNotice';
 
-test('seven exact Hwaseong housing rows carry only official 2027 school names and known building scope', () => {
+test('seven exact Hwaseong housing rows carry official 2027 school names and known building scope', () => {
   const all=aptCatalogMarketDirectory();
   const rows=all.filter(row=>row.schoolEnrollment2027?.noticeUrl===hwaseong2027SchoolNoticeUrl);
   assert.deepEqual(rows.map(row=>row.id).sort(),["catalog-18c3847a0058ca3b2d195f93","catalog-5e40fc484ca774c66b0e045a","catalog-9e4f36d61c3ae69716f8dfd8","catalog-a4e53e69ede680c54a207493","catalog-a77e9bb1aa1177f369a66bde","catalog-ccc3bad252e374e230e41690","catalog-eb4e71791459f42194d2d62e"]);
@@ -20,7 +20,17 @@ test('seven exact Hwaseong housing rows carry only official 2027 school names an
     assert.equal(n.displayDistance,undefined);
     assert.equal(n.boundaryDistance,undefined);
     assert.equal(aptMapDisplaysSchoolNotice(n,row.marketOnly),true);
-    assert.equal(row.grades[5]?.score,null);
+    const distances = {
+      'catalog-18c3847a0058ca3b2d195f93': [1.632,8,'boundary'],
+      'catalog-a77e9bb1aa1177f369a66bde': [6.367,8,'boundary'],
+      'catalog-ccc3bad252e374e230e41690': [29.955,8,'boundary'],
+      'catalog-5e40fc484ca774c66b0e045a': [52.492,8,'center'],
+      'catalog-a4e53e69ede680c54a207493': [415.61,5,'center'],
+      'catalog-eb4e71791459f42194d2d62e': [229.134,7,'boundary'],
+      'catalog-9e4f36d61c3ae69716f8dfd8': [59.226,8,'center'],
+    } as const;
+    const metric=row.grades[5];
+    assert.deepEqual([metric.schoolDistanceMetres,metric.score,metric.distanceBasis],distances[id]);
     assert.equal(aptCatalogHwaseong2027SchoolNotice(id,row.name,row.address,row.homes+1),undefined);
     assert.equal(aptCatalogHwaseong2027SchoolNotice(id,row.name,row.address+' 2차',row.homes),undefined);
     assert.equal(aptCatalogHwaseong2027SchoolNotice(id,row.name+' 2차',row.address,row.homes),undefined);

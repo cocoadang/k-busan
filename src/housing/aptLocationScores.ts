@@ -10,8 +10,10 @@ export type AptLocationGrade = {
   crossings?: number;
   adjacentSchool?: true;
   schoolProximity?: 'touch' | 'near-five' | 'near-five-road' | 'near-eight-reviewed' | 'near';
-  distanceBasis?: "walk" | "boundary" | "boundary-touch";
+  distanceBasis?: "walk" | "boundary" | "boundary-touch" | "center";
   schoolDistanceMetres?: number;
+  stationDistanceMetres?: number;
+  stationOfficialReference?: string;
 };
 
 const contractorRanks = [1, 3, 5, 10, 15, 20, 30, 50, 75, 100];
@@ -26,6 +28,8 @@ export const adjacentSchoolMeters = 200;
 function scoreAtMost(value: number, thresholds: number[]) {
   return maxAptLocationScore - thresholds.filter(limit => value > limit).length;
 }
+
+export const scoreAptStationDistance = (metres: number) => scoreAtMost(metres, stationMeters);
 
 export const scoreAptContractorRank = (rank: number) => scoreAtMost(rank, contractorRanks);
 
@@ -49,8 +53,8 @@ function schoolScore(metric: AptLocationGrade) {
   if (metric.distanceBasis === 'boundary-touch') return maxAptLocationScore;
   if (metric.adjacentSchool && metric.crossings === 0) return maxAptLocationScore;
   const walk = measuredValue(metric.label, walkDistance);
-  const exactBoundary = metric.distanceBasis === 'boundary' ? metric.schoolDistanceMetres : undefined;
-  const distance = exactBoundary !== undefined && Number.isFinite(exactBoundary) && exactBoundary > 0
+  const exactBoundary = (metric.distanceBasis === 'boundary' || metric.distanceBasis === 'center') ? metric.schoolDistanceMetres : undefined;
+  const distance = exactBoundary !== undefined && Number.isFinite(exactBoundary) && exactBoundary >= 0
     ? exactBoundary : walk ?? measuredValue(metric.label, /직선거리\s+([\d,]+)\s*m\b/);
   const label = metric.label ?? '';
   const reportedCrossing = /차도 횡단 \d+회 확인|차도 (?:횡단|교차) 없음/.test(label);
@@ -72,12 +76,14 @@ function schoolScore(metric: AptLocationGrade) {
 
 export function scoreAptLocation(grades: AptLocationGrade[], homes: number, age: number | null) {
   const rank = measuredValue(grades[0].label, /(?:^|·\s*)([\d,]+)위(?:\s|$)/);
-  const station = measuredValue(grades[1].label, stationDistance);
+  const stationExact = grades[1].stationDistanceMetres;
+  const station = stationExact !== undefined && Number.isFinite(stationExact) && stationExact >= 0
+    ? stationExact : measuredValue(grades[1].label, stationDistance);
   const elevation = measuredValue(grades[4].label, /고도차\s+([\d.]+)\s*m\b/);
   const scores = [
     grades[0].score !== undefined ? grades[0].score : rank === null
       ? (grades[0].grade === 1 ? 1 : readAptLocationScore(grades[0])) : scoreAptContractorRank(rank),
-    grades[1].grade === null || station === null ? readAptLocationScore(grades[1]) : scoreAtMost(station, stationMeters),
+    grades[1].grade === null || station === null ? readAptLocationScore(grades[1]) : scoreAptStationDistance(station),
     householdCounts.filter(limit => homes >= limit).length,
     age === null ? readAptLocationScore(grades[3]) : scoreAtMost(age, buildingYears),
     elevation === null ? readAptLocationScore(grades[4]) : scoreAtMost(elevation, elevationMeters),

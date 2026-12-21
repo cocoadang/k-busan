@@ -1,8 +1,11 @@
 {
   "source": "https://data.seoul.go.kr/dataList/OA-22241/F/1/datasetView.do",
   "archiveSha256": ["0243111efc7bc30a03b992e92c419c9a9e891bc7df3094ffe0abf85dae24f44c", "4fbe3c7e061b5974e7403ec116855304ed8ae321eebcc0d12c31ca8fb7be30bf"],
-  "schema": ["complex name", "[latitude, longitude]", "official P10–P90 surrounding relief rounded to one decimal in metres", "[older edition P10, P90, point count, quadrant count]", "[newer edition P10, P90, point count, quadrant count]"],
+  "schema": ["complex name", "[latitude, longitude]", "official P10–P90 surrounding relief in metres (original batches rounded to one decimal)", "[older edition P10, P90, point count, quadrant count]", "[newer edition P10, P90, point count, quadrant count]"],
   "rows": {
+    "catalog-9ec142425bd2cbfffb8ee6dd": ["상암월드컵파크2단지",[37.574839873,126.89157704],22.27,[16.12,38.39,15,4],[16.12,38.39,15,4]],
+    "catalog-e47c95bce3449012f9c26e3f": ["송파파인타운3단지",[37.483751076,127.132765589],14.09,[27.11,41.2,10,4],[27.11,41.2,10,4]],
+    "catalog-ebb4afed706c3a5b6b784abd": ["롯데캐슬프레미어",[37.515275,127.044763],14.1,[42.5,57.02,26,4],[42.5,56.6,26,4]],
     "catalog-bf79f5cd4a124e9781120899": ["홍제한양",[37.583006,126.947545],56.2,[48.7,104.92,12,4],[48.7,104.92,12,4]],
     "catalog-9ac9aa45354121a7ec9768e8": ["한남더힐",[37.536971796,127.009490193],47,[25.63,72.63,19,4],[25.63,72.63,19,4]],
     "catalog-ed08ad7506a7e1e8598ceb58": ["서울숲아이파크리버포레1차",[37.550610188,127.043074288],12,[7.86,19.83,25,4],[7.85,19.84,24,4]],

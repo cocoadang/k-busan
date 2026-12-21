@@ -1,18 +1,18 @@
 import type { AptSchoolEnrollmentNotice } from './aptSchoolEnrollmentNotice';
 
-const suwon = {
+export const suwon2027SchoolEvidence = {
   publishedOn: '2026-11-06',
   noticeNumber: '게시물 599484',
   noticeUrl: 'https://www.goesw.kr/goesw/na/ntt/selectNttInfo.do?bbsId=11021&mi=18851&nttSn=599484',
   addressJoinUrl: 'https://www.goesw.kr/upload/goesw/na/bbs_11021/2026/12/450d404b-9b90-432b-8cb3-8d61d5c2986c.xlsx',
 } as const;
-const goyang = {
+export const goyang2027SchoolEvidence = {
   publishedOn: '2026-10-23',
   noticeNumber: '게시물 1236486',
   noticeUrl: 'https://www.goegy.kr/goegy/na/ntt/selectNttInfo.do?bbsId=11647&mi=20250&nttSn=1236486',
   addressJoinUrl: 'https://www.goegy.kr/upload/goegy/na/bbs_11647/2026/10/fb7c440f-d8d1-4c4c-bf1f-cf438d504e1c.xlsx',
 } as const;
-const yongin = {
+export const yongin2027SchoolEvidence = {
   publishedOn: '2026-11-26', noticeNumber: '게시물 1586334',
   noticeUrl: 'https://www.goeyi.kr/goeyi/na/ntt/selectNttInfo.do?bbsId=12212&mi=20156&nttSn=1586334',
   addressJoinUrl: 'https://www.goeyi.kr/upload/goeyi/na/bbs_12212/2026/11/df22f076-d957-456a-9565-6168b6a40800.xlsx',
@@ -28,7 +28,7 @@ const assignment = { academicYear: 2027, confirmedAcademicYears: [2027], assignm
 const matches: Readonly<Record<string, {address:string; homes:number; notice:AptSchoolEnrollmentNotice}>> = {
   'catalog-53dad14d0562a4f68b302333': {
     address: '경기도 수원시 영통구 덕영대로1484번길 21 (망포동)', homes: 602,
-    notice: { ...suwon, ...assignment, school: { id: 'B000003688', name: '태장초등학교' },
+    notice: { ...suwon2027SchoolEvidence, ...assignment, school: { id: 'B000003688', name: '태장초등학교' },
       coverage:'residential-buildings', buildings: [101,102,103,104,105,106,107,108,109,110],
       addressJoinReference: '통학구역일람표 6728–6732행, 망포동 720',
       displayDistance: { basis: 'mapped-boundaries', metres: 228.628, source: 'https://www.openstreetmap.org/way/551383873/history/4', apartmentSource: 'vworld' },
@@ -36,7 +36,7 @@ const matches: Readonly<Record<string, {address:string; homes:number; notice:Apt
   },
   'catalog-90b4e8c79f021b82f94d0020': {
     address: '경기도 수원시 영통구 망포로84번길 10 (망포동)', homes: 664,
-    notice: { ...suwon, ...assignment, school: { id: 'B000027583', name: '글빛초등학교' },
+    notice: { ...suwon2027SchoolEvidence, ...assignment, school: { id: 'B000027583', name: '글빛초등학교' },
       coverage:'residential-buildings', buildings: [301,302,303,304,305,306,307,308,309],
       addressJoinReference: '통학구역일람표 718–722행, 망포동 790',
       displayDistance: { basis: 'mapped-boundaries', metres: 28.862, source: 'https://www.openstreetmap.org/way/1235963097/history/3', apartmentSource: 'vworld' },
@@ -44,7 +44,7 @@ const matches: Readonly<Record<string, {address:string; homes:number; notice:Apt
   },
   'A41183811': {
     address: '경기도 고양시 일산서구 킨텍스로 340', homes: 1150,
-    notice: { ...goyang, ...assignment, school: { id: 'B000004507', name: '문촌초등학교' },
+    notice: { ...goyang2027SchoolEvidence, ...assignment, school: { id: 'B000004507', name: '문촌초등학교' },
       coverage:'whole-verified-compound',
       addressJoinReference: '2027학년도 초등학교 통학구역 83행, 주엽2동 문촌마을 4~11단지',
       displayDistance: { basis: 'mapped-boundaries', metres: 229.727, source: 'https://www.openstreetmap.org/way/468709061/history/7', apartmentSource: 'osm' },
@@ -52,7 +52,7 @@ const matches: Readonly<Record<string, {address:string; homes:number; notice:Apt
   },
   'A41183807': {
     address: '경기도 고양시 일산서구 주엽로 156', homes: 912,
-    notice: { ...goyang, ...assignment, school: { id: 'B000004507', name: '문촌초등학교' },
+    notice: { ...goyang2027SchoolEvidence, ...assignment, school: { id: 'B000004507', name: '문촌초등학교' },
       coverage:'whole-verified-compound',
       addressJoinReference: '2027학년도 초등학교 통학구역 83행, 주엽2동 문촌마을 4~11단지',
       displayDistance: { basis: 'representative-points', metres: 130, source: coordinatesSource },
@@ -60,14 +60,14 @@ const matches: Readonly<Record<string, {address:string; homes:number; notice:Apt
   },
   'catalog-88d27fbbb2b56884d16496bb': {
     address: '경기도 용인수지구 신봉동 905', homes: 962,
-    notice: { ...yongin, ...assignment, coverage:'whole-verified-compound',
+    notice: { ...yongin2027SchoolEvidence, ...assignment, coverage:'whole-verified-compound',
       school: { id: 'B000003985', name: '신리초등학교' }, addressJoinReference: '2027학년도 통학구역 80행, 신봉동 9~10통 서홍마을우남퍼스트빌',
       displayDistance: { basis:'mapped-boundaries', metres:71.278, source:'https://www.openstreetmap.org/way/366614315/history/3', apartmentSource:'vworld' },
     },
   },
   'catalog-be6c807b8e8b78441baccc9b': {
     address: '경기도 용인시 수지구 대지로 49 (죽전동)', homes: 480,
-    notice: { ...yongin, ...assignment, coverage:'whole-verified-compound',
+    notice: { ...yongin2027SchoolEvidence, ...assignment, coverage:'whole-verified-compound',
       school: { id: 'B000003998', name: '대지초등학교' }, addressJoinReference: '2027학년도 통학구역 25행, 죽전1동 3통 죽전퍼스트하임',
       displayDistance: { basis:'mapped-boundaries', metres:12.117, source:'https://www.openstreetmap.org/way/1206335962/history/2', apartmentSource:'vworld' },
     },
@@ -107,7 +107,7 @@ export type AptCatalogJointSchool2027 = {
 const jointMatches: Readonly<Record<string, {address:string; homes:number; notice:AptCatalogJointSchool2027}>> = {
   'catalog-c0c6b388a518471fe27a71d3': {
     address: '경기도 용인시 수지구 상현로 142 (상현동)', homes: 584,
-    notice: { ...yongin, academicYear:2027, addressJoinReference:'2027학년도 통학구역 49·66행, 상현2동 25~26통 성복역 아이파크',
+    notice: { ...yongin2027SchoolEvidence, academicYear:2027, addressJoinReference:'2027학년도 통학구역 49·66행, 상현2동 25~26통 성복역 아이파크',
       apartmentSource:'vworld', distanceBasis:'mapped-boundaries',
       options: [
         { id:'B000004002', name:'상현초등학교', metres:301.815, source:'https://www.openstreetmap.org/way/1322057229/history/2' },

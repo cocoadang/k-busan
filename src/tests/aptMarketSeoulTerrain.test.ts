@@ -15,7 +15,7 @@ test('market search and map share existing official and exact-anchor legacy terr
   const lookup = new Map(search.directory.map(row => [row.id, row]));
   const sources = map.filter(row => row.grades[4].source === evidence.source);
   const ids = Object.keys(evidence.rows).sort();
-  assert.equal(ids.length, 61);
+  assert.equal(ids.length, 64);
   assert.deepEqual(sources.map(row => row.id).sort(), [...ids, ...Object.keys(legacy)].sort());
   const originalSurvey = JSON.parse(readFileSync('public/apt-catalog-terrain/seoul-survey-v1.json','utf8'));
   for (const row of sources) {
@@ -25,7 +25,9 @@ test('market search and map share existing official and exact-anchor legacy terr
     assert.deepEqual(row.grades[4], aptCatalogTerrainGrade(survey), row.id);
     assert.deepEqual(lookup.get(row.id)?.grades, row.grades, row.id);
     const year = new Date(Date.now() + 9 * 3_600_000).getUTCFullYear();
-    assert.deepEqual(row.grades.slice(0, 4), aptCatalogLocationGrades(row.homes, row.approvalDate ?? null, year, row.name, row.id).slice(0, 4), row.id);
+    const previous = aptCatalogLocationGrades(row.homes, row.approvalDate ?? null, year, row.name, row.id);
+    for (const i of [0, 2, 3]) assert.deepEqual(row.grades[i], previous[i], row.id);
+    if (row.grades[1].stationDistanceMetres === undefined) assert.deepEqual(row.grades[1], previous[1], row.id);
   }
 });
 

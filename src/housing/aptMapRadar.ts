@@ -46,7 +46,9 @@ export function aptMapRadar(complex: RadarComplex, year: number, options: {
   const rankedBoundary = grades[5].distanceBasis === 'boundary' &&
     grades[5].schoolDistanceMetres !== undefined && grades[5] === complex.grades[5];
   const schoolAccess = rankedBoundary && access?.school?.[3] !== 'walk' ? undefined : access?.school;
-  const inferred = access ? applyAptHexAccess(grades, { ...access, school:schoolAccess }) : grades;
+  const stationAccess = grades[1].distanceBasis === 'boundary' && grades[1].stationDistanceMetres !== undefined
+    && grades[1] === complex.grades[1] ? undefined : access?.station;
+  const inferred = access ? applyAptHexAccess(grades, { ...access, station:stationAccess, school:schoolAccess }) : grades;
   const reviewed = applyAptSchoolProximity(inferred, complex.id);
   // Older proximity-only geometry does not establish the assigned school or
   // crossings. Keep explicit user-reviewed or road-verified evidence eligible.

@@ -83,7 +83,9 @@ export function SchoolEnrollmentNote({ notice, reviewed, representative }: {
       {' · '}<a className="underline" href={notice.zoneGeometrySource}>공식 학구도</a>
     </p>
   </div>;
-  const distance = notice.displayDistance;
+  // The scored geometry (or confirmed route) is the one representative distance.
+  const distance = representative?.schoolDistanceMetres !== undefined || representative?.distanceBasis === 'walk'
+    ? undefined : notice.displayDistance;
   return <div className="mt-1 space-y-0.5 text-xs text-slate-600">
     <p>
       배정 초등학교 ({years}학년도){!hasRepresentativeSchoolDetail(representative,notice) && ': ' + notice.school.name}
@@ -133,7 +135,8 @@ export function RepresentativeSchoolDetail({ grade, notice, reviewed }: {
   const label = school.replace(/\s+배정구역 기준$/, '');
   const basis = grade.distanceBasis === 'boundary' || /직선거리/.test(grade.label ?? '')
     ? '지도 경계 기준, 통학로와 별개' : /추정/.test(grade.label ?? '') ? '보행망 추정' : undefined;
-  const visible = <>{label}{metres && ` · ${metres}m`}</>;
+  const exactBoundary = distance !== undefined && grade.distanceBasis === 'boundary' && grade.label?.includes('단지 경계→학교 경계');
+  const visible = <>{label}{metres && ` · ${exactBoundary ? '직선거리 ' : ''}${metres}m`}</>;
   return <p className="mt-1 text-xs text-slate-600" aria-label={basis ? `대표 초등학교: ${basis}` : '대표 초등학교'} title={basis}>
     {grade.source ? <a href={grade.source} className="underline-offset-2 hover:underline">{visible}</a> : visible}
   </p>;

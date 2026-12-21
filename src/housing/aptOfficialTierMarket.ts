@@ -42,6 +42,8 @@ import m17 from './apt-map-outlines/market-official-dec08-18.json';
 import type { AptOutline, AptOutlineSource } from './aptComplexOutline';
 import type { Sale } from './aptBudgetSales';
 import { aptCatalogLocationGrades } from './aptCatalogFacts';
+import { aptRankedStationExterior } from './aptRankedStationExterior';
+import { aptRankedOfficialSchoolExterior } from './aptRankedOfficialSchoolExterior';
 import { aptRankedSeongnamSchool } from './aptRankedSeongnamSchool';
 import { aptRankedConstructionGrade } from './aptReviewedConstruction';
 import { applyAptPreoccupancyGrade } from './aptPreoccupancy';
@@ -147,7 +149,11 @@ export function aptCatalogMarketDirectory(now = new Date()) {
     const catalogJointSchool2027 = aptCatalogJointSchoolNotice(id, value.address, homes);
     const outlineSource = value.outline?.length ? value.outlineSource ?? 'vworld' : undefined;
     const grades = catalogGrades(id, homes, value.approvalDate ?? null, year, now, value.name, value.address, value.coordinates, value.outline?.length ? value.outlineSource : undefined);
-    if (!catalogJointSchool2027) grades[5] = aptRankedSeongnamSchool(grades[5], id, schoolEnrollment2027, value.outline, outlineSource);
+    grades[1] = aptRankedStationExterior(grades[1], {id,address:value.address,coordinates:value.coordinates,outline:value.outline,outlineSource});
+    if (!catalogJointSchool2027) {
+      grades[5] = aptRankedSeongnamSchool(grades[5], id, schoolEnrollment2027, value.outline, outlineSource);
+      grades[5] = aptRankedOfficialSchoolExterior(grades[5], id, schoolEnrollment2027, value.outline, outlineSource);
+    }
     return [{
       id,name:value.name,address:value.address,homes,coordinates:value.coordinates,
       ...aptRoadAddressFields({id, name:value.name, address:value.address, homes}),

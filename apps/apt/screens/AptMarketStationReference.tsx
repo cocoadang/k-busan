@@ -1,7 +1,19 @@
 import { useEffect, useState } from 'react';
+import type { AptLocationGrade } from '../../../src/housing/aptLocationScores';
 import { aptMarketStationOfficialEvidence, aptMarketStationOsmCopyright, reviewedMarketStationExit, type ReviewedMarketStationExit } from '../../../src/housing/aptReviewedMarketStationExits';
 
 type Identity = Parameters<typeof reviewedMarketStationExit>[0];
+export function AptScoredStationExterior({grade}: {grade?: AptLocationGrade}) {
+  if (grade?.distanceBasis !== 'boundary' || grade.stationDistanceMetres === undefined || !grade.label || !grade.source) return null;
+  const [station, distance] = grade.label.split(' · ');
+  return <p className="mt-1 text-xs text-slate-600" title={grade.summary}>
+    {station} · {distance}
+    {grade.stationOfficialReference && <>{' · '}<a className="underline" href={grade.stationOfficialReference}>출입구 출처</a></>}
+    {' · '}<a className="underline" href={grade.source}>지도 좌표</a>
+    {' · '}<a className="underline" href={aptMarketStationOsmCopyright}>© OpenStreetMap contributors</a>
+  </p>;
+}
+
 export function AptMarketStationReference({ complex }: {complex: Identity}) {
   const [result, setResult] = useState<{identity: Identity; exit: ReviewedMarketStationExit}>();
   useEffect(() => {

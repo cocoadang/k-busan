@@ -41,9 +41,13 @@ export function aptRankedSeongnamSchool(existing: AptLocationGrade, id: string, 
     || !Array.isArray(outline) || !outline.length) return existing;
   const [schoolId, metres, campus, version, outlineHash, expectedSource = 'vworld'] = verified[id];
   if (outlineSource !== expectedSource || notice.school.id !== schoolId || createHash('sha256').update(JSON.stringify(outline)).digest('hex') !== outlineHash) return existing;
+  return gradeAptSchoolExterior(notice.school.name, metres, campus, version);
+}
+
+export function gradeAptSchoolExterior(schoolName: string, metres: number, campus: number, version: number): AptLocationGrade {
   const boundary: AptLocationGrade = {
     grade:1, distanceBasis:'boundary', schoolDistanceMetres:metres,
-    label:notice.school.name+' · 단지 경계→학교 경계 직선거리 '+Math.round(metres).toLocaleString('ko-KR')+'m · © OpenStreetMap contributors',
+    label:schoolName+' · 단지 경계→학교 경계 직선거리 '+Math.round(metres).toLocaleString('ko-KR')+'m · © OpenStreetMap contributors',
     source:'https://www.openstreetmap.org/way/'+campus+'/history/'+version,
     pending:'통학로 차도 횡단 횟수·차로 수 확인 필요',
     summary:'공식 배정 학교의 지도 경계까지의 직선거리입니다. 실제 통학로와 횡단 여부는 확인 전입니다.',

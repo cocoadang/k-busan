@@ -58,7 +58,30 @@ test('reviewed map additions preserve identity, score rows and marker coordinate
       assert.match(aptMapAttribution(mapped).label, /단지 경계/);
     }
   }
-  assert.deepEqual(totals, { osm: 96, gg_kras: 163, seoul_kras: 176, gg_parcel: 14, seoul_parcel: 25, kras_parcel: 117, building_footprints: 129 });
+  assert.deepEqual(totals, { osm: 96, gg_kras: 163, seoul_kras: 176, gg_parcel: 14, seoul_parcel: 29, kras_parcel: 116, building_footprints: 129 });
+});
+
+test('mixed-use Seoul sites retain registered households and a single cadastral site', () => {
+  const checks = [
+    ['catalog-075c189302362a3b8167e29e', 225],
+    ['catalog-82b4ca114f54f5e02a02029c', 298],
+    ['catalog-3825c0ca3d4e7617cb2c4099', 181],
+    ['catalog-09cac0d7c77437c8705da068', 232],
+  ] as const;
+  for (const [id, homes] of checks) {
+    const { point, identity } = records[id];
+    assert.equal(identity.homes, homes);
+    const row = { id, name: identity.name, homes, coordinates: point, grades: [{ score: 6 }] };
+    const result = withAptMapCoverage(row);
+    assert.equal(result.outlineSource, 'seoul_parcel');
+    assert.equal(result.outline?.length, 1);
+    assert.equal(result.grades, row.grades);
+    assert.equal(result.mapReference, undefined);
+    const changed = { ...row, homes: homes * 2 };
+    assert.equal(withAptMapCoverage(changed), changed);
+    const existing = { ...row, outline: result.outline, outlineSource: 'gov24' as const };
+    assert.equal(withAptMapCoverage(existing), existing);
+  }
 });
 
 test('only the reviewed Chowol 1BL ring is replaced and the public road is not bridged', () => {

@@ -116,10 +116,22 @@ test('each reviewed parcel has the public brokerage history of its own phase or 
       assert.ok(day<='2026-12-22' && area>0 && price>0);
       if('area' in review) assert.ok((review.area as number[]).includes(area),id);
     }
-    if(review.name==='장미3차') assert.deepEqual(review.matched,[['장미3','11','1984']]);
+    if(review.name==='장미3차') {
+      assert.deepEqual(review.matched,[['장미3','11','1984']]);
+      assert.deepEqual(saved.rows.map(row=>row[1]),[134.16,134.16,134.16,134.16]);
+    }
     if(review.name==='의정부IB타워') assert.equal(lookup(id).details?.rentalShare,12.5);
   }
   assert.equal(count,6662);
+  for(const [id,range,withheld] of [
+    ['catalog-d4aedeec88d6a3a6dfb31087',[843,848],32],
+    ['catalog-58be1e2d60d854cb402d9f5a',[831,842],25],
+  ] as const) {
+    const audit=saleReview[id];
+    assert.equal(audit.towerRequired,true);
+    assert.deepEqual(audit.towerRange,range);
+    assert.equal(audit.excluded.unknownBuilding,withheld);
+  }
 });
 
 test('verified school distances and station scores survive the common lookup, including real zeros',()=>{

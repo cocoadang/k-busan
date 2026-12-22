@@ -328,7 +328,10 @@ def verify_gwangmyeong_final_school_assignments(rows):
             "school": {"id": school_id, "name": school},
         } and row.get("reviewedSchoolAssignment") is None,
                 f"Gwangmyeong final assignment-only metadata mismatch for {apt_id}")
-        payload = json.dumps(row["grades"][5], sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+        # Check the unchanged scored record against the original baseline. The
+        # supplemental OSM nodes are compared to their own source below.
+        scored = {k: v for k, v in row["grades"][5].items() if k != "schoolRouteReview"}
+        payload = json.dumps(scored, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
         require(hashlib.sha256(payload.encode("utf-8")).hexdigest() == expected_grade_hash,
                 f"Gwangmyeong school grade/evidence changed from production baseline for {apt_id}")
     for apt_id in ("A10024531", "A10020329", "A42374402"):
@@ -486,6 +489,32 @@ def verify_apt_hexagon_directory(search, map_directory, supplement):
     require(len(mapped) == len(map_rows) and len(searchable) == len(search_rows),
             "Duplicate apartment ID in the map or search directory")
     require(mapped.keys() == searchable.keys(), "Apt map and search coverage differ")
+    housing = Path(__file__).resolve().parents[1] / "src/housing"
+    routes = json.loads((housing / "aptSchoolCrossingReview.20261222.odbl.json").read_text(encoding="utf-8"))
+    attached = {k: row["grades"][5]["schoolRouteReview"] for k, row in mapped.items()
+                if "schoolRouteReview" in row["grades"][5]}
+    require(len(attached) == 2171 and attached.keys() == routes["records"].keys(),
+            "School route evidence is missing or linked to an unreviewed school")
+    for key, (school, _, start_kind, _, flags, crossings, start, end, _) in routes["records"].items():
+        expected = dict(school=school, asOf=routes["asOf"], source=routes["copyright"], startNode=start, endNode=end)
+        if start_kind == "point":
+            expected["fromPoint"] = True
+        if crossings:
+            expected["possibleCrossings"] = [
+                {"node": node, "road": road, **({"lanes": lanes} if "divided" not in flags and 0 < lanes <= 12 else {})}
+                for node, road, lanes in crossings]
+        require(attached[key] == expected, f"Wrong supplemental school route evidence for {key}")
+    shapes = json.loads((housing / "apt-map-outlines/map-coverage-20261222.json").read_text(encoding="utf-8"))
+    for key, item in shapes.items():
+        row = mapped[key]
+        require(row["coordinates"] == item["point"], f"Moved marker for {key}")
+        if item["source"] in ("kras_parcel", "building_footprints"):
+            require(not row.get("outline") and row.get("mapReference") == {
+                "source": item["source"], "polygons": item["polygons"], "reference": item["reference"]},
+                f"Reference geometry incorrectly shown for {key}")
+        else:
+            require(row.get("keepMapPoint") and row.get("outline") == item["polygons"]
+                    and row.get("outlineSource") == item["source"], f"Missing site outline for {key}")
     reviewed = json.loads((Path(__file__).resolve().parents[1] / "src/housing/aptCatalogParcelAddressCoverage.json")
                           .read_text(encoding="utf-8"))
     pending = 0
@@ -1774,6 +1803,17 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
         require(not (set(entries) & set(pin_source_data)), "Duplicate saved Apt market IDs")
         pin_source_data.update(entries)
     mixed_map_records = json.loads((review_dir / "market-mixed-tenure-dec09.json").read_text(encoding="utf-8"))
+    reconciled = json.loads((review_dir.parent / "aptMixedSaleReview.20261222.json").read_text(encoding="utf-8"))
+    require(len(reconciled) == 3 and sum(len(x["rows"]) for x in reconciled.values()) == 147,
+            "Mixed-tenure reviewed transaction inventory changed")
+    for key, record in reconciled.items():
+        prior = mixed_map_records[key]
+        require(prior["pnu"] == record["pnu"] and prior["homes"] == record["officialHomes"] + record["rentalHomes"]
+                and key not in search["mapSearch"].get("identityHolds", {})
+                and key in search["mapSearch"]["recordedSaleIds"]
+                and json.loads(read(origin, f"/api/apt/market-history?complex={key}"))["rows"] == record["rows"],
+                f"Mixed-tenure transactions not reconciled for {key}")
+        prior["rows"] = record["rows"]
     require(not (mixed_map_records.keys() & pin_source_data.keys()), "Duplicate mixed-tenure market IDs")
     pin_source_data.update(mixed_map_records)
     require(not (recent_market_reviews.keys() & pin_source_data.keys()), "Duplicate reviewed station market IDs")
@@ -1796,6 +1836,13 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
                     and item["officialSince"] == item["rows"][-1][0]
                     for key, item in rechecked_sales.items()), "Invalid rechecked Apt transactions")
     pin_source_data.update(rechecked_sales)
+    parcel_sales = json.loads((review_dir.parent / "aptParcelSales.20261222.json").read_text(encoding="utf-8"))
+    require(len(parcel_sales) == 207 and sum(len(item["rows"]) for item in parcel_sales.values()) == 6662
+            and parcel_sales.keys().isdisjoint(pin_source_data)
+            and parcel_sales.keys() == parcel_review.keys() & set(search["mapSearch"]["recordedSaleIds"])
+            and all(not parcel_review[key].get("rental") and record["rows"]
+                    for key, record in parcel_sales.items()), "Invalid phase-specific parcel sales")
+    pin_source_data.update(parcel_sales)
     point_records = json.loads((Path(__file__).resolve().parents[1] /
                                 "src/housing/aptPointMarketHistory.20261209.json").read_text(encoding="utf-8"))
     promoted_point_archives = point_records.keys() & reviewed_point_details

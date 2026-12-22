@@ -17,11 +17,12 @@ function inside([y, x]: number[], ring: number[][]) {
 test('reviewed map additions preserve identity, score rows and marker coordinates', () => {
   const totals: Record<string, number> = {};
   for (const [id, { point, source, polygons, reference }] of Object.entries(records)) {
-    const original = { id, coordinates: point, grades: [{ label: '기존 평지 점수' }] };
+    const identity = (records as unknown as Record<string, { identity?: { name: string; homes: number } }>)[id].identity;
+    const original = { id, ...identity, coordinates: point, grades: [{ label: '기존 평지 점수' }] };
     const mapped = withAptMapCoverage(original);
     assert.equal(mapped.coordinates, point, id);
     assert.equal(mapped.grades, original.grades, id);
-    assert.deepEqual(Object.keys(original), ['id', 'coordinates', 'grades']);
+    assert.deepEqual(Object.keys(original), ['id', ...Object.keys(identity ?? {}), 'coordinates', 'grades']);
     assert.equal(aptMapLabelPoint(mapped), undefined, id);
     assert.equal(aptMapAttribution(mapped).href, reference, id);
     totals[source] = (totals[source] || 0) + 1;
@@ -45,11 +46,26 @@ test('reviewed map additions preserve identity, score rows and marker coordinate
       assert.match(aptMapAttribution(mapped).label, /단지 경계/);
     }
   }
-  assert.deepEqual(totals, { osm:96, seoul_kras:30, gg_kras:29, kras_parcel:321, building_footprints:49 });
+  assert.deepEqual(totals, { osm: 96, gg_kras: 145, seoul_kras: 154, kras_parcel: 154, building_footprints: 45 });
+});
+
+test('a reviewed site is withheld after the apartment name or household count changes', () => {
+  const id = 'catalog-03bb4cf869f4dbbab62f5fdb';
+  const { point, identity } = records[id];
+  const row = { id, coordinates: point, ...identity };
+  const mapped = withAptMapCoverage(row);
+  assert.equal(mapped.outlineSource, 'seoul_kras');
+  assert.equal(aptMapReference(mapped), undefined);
+  for (const changed of [
+    { ...row, name: '천왕이펜하우스5단지' },
+    { ...row, homes: identity.homes + 1 },
+    { ...row, coordinates: [point[0] + 0.000001, point[1]] },
+    { id, coordinates: point },
+  ]) assert.equal(withAptMapCoverage(changed), changed);
 });
 
 test('point-only tiles keep their reviewed layer on selection, and an existing site takes priority', () => {
-  const id = 'catalog-0635cd9eeac32aa889190388';
+  const id = 'catalog-012acbeebbd7b48dd84eb164';
   const row = { id, catalogTile: true, coordinates: records[id].point };
   const mapped = withAptMapCoverage(row);
   assert.equal(mapped.catalogTile, true);

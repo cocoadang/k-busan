@@ -505,16 +505,34 @@ def verify_apt_hexagon_directory(search, map_directory, supplement):
                 for node, road, lanes in crossings]
         require(attached[key] == expected, f"Wrong supplemental school route evidence for {key}")
     shapes = json.loads((housing / "apt-map-outlines/map-coverage-20261222.json").read_text(encoding="utf-8"))
+    evidence = json.loads(Path(__file__).with_name("apt_boundary_register_20261222.json").read_text(encoding="utf-8"))
+    require(evidence.keys() == {key for key, item in shapes.items() if "identity" in item},
+            "Apartment register review and map geometry have different IDs")
     for key, item in shapes.items():
         row = mapped[key]
         require(row["coordinates"] == item["point"], f"Moved marker for {key}")
+        if "identity" in item:
+            require(item["identity"] == {"name": row["name"], "homes": row["homes"]},
+                    f"Changed apartment identity for reviewed boundary {key}")
+            proof = evidence[key]
+            lots = proof["lots"]
+            area = proof["registered"]
+            require(proof["register"] and (proof["residentialHouseholds"] or proof["households"]) == row["homes"]
+                    and area > 0 and abs(proof["measured"] - area) <= min(30, area * 0.005)
+                    and proof.get("minFootprintRatio", 1) >= 0.95, f"Inconsistent building register for {key}")
+            region = {"seoul_kras": "11", "gg_kras": "41"}.get(item["source"])
+            require(region and lots and len(lots) == len(set(lots))
+                    and all(len(pnu) == 19 and pnu.isdigit() and pnu.startswith(region) for pnu in lots),
+                    f"Unverified parcel list for {key}")
         if item["source"] in ("kras_parcel", "building_footprints"):
             require(not row.get("outline") and row.get("mapReference") == {
                 "source": item["source"], "polygons": item["polygons"], "reference": item["reference"]},
                 f"Reference geometry incorrectly shown for {key}")
         else:
             require(row.get("keepMapPoint") and row.get("outline") == item["polygons"]
-                    and row.get("outlineSource") == item["source"], f"Missing site outline for {key}")
+                    and row.get("outlineSource") == item["source"]
+                    and row.get("outlineReference") == item["reference"]
+                    and not row.get("mapReference"), f"Missing or conflicting site outline for {key}")
     reviewed = json.loads((Path(__file__).resolve().parents[1] / "src/housing/aptCatalogParcelAddressCoverage.json")
                           .read_text(encoding="utf-8"))
     pending = 0

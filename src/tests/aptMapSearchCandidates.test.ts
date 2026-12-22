@@ -8,6 +8,8 @@ import addressCoverage from '../housing/aptCatalogAddressCoverage.json';
 import seoulAddressCoverage from '../housing/aptCatalogSeoulAddressCoverage.json';
 import tierAddressCoverage from '../housing/aptCatalogTierAddressCoverage.json';
 import addressHistory from '../housing/aptCatalogAddressHistory.20261222.json';
+import rechecked from '../housing/aptCatalogRecheckedAddressCoverage.json';
+import recheckedSales from '../housing/aptRecheckedSales.20261222.json';
 
 const grades=Array.from({length:6},()=>({grade:4,score:8,source:'https://example.org/source'}));
 const row=(id:string)=>({id,name:id,grades});
@@ -86,11 +88,12 @@ test('corrected parcels share verified ordinary sales across map detail, pins an
 });
 
 test('new official addresses never borrow a price when their own ordinary sale archive is absent', () => {
-  const registered = {...addressCoverage,...seoulAddressCoverage,...tierAddressCoverage};
+  const registered = {...addressCoverage,...seoulAddressCoverage,...tierAddressCoverage,...rechecked};
+  const archives = {...addressHistory,...recheckedSales};
   for (const [id,record] of Object.entries(registered)) {
     const history = aptCatalogMarketHistory(id);
     assert.ok(history,id);
-    if ('rental' in record && record.rental || !Object.hasOwn(addressHistory,id)) {
+    if ('rental' in record && record.rental || !Object.hasOwn(archives,id)) {
       assert.deepEqual(history.rows,[],id);
       assert.equal(history.historySource,null,id);
       continue;
@@ -102,7 +105,7 @@ test('new official addresses never borrow a price when their own ordinary sale a
     assert.equal(history.officialSince,history.rows.at(-1)?.[0],id);
     assert.ok(!history.rightsRows?.length && !history.asks.length,id);
   }
-  for (const id of Object.keys(addressHistory)) assert.ok(Object.hasOwn(registered,id),id);
+  for (const id of Object.keys(archives)) assert.ok(Object.hasOwn(registered,id),id);
 });
 
 test('bulk map candidate feed matches exact map directory and never counts cancelled or future contracts',()=>{

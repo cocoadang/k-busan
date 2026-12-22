@@ -9,6 +9,7 @@ import { mixedTenureOwnershipId } from '../housing/aptMixedTenure';
 import addressRows from '../housing/aptCatalogAddressCoverage.json';
 import seoulRows from '../housing/aptCatalogSeoulAddressCoverage.json';
 import tierRows from '../housing/aptCatalogTierAddressCoverage.json';
+import rechecked from '../housing/aptCatalogRecheckedAddressCoverage.json';
 
 const now = new Date('2026-12-22T00:00:00Z');
 const directory = aptUnifiedCatalogDirectory(now);
@@ -21,6 +22,14 @@ const lookup = (id:string) => {
 
 test('every active map ID has a unique searchable record and six resolved, bounded scores', () => {
   assert.equal(byId.size,directory.length);
+  const official = new Set<string>();
+  for (const [id, item] of Object.entries(rechecked)) {
+    if ('officialId' in item) {
+      assert.ok(!official.has(item.officialId), id);
+      official.add(item.officialId);
+    }
+    if ('linkedRentalId' in item) assert.ok(!byId.has(item.linkedRentalId), id);
+  }
   assert.ok(directory.length >= 5605);
   for (const row of directory) {
     assert.ok(!mixedTenureOwnershipId(row.id),row.id);
@@ -33,7 +42,7 @@ test('every active map ID has a unique searchable record and six resolved, bound
       assert.ok(!grade.pending?.startsWith('경로 재확인 필요'),row.id);
     }
   }
-  for(const records of [addressRows,seoulRows,tierRows]){
+  for(const records of [addressRows,seoulRows,tierRows,rechecked]){
     for(const [id,input] of Object.entries(records)){
       const row=lookup(id);
       assert.equal(row.homes,input.homes);
@@ -41,6 +50,10 @@ test('every active map ID has a unique searchable record and six resolved, bound
       assert.deepEqual(row.coordinates,input.coordinates);
       assert.equal(row.grades[2].label,input.homes.toLocaleString('ko-KR')+'세대');
       if('rental' in input && input.rental) assert.equal(row.details?.rentalShare,100);
+      if('rentalHomes' in input && typeof input.rentalHomes==='number') {
+        assert.ok(input.rentalHomes > 0 && input.rentalHomes < input.homes);
+        assert.equal(row.details?.rentalShare,100*input.rentalHomes/input.homes);
+      }
     }
   }
 });

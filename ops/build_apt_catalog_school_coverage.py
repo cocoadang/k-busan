@@ -189,7 +189,7 @@ def load_catalog(ids):
         point = corrected[1] if corrected else index.get('aliasPoints', {}).get(key, point)
         sites[key] = (point, outline)
     for filename in ('aptCatalogTierAddressCoverage.json', 'aptCatalogAddressCoverage.json',
-                     'aptCatalogSeoulAddressCoverage.json'):
+                     'aptCatalogSeoulAddressCoverage.json', 'aptCatalogRecheckedAddressCoverage.json'):
         path = HOUSING / filename
         if not path.exists():
             continue

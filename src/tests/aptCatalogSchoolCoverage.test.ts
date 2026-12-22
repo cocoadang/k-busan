@@ -4,10 +4,11 @@ import records from '../housing/aptCatalogSchoolCoverage.20261222.odbl.json';
 import addressCoverage from '../housing/aptCatalogAddressCoverage.json';
 import tierCoverage from '../housing/aptCatalogTierAddressCoverage.json';
 import seoulCoverage from '../housing/aptCatalogSeoulAddressCoverage.json';
+import rechecked from '../housing/aptCatalogRecheckedAddressCoverage.json';
 import { reviewedCatalogSchoolGrade } from '../housing/aptCatalogSchoolCoverage';
 
 test('catalogue school distances cover corrected addresses, without replacing earlier individual reviews', () => {
-  for (const id of Object.keys({...addressCoverage, ...tierCoverage, ...seoulCoverage})) {
+  for (const id of Object.keys({...addressCoverage, ...tierCoverage, ...seoulCoverage, ...rechecked})) {
     assert.ok(reviewedCatalogSchoolGrade(id),id);
   }
   for (const id of ['catalog-1f68c409956c39c48543032f', 'catalog-f7ca9356bb861c72f4bb46be',

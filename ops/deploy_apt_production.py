@@ -1396,9 +1396,16 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
         additions = json.loads((review_dir.parent / filename).read_text(encoding="utf-8"))
         require(address_records.keys().isdisjoint(additions), f"Duplicate Apt address in {filename}")
         address_records.update(additions)
+    require(len(address_records) == 213, "Previously verified Apt address data changed")
+    rechecked = json.loads((review_dir.parent / "aptCatalogRecheckedAddressCoverage.json").read_text(encoding="utf-8"))
+    require(len(rechecked) == 1456 and address_records.keys().isdisjoint(rechecked)
+            and all(row.get("source") and row.get("coordinates") and row.get("homes", 0) > 0
+                    and row.get("linkedRentalId") not in catalog_ids for row in rechecked.values()),
+            "Rechecked Apt records incomplete or rental entries counted twice")
+    address_records.update(rechecked)
     tile_ids = {key for key, row in by_catalog.items() if row.get("catalogTile")}
     market_ids = catalog_ids - tile_ids - address_records.keys()
-    require(len(tile_ids) == 5138 and len(address_records) == 213
+    require(len(tile_ids) == 5138 and len(address_records) == 213 + len(rechecked)
             and address_records.keys() <= catalog_ids and tile_ids.isdisjoint(address_records)
             and all(by_catalog[key].get(field) == record[field] for key, record in address_records.items()
                     for field in ("name", "homes", "address", "originalAddress", "coordinates")),
@@ -1731,6 +1738,16 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
             and sum(len(record["rows"]) for record in address_history.values()) == 2429,
             "Verified address transaction histories missing or mislinked")
     pin_source_data.update(address_history)
+    rechecked_sales = json.loads((review_dir.parent / "aptRecheckedSales.20261222.json").read_text(encoding="utf-8"))
+    require(len(rechecked_sales) == 335 and sum(len(rec["rows"]) for rec in rechecked_sales.values()) == 4437
+            and rechecked_sales.keys() <= rechecked.keys()
+            and rechecked_sales.keys().isdisjoint(pin_source_data)
+            and all(not rechecked[key].get("rental") and item["rows"]
+                    and item["rows"] == sorted(item["rows"], reverse=True)
+                    and item["officialThrough"] == item["rows"][0][0]
+                    and item["officialSince"] == item["rows"][-1][0]
+                    for key, item in rechecked_sales.items()), "Invalid rechecked Apt transactions")
+    pin_source_data.update(rechecked_sales)
     point_records = json.loads((Path(__file__).resolve().parents[1] /
                                 "src/housing/aptPointMarketHistory.20261209.json").read_text(encoding="utf-8"))
     promoted_point_archives = point_records.keys() & reviewed_point_details

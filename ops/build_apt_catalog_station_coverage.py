@@ -71,7 +71,7 @@ def sites(ids):
             coords = index['correctedParcels'][key][1]
         seen[key] = (coords, outline)
     for filename in ['aptCatalogTierAddressCoverage.json', 'aptCatalogAddressCoverage.json',
-                     'aptCatalogSeoulAddressCoverage.json']:
+                     'aptCatalogSeoulAddressCoverage.json', 'aptCatalogRecheckedAddressCoverage.json']:
         for key, row in load(HOUSING / filename).items():
             seen[key] = (row['coordinates'], row.get('outline'))
     if ids - seen.keys():
@@ -103,6 +103,10 @@ def station_rows(workbook):
     yield '운정중앙', [37.716044, 126.728133], 'GTX-A', 'X101'
     yield '킨텍스', [37.66528, 126.748166], 'GTX-A', 'X102'
     yield '동탄', [37.200066805866, 127.09573727988], 'GTX-A', 'X111'
+    # The operator lists this passenger stop beyond Tapseok, absent from the
+    # KRIC station sheet. Use the OSM halt and stop_area identity, not a
+    # fabricated national station code. https://www.ulrt.co.kr/doc/contents/information/time.php
+    yield '차량기지임시승강장', [37.7286287, 127.094886], 'L41U1', 'osm-relation-13389684'
 
 
 class Entrances(osmium.SimpleHandler):
@@ -163,11 +167,29 @@ def destinations(stations, pbf):
             if match:
                 names.add(simple_name(match[1]))
                 ref = ref or match[2]
+        # Two exits retain the old name after the 2021 rename to Neunggil
+        # (KRIC 1760). https://council-record.ansan.go.kr/minutes/svc/web/cms/mnts/SvcMntsViewer.php?schSn=5850
+        if node in (3403277118, 3403277119) and '신길온천' in names:
+            names.add('능길')
+        # The interchange is split into two stop areas (17413359/17413360).
+        # Both qualify only near Seongnam station 1512 in the KRIC workbook.
+        if 11778014340 <= node <= 11778014344 and names & {'성남GTX', '성남경강선'}:
+            names.add('성남')
         pt = point(coords)
         # Require both a station name join and a local match, never assign an
         # exit to a station by nearest-neighbour distance alone.
         choices = [(pt.distance(centers[i]), i) for name in names for i in keys[name]]
         if not choices or min(choices)[0] > 650:
+            # Scope each exclusion to this snapshot. A changed node must go
+            # back through the usual unmatched-entrance review.
+            if (node, version) in {
+                (7892365604, 3),  # Anyang underground shopping mall entrance
+                (12145635840, 4),  # unsigned 5-2, no station membership or station name
+                (3404901183, 6),  # labelled Sangwangsimni but >800 m east of station 0207
+            }:
+                continue
+            if node == 13065763306 and not names and math.dist(coords, [37.662777, 126.8399102]) < .00001:
+                continue  # Wolleung, Gyooe Line intercity train only
             # Intercity-only services outside the metropolitan subway network:
             # Gyooe Line Mugunghwa and Jungbu Naeryuk Line KTX.
             if names and names <= {'일영', '장흥', '송추', '가남', '감곡장호원'}:

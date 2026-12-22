@@ -70,6 +70,8 @@ import addressMarket from './aptCatalogAddressHistory.20261222.json';
 import addressCoverage from './aptCatalogAddressCoverage.json';
 import seoulAddressCoverage from './aptCatalogSeoulAddressCoverage.json';
 import tierAddressCoverage from './aptCatalogTierAddressCoverage.json';
+import rechecked from './aptCatalogRecheckedAddressCoverage.json';
+import recheckedSales from './aptRecheckedSales.20261222.json';
 import { aptCatalogMarketBackfill } from './aptMarketBackfill';
 import bundangHaanReview from './aptTierBundangHaanReview.json';
 import stationReviewsDec21 from './aptTierRepresentativeReviewDec21.json';
@@ -79,7 +81,7 @@ type PointMarket = {rows:Sale[];officialSince:string;officialThrough:string;hist
 // Seoul RTMS and Uiwang MOLIT apartment sales only. Match the corrected parcel,
 // district, dong, normalized complex name and build year. Exclude direct and
 // cancelled transactions, including duplicate tuples hidden by cancellations.
-const pointMarketArchive = {...addressMarket,...pointMarket} as unknown as Readonly<Partial<Record<string, PointMarket>>>;
+const pointMarketArchive = {...addressMarket,...recheckedSales,...pointMarket} as unknown as Readonly<Partial<Record<string, PointMarket>>>;
 
 type Point=[number,number];
 export type AptNoticeSupply = {notice:string;bands:[area:number,min:number,max:number][]};
@@ -232,14 +234,14 @@ export function aptCatalogMarketHistory(id:string) {
     const saved: PointMarket | undefined = Object.hasOwn(pointMarketArchive,id) ? pointMarketArchive[id] :
       Object.hasOwn(aptCatalogMarketBackfill,id) ? aptCatalogMarketBackfill[id] : undefined;
     if (!saved && (Object.hasOwn(addressCoverage,id) || Object.hasOwn(tierAddressCoverage,id) ||
-                   Object.hasOwn(seoulAddressCoverage,id))) {
+                   Object.hasOwn(seoulAddressCoverage,id) || Object.hasOwn(rechecked,id))) {
       return { rows:[] as Sale[], completeMonths:[], asks:[], officialSince:undefined, officialThrough:null, historySource:null,
         historyNote:'연결된 일반 매매 실거래가 없습니다.' };
     }
     if (!saved) return undefined;
     return {rows:saved.rows,officialSince:saved.officialSince,officialThrough:saved.officialThrough,
       completeMonths:[],asks:[],historySource:saved.historySource ?? 'https://rt.molit.go.kr/pt/xls/xls.do',
-      historyNote:Object.hasOwn(addressMarket,id)
+      historyNote:Object.hasOwn(addressMarket,id) || Object.hasOwn(recheckedSales,id)
         ? '단지명·지번·건축연도가 일치하는 중개거래만 표시합니다. 해제 거래는 제외했습니다.'
         : '국토부 실거래 공개자료를 단지 주소와 신고명으로 대조한 내역입니다.'};
   }

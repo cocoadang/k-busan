@@ -21,6 +21,7 @@ import { reviewedCatalogTerrainGrade } from './aptReviewedCatalogTerrain';
 import addressCoverage from './aptCatalogAddressCoverage.json';
 import tierAddressCoverage from './aptCatalogTierAddressCoverage.json';
 import seoulAddressCoverage from './aptCatalogSeoulAddressCoverage.json';
+import rechecked from './aptCatalogRecheckedAddressCoverage.json';
 
 // The production container only ships dist. All of these files are from the
 // same build as the browser tiles. No upstream requests run on the search path.
@@ -52,9 +53,9 @@ export function completeAptGrades(id: string, scores: AptLocationGrade[]): AptLo
 type Point = [number,number];
 type InventoryRow = {coordinates: Point; rental: boolean};
 type VerifiedAddress = {name:string; address:string; originalAddress:string; roadAddress?:string;
-  coordinates:Point; source:string; homes:number; approvalDate:string; officialId?:string;
-  outline?:AptOutline; outlineSource?:AptOutlineSource; outlineReference?:string; rental?:boolean};
-const verified = {...addressCoverage,...tierAddressCoverage,...seoulAddressCoverage} as unknown as Partial<Record<string,VerifiedAddress>>;
+  coordinates:Point; source:string; addressSource?:string; homes:number; approvalDate:string; officialId?:string;
+  outline?:AptOutline; outlineSource?:AptOutlineSource; outlineReference?:string; rental?:boolean; rentalHomes?:number};
+const verified = {...addressCoverage,...tierAddressCoverage,...seoulAddressCoverage,...rechecked} as unknown as Partial<Record<string,VerifiedAddress>>;
 
 // Start from the actually visible map inventory, not every historical K-apt
 // fact. Aliases, withdrawn geometries and separate rental entries must not
@@ -110,7 +111,8 @@ function buildCatalog(now: Date, year: number) {
     const mixed = mixedTenureHouseholds(id);
     const count = mixed?.homes ?? addition?.homes ?? homes ?? 0;
     const official = aptOfficialComplexFacts(addition?.officialId ?? id);
-    const rentalShare = mixed ? 100*mixed.rentalHomes/count : point.rental ? 100 : official.rentalShare;
+    const rentalHomes = mixed?.rentalHomes ?? addition?.rentalHomes;
+    const rentalShare = rentalHomes !== undefined ? 100*rentalHomes/count : point.rental ? 100 : official.rentalShare;
     const identity = {id,name:addition?.name ?? name,address,homes:count};
     const original = {...identity,...aptRoadAddressFields(identity)};
     return {
@@ -120,7 +122,7 @@ function buildCatalog(now: Date, year: number) {
       ...(corrected ? {...aptParcelCorrectionAddress(original,corrected),originalAddress:address} : {}),
       ...(addition ? {
         address:addition.address,originalAddress:addition.originalAddress,
-        ...(addition.roadAddress ? {roadAddress:addition.roadAddress,roadAddressSource:addition.source} : {}),
+        ...(addition.roadAddress ? {roadAddress:addition.roadAddress,roadAddressSource:addition.addressSource ?? addition.source} : {}),
         ...(addition.outline?.length ? {outline:addition.outline,outlineSource:addition.outlineSource,
           outlineReference:addition.outlineReference} : {}),
       } : {catalogTile:true}),

@@ -29,8 +29,16 @@ test('map-only identities link to source-matched transaction history, not the ex
   const records=aptCatalogMarketDirectory();
   const addedIds = new Set([...Object.keys(reviewedTierLinks), ...Object.keys(reviewedSingilMarket), ...stationReviewsDec21.filter(row => row.market).map(row => row.id)]);
   assert.equal(records.length,226 + addedIds.size);
-  assert.equal(records.filter(value=>!addedIds.has(value.id))
-    .reduce((n,value)=>n+(aptCatalogMarketHistory(value.id)?.rows.length ?? 0),0),7237);
+  // The mixed sites had 86 archived tuples. Check each replacement independently.
+  const reconciled = { A13402305:41, A13813006:36, A12009304:70 };
+  for (const [id,count] of Object.entries(reconciled)) {
+    const history=aptCatalogMarketHistory(id);
+    assert.equal(history?.rows.length,count,id);
+    assert.ok(history?.historySource?.startsWith('https://land.seoul.go.kr/'),id);
+    assert.equal(new Set(history.rows.map(row=>row.join('|'))).size,count,id);
+  }
+  assert.equal(records.filter(value=>!addedIds.has(value.id) && !Object.hasOwn(reconciled,value.id))
+    .reduce((n,value)=>n+(aptCatalogMarketHistory(value.id)?.rows.length ?? 0),0),7237-86);
   assert.equal(aptCatalogMarketHistory('toString'),undefined);
   assert.match(aptCatalogMarketTierLink('잠원',{name:'반포센트럴자이',homes:757,coordinates:[37.507069,127.001701]}) ?? '',/^catalog-/);
   assert.equal(aptCatalogMarketTierLink('잠원',{name:'반포센트럴자이',homes:758,coordinates:[37.507069,127.001701]}),undefined);

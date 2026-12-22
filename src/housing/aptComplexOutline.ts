@@ -1,6 +1,6 @@
 export const aptCadastralSource = 'https://www.vworld.kr/dtmk/dtmk_ntads_s002.do?svcCde=NA&dsId=23';
 
-export type AptOutlineSource = 'vworld' | 'gov24' | 'seoul_kras' | 'gg_kras' | 'lx_parcel' | 'osm' | 'plan' | 'building_layout' | 'building_footprints' | 'project_area' | 'housing_plan' | 'sales_plan';
+export type AptOutlineSource = 'vworld' | 'gov24' | 'seoul_kras' | 'gg_kras' | 'seoul_parcel' | 'gg_parcel' | 'lx_parcel' | 'osm' | 'plan' | 'building_layout' | 'building_footprints' | 'project_area' | 'housing_plan' | 'sales_plan';
 
 export const isAptReferenceOutline = (source?: AptOutlineSource) =>
   source === 'project_area' || source === 'housing_plan' || source === 'sales_plan' || source === 'lx_parcel';
@@ -8,6 +8,8 @@ export const isAptReferenceOutline = (source?: AptOutlineSource) =>
 export const aptProjectAreaColor = '#b45309';
 
 export function outlineAttribution(source?: AptOutlineSource, reference?: string) {
+  if (source === 'seoul_parcel') return { href: 'https://land.seoul.go.kr/land/map/land/mapTheme.do', label: '단지 경계 · 서울부동산정보광장 필지와 건축물대장 대조' };
+  if (source === 'gg_parcel') return { href: 'https://gris.gg.go.kr/ost/oneStopView.do?code=10', label: '단지 경계 · 경기부동산포털 필지와 건축물대장 대조' };
   if (source === 'gg_kras') return { href: 'https://kras.gg.go.kr/land_info/info/boundarypoint/boundarypoint.do', label: '단지 경계 · 경기도 경계점좌표' };
   if (source === 'seoul_kras') return { href: 'https://kras.seoul.go.kr/land_info/info/boundarypoint/boundarypoint.do', label: '단지 경계 · 서울시 경계점좌표' };
   if (source === 'gov24') return { href: 'https://www.gov.kr/mw/AA020InfoCappView.do?CappBizCD=13100000028', label: '단지 경계 · 정부24 경계점좌표등록부' };

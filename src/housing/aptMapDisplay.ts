@@ -30,6 +30,12 @@ export function aptMapAttribution(row?: AptMapDisplay, tileSource?: AptOutlineSo
     return { href: layer.reference, label: '필지 참고선 · 단지 전체 경계 미확인 · ' + authority + ' 일사편리' };
   }
   if (layer?.source === 'building_footprints') {
+    if (layer.reference.startsWith('https://smap.seoul.go.kr/')) {
+      return { href: layer.reference, label: '건물 윤곽 참고선 · 대지 경계 아님 · 서울 S-Map 도로명주소 건물' };
+    }
+    if (layer.reference.startsWith('https://gris.gg.go.kr/')) {
+      return { href: layer.reference, label: '건물 윤곽 참고선 · 대지 경계 아님 · 경기부동산포털 도로명주소 건물' };
+    }
     return { href: layer.reference, label: '건물 윤곽 참고선 · 대지 경계 아님 © OpenStreetMap' };
   }
   if (row?.keepMapPoint && row.outlineSource === 'osm' && row.outlineReference) {

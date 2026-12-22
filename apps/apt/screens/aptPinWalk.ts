@@ -5,7 +5,8 @@ export type MascotPolygons = readonly (readonly (readonly MascotPoint[])[])[];
 export const aptMascotBoundary = (source?: AptOutlineSource, storedOfficialIdentity = false) =>
   // Some canonical K-apt rows have a persisted displayed outline but no source label.
   // It may bound a decorative sprite, not supply factual geography or a walking route.
-  (source===undefined && storedOfficialIdentity) || source === 'gov24' || source === 'vworld' || source === 'seoul_kras' || source === 'gg_kras' || source === 'osm';
+  (source===undefined && storedOfficialIdentity) || source === 'gov24' || source === 'vworld' ||
+  source === 'seoul_kras' || source === 'gg_kras' || source === 'seoul_parcel' || source === 'gg_parcel' || source === 'osm';
 
 function inside(p:MascotPoint,ring:readonly MascotPoint[]) {
   let hit=false;

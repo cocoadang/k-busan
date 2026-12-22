@@ -1,0 +1,461 @@
+{
+  "asOf": "2026-12-22",
+  "ledger": "2026-11",
+  "ledgerUrl": "https://www.hub.go.kr/portal/opn/lps/idx-lgcpt-pvsn-srvc-list.do?opnLgcptTaskSeCd=03",
+  "coordinateOrder": "EPSG:4326 [lat,lon]",
+  "parcelCRS": {
+    "seoul_parcel": "EPSG:5179",
+    "gg_parcel": "EPSG:5174 (control points checked; published WKID 2097 disagrees)",
+    "gg_kras": "EPSG:5186"
+  },
+  "buildingCRS": {
+    "seoul": "EPSG:5186",
+    "gg": "EPSG:5174"
+  },
+  "chowol": {
+    "id": "A10020544",
+    "blocks": [
+      {
+        "pnu": "4161025322104010000",
+        "block": "힐스테이트 초월역 1블록",
+        "area_m2": 30736,
+        "measured_area_m2": 30736.00605,
+        "homes": 591,
+        "main": 9,
+        "aux": 11,
+        "approved": "20240628",
+        "pk": "1000000000000004056670",
+        "parcel": "경기도 광주시 초월읍 쌍동리 401번지",
+        "road": "경기도 광주시 도곡길 27 (초월읍 쌍동리)",
+        "other": 0,
+        "url": "https://kras.gg.go.kr/land_info/info/boundarypoint/boundarypoint.do?service=init",
+        "residentialTitles": [
+          {
+            "dong": "101동",
+            "title": "1000000000000004057035",
+            "homes": 89,
+            "floors": 20,
+            "groupPnu": "4161025322104010000",
+            "managementNo": "4161025322101460005000001",
+            "group": 30356,
+            "change": "20241016",
+            "inside": 1.0,
+            "roadArea": 0.0
+          },
+          {
+            "dong": "102동",
+            "title": "1000000000000004057206",
+            "homes": 89,
+            "floors": 20,
+            "groupPnu": "4161025322104010000",
+            "managementNo": "4161025322101460005000002",
+            "group": 30356,
+            "change": "20241016",
+            "inside": 1.0,
+            "roadArea": 0.0
+          },
+          {
+            "dong": "103동",
+            "title": "1000000000000004056671",
+            "homes": 74,
+            "floors": 20,
+            "groupPnu": "4161025322104010000",
+            "managementNo": "4161025322101460005000003",
+            "group": 30356,
+            "change": "20241016",
+            "inside": 1.0,
+            "roadArea": 0.0
+          },
+          {
+            "dong": "104동",
+            "title": "1000000000000004056823",
+            "homes": 67,
+            "floors": 18,
+            "groupPnu": "4161025322104010000",
+            "managementNo": "4161025322101460005000004",
+            "group": 30356,
+            "change": "20241016",
+            "inside": 1.0,
+            "roadArea": 0.0
+          },
+          {
+            "dong": "105동",
+            "title": "1000000000000004056969",
+            "homes": 44,
+            "floors": 12,
+            "groupPnu": "4161025322104010000",
+            "managementNo": "4161025322101460005000005",
+            "group": 30356,
+            "change": "20241016",
+            "inside": 1.0,
+            "roadArea": 0.0
+          },
+          {
+            "dong": "106동",
+            "title": "1000000000000004057129",
+            "homes": 76,
+            "floors": 20,
+            "groupPnu": "4161025322104010000",
+            "managementNo": "4161025322101460005000006",
+            "group": 30356,
+            "change": "20241016",
+            "inside": 1.0,
+            "roadArea": 0.0
+          },
+          {
+            "dong": "107동",
+            "title": "1000000000000004056746",
+            "homes": 76,
+            "floors": 20,
+            "groupPnu": "4161025322104010000",
+            "managementNo": "4161025322101460005000007",
+            "group": 30356,
+            "change": "20241016",
+            "inside": 1.0,
+            "roadArea": 0.0
+          },
+          {
+            "dong": "108동",
+            "title": "1000000000000004056891",
+            "homes": 76,
+            "floors": 20,
+            "groupPnu": "4161025322104010000",
+            "managementNo": "4161025322101460005000008",
+            "group": 30356,
+            "change": "20241016",
+            "inside": 1.0,
+            "roadArea": 0.0
+          }
+        ],
+        "additionalTitles": [
+          {
+            "name": "112동(경비실3)",
+            "title": "1000000000000004057299",
+            "above": 1,
+            "below": 0,
+            "role": "부속건축물"
+          },
+          {
+            "name": "109동(관리사무소)",
+            "title": "1000000000000004057296",
+            "above": 0,
+            "below": 1,
+            "role": "부속건축물"
+          },
+          {
+            "name": "114동(지하주차장)",
+            "title": "1000000000000004057301",
+            "above": 0,
+            "below": 3,
+            "role": "부속건축물"
+          },
+          {
+            "name": "상가동",
+            "title": "1000000000000004057016",
+            "above": 1,
+            "below": 1,
+            "role": "주건축물"
+          },
+          {
+            "name": "117동(어린이집)",
+            "title": "1000000000000004057304",
+            "above": 0,
+            "below": 2,
+            "role": "부속건축물"
+          },
+          {
+            "name": "119동(주민공동시설)",
+            "title": "1000000000000004057306",
+            "above": 1,
+            "below": 3,
+            "role": "부속건축물"
+          },
+          {
+            "name": "113동(MDF/방재실)",
+            "title": "1000000000000004057300",
+            "above": 0,
+            "below": 2,
+            "role": "부속건축물"
+          },
+          {
+            "name": "111동(경비실2)",
+            "title": "1000000000000004057298",
+            "above": 1,
+            "below": 0,
+            "role": "부속건축물"
+          },
+          {
+            "name": "116동(경로당)",
+            "title": "1000000000000004057303",
+            "above": 0,
+            "below": 2,
+            "role": "부속건축물"
+          },
+          {
+            "name": "110동(경비실1)",
+            "title": "1000000000000004057297",
+            "above": 0,
+            "below": 1,
+            "role": "부속건축물"
+          },
+          {
+            "name": "115동(기계실,전기실)",
+            "title": "1000000000000004057302",
+            "above": 0,
+            "below": 2,
+            "role": "부속건축물"
+          },
+          {
+            "name": "118동(문고)",
+            "title": "1000000000000004057305",
+            "above": 0,
+            "below": 1,
+            "role": "부속건축물"
+          }
+        ]
+      },
+      {
+        "pnu": "4161025322104020000",
+        "block": "힐스테이트 초월역 2블록",
+        "area_m2": 27137,
+        "measured_area_m2": 27136.98715,
+        "homes": 506,
+        "main": 7,
+        "aux": 10,
+        "approved": "20240628",
+        "pk": "1000000000000004057404",
+        "parcel": "경기도 광주시 초월읍 쌍동리 402번지",
+        "road": "경기도 광주시 도곡길 27 (초월읍 쌍동리)",
+        "other": 0,
+        "url": "https://kras.gg.go.kr/land_info/info/boundarypoint/boundarypoint.do?service=init",
+        "residentialTitles": [
+          {
+            "dong": "201동",
+            "title": "1000000000000004057405",
+            "homes": 64,
+            "floors": 18,
+            "groupPnu": "4161025322104010000",
+            "managementNo": "4161025322101460005000009",
+            "group": 30356,
+            "change": "20241016",
+            "inside": 1.0,
+            "roadArea": 0.0
+          },
+          {
+            "dong": "202동",
+            "title": "1000000000000004057594",
+            "homes": 80,
+            "floors": 18,
+            "groupPnu": "4161025322104010000",
+            "managementNo": "4161025322101460005000010",
+            "group": 30356,
+            "change": "20241016",
+            "inside": 1.0,
+            "roadArea": 0.0
+          },
+          {
+            "dong": "203동",
+            "title": "1000000000000004057675",
+            "homes": 86,
+            "floors": 20,
+            "groupPnu": "4161025322104010000",
+            "managementNo": "4161025322101460005000011",
+            "group": 30356,
+            "change": "20241016",
+            "inside": 1.0,
+            "roadArea": 0.0
+          },
+          {
+            "dong": "204동",
+            "title": "1000000000000004057765",
+            "homes": 80,
+            "floors": 18,
+            "groupPnu": "4161025322104010000",
+            "managementNo": "4161025322101460005000012",
+            "group": 30356,
+            "change": "20241016",
+            "inside": 1.0,
+            "roadArea": 0.0
+          },
+          {
+            "dong": "205동",
+            "title": "1000000000000004057853",
+            "homes": 62,
+            "floors": 17,
+            "groupPnu": "4161025322104010000",
+            "managementNo": "4161025322101460005000013",
+            "group": 30356,
+            "change": "20241016",
+            "inside": 1.0,
+            "roadArea": 0.0
+          },
+          {
+            "dong": "206동",
+            "title": "1000000000000004057916",
+            "homes": 61,
+            "floors": 17,
+            "groupPnu": "4161025322104010000",
+            "managementNo": "4161025322101460005000014",
+            "group": 30356,
+            "change": "20241016",
+            "inside": 1.0,
+            "roadArea": 0.0
+          },
+          {
+            "dong": "207동",
+            "title": "1000000000000004057520",
+            "homes": 73,
+            "floors": 17,
+            "groupPnu": "4161025322104010000",
+            "managementNo": "4161025322101460005000015",
+            "group": 30356,
+            "change": "20241016",
+            "inside": 1.0,
+            "roadArea": 0.0
+          }
+        ],
+        "additionalTitles": [
+          {
+            "name": "217동(주민공동시설)",
+            "title": "1000000000000004057994",
+            "above": 1,
+            "below": 3,
+            "role": "부속건축물"
+          },
+          {
+            "name": "212동(지하주차장)",
+            "title": "1000000000000004057989",
+            "above": 0,
+            "below": 3,
+            "role": "부속건축물"
+          },
+          {
+            "name": "214동(경로당)",
+            "title": "1000000000000004057991",
+            "above": 0,
+            "below": 2,
+            "role": "부속건축물"
+          },
+          {
+            "name": "215동(어린이집)",
+            "title": "1000000000000004057992",
+            "above": 0,
+            "below": 2,
+            "role": "부속건축물"
+          },
+          {
+            "name": "216동(문고)",
+            "title": "1000000000000004057993",
+            "above": 0,
+            "below": 1,
+            "role": "부속건축물"
+          },
+          {
+            "name": "211동(MDF/방재실)",
+            "title": "1000000000000004057988",
+            "above": 0,
+            "below": 2,
+            "role": "부속건축물"
+          },
+          {
+            "name": "208동(관리사무소)",
+            "title": "1000000000000004057985",
+            "above": 0,
+            "below": 2,
+            "role": "부속건축물"
+          },
+          {
+            "name": "210동(경비실2)",
+            "title": "1000000000000004057987",
+            "above": 1,
+            "below": 0,
+            "role": "부속건축물"
+          },
+          {
+            "name": "213동(기계실/전기실)",
+            "title": "1000000000000004057990",
+            "above": 0,
+            "below": 3,
+            "role": "부속건축물"
+          },
+          {
+            "name": "209동(경비실1)",
+            "title": "1000000000000004057986",
+            "above": 1,
+            "below": 0,
+            "role": "부속건축물"
+          }
+        ]
+      }
+    ],
+    "group": 30356,
+    "insideGroup": [
+      0.999126,
+      0.984059
+    ],
+    "osmWays": [
+      1512119139,
+      1512119136
+    ],
+    "osmFlatSums": [
+      592,
+      506
+    ],
+    "commonEdge_m": {
+      "KRAS": 26.80030783411741,
+      "GRIS": 26.800307834461062
+    },
+    "planOverlap_m2": 0.0064137,
+    "planOverlapAfter5mm_m2": 0.0,
+    "trafficURL": "https://gris.gg.go.kr:8888/grisgis/rest/services/bdsMap_LandUse/MapServer/10/query",
+    "parcelURL": "https://gris.gg.go.kr:8888/grisgis/rest/services/bdsMap_Cbnd/MapServer/2/query",
+    "ways": [
+      {
+        "osmWay": 1512119137,
+        "osmURL": "https://www.openstreetmap.org/way/1512119137",
+        "pnu": "4161025322104020000",
+        "KRAS_inside_m": 26.62404,
+        "KRAS_max_depth_m": 4.085193,
+        "portal_inside_m": 26.594564,
+        "planFeature": 1589752,
+        "planVersusParcel": {
+          "area": 0.0,
+          "overlapAfter5mm": 0.0,
+          "sharedLine": 0.0,
+          "sharedWithin5mm": 154.921311
+        },
+        "osmEntireInRoadPlan_m": 167.77646,
+        "osmParcelSegmentInAnyPlan_m": 0.0,
+        "distanceToPlan_m": {
+          "first": 0.0,
+          "middle": 13.291577,
+          "last": 26.583155
+        },
+        "aerialCenteredAtOsmConflict": "https://gris.gg.go.kr:8888/grisgis/rest/services/bdsMap_Raster_2025/MapServer/export?bbox=226514.851%2C429255.678%2C226634.851%2C429375.678&size=720%2C720&format=jpg&f=image"
+      },
+      {
+        "osmWay": 1512119140,
+        "osmURL": "https://www.openstreetmap.org/way/1512119140",
+        "pnu": "4161025322104010000",
+        "KRAS_inside_m": 35.61975,
+        "KRAS_max_depth_m": 2.023062,
+        "portal_inside_m": 40.119591,
+        "planFeature": 1589790,
+        "planVersusParcel": {
+          "area": 0.0,
+          "overlapAfter5mm": 0.0,
+          "sharedLine": 0.0,
+          "sharedWithin5mm": 70.321628
+        },
+        "osmEntireInRoadPlan_m": 74.914104,
+        "osmParcelSegmentInAnyPlan_m": 0.0,
+        "distanceToPlan_m": {
+          "first": 0.0,
+          "middle": 2.454888,
+          "last": 1.055983
+        },
+        "aerialCenteredAtOsmConflict": "https://gris.gg.go.kr:8888/grisgis/rest/services/bdsMap_Raster_2025/MapServer/export?bbox=226375.853%2C429370.948%2C226495.853%2C429490.948&size=720%2C720&format=jpg&f=image"
+      }
+    ]
+  }
+}

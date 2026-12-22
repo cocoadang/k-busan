@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import records from '../housing/apt-map-outlines/map-coverage-20261222.json';
+import chowol from '../housing/apt-map-outlines/chowol-20261222.json';
+import type { AptOutline } from '../housing/aptComplexOutline';
 import { withAptMapCoverage } from '../housing/aptMapCoverage';
 import { aptMapAttribution, aptMapLabelPoint, aptMapReference } from '../housing/aptMapDisplay';
 import { aptMascotBoundary } from '../../apps/apt/screens/aptPinWalk';
@@ -31,7 +33,17 @@ test('reviewed map additions preserve identity, score rows and marker coordinate
       assert.deepEqual(ring[0], ring.at(-1), id);
       assert.ok(ring.every(([lat,lon]) => lat > 36 && lat < 39 && lon > 125 && lon < 130), id);
     }
-    assert.ok(polygons.some(([outer,...holes]) => inside(point, outer) && !holes.some(h => inside(point,h))), id);
+    // A multi-building address can have its original marker in a courtyard.
+    // Only individually registered building layers allow that exception.
+    if (source === 'building_footprints' && identity) {
+      assert.match(reference, /^https:\/\/(smap\.seoul|gris\.gg)\.go\.kr\//);
+      assert.ok(polygons.some(([outer]) => outer.some(([y,x]) =>
+        Math.hypot((point[0]-y)*111000, (point[1]-x)*89000) < 200)), id);
+      const renamed = { ...original, name: identity.name + ' 변경' };
+      assert.equal(withAptMapCoverage(renamed), renamed);
+    } else {
+      assert.ok(polygons.some(([outer,...holes]) => inside(point, outer) && !holes.some(h => inside(point,h))), id);
+    }
     if (source === 'kras_parcel' || source === 'building_footprints') {
       assert.ok(!('outline' in mapped) && !('outlineSource' in mapped), id);
       assert.equal(aptMapReference(mapped)?.polygons, polygons, id);
@@ -46,7 +58,32 @@ test('reviewed map additions preserve identity, score rows and marker coordinate
       assert.match(aptMapAttribution(mapped).label, /단지 경계/);
     }
   }
-  assert.deepEqual(totals, { osm: 96, gg_kras: 163, seoul_kras: 176, kras_parcel: 123, building_footprints: 45 });
+  assert.deepEqual(totals, { osm: 96, gg_kras: 163, seoul_kras: 176, gg_parcel: 14, seoul_parcel: 25, kras_parcel: 117, building_footprints: 129 });
+});
+
+test('only the reviewed Chowol 1BL ring is replaced and the public road is not bridged', () => {
+  const old = { id: 'A10020544', name: '힐스테이트초월역', homes: 1097,
+    coordinates: [37.3666342, 127.3006002], outlineSource: 'osm' as const,
+    outlineReference: 'https://www.openstreetmap.org/way/1512119139',
+    outline: structuredClone(chowol.previous.polygons) as AptOutline, grades: [{ score: 7 }] };
+  const next = withAptMapCoverage(old);
+  assert.equal(next.outlineSource as string, 'gg_kras');
+  assert.equal(next.outline?.length, 2);
+  assert.deepEqual(next.outline, chowol.blocks.map(block => block.polygon));
+  assert.deepEqual(chowol.blocks.map(block => [block.pnu, block.homes]),
+    [['4161025322104010000', 591], ['4161025322104020000', 506]]);
+  assert.equal(next.coordinates, old.coordinates);
+  assert.equal(next.grades, old.grades);
+  assert.equal(aptMapLabelPoint(next), undefined);
+  assert.equal(withAptMapCoverage(next), next);
+  assert.equal(old.outline.length, 1);
+  for (const changed of [
+    { ...old, id: 'other' }, { ...old, homes: 591 }, { ...old, name: old.name + '1BL' },
+    { ...old, coordinates: [37.3666343, 127.3006002] },
+    { ...old, outlineSource: 'gov24' }, { ...old, outlineReference: 'other' },
+    { ...old, outline: [old.outline[0], old.outline[0]] }, { ...old, outline: undefined },
+    { ...old, mapReference: { source: 'kras_parcel', reference: 'other', polygons: old.outline } },
+  ]) assert.equal(withAptMapCoverage(changed), changed);
 });
 
 test('a reviewed site is withheld after the apartment name or household count changes', () => {

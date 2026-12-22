@@ -505,9 +505,52 @@ def verify_apt_hexagon_directory(search, map_directory, supplement):
                 for node, road, lanes in crossings]
         require(attached[key] == expected, f"Wrong supplemental school route evidence for {key}")
     shapes = json.loads((housing / "apt-map-outlines/map-coverage-20261222.json").read_text(encoding="utf-8"))
+    chowol = json.loads((housing / "apt-map-outlines/chowol-20261222.json").read_text(encoding="utf-8"))
+    key = "A10020544"
+    blocks = chowol["blocks"]
+    require(key == chowol["id"] and key not in shapes
+            and [(b["pnu"], b["homes"]) for b in blocks] ==
+            [("4161025322104010000", 591), ("4161025322104020000", 506)]
+            and all(r["homes"] == 1097 and r["name"] == chowol["name"] and r["coordinates"] == chowol["point"]
+                    for r in (mapped[key], searchable[key]))
+            and mapped[key]["grades"] == searchable[key]["grades"]
+            and mapped[key].get("keepMapPoint") and not mapped[key].get("mapReference")
+            and mapped[key].get("outlineSource") == "gg_kras"
+            and mapped[key].get("outlineReference") == chowol["reference"]
+            and mapped[key].get("outline") == [b["polygon"] for b in blocks],
+            "Chowol must keep both separate registered parcels under one apartment ID")
     evidence = json.loads(Path(__file__).with_name("apt_boundary_register_20261222.json").read_text(encoding="utf-8"))
-    require(evidence.keys() == {key for key, item in shapes.items() if "identity" in item},
+    gis = json.loads(Path(__file__).with_name("apt_gis_review_20261222.json").read_text(encoding="utf-8"))
+    buildings_only = {key for key, audit in gis.items() if audit["kind"] == "buildings"}
+    require(not (buildings_only & evidence.keys()) and
+            evidence.keys() | buildings_only == {key for key, item in shapes.items() if "identity" in item},
             "Apartment register review and map geometry have different IDs")
+    require({key for key, item in shapes.items() if item["source"] in ("seoul_parcel", "gg_parcel")}
+            == gis.keys() - buildings_only and "A10020544" not in gis,
+            "Additional GIS evidence must only cover new apartment records")
+    seen_buildings = set()
+    for key, audit in gis.items():
+        item, row, search = shapes[key], mapped[key], searchable[key]
+        members = audit["titles"]
+        ids = {b["managementNo"] for b in members}
+        require(audit["source"] == item["source"] and row["grades"] == search["grades"]
+                and all(row[f] == search[f] for f in ("coordinates", "homes", "name"))
+                and len(members) == len(ids) == len({b["title"] for b in members})
+                and ids.isdisjoint(seen_buildings) and all(ids)
+                and sum(b["homes"] for b in members) == row["homes"] == audit["residentialHouseholds"]
+                and all(b["homes"] > 0 and b["floors"] > 0 for b in members),
+                f"GIS title, building or search mismatch for {key}")
+        seen_buildings.update(ids)
+        if key in buildings_only:
+            require(audit["before"] == "none" and item["source"] == "building_footprints"
+                    and item["reference"] == audit["buildingSource"] and audit["markerGap"] <= 100,
+                    f"Invalid building-only reference for {key}")
+        else:
+            require(audit["kind"] == "site" and audit["households"] == row["homes"]
+                    and all(audit[f] == value for f, value in evidence[key].items())
+                    and min(b["inside"] for b in members) == audit["minFootprintRatio"] >= .95
+                    and all(depth <= .1 for _, _, depth in audit["roadChecks"]),
+                    f"Unverified parcel, building or road for {key}")
     moved = json.loads((housing / "aptCatalogPinReview.20261222.json").read_text(encoding="utf-8"))["records"]
     stations = json.loads((housing / "aptCatalogStationCoverage.20261222.odbl.json").read_text(encoding="utf-8"))["records"]
     schools = json.loads((housing / "aptCatalogSchoolCoverage.20261222.odbl.json").read_text(encoding="utf-8"))["rows"]
@@ -551,6 +594,7 @@ def verify_apt_hexagon_directory(search, map_directory, supplement):
         if "identity" in item:
             require(item["identity"] == {"name": row["name"], "homes": row["homes"]},
                     f"Changed apartment identity for reviewed boundary {key}")
+        if key in evidence:
             proof = evidence[key]
             lots = proof["lots"]
             area = proof["registered"]
@@ -590,7 +634,7 @@ def verify_apt_hexagon_directory(search, map_directory, supplement):
                         and all(p["lots"] and p["homes"] > 0 and p["area"] > 0
                                 and abs(p["area"] - p["measured"]) <= min(30, p["area"] * .005) for p in parts),
                         f"Inconsistent component registers for {key}")
-            region = {"seoul_kras": "11", "gg_kras": "41"}.get(item["source"])
+            region = {"seoul_kras": "11", "gg_kras": "41", "seoul_parcel": "11", "gg_parcel": "41"}.get(item["source"])
             require(region and lots and len(lots) == len(set(lots))
                     and all(len(pnu) == 19 and pnu.isdigit() and pnu.startswith(region) for pnu in lots),
                     f"Unverified parcel list for {key}")

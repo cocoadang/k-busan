@@ -46,7 +46,7 @@ test('reviewed map additions preserve identity, score rows and marker coordinate
       assert.match(aptMapAttribution(mapped).label, /단지 경계/);
     }
   }
-  assert.deepEqual(totals, { osm: 96, gg_kras: 150, seoul_kras: 158, kras_parcel: 145, building_footprints: 45 });
+  assert.deepEqual(totals, { osm: 96, gg_kras: 163, seoul_kras: 176, kras_parcel: 123, building_footprints: 45 });
 });
 
 test('a reviewed site is withheld after the apartment name or household count changes', () => {
@@ -86,4 +86,18 @@ test('unreviewed identities, corrected locations and withheld shared sites have 
     {id: 'catalog-1b02db8ac0a5852855f38999', coordinates: [37.5014488, 126.9517257]},
     {id: 'A44370903', coordinates: [37.26,127.03]},
   ]) assert.equal(withAptMapCoverage(row), row);
+});
+
+test('separate STX blocks share a listing, while the rental site in Bulgwang stays separate', () => {
+  const stx = records['catalog-2030091e1f73325c2788b26e'];
+  assert.equal(stx.identity.homes, 947);
+  assert.equal(stx.polygons.length, 2);
+  assert.equal(stx.polygons.filter(([outer]) => inside(stx.point, outer)).length, 1);
+  const sale = records['catalog-623ac4c9fcb3d366c6b9acca'];
+  const rental = records['catalog-fabc75c1d844e7d3cbff91d0'];
+  assert.deepEqual([sale.identity.homes, rental.identity.homes], [647, 135]);
+  for (const [site, other] of [[sale, rental], [rental, sale]]) {
+    assert.ok(!site.polygons.some(([outer,...holes]) =>
+      inside(other.point, outer) && !holes.some(hole => inside(other.point, hole))));
+  }
 });

@@ -513,12 +513,18 @@ def verify_apt_hexagon_directory(search, map_directory, supplement):
     schools = json.loads((housing / "aptCatalogSchoolCoverage.20261222.odbl.json").read_text(encoding="utf-8"))["rows"]
     for key, review in moved.items():
         station, school = stations[key], schools[key][1][0]
+        require(shapes[key]["point"] == review["point"] and evidence[key]["lots"] == [review["pnu"]]
+                and station[2] == "boundary" and schools[key][0] and school[3] == "boundary" and school[4],
+                f"Missing boundary measurements for {key}")
         for row in (mapped[key], searchable[key]):
             require(row["name"] == review["name"] and row["homes"] == review["homes"]
                     and row["coordinates"] == review["point"] == station[5]
                     and row["coordinates"] != review["previous"], f"Incorrect apartment pin for {key}")
             require(row["grades"][1].get("stationDistanceMetres") == station[1]
                     and row["grades"][5].get("schoolDistanceMetres") == school[2]
+                    and row["grades"][1].get("distanceBasis") == row["grades"][5].get("distanceBasis") == "boundary"
+                    and row["grades"][1].get("source") == f"https://www.openstreetmap.org/node/{station[7]}/history/{station[8]}"
+                    and row["grades"][5].get("source") == f"https://www.openstreetmap.org/{school[4]}"
                     and school[0] == review["schoolId"]
                     and review["school"] in row["grades"][5]["label"], f"Stale distances for {key}")
     # A shared register may describe multiple separately managed apartment sites.
@@ -534,6 +540,11 @@ def verify_apt_hexagon_directory(search, map_directory, supplement):
                         and p["measured"] == group[0]["measured"]
                         and p["registered"] == group[0]["registered"] for p in group),
                 f"Shared parcel review does not reconcile for {register}")
+    manual = {
+        "catalog-0ed43121296ddf959ee9a1c1": {250088345: .92707},
+        "catalog-3e01a39c26e6f3a1a29c32dd": {840664328: .80868, 840664329: .84290},
+    }
+    require(manual.keys() <= evidence.keys(), "Missing individually reviewed apartment blocks")
     for key, item in shapes.items():
         row = mapped[key]
         require(row["coordinates"] == item["point"], f"Moved marker for {key}")
@@ -543,9 +554,42 @@ def verify_apt_hexagon_directory(search, map_directory, supplement):
             proof = evidence[key]
             lots = proof["lots"]
             area = proof["registered"]
+            # For field-by-field reviews, verify every residential title against
+            # the component parcel. Do not stretch the cadastral outline to fit OSM.
+            buildings = proof.get("buildings")
+            require(bool(buildings) == (key in manual), f"Unexpected manual building review for {key}")
+            if buildings:
+                parts = proof["parts"]
+                require(len(parts) == len(item["polygons"]) > 1 and proof["apartmentReference"].startswith("https://")
+                        and {p["polygon"] for p in parts} == set(range(len(parts)))
+                        and len(buildings) == len({b["title"] for b in buildings}) == len({b["way"] for b in buildings})
+                        and len(buildings) == len({b["dong"] for b in buildings})
+                        and all(b["households"] == b["flats"] > 0 and b["floors"] > 0
+                                and b["inside"] <= 1 for b in buildings)
+                        and {b["way"]: b["inside"] for b in buildings if b["inside"] < .95} == manual[key]
+                        and min(b["inside"] for b in buildings) == proof["minFootprintRatio"],
+                        f"Missing building identity check for {key}")
+                for part in parts:
+                    members = [b for b in buildings if b["polygon"] == part["polygon"]]
+                    require(sorted(b["title"] for b in members) == sorted(part["titles"])
+                            and all(b["pnu"] == part["lots"][0] for b in members)
+                            and sum(b["households"] for b in members) == part["homes"]
+                            and abs(part["area"] - part["measured"]) < .1,
+                            f"Building and parcel mismatch for {key}")
             require(proof["register"] and (proof["residentialHouseholds"] or proof["households"]) == row["homes"]
                     and area > 0 and abs(proof["measured"] - area) <= min(30, area * 0.005)
-                    and proof.get("minFootprintRatio", 1) >= 0.95, f"Inconsistent building register for {key}")
+                    and (bool(buildings) or proof.get("minFootprintRatio", 1) >= 0.95), f"Inconsistent building register for {key}")
+            if "parts" in proof:
+                parts = proof["parts"]
+                require([lot for p in parts for lot in p["lots"]] == lots
+                        and "+".join(p["register"] for p in parts) == proof["register"]
+                        and len({p["register"] for p in parts}) == len(parts)
+                        and sum(p["homes"] for p in parts) == row["homes"]
+                        and abs(sum(p["area"] for p in parts) - area) < 0.01
+                        and abs(sum(p["measured"] for p in parts) - proof["measured"]) < 0.01
+                        and all(p["lots"] and p["homes"] > 0 and p["area"] > 0
+                                and abs(p["area"] - p["measured"]) <= min(30, p["area"] * .005) for p in parts),
+                        f"Inconsistent component registers for {key}")
             region = {"seoul_kras": "11", "gg_kras": "41"}.get(item["source"])
             require(region and lots and len(lots) == len(set(lots))
                     and all(len(pnu) == 19 and pnu.isdigit() and pnu.startswith(region) for pnu in lots),

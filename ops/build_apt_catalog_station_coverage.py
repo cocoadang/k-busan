@@ -21,6 +21,12 @@ from pyproj import Transformer
 from shapely import MultiPolygon, Point, Polygon, STRtree
 
 
+if __package__:
+    from .apt_catalog_pin_sites import reviewed_pin_sites
+else:
+    from apt_catalog_pin_sites import reviewed_pin_sites
+
+
 ROOT = Path(__file__).resolve().parents[1]
 HOUSING = ROOT / 'src' / 'housing'
 OUTPUT = HOUSING / 'aptCatalogStationCoverage.20261222.odbl.json'
@@ -77,7 +83,7 @@ def sites(ids):
             seen[key] = (row['coordinates'], row.get('outline'))
     if ids - seen.keys():
         raise ValueError(f'Missing locations {ids - seen.keys()}')
-    return seen
+    return reviewed_pin_sites(HOUSING, seen)
 
 
 def simple_name(name):

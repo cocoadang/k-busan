@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { reviewedCatalogStationGrade } from '../housing/aptCatalogStationCoverage';
+import pinReview from '../housing/aptCatalogPinReview.20261222.json';
 import evidence from '../housing/aptCatalogStationCoverage.20261222.odbl.json';
 import addresses from '../housing/aptCatalogAddressCoverage.json';
 import tierAddresses from '../housing/aptCatalogTierAddressCoverage.json';
@@ -49,7 +50,9 @@ test('newly reviewed addresses use the same coordinates as the station measureme
       const measurement = evidence.records[id as keyof typeof evidence.records];
       assert.ok(measurement, id);
       assert.deepEqual(measurement[5], row.coordinates, id);
-      if (!('outline' in row)) assert.equal(measurement[2], 'center', id);
+      if (!('outline' in row)) {
+        assert.equal(measurement[2], Object.hasOwn(pinReview.records, id) ? 'boundary' : 'center', id);
+      }
     }
   }
 });

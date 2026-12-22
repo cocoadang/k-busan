@@ -24,6 +24,12 @@ from shapely import Point, Polygon, STRtree, from_wkb, make_valid, transform, un
 from shapely.geometry import shape
 
 
+if __package__:
+    from .apt_catalog_pin_sites import reviewed_pin_sites
+else:
+    from apt_catalog_pin_sites import reviewed_pin_sites
+
+
 ROOT = Path(__file__).resolve().parents[1]
 PUBLIC = ROOT / 'public'
 HOUSING = ROOT / 'src' / 'housing'
@@ -200,7 +206,7 @@ def load_catalog(ids):
     missing = ids - sites.keys()
     if missing:
         raise ValueError(f'No catalog location for {sorted(missing)}')
-    return sites
+    return reviewed_pin_sites(HOUSING, sites)
 
 
 def compound_polygon(outline, point):

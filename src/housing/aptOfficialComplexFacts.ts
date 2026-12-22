@@ -1,5 +1,6 @@
 import inventory from './aptRentalInventory.json';
 import { mixedTenureHouseholds } from './aptMixedTenure';
+import { adjacentApartmentBoundary } from './aptAdjacentApartmentBoundaries';
 
 type BuildingRatios = {
   coverageRatio?: number; floorAreaRatio?: number; ratioSource?: string; ratioBasis?: string;
@@ -29,6 +30,8 @@ const verifiedIdentities: Readonly<Partial<Record<string, ComplexIdentity>>> = {
 };
 
 export function aptVerifiedComplexIdentity(id: string) {
+  const site = adjacentApartmentBoundary(id);
+  if (site) return { coordinates:site.coordinates, source:site.outlineReference } as ComplexIdentity;
   return verifiedIdentities[id];
 }
 

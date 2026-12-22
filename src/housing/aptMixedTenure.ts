@@ -1,3 +1,5 @@
+import parcelTenure from './aptParcelTenure.json';
+
 // Confirmed ownership/rental management divisions of the same development.
 // Keep the ownership ID as the MOLIT reporting key, never import rental sales.
 // Confirmation uses K-apt 2026-11 and the BuildingHUB aggregate register;
@@ -52,6 +54,14 @@ const legacyCatalogToOwner = new Map<string,string>([
 ]);
 const rentalToSale = new Map<string,string>(Object.entries(groups).map(([id, group]) => [group!.rentalId, id]));
 
+// One SH management account covers three Baengnyeonsan phases. Its
+// households are allocated per phase, but that account has no single owner ID.
+for (const [owner, item] of Object.entries(parcelTenure)) {
+  if (!('catalogId' in item)) continue;
+  rentalToSale.set(item.rentalId,owner);
+  legacyCatalogToOwner.set(item.catalogId,owner);
+}
+
 export const aptMixedTenureManagementSource = 'https://www.k-apt.go.kr/cmmn/introMmentPop.do?bjdCode=11&searchOccuDate=202611';
 export function mixedTenureOwnershipId(id:string) { return rentalToSale.get(id) ?? legacyCatalogToOwner.get(id); }
 export function usesMixedTenureResidentialRegister(id:string) {
@@ -59,7 +69,8 @@ export function usesMixedTenureResidentialRegister(id:string) {
   return !!match && 'residentialRegister' in match;
 }
 export function mixedTenureHouseholds(id:string) {
-  const match = groups[id];
+  const match = groups[id] ?? (Object.hasOwn(parcelTenure,id)
+    ? parcelTenure[id as keyof typeof parcelTenure] : undefined);
   return match ? { homes:match.saleHomes + match.rentalHomes, rentalHomes:match.rentalHomes } : undefined;
 }
 

@@ -71,7 +71,8 @@ def sites(ids):
             coords = index['correctedParcels'][key][1]
         seen[key] = (coords, outline)
     for filename in ['aptCatalogTierAddressCoverage.json', 'aptCatalogAddressCoverage.json',
-                     'aptCatalogSeoulAddressCoverage.json', 'aptCatalogRecheckedAddressCoverage.json']:
+                     'aptCatalogSeoulAddressCoverage.json', 'aptCatalogRecheckedAddressCoverage.json',
+                     'aptCatalogParcelAddressCoverage.json']:
         for key, row in load(HOUSING / filename).items():
             seen[key] = (row['coordinates'], row.get('outline'))
     if ids - seen.keys():

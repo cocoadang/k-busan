@@ -6,6 +6,7 @@ import addresses from '../housing/aptCatalogAddressCoverage.json';
 import tierAddresses from '../housing/aptCatalogTierAddressCoverage.json';
 import seoulAddresses from '../housing/aptCatalogSeoulAddressCoverage.json';
 import rechecked from '../housing/aptCatalogRecheckedAddressCoverage.json';
+import parcelReview from '../housing/aptCatalogParcelAddressCoverage.json';
 import { scoreAptLocation, scoreAptStationDistance } from '../housing/aptLocationScores';
 
 test('station supplement uses recorded coordinates and the common distance scale', () => {
@@ -43,7 +44,7 @@ test('station supplement uses recorded coordinates and the common distance scale
 });
 
 test('newly reviewed addresses use the same coordinates as the station measurements', () => {
-  for (const source of [addresses, tierAddresses, seoulAddresses, rechecked]) {
+  for (const source of [addresses, tierAddresses, seoulAddresses, rechecked, parcelReview]) {
     for (const [id, row] of Object.entries(source)) {
       const measurement = evidence.records[id as keyof typeof evidence.records];
       assert.ok(measurement, id);

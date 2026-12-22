@@ -9,6 +9,7 @@ import seoulAddressCoverage from '../housing/aptCatalogSeoulAddressCoverage.json
 import tierAddressCoverage from '../housing/aptCatalogTierAddressCoverage.json';
 import addressHistory from '../housing/aptCatalogAddressHistory.20261222.json';
 import rechecked from '../housing/aptCatalogRecheckedAddressCoverage.json';
+import parcelReview from '../housing/aptCatalogParcelAddressCoverage.json';
 import recheckedSales from '../housing/aptRecheckedSales.20261222.json';
 
 const grades=Array.from({length:6},()=>({grade:4,score:8,source:'https://example.org/source'}));
@@ -88,7 +89,7 @@ test('corrected parcels share verified ordinary sales across map detail, pins an
 });
 
 test('new official addresses never borrow a price when their own ordinary sale archive is absent', () => {
-  const registered = {...addressCoverage,...seoulAddressCoverage,...tierAddressCoverage,...rechecked};
+  const registered = {...addressCoverage,...seoulAddressCoverage,...tierAddressCoverage,...rechecked,...parcelReview};
   const archives = {...addressHistory,...recheckedSales};
   for (const [id,record] of Object.entries(registered)) {
     const history = aptCatalogMarketHistory(id);

@@ -1,0 +1,59 @@
+{
+  "catalog-c18d21f8f85a1feed97bbc66": {
+    "saleHomes": 517,
+    "rentalHomes": 164,
+    "rentalId": "A15603007",
+    "catalogId": "catalog-8f67e3e1e62d30d070ed3cca"
+  },
+  "catalog-30be2163cec477903570ea01": {
+    "saleHomes": 616,
+    "rentalHomes": 267,
+    "rentalId": "A12076601",
+    "catalogId": "catalog-c8edb0e13bf56d0868181815"
+  },
+  "A13375902": {
+    "saleHomes": 1114,
+    "rentalHomes": 330,
+    "rentalId": "A13375905",
+    "catalogId": "catalog-f77906de2d5e866cbcdc5e90"
+  },
+  "A13386702": {
+    "saleHomes": 1410,
+    "rentalHomes": 159,
+    "rentalId": "A13373101",
+    "catalogId": "catalog-c2365569787dc8145edda65b"
+  },
+  "A13606107": {
+    "saleHomes": 1278,
+    "rentalHomes": 736,
+    "rentalId": "A13606106",
+    "catalogId": "catalog-0cd33d1a4816b7a6a311c57f"
+  },
+  "A13612002": {
+    "saleHomes": 1253,
+    "rentalHomes": 278,
+    "rentalId": "A13678401",
+    "catalogId": "catalog-a277d51f0469c321c6fb5084"
+  },
+  "A12201003": {
+    "saleHomes": 1028,
+    "rentalHomes": 78,
+    "rentalId": "A12201004"
+  },
+  "catalog-cff4b6c8ae5cd05e3b0f12ad": {
+    "saleHomes": 893,
+    "rentalHomes": 255,
+    "rentalId": "A12201004"
+  },
+  "catalog-bb33703a8aaefc30443364d2": {
+    "saleHomes": 748,
+    "rentalHomes": 219,
+    "rentalId": "A12201004"
+  },
+  "catalog-50bf4ecf6e3affa4e8f9355f": {
+    "saleHomes": 784,
+    "rentalHomes": 161,
+    "rentalId": "A10078902",
+    "catalogId": "catalog-7f0a8ba487385d3bb86ce1f7"
+  }
+}

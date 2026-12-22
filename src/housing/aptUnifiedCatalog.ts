@@ -9,6 +9,7 @@ import type { AptHexAccess } from './aptHexAccess';
 import type { AptOutline, AptOutlineSource } from './aptComplexOutline';
 import { aptCatalogTerrainGrade, aptReviewedTerrainGrade } from './aptCatalogTerrain';
 import { readAptLocationScore, type AptLocationGrade } from './aptLocationScores';
+import { aptBrandNameGrade } from './aptBrandNameGrade';
 import { aptMapRadar } from './aptMapRadar';
 import { mixedTenureHouseholds, mixedTenureOwnershipId } from './aptMixedTenure';
 import { aptCatalogMarketDirectory } from './aptOfficialTierMarket';
@@ -22,6 +23,7 @@ import addressCoverage from './aptCatalogAddressCoverage.json';
 import tierAddressCoverage from './aptCatalogTierAddressCoverage.json';
 import seoulAddressCoverage from './aptCatalogSeoulAddressCoverage.json';
 import rechecked from './aptCatalogRecheckedAddressCoverage.json';
+import parcelReview from './aptCatalogParcelAddressCoverage.json';
 
 // The production container only ships dist. All of these files are from the
 // same build as the browser tiles. No upstream requests run on the search path.
@@ -47,15 +49,21 @@ export function completeAptGrades(id: string, scores: AptLocationGrade[]): AptLo
       ?? reviewedCatalogTerrainGrade(id) ?? grades[4];
   }
   if (missing(5)) grades[5] = reviewedCatalogSchoolGrade(id) ?? grades[5];
+  // A newly located complex can be searched before terrain is surveyed.
+  // Never assign it a zero or override a later measurement.
+  if (missing(4) && Object.hasOwn(parcelReview, id)) {
+    grades[4] = {grade:null, score:null, label:'평지 점수 산정 대기', pending:'평지 점수 산정 대기'};
+  }
   return grades;
 }
 
 type Point = [number,number];
 type InventoryRow = {coordinates: Point; rental: boolean};
-type VerifiedAddress = {name:string; address:string; originalAddress:string; roadAddress?:string;
+type VerifiedAddress = {name:string; registeredBuilder?:string;
+  locality?:{region:string; district:string; dong:string}; address:string; originalAddress:string; roadAddress?:string;
   coordinates:Point; source:string; addressSource?:string; homes:number; approvalDate:string; officialId?:string;
   outline?:AptOutline; outlineSource?:AptOutlineSource; outlineReference?:string; rental?:boolean; rentalHomes?:number};
-const verified = {...addressCoverage,...tierAddressCoverage,...seoulAddressCoverage,...rechecked} as unknown as Partial<Record<string,VerifiedAddress>>;
+const verified = {...addressCoverage,...tierAddressCoverage,...seoulAddressCoverage,...rechecked,...parcelReview} as unknown as Partial<Record<string,VerifiedAddress>>;
 
 // Start from the actually visible map inventory, not every historical K-apt
 // fact. Aliases, withdrawn geometries and separate rental entries must not
@@ -116,7 +124,7 @@ function buildCatalog(now: Date, year: number) {
     const identity = {id,name:addition?.name ?? name,address,homes:count};
     const original = {...identity,...aptRoadAddressFields(identity)};
     return {
-      ...original,region,district,dong,coordinates:point.coordinates,marketOnly:true,
+      ...original,region,district,dong,...addition?.locality,coordinates:point.coordinates,marketOnly:true,
       approvalDate:addition?.approvalDate ?? approvalDate, grades:[] as AptLocationGrade[],
       ...(rentalShare !== undefined ? {details:{...official,rentalShare}} : {}),
       ...(corrected ? {...aptParcelCorrectionAddress(original,corrected),originalAddress:address} : {}),
@@ -135,6 +143,8 @@ function buildCatalog(now: Date, year: number) {
       ? [row.name,row.address,raw[2],raw[3],raw[4],row.homes,row.approvalDate] : raw;
     const scores = aptMapRadar(row, year, {facts:current, school:extras[token]?.[1], asOf:now,
       access:{...parcel[token],...vacant[token],...access[token]}});
+    const builder = verified[row.id]?.registeredBuilder;
+    if (builder) scores[0] = aptBrandNameGrade(row.name, builder, row.id, row.approvalDate);
     return {...row, unifiedGrades:true, grades:completeAptGrades(row.id,scores)};
   });
 }

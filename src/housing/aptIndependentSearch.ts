@@ -76,6 +76,7 @@ import { aptSchoolBoundaryGrade, selectAptReviewedSchool } from './aptSchoolBoun
 import { aptReviewedOutlineSchoolNotice, aptSchoolEnrollmentNotice, hasAptReviewedOutlineSchoolCandidate } from './aptSchoolEnrollmentNotice';
 import { applyAptOfficialAssignedBoundary } from './aptOfficialAssignedBoundary';
 import { applyAptRepresentativeSchoolDistance } from './aptRepresentativeSchoolDistance';
+import { adjacentApartmentBoundary, correctDeogyuAccess } from './aptAdjacentApartmentBoundaries';
 
 type Grade = AptLocationGrade;
 type Grades = Grade[];
@@ -564,6 +565,7 @@ function aptPublicComplex(complex: Omit<Complex, 'seedSalesJson'>) {
   if (!schoolDistanceNotice) {
     fullGrades[5] = applyAptOfficialAssignedBoundary({ ...complex, homes }, fullGrades[5], reviewedSchoolAssignment);
   }
+  correctDeogyuAccess(complex.id, fullGrades, !!(schoolEnrollment2027 || reviewedSchoolAssignment));
   const layout = verifiedLayouts[complex.id];
   return {
     ...complex, homes, address,
@@ -589,7 +591,7 @@ function publicMapOutline(complex: Pick<Complex, 'id' | 'outlineJson'>) {
     ...(parcel.reference && (parcel.outlineSource === 'plan' || parcel.outlineSource === 'sales_plan') ? { outlineReference: parcel.reference } : {}),
   };
   if (complex.outlineJson) return { outline: cleanKnownAptOutlineOverlap(complex.id, JSON.parse(complex.outlineJson)) };
-  return reviewedAptMapOutline(complex.id) ?? verifiedAptBatchBoundary(complex.id);
+  return adjacentApartmentBoundary(complex.id) ?? reviewedAptMapOutline(complex.id) ?? verifiedAptBatchBoundary(complex.id);
 }
 
 function reviewedDisplayOutline(display: Parameters<typeof reviewedAnsanMapReference>[0]) {

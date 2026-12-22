@@ -486,13 +486,23 @@ def verify_apt_hexagon_directory(search, map_directory, supplement):
     require(len(mapped) == len(map_rows) and len(searchable) == len(search_rows),
             "Duplicate apartment ID in the map or search directory")
     require(mapped.keys() == searchable.keys(), "Apt map and search coverage differ")
+    reviewed = json.loads((Path(__file__).resolve().parents[1] / "src/housing/aptCatalogParcelAddressCoverage.json")
+                          .read_text(encoding="utf-8"))
+    pending = 0
     for key, row in mapped.items():
         grades = row["grades"]
-        require(len(grades) == 6 and all(type(g.get("score")) in (int, float)
-                and 0 <= g["score"] <= 10 and not (g.get("pending") or "").startswith("경로 재확인 필요")
-                for g in grades), f"Missing or invalid public hexagon score for {key}")
+        require(len(grades) == 6, f"Missing public hexagon axis for {key}")
+        for axis, g in enumerate(grades):
+            if axis == 4 and key in reviewed and g == {
+                "grade": None, "score": None, "label": "평지 점수 산정 대기", "pending": "평지 점수 산정 대기"
+            }:
+                pending += 1
+                continue
+            require(type(g.get("score")) in (int, float) and 0 <= g["score"] <= 10
+                    and not (g.get("pending") or "").startswith("경로 재확인 필요"),
+                    f"Invalid public hexagon score for {key}, axis {axis}")
         require(grades == searchable[key]["grades"], f"Map and search grades differ for {key}")
-    print(f"Verified six map and search scores for all {len(mapped)} active complexes", flush=True)
+    print(f"Verified map and search for {len(mapped)} complexes, {pending} pending terrain measurements", flush=True)
 
 
 def verify(origin, expected_entries=None, *, verify_cdn=False):
@@ -1403,9 +1413,28 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
                     and row.get("linkedRentalId") not in catalog_ids for row in rechecked.values()),
             "Rechecked Apt records incomplete or rental entries counted twice")
     address_records.update(rechecked)
+    parcel_review = json.loads((review_dir.parent / "aptCatalogParcelAddressCoverage.json").read_text(encoding="utf-8"))
+    require(address_records.keys().isdisjoint(parcel_review)
+            and all(r.get("coordinateSource") and r["homes"] > 0 for r in parcel_review.values()),
+            "Parcel review has duplicate or unverified addresses")
+    address_records.update(parcel_review)
+    tenure = json.loads((review_dir.parent / "aptParcelTenure.json").read_text(encoding="utf-8"))
+    audit = json.loads(Path(__file__).with_name("apt_parcel_review_20261222.json").read_text(encoding="utf-8"))
+    require(len(audit) == 312 and {k for k,v in audit.items() if v["status"] == "add"} == parcel_review.keys()
+            and all(k not in by_id and k not in by_catalog for k,v in audit.items() if v["status"] != "add"),
+            "Parcel review has missing decisions or a second pin for a linked or excluded record")
+    for owner, counts in tenure.items():
+        row = by_id.get(owner) or by_catalog.get(owner)
+        homes = counts["saleHomes"] + counts["rentalHomes"]
+        require(row and row["homes"] == homes
+                and abs(row.get("details", {}).get("rentalShare", -1) - 100*counts["rentalHomes"]/homes) < 1e-8,
+                f"Incorrect ownership and rental allocation for {owner}")
+        if owner in address_records:
+            require(address_records[owner]["homes"] == counts["saleHomes"], f"Owner scope changed for {owner}")
+            address_records[owner]["homes"] = homes
     tile_ids = {key for key, row in by_catalog.items() if row.get("catalogTile")}
     market_ids = catalog_ids - tile_ids - address_records.keys()
-    require(len(tile_ids) == 5138 and len(address_records) == 213 + len(rechecked)
+    require(len(tile_ids) == 5138 and len(address_records) == 213 + len(rechecked) + len(parcel_review)
             and address_records.keys() <= catalog_ids and tile_ids.isdisjoint(address_records)
             and all(by_catalog[key].get(field) == record[field] for key, record in address_records.items()
                     for field in ("name", "homes", "address", "originalAddress", "coordinates")),

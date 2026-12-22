@@ -71,6 +71,7 @@ import addressCoverage from './aptCatalogAddressCoverage.json';
 import seoulAddressCoverage from './aptCatalogSeoulAddressCoverage.json';
 import tierAddressCoverage from './aptCatalogTierAddressCoverage.json';
 import rechecked from './aptCatalogRecheckedAddressCoverage.json';
+import parcelReview from './aptCatalogParcelAddressCoverage.json';
 import recheckedSales from './aptRecheckedSales.20261222.json';
 import { aptCatalogMarketBackfill } from './aptMarketBackfill';
 import bundangHaanReview from './aptTierBundangHaanReview.json';
@@ -234,7 +235,8 @@ export function aptCatalogMarketHistory(id:string) {
     const saved: PointMarket | undefined = Object.hasOwn(pointMarketArchive,id) ? pointMarketArchive[id] :
       Object.hasOwn(aptCatalogMarketBackfill,id) ? aptCatalogMarketBackfill[id] : undefined;
     if (!saved && (Object.hasOwn(addressCoverage,id) || Object.hasOwn(tierAddressCoverage,id) ||
-                   Object.hasOwn(seoulAddressCoverage,id) || Object.hasOwn(rechecked,id))) {
+                   Object.hasOwn(seoulAddressCoverage,id) || Object.hasOwn(rechecked,id) ||
+                   Object.hasOwn(parcelReview,id))) {
       return { rows:[] as Sale[], completeMonths:[], asks:[], officialSince:undefined, officialThrough:null, historySource:null,
         historyNote:'연결된 일반 매매 실거래가 없습니다.' };
     }

@@ -189,7 +189,8 @@ def load_catalog(ids):
         point = corrected[1] if corrected else index.get('aliasPoints', {}).get(key, point)
         sites[key] = (point, outline)
     for filename in ('aptCatalogTierAddressCoverage.json', 'aptCatalogAddressCoverage.json',
-                     'aptCatalogSeoulAddressCoverage.json', 'aptCatalogRecheckedAddressCoverage.json'):
+                     'aptCatalogSeoulAddressCoverage.json', 'aptCatalogRecheckedAddressCoverage.json',
+                     'aptCatalogParcelAddressCoverage.json'):
         path = HOUSING / filename
         if not path.exists():
             continue
@@ -269,6 +270,14 @@ def generate(args):
         boundary = compound_polygon(outline, point)
         gates = nearby_gates(boundary, gate_ids, gate_index) if boundary is not None else []
         zone_ids = sorted({zones[i] for i in zone_index.query(point, predicate='covered_by')})
+        # Deogyu 1 spans the Buheung and Jungwon zones. Both have
+        # residential buildings (201–202 and 203–204) inside the same parcel.
+        if key == 'catalog-cda64658ea53afacfe4cc049' and boundary is not None:
+            verified = {'Z000102010', 'Z000102023'}
+            intersecting = {zones[i] for i in zone_index.query(boundary, predicate='intersects')}
+            if not verified <= intersecting:
+                raise ValueError('Recheck Deogyu 1 residential catchments')
+            zone_ids = sorted(verified)
         candidates = set().union(*(eligible[z] for z in zone_ids))
         if not candidates:
             # User-approved approximation only. Do not label this as assignment.

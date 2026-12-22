@@ -1,0 +1,73 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import records from '../housing/apt-map-outlines/map-coverage-20261222.json';
+import { withAptMapCoverage } from '../housing/aptMapCoverage';
+import { aptMapAttribution, aptMapLabelPoint, aptMapReference } from '../housing/aptMapDisplay';
+import { aptMascotBoundary } from '../../apps/apt/screens/aptPinWalk';
+
+function inside([y, x]: number[], ring: number[][]) {
+  let hit = false;
+  for (let i = 1; i < ring.length; ++i) {
+    const [a,b] = ring[i-1], [c,d] = ring[i];
+    if ((a > y) !== (c > y) && x < b + (y-a)*(d-b)/(c-a)) hit = !hit;
+  }
+  return hit;
+}
+
+test('reviewed map additions preserve identity, score rows and marker coordinates', () => {
+  const totals: Record<string, number> = {};
+  for (const [id, { point, source, polygons, reference }] of Object.entries(records)) {
+    const original = { id, coordinates: point, grades: [{ label: '기존 평지 점수' }] };
+    const mapped = withAptMapCoverage(original);
+    assert.equal(mapped.coordinates, point, id);
+    assert.equal(mapped.grades, original.grades, id);
+    assert.deepEqual(Object.keys(original), ['id', 'coordinates', 'grades']);
+    assert.equal(aptMapLabelPoint(mapped), undefined, id);
+    assert.equal(aptMapAttribution(mapped).href, reference, id);
+    totals[source] = (totals[source] || 0) + 1;
+    for (const part of polygons) for (const ring of part) {
+      assert.ok(ring.length >= 4, id);
+      assert.deepEqual(ring[0], ring.at(-1), id);
+      assert.ok(ring.every(([lat,lon]) => lat > 36 && lat < 39 && lon > 125 && lon < 130), id);
+    }
+    assert.ok(polygons.some(([outer,...holes]) => inside(point, outer) && !holes.some(h => inside(point,h))), id);
+    if (source === 'kras_parcel' || source === 'building_footprints') {
+      assert.ok(!('outline' in mapped) && !('outlineSource' in mapped), id);
+      assert.equal(aptMapReference(mapped)?.polygons, polygons, id);
+      assert.equal(mapped.mapReference?.source, source, id);
+      assert.equal(aptMascotBoundary(mapped.outlineSource), false, id);
+      assert.match(aptMapAttribution(mapped).label, source === 'kras_parcel' ? /필지 참고선/ : /건물 윤곽 참고선/);
+    } else {
+      assert.equal(mapped.outline, polygons, id);
+      assert.equal(mapped.outlineSource, source, id);
+      assert.equal(aptMapReference(mapped), undefined, id);
+      assert.equal(aptMascotBoundary(mapped.outlineSource), true, id);
+      assert.match(aptMapAttribution(mapped).label, /단지 경계/);
+    }
+  }
+  assert.deepEqual(totals, { osm:96, seoul_kras:30, gg_kras:29, kras_parcel:321, building_footprints:49 });
+});
+
+test('point-only tiles keep their reviewed layer on selection, and an existing site takes priority', () => {
+  const id = 'catalog-0635cd9eeac32aa889190388';
+  const row = { id, catalogTile: true, coordinates: records[id].point };
+  const mapped = withAptMapCoverage(row);
+  assert.equal(mapped.catalogTile, true);
+  assert.equal(aptMapReference(mapped)?.source, 'kras_parcel');
+  const siteId = 'catalog-11147600522aa609faa4862d';
+  const site = withAptMapCoverage({ ...row, id: siteId, coordinates: records[siteId].point });
+  assert.ok(site.outline?.length);
+  const verified = { ...row, outline: site.outline, outlineSource: 'gov24' as const };
+  assert.equal(withAptMapCoverage(verified), verified);
+  assert.equal(aptMapReference({ ...mapped, ...verified }), undefined);
+  assert.equal(withAptMapCoverage(mapped), mapped);
+});
+
+test('unreviewed identities, corrected locations and withheld shared sites have no overlay', () => {
+  for (const row of [
+    {id: 'A14207202', coordinates: [37.645, 127.018]},
+    {id: 'A14207202'},
+    {id: 'catalog-1b02db8ac0a5852855f38999', coordinates: [37.5014488, 126.9517257]},
+    {id: 'A44370903', coordinates: [37.26,127.03]},
+  ]) assert.equal(withAptMapCoverage(row), row);
+});

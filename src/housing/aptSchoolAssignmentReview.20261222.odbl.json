@@ -1,0 +1,737 @@
+{
+  "reviewedOn": "2026-12-22",
+  "sources": {
+    "zoneEdition": "2026-09-20",
+    "schoolEdition": "2026-10-01",
+    "zones": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2966&atchFileId=FILE_000000100002996&fileSn=0",
+    "links": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2961&atchFileId=FILE_000000100002991&fileSn=0",
+    "schools": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0",
+    "osm": "https://download.geofabrik.de/asia/south-korea/south-korea-261220.osm.pbf",
+    "attribution": "© OpenStreetMap contributors · ODbL-1.0",
+    "projection": "EPSG:5186",
+    "zonePage": "https://www.data.go.kr/data/15159265/fileData.do",
+    "stationSource": "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32"
+  },
+  "rows": {
+    "A10019966": {
+      "name": "반포래미안트리니원",
+      "address": "서울특별시 서초구 신반포로 20",
+      "originalSchool": "서울서래초등학교",
+      "status": "confirmed",
+      "academicYear": 2026,
+      "publishedOn": "2026-08-13",
+      "noticeNumber": "제2026-203호",
+      "effectiveOn": "2026-09-01",
+      "reason": "강남서초교육지원청 제2026-203호. 반포본동 1~7통 반포래미안트리니원은 서울반포초 재개교 전까지만 서울서래초 임시 통학구역이며 재개교 시 서울반포초 통학구역. NEIS 2026년 2학기 개학일 9월 1일과 이후 운영 자료를 대조.",
+      "sources": [
+        "https://gnscedu.sen.go.kr/CMS/openedu/openedu02/openedu0201/1358269_3667.html",
+        "https://gnscedu.sen.go.kr/CMS/openedu/openedu02/openedu0201/__icsFiles/afieldfile/2026/08/13/%EB%B0%98%ED%8F%AC3%EC%A3%BC%EA%B5%AC(%EB%B0%98%ED%8F%AC%EB%9E%98%EB%AF%B8%EC%95%88%ED%8A%B8%EB%A6%AC%EB%8B%88%EC%9B%90%EC%95%84%ED%8C%8C%ED%8A%B8)%20%EC%9E%84%EC%8B%9C%ED%86%B5%ED%95%99%EA%B5%AC%EC%97%AD%20%EC%84%A4%EC%A0%95%20%EA%B2%B0%EC%A0%95%20%EA%B3%B5%EA%B3%A0%EB%AC%B8.pdf",
+        "https://falette.org/school/seoul/seochogu/7091386/",
+        "https://www.shinailbo.co.kr/news/articleView.html?idxno=2142719",
+        "https://www.seocho.go.kr/site/seocho/ex/bbs/View.do?bcIdx=410951&cbIdx=61",
+        "https://topreach.co.kr/school/elementary/7091386/"
+      ],
+      "schools": [
+        {
+          "name": "서울반포초등학교",
+          "neisCode": "7091386",
+          "metres": 32.753,
+          "method": "boundary",
+          "source": "https://www.openstreetmap.org/way/412391603"
+        }
+      ]
+    },
+    "A10026603": {
+      "name": "수원 호매실벨섬시티 14단지",
+      "address": "경기도 수원시 권선구 호매실로218번길 22",
+      "originalSchool": "호매실초등학교",
+      "status": "directional",
+      "academicYear": 2027,
+      "publishedOn": "2026-11-06",
+      "noticeNumber": "게시물 599484",
+      "reason": "통학구역일람표 3386~3398, 7022~7034행. 호매실동 1380 벨섬시티 1401~1413동. 수원금호초에서 호매실초로 일방향 공동통학구역.",
+      "sources": [
+        "https://www.goesw.kr/goesw/na/ntt/selectNttInfo.do?bbsId=11021&mi=18851&nttSn=599484",
+        "https://www.goesw.kr/upload/goesw/na/bbs_11021/2026/12/450d404b-9b90-432b-8cb3-8d61d5c2986c.xlsx"
+      ],
+      "schools": [
+        {
+          "name": "수원금호초등학교",
+          "schoolId": "B000024053",
+          "metres": 319.794,
+          "method": "boundary",
+          "source": "https://www.openstreetmap.org/way/468020720"
+        },
+        {
+          "name": "호매실초등학교",
+          "schoolId": "B000003665",
+          "metres": 357.45,
+          "method": "boundary",
+          "source": "https://www.openstreetmap.org/way/302050399"
+        }
+      ]
+    },
+    "A10028092": {
+      "name": "호매실마을13단지",
+      "address": "경기도 수원시 권선구 호매실로218번길 111",
+      "originalSchool": "수원금호초등학교",
+      "status": "directional",
+      "academicYear": 2027,
+      "publishedOn": "2026-11-06",
+      "noticeNumber": "게시물 599484",
+      "reason": "통학구역일람표 3371~3385, 7006~7020행. 호매실동 1371 호매실마을13단지 1301~1315동. 수원금호초에서 호매실초로 일방향 공동통학구역.",
+      "sources": [
+        "https://www.goesw.kr/goesw/na/ntt/selectNttInfo.do?bbsId=11021&mi=18851&nttSn=599484",
+        "https://www.goesw.kr/upload/goesw/na/bbs_11021/2026/12/450d404b-9b90-432b-8cb3-8d61d5c2986c.xlsx"
+      ],
+      "schools": [
+        {
+          "name": "수원금호초등학교",
+          "schoolId": "B000024053",
+          "metres": 294.652,
+          "method": "boundary",
+          "source": "https://www.openstreetmap.org/way/468020720"
+        },
+        {
+          "name": "호매실초등학교",
+          "schoolId": "B000003665",
+          "metres": 118.729,
+          "method": "boundary",
+          "source": "https://www.openstreetmap.org/way/302050399"
+        }
+      ]
+    },
+    "A10024589": {
+      "name": "시흥장현LH17단지",
+      "address": "경기도 시흥시 인선길 39",
+      "originalSchool": "장곡초등학교",
+      "status": "confirmed",
+      "academicYear": 2027,
+      "publishedOn": "2026-11-18",
+      "noticeNumber": "게시물 540463",
+      "reason": "시흥시 규칙 제1081호 별표2 장곡동 16~18통에 시흥장현LH17단지 1701~1705동 명시. 통학구역표 43번 장곡동 13~18통 장곡초.",
+      "sources": [
+        "https://www.goesh.kr/goesh/na/ntt/selectNttInfo.do?bbsId=5531&mi=9037&nttSn=540463",
+        "https://www.goesh.kr/upload/goesh/na/bbs_5531/2026/11/f474f76e-89cc-4309-9b1f-b8f6704bac48.pdf",
+        "https://www.law.go.kr/LSW/flDownload.do?gubun=ELIS&flSeq=167441785"
+      ],
+      "schools": [
+        {
+          "name": "장곡초등학교",
+          "schoolId": "B000004103",
+          "metres": 370.48,
+          "method": "boundary",
+          "source": "https://www.openstreetmap.org/way/475618368"
+        }
+      ]
+    },
+    "A10020544": {
+      "name": "힐스테이트초월역",
+      "address": "경기도 광주시 초월읍 쌍동리 401-,경기도 광주시 초월읍 쌍동리 402-",
+      "originalSchool": "도곡초등학교",
+      "status": "confirmed",
+      "academicYear": 2027,
+      "publishedOn": "2026-11-30",
+      "noticeNumber": "게시물 1237203",
+      "reason": "(광주) 통학구역 140~150행 도곡초 구간 중 150행 초월읍 쌍동9리 힐스테이트초월역.",
+      "sources": [
+        "https://www.goegh.kr/opo-e/na/ntt/selectNttInfo.do?bbsId=133&mi=221&nttSn=1237203",
+        "https://www.goegh.kr/upload/opo-e/na/bbs_133/2026/11/2f77cc62-6464-4680-8dba-86bf47843d43.xlsx"
+      ],
+      "schools": [
+        {
+          "name": "도곡초등학교",
+          "schoolId": "B000004289",
+          "metres": 277.158,
+          "method": "boundary",
+          "source": "https://www.openstreetmap.org/way/778283300"
+        }
+      ]
+    },
+    "A10022654": {
+      "name": "양주옥정A-25BL 아파트",
+      "address": "경기도 양주시 회천로 200",
+      "originalSchool": "천보초등학교",
+      "status": "confirmed",
+      "academicYear": 2027,
+      "publishedOn": "2026-11-19",
+      "noticeNumber": "제2026-221호",
+      "reason": "2027학년도 355~356행. 옥정1동 옥정27·28통 양주옥정LH25단지 2501~2508동.",
+      "sources": [
+        "https://www.goedy.kr/goedy/na/ntt/selectNttInfo.do?bbsId=10209&mi=10288&nttSn=1691041",
+        "https://www.goedy.kr/upload/goedy/na/bbs_10209/2026/11/748129a3-d2c0-4a29-aacc-a29f6d9f8121.xlsx",
+        "https://dorojuso.kr/4163011400108860000000004/경기도-양주시-회천로-200-옥정동-옥정25단지"
+      ],
+      "schools": [
+        {
+          "name": "천보초등학교",
+          "schoolId": "B000027079",
+          "metres": 620.904,
+          "method": "center-boundary",
+          "source": "https://www.openstreetmap.org/way/1546449522"
+        }
+      ]
+    },
+    "A10022817": {
+      "name": "제일풍경채 옥정",
+      "address": "경기도 양주시 옥정동로2길 20",
+      "originalSchool": "옥빛초등학교",
+      "status": "confirmed",
+      "academicYear": 2027,
+      "publishedOn": "2026-11-19",
+      "noticeNumber": "제2026-221호",
+      "reason": "2027학년도 272~273행 옥정2동 옥정31·32통 양주옥정제일풍경채 A-19(2)BL 301~316동.",
+      "sources": [
+        "https://www.goedy.kr/goedy/na/ntt/selectNttInfo.do?bbsId=10209&mi=10288&nttSn=1691041",
+        "https://www.goedy.kr/upload/goedy/na/bbs_10209/2026/11/748129a3-d2c0-4a29-aacc-a29f6d9f8121.xlsx",
+        "https://dorojuso.kr/4163011400110960000000012/경기도-양주시-옥정동로2길-20-옥정동-제일풍경채-옥정"
+      ],
+      "schools": [
+        {
+          "name": "옥빛초등학교",
+          "schoolId": "B000027083",
+          "metres": 60.438,
+          "method": "boundary",
+          "source": "https://www.openstreetmap.org/way/876493876"
+        }
+      ]
+    },
+    "A10023519": {
+      "name": "디에트르 프레스티지 아파트",
+      "address": "경기도 양주시 옥정로7길 34",
+      "originalSchool": "천보초등학교",
+      "status": "confirmed",
+      "academicYear": 2027,
+      "publishedOn": "2026-11-19",
+      "noticeNumber": "제2026-221호",
+      "reason": "2027학년도 350~352행 옥정1동 옥정15~17통 대방2차 양주옥정디에트르프레스티지 201~215동.",
+      "sources": [
+        "https://www.goedy.kr/goedy/na/ntt/selectNttInfo.do?bbsId=10209&mi=10288&nttSn=1691041",
+        "https://www.goedy.kr/upload/goedy/na/bbs_10209/2026/11/748129a3-d2c0-4a29-aacc-a29f6d9f8121.xlsx"
+      ],
+      "schools": [
+        {
+          "name": "천보초등학교",
+          "schoolId": "B000027079",
+          "metres": 20.589,
+          "method": "boundary",
+          "source": "https://www.openstreetmap.org/way/1546449522"
+        }
+      ]
+    },
+    "catalog-a9acbd7896c008a2a0dd54bf": {
+      "name": "프레스티어자이",
+      "address": "경기도 과천시 별양동 7번지 일원",
+      "originalSchool": "문원초등학교",
+      "status": "current_zone",
+      "publishedOn": "2026-11-17",
+      "noticeNumber": "게시물 1338868",
+      "zoneId": "Z000101953",
+      "reason": "과천 관할구역표 263~312행 별양동 7번지 종전 주공아파트 401~410동 문원초. 재건축 전 명칭과 동 번호이므로 입주 시점의 최종 배정으로 단정할 수 없음. 2026-09-20 KOIES Z000101953 내부에 단지 면적 100% 포함. 통학구역 학교 1곳.",
+      "sources": [
+        "https://www.goeay.kr/goeay/na/ntt/selectNttInfo.do?bbsId=5143&mi=10173&nttSn=1338868",
+        "https://www.goeay.kr/upload/goeay/na/bbs_5143/2026/11/677d5c49-776c-432b-b7b7-c398bec0bd4c.xlsx",
+        "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2966&atchFileId=FILE_000000100002996&fileSn=0",
+        "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2961&atchFileId=FILE_000000100002991&fileSn=0",
+        "https://www.jbdoctor.com/r/3895"
+      ],
+      "schools": [
+        {
+          "name": "문원초등학교",
+          "schoolId": "B000003879",
+          "metres": 83.981,
+          "method": "boundary",
+          "source": "https://www.openstreetmap.org/way/382451316"
+        }
+      ],
+      "plan": "분양 배치도",
+      "planSource": "https://xi.co.kr/prestier-xi/view?cmsMenuSeq=24330",
+      "station": {
+        "name": "정부과천청사",
+        "metres": 172.310509,
+        "line": "I4103",
+        "code": "1454",
+        "origin": [
+          37.42654825,
+          126.99392173
+        ],
+        "destination": [
+          37.426722,
+          126.9905044
+        ],
+        "exit": "2",
+        "source": "https://www.openstreetmap.org/node/3403176422/history/4"
+      }
+    },
+    "catalog-3eb342de667d836b8744596a": {
+      "name": "성동자이리버뷰 (청계리버뷰자이)",
+      "address": "서울특별시 성동구 용답동 108-1번지 일원",
+      "originalSchool": "서울용답초등학교",
+      "status": "current_zone",
+      "zoneId": "Z000100511",
+      "reason": "청계리버뷰자이 입주자모집공고 51쪽. 초등학생은 용답초에 배치 예정. 배정방법 변경 가능 문구 있음. 2026-09-20 KOIES Z000100511 내부에 단지 면적 100% 포함. 통학구역 학교 1곳.",
+      "sources": [
+        "https://daddy-review.co.kr/pblanc_doc/2023000532.pdf#page=51",
+        "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2966&atchFileId=FILE_000000100002996&fileSn=0",
+        "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2961&atchFileId=FILE_000000100002991&fileSn=0"
+      ],
+      "schools": [
+        {
+          "name": "서울용답초등학교",
+          "schoolId": "B000002362",
+          "metres": 567.65,
+          "method": "school-point",
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        }
+      ],
+      "plan": "고시 도면",
+      "planSource": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=645995",
+      "station": {
+        "name": "답십리",
+        "metres": 68.580501,
+        "line": "S1105",
+        "code": "0542",
+        "origin": [
+          37.56726,
+          127.050282
+        ],
+        "destination": [
+          37.5674802,
+          127.0512806
+        ],
+        "exit": "8",
+        "source": "https://www.openstreetmap.org/node/3402983947/history/4"
+      }
+    },
+    "catalog-bde5c45ffdb48a64cb76012e": {
+      "name": "동탄2 LH40단지",
+      "address": "경기도 화성동탄구 신동 818",
+      "originalSchool": "화성바른초등학교",
+      "status": "confirmed",
+      "academicYear": 2027,
+      "publishedOn": "2026-11-24",
+      "noticeNumber": "제2026-494호",
+      "reason": "대비표 180행 신3통 A57-1블록 행복주택. 화성신동초 임시배치는 2026년 9월 개교 전까지. 신동 818 LH40단지의 A57-1BL 표기 대조.",
+      "sources": [
+        "https://www.goehs.kr/goehs/na/ntt/selectNttInfo.do?bbsId=9826&mi=21960&nttSn=1328744",
+        "https://www.goehs.kr/upload/goehs/ba/2026/11/da42ef33-9cb5-48b7-b43b-b959b59e220f.xlsx",
+        "https://aptsonpoom.com/danji/A10023757",
+        "https://www.goehs.kr/daor-e/main.do",
+        "https://school.koreacharts.com/timetable/C007679540/20261221.html"
+      ],
+      "schools": [
+        {
+          "name": "다올초등학교",
+          "neisCode": "7679540",
+          "metres": 216.358,
+          "method": "boundary",
+          "source": "https://www.openstreetmap.org/way/1563530840"
+        }
+      ]
+    },
+    "catalog-fd0f24b0d1555133006f3e7f": {
+      "name": "동탄 금강펜테리움7차 센트럴파크",
+      "address": "경기도 화성동탄구 신동 820",
+      "originalSchool": "화성바른초등학교",
+      "status": "confirmed",
+      "academicYear": 2027,
+      "publishedOn": "2026-11-24",
+      "noticeNumber": "제2026-494호",
+      "reason": "대비표 182행 신 A57-2블록 금강펜테리움7차 센트럴파크. 1683행 화성바른초 임시배치 삭제.",
+      "sources": [
+        "https://www.goehs.kr/goehs/na/ntt/selectNttInfo.do?bbsId=9826&mi=21960&nttSn=1328744",
+        "https://www.goehs.kr/upload/goehs/ba/2026/11/da42ef33-9cb5-48b7-b43b-b959b59e220f.xlsx",
+        "https://www.goehs.kr/daor-e/main.do",
+        "https://school.koreacharts.com/timetable/C007679540/20261221.html"
+      ],
+      "schools": [
+        {
+          "name": "다올초등학교",
+          "neisCode": "7679540",
+          "metres": 274.599,
+          "method": "boundary",
+          "source": "https://www.openstreetmap.org/way/1563530840"
+        }
+      ]
+    },
+    "catalog-875a56781a977adeaac6892d": {
+      "name": "광교원천 행복주택아파트",
+      "address": "경기도 수원영통구 원천동 559",
+      "originalSchool": "신풍초등학교",
+      "status": "confirmed",
+      "academicYear": 2027,
+      "publishedOn": "2026-11-06",
+      "noticeNumber": "게시물 599484",
+      "reason": "통학구역일람표 4335행 원천동 6통 2반 559 광교원천행복주택 101·102동.",
+      "sources": [
+        "https://www.goesw.kr/goesw/na/ntt/selectNttInfo.do?bbsId=11021&mi=18851&nttSn=599484",
+        "https://www.goesw.kr/upload/goesw/na/bbs_11021/2026/12/450d404b-9b90-432b-8cb3-8d61d5c2986c.xlsx"
+      ],
+      "schools": [
+        {
+          "name": "신풍초등학교",
+          "schoolId": "B000024045",
+          "metres": 495.879,
+          "method": "boundary",
+          "source": "https://www.openstreetmap.org/way/397619100"
+        }
+      ]
+    },
+    "catalog-9e373b5cac3d97fb99846b11": {
+      "name": "경기행복주택 2차 (수원광교 공공실버)",
+      "address": "경기도 수원영통구 원천동 565",
+      "originalSchool": "신풍초등학교",
+      "status": "confirmed",
+      "academicYear": 2027,
+      "publishedOn": "2026-11-06",
+      "noticeNumber": "게시물 599484",
+      "reason": "통학구역일람표 4334행 원천동 6통 1반 565 광교공공실버주택.",
+      "sources": [
+        "https://www.goesw.kr/goesw/na/ntt/selectNttInfo.do?bbsId=11021&mi=18851&nttSn=599484",
+        "https://www.goesw.kr/upload/goesw/na/bbs_11021/2026/12/450d404b-9b90-432b-8cb3-8d61d5c2986c.xlsx"
+      ],
+      "schools": [
+        {
+          "name": "신풍초등학교",
+          "schoolId": "B000024045",
+          "metres": 622.786,
+          "method": "boundary",
+          "source": "https://www.openstreetmap.org/way/397619100"
+        }
+      ]
+    },
+    "catalog-aa3f24e82b7aecdf11de14cd": {
+      "name": "힐스테이트광교중앙역퍼스트",
+      "address": "경기도 수원영통구 이의동 1333",
+      "originalSchool": "신풍초등학교",
+      "status": "temporary",
+      "academicYear": 2027,
+      "publishedOn": "2026-11-06",
+      "noticeNumber": "게시물 599484",
+      "reason": "통학구역일람표 2213~2214행 이의동 1333 광교1동 47통 4·5반 101~104동. (가칭)이의8초·중 개교 전까지 산의초 임시 통학구역.",
+      "sources": [
+        "https://www.goesw.kr/goesw/na/ntt/selectNttInfo.do?bbsId=11021&mi=18851&nttSn=599484",
+        "https://www.goesw.kr/upload/goesw/na/bbs_11021/2026/12/450d404b-9b90-432b-8cb3-8d61d5c2986c.xlsx"
+      ],
+      "schools": [
+        {
+          "name": "산의초등학교",
+          "schoolId": "B000003683",
+          "metres": 367.879,
+          "method": "boundary",
+          "source": "https://www.openstreetmap.org/way/363003770"
+        }
+      ]
+    },
+    "catalog-eabb52172aa06f302ec1cc9d": {
+      "name": "과천수자인아파트",
+      "address": "경기도 과천시 갈현동 641",
+      "originalSchool": "문원초등학교",
+      "status": "confirmed",
+      "academicYear": 2027,
+      "publishedOn": "2026-11-17",
+      "noticeNumber": "게시물 1338868",
+      "reason": "과천 관할구역표 728~729행 갈현동 641번지 과천 한양수자인 101~104동.",
+      "sources": [
+        "https://www.goeay.kr/goeay/na/ntt/selectNttInfo.do?bbsId=5143&mi=10173&nttSn=1338868",
+        "https://www.goeay.kr/upload/goeay/na/bbs_5143/2026/11/677d5c49-776c-432b-b7b7-c398bec0bd4c.xlsx"
+      ],
+      "schools": [
+        {
+          "name": "문원초등학교",
+          "schoolId": "B000003879",
+          "metres": 518.527,
+          "method": "boundary",
+          "source": "https://www.openstreetmap.org/way/382451316"
+        }
+      ]
+    },
+    "catalog-1a47d8f81060ac372da2bf7f": {
+      "name": "원종휴튼4단지",
+      "address": "경기도 부천오정구 원종동 118-1",
+      "originalSchool": "부천대명초등학교",
+      "status": "confirmed",
+      "academicYear": 2027,
+      "publishedOn": "2026-11-26",
+      "noticeNumber": "게시물 1242369",
+      "reason": "부천시 통·반 관할표 원종1동 22통 5~8반 원종동 118-1 A1블록. LH 공고에서 원종휴튼 4단지로 확인. 통학구역 117행 원종1동 21~22통은 부천원일초.",
+      "sources": [
+        "https://www.goebc.kr/goebc/na/ntt/selectNttInfo.do?bbsId=6318&mi=11065&nttSn=1242369",
+        "https://www.goebc.kr/upload/goebc/na/bbs_6318/2026/11/4d44acbe-012c-4f73-9904-f172e78f7fa0.xlsx",
+        "https://www.goebc.kr/upload/goebc/na/bbs_6318/2026/11/701a5274-2ad5-4dcb-b44f-afdb84afcb5e.hwp",
+        "https://m.myhome.go.kr/hws/portal/sch/selectRsdtRcritNtcDetailView.do?pblancId=20118"
+      ],
+      "schools": [
+        {
+          "name": "부천원일초등학교",
+          "schoolId": "B000003816",
+          "metres": 362.46,
+          "method": "school-point",
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        }
+      ]
+    },
+    "catalog-40da39d7e4e3dfd1def65ccb": {
+      "name": "원종휴튼3단지",
+      "address": "경기도 부천오정구 원종동 105-4",
+      "originalSchool": "부천원일초등학교",
+      "status": "confirmed",
+      "academicYear": 2027,
+      "publishedOn": "2026-11-26",
+      "noticeNumber": "게시물 1242369",
+      "reason": "부천시 통·반 관할표 원종1동 1통 9~10반 원종동 105-4 C1블록. LH 공고 원종휴튼 3단지. 통학구역 117행 원종1동 1~2통은 부천원일초.",
+      "sources": [
+        "https://www.goebc.kr/goebc/na/ntt/selectNttInfo.do?bbsId=6318&mi=11065&nttSn=1242369",
+        "https://www.goebc.kr/upload/goebc/na/bbs_6318/2026/11/4d44acbe-012c-4f73-9904-f172e78f7fa0.xlsx",
+        "https://www.goebc.kr/upload/goebc/na/bbs_6318/2026/11/701a5274-2ad5-4dcb-b44f-afdb84afcb5e.hwp",
+        "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancInfo.do?aisTpCd=10&ccrCnntSysDsCd=03&mi=1026&panId=2015122300020276&uppAisTpCd=06"
+      ],
+      "schools": [
+        {
+          "name": "부천원일초등학교",
+          "schoolId": "B000003816",
+          "metres": 106.953,
+          "method": "school-point",
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        }
+      ]
+    },
+    "catalog-fe9f0d0a4322b08b85cac1a9": {
+      "name": "포레나 당산",
+      "address": "서울특별시 영등포구 당산동2가 165",
+      "originalSchool": "서울문래초등학교",
+      "status": "hold",
+      "reason": "KOIES 단지 기준점이 통학구역 밖. 단지 경계 일부만 당중초 학구와 중첩. 문래초와 당중초 중 배정교를 확정하기 어려움.",
+      "sources": [
+        "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2966&atchFileId=FILE_000000100002996&fileSn=0",
+        "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2961&atchFileId=FILE_000000100002991&fileSn=0",
+        "https://map.seoul.go.kr/smgis2/short/6OIN3"
+      ],
+      "schools": [
+        {
+          "name": "서울문래초등학교",
+          "schoolId": "B000002009",
+          "metres": 317.652,
+          "method": "boundary",
+          "source": "https://www.openstreetmap.org/way/276919985"
+        }
+      ]
+    },
+    "catalog-5f09c498ffedd653e9f81f96": {
+      "name": "나보나시티",
+      "address": "경기도 시흥시 월곶동 991-28",
+      "originalSchool": "시흥월곶초등학교",
+      "status": "confirmed",
+      "academicYear": 2027,
+      "publishedOn": "2026-11-18",
+      "noticeNumber": "게시물 540463",
+      "reason": "시흥시 규칙 제1081호 별표2 월곶동 991은 17통 1반. 통학구역표 31번 월곶동 17통 1반 시흥월곶초.",
+      "sources": [
+        "https://www.goesh.kr/goesh/na/ntt/selectNttInfo.do?bbsId=5531&mi=9037&nttSn=540463",
+        "https://www.goesh.kr/upload/goesh/na/bbs_5531/2026/11/f474f76e-89cc-4309-9b1f-b8f6704bac48.pdf",
+        "https://www.law.go.kr/LSW/flDownload.do?gubun=ELIS&flSeq=167441785"
+      ],
+      "schools": [
+        {
+          "name": "시흥월곶초등학교",
+          "schoolId": "B000004081",
+          "metres": 347.128,
+          "method": "boundary",
+          "source": "https://www.openstreetmap.org/way/300728888"
+        }
+      ]
+    },
+    "catalog-3fafe104022907451197cf07": {
+      "name": "천왕연지마을1단지 아파트",
+      "address": "서울특별시 구로구 오류로 36-13",
+      "originalSchool": "서울오류남초등학교",
+      "status": "hold",
+      "reason": "단지 기준점이 오류남초 통학구역 외부 10.7m. 주소와 통학구역 연결 미확인.",
+      "sources": [
+        "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2966&atchFileId=FILE_000000100002996&fileSn=0",
+        "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2961&atchFileId=FILE_000000100002991&fileSn=0",
+        "https://map.seoul.go.kr/smgis2/short/6OIN3",
+        "https://www.guro.go.kr/bbs/selectBbsNttView.do?bbsNo=662&key=3477&nttNo=56372&pageIndex=653&pageUnit=10"
+      ],
+      "schools": [
+        {
+          "name": "서울오류남초등학교",
+          "schoolId": "B000001975",
+          "metres": 203.913,
+          "method": "center-boundary",
+          "source": "https://www.openstreetmap.org/way/704779528"
+        }
+      ]
+    },
+    "catalog-47a10a3dad625330410dae29": {
+      "name": "월곶 알파시티",
+      "address": "경기도 시흥시 월곶동 992-5",
+      "originalSchool": "월포초등학교",
+      "status": "confirmed",
+      "academicYear": 2027,
+      "publishedOn": "2026-11-18",
+      "noticeNumber": "게시물 540463",
+      "reason": "시흥시 규칙 제1081호 별표2 월곶동 992~993은 17통 2반. 통학구역표 40번 월곶동 17통 2~4반 월포초.",
+      "sources": [
+        "https://www.goesh.kr/goesh/na/ntt/selectNttInfo.do?bbsId=5531&mi=9037&nttSn=540463",
+        "https://www.goesh.kr/upload/goesh/na/bbs_5531/2026/11/f474f76e-89cc-4309-9b1f-b8f6704bac48.pdf",
+        "https://www.law.go.kr/LSW/flDownload.do?gubun=ELIS&flSeq=167441785"
+      ],
+      "schools": [
+        {
+          "name": "월포초등학교",
+          "schoolId": "B000004098",
+          "metres": 301.726,
+          "method": "center-point",
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        }
+      ]
+    },
+    "catalog-60588b2d10debd9945ca538d": {
+      "name": "수원광교 행복주택",
+      "address": "경기도 수원시 영통구 이의동 1284",
+      "originalSchool": "우만초등학교",
+      "status": "confirmed",
+      "academicYear": 2027,
+      "publishedOn": "2026-11-06",
+      "noticeNumber": "게시물 599484",
+      "reason": "통학구역일람표 5157~5158행 이의동 1284 광교1동 44통 2·3반 수원광교행복주택 101·102동.",
+      "sources": [
+        "https://www.goesw.kr/goesw/na/ntt/selectNttInfo.do?bbsId=11021&mi=18851&nttSn=599484",
+        "https://www.goesw.kr/upload/goesw/na/bbs_11021/2026/12/450d404b-9b90-432b-8cb3-8d61d5c2986c.xlsx"
+      ],
+      "schools": [
+        {
+          "name": "우만초등학교",
+          "schoolId": "B000003674",
+          "metres": 482.609,
+          "method": "center-boundary",
+          "source": "https://www.openstreetmap.org/way/469326693"
+        }
+      ]
+    },
+    "catalog-ca533808ee1025cfd1a77cca": {
+      "name": "청덕마을광도와이드빌",
+      "address": "경기도 용인시 기흥구 청덕동 482",
+      "originalSchool": "중일초등학교",
+      "status": "joint",
+      "academicYear": 2027,
+      "publishedOn": "2026-11-26",
+      "noticeNumber": "게시물 1586334",
+      "reason": "2027학년도 통학구역 67·112행 청덕3통 광도와이드빌은 중일초와 언동초 양방향 공동학구.",
+      "sources": [
+        "https://www.goeyi.kr/goeyi/na/ntt/selectNttInfo.do?bbsId=12212&mi=20156&nttSn=1586334",
+        "https://www.goeyi.kr/upload/goeyi/na/bbs_12212/2026/11/df22f076-d957-456a-9565-6168b6a40800.xlsx"
+      ],
+      "schools": [
+        {
+          "name": "중일초등학교",
+          "schoolId": "B000025541",
+          "metres": 171.825,
+          "method": "school-point",
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        },
+        {
+          "name": "언동초등학교",
+          "schoolId": "B000003940",
+          "metres": 1267.273,
+          "method": "boundary",
+          "source": "https://www.openstreetmap.org/way/455885076"
+        }
+      ]
+    },
+    "catalog-efb590c71a1aec1331b19865": {
+      "name": "원종휴튼5단지아파트",
+      "address": "경기도 부천시 오정구 원종동 107-4",
+      "originalSchool": "부천원일초등학교",
+      "status": "confirmed",
+      "academicYear": 2027,
+      "publishedOn": "2026-11-26",
+      "noticeNumber": "게시물 1242369",
+      "reason": "부천시 통·반 관할표 원종1동 22통 1~4반 원종 A2블록. 관할표 지번 107-1과 현행 107-4가 달라 LH 공고의 A2블록 원종휴튼 5단지와 대조. 통학구역 117행 원종1동 21~22통은 부천원일초.",
+      "sources": [
+        "https://www.goebc.kr/goebc/na/ntt/selectNttInfo.do?bbsId=6318&mi=11065&nttSn=1242369",
+        "https://www.goebc.kr/upload/goebc/na/bbs_6318/2026/11/4d44acbe-012c-4f73-9904-f172e78f7fa0.xlsx",
+        "https://www.goebc.kr/upload/goebc/na/bbs_6318/2026/11/701a5274-2ad5-4dcb-b44f-afdb84afcb5e.hwp",
+        "https://www.myhome.go.kr/hws/portal/sch/selectRsdtRcritNtcDetailView.do?pblancId=19739",
+        "https://platformdodam.com/children-play-facilities/84991"
+      ],
+      "schools": [
+        {
+          "name": "부천원일초등학교",
+          "schoolId": "B000003816",
+          "metres": 223.86,
+          "method": "school-point",
+          "source": "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"
+        }
+      ]
+    },
+    "catalog-efbd8577b8b5d5b382261aab": {
+      "name": "제일풍경채 퍼스티어",
+      "address": "경기도 화성시 동탄구 신동 874",
+      "originalSchool": "화성바른초등학교",
+      "status": "confirmed",
+      "academicYear": 2027,
+      "publishedOn": "2026-11-24",
+      "noticeNumber": "제2026-494호",
+      "reason": "대비표 177행 동탄9동 신10통 A-60블록 제일풍경채퍼스티어. 화성신동초 임시배치 종료.",
+      "sources": [
+        "https://www.goehs.kr/goehs/na/ntt/selectNttInfo.do?bbsId=9826&mi=21960&nttSn=1328744",
+        "https://www.goehs.kr/upload/goehs/ba/2026/11/da42ef33-9cb5-48b7-b43b-b959b59e220f.xlsx",
+        "https://www.goehs.kr/daor-e/main.do",
+        "https://school.koreacharts.com/timetable/C007679540/20261221.html"
+      ],
+      "schools": [
+        {
+          "name": "다올초등학교",
+          "neisCode": "7679540",
+          "metres": 19.286,
+          "method": "boundary",
+          "source": "https://www.openstreetmap.org/way/1563530840"
+        }
+      ]
+    },
+    "catalog-caa36693356c09c5a3e04540": {
+      "name": "어바니엘가산",
+      "address": "서울특별시 금천구 가산동 775",
+      "originalSchool": "서울영일초등학교",
+      "status": "hold",
+      "reason": "단지 기준점이 영일초 통학구역 밖. 구로구·금천구 경계 인근이라 가까운 학교로 배정 단정 불가.",
+      "sources": [
+        "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2966&atchFileId=FILE_000000100002996&fileSn=0",
+        "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2961&atchFileId=FILE_000000100002991&fileSn=0",
+        "https://map.seoul.go.kr/smgis2/short/6OIN3"
+      ],
+      "schools": [
+        {
+          "name": "서울영일초등학교",
+          "schoolId": "B000001953",
+          "metres": 229.491,
+          "method": "center-boundary",
+          "source": "https://www.openstreetmap.org/way/439983145"
+        }
+      ]
+    },
+    "catalog-d1f98535f1cd4d358212d4a8": {
+      "name": "양재동청년주택호반써밋",
+      "address": "서울특별시 서초구 양재동 27",
+      "originalSchool": "서울언주초등학교",
+      "status": "hold",
+      "reason": "양재초와 언주초 학구 경계 바깥의 기준점. 단지 기준점이 두 통학구역에 모두 포함되지 않음.",
+      "sources": [
+        "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2966&atchFileId=FILE_000000100002996&fileSn=0",
+        "https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2961&atchFileId=FILE_000000100002991&fileSn=0",
+        "https://map.seoul.go.kr/smgis2/short/6OIN3"
+      ],
+      "schools": [
+        {
+          "name": "서울언주초등학교",
+          "schoolId": "B000002282",
+          "metres": 562.218,
+          "method": "center-boundary",
+          "source": "https://www.openstreetmap.org/way/354317813"
+        }
+      ]
+    }
+  }
+}

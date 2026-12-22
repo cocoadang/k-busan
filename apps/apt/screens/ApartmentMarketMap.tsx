@@ -11,7 +11,8 @@ import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from '
 import L from 'leaflet';
 import { X } from 'lucide-react';
 import { AptKakaoMap, loadAptKakaoMaps } from './AptKakaoMap';
-import { aptOutlineLabelPoint, isAptReferenceOutline, aptProjectAreaColor, outlineAttribution, loadAptComplexOutline, type AptOutline, type AptOutlineSource } from '../../../src/housing/aptComplexOutline';
+import { aptMapAttribution, aptMapLabelPoint, aptMapReference } from '../../../src/housing/aptMapDisplay';
+import { isAptReferenceOutline, aptProjectAreaColor, loadAptComplexOutline, type AptOutline, type AptOutlineSource } from '../../../src/housing/aptComplexOutline';
 import { fetchAptCatalogFacts, type AptCatalogFacts } from '../../../src/housing/aptCatalogFacts';
 import { fetchCatalogAptHexAccess, type AptHexAccess } from '../../../src/housing/aptHexAccess';
 import { aptReviewedConstruction, hasAptReviewedConstruction } from '../../../src/housing/aptReviewedConstruction';
@@ -94,7 +95,7 @@ function ComplexMap({ complexes, selected, onSelect, peaks, preserveViewport, on
       if (!usablePoint(complex)) continue;
       const name = document.createElement('span');
       name.textContent = aptDisplayName(complex);
-      const point = aptOutlineLabelPoint(complex.outline, complex.outlineSource) ?? complex.coordinates;
+      const point = aptMapLabelPoint(complex) ?? complex.coordinates;
       const marker = L.marker(point,{icon:supplementalMarkerStyle(false,undefined,false),title:aptDisplayName(complex),keyboard:true,riseOnHover:true}).bindTooltip(name)
         .on('click', () => onSelect(complex.id,undefined,marker.getElement()?.getBoundingClientRect(),aptDisplayName(complex))).addTo(instance);
       items.set(complex.id, marker);
@@ -166,14 +167,14 @@ function ComplexMap({ complexes, selected, onSelect, peaks, preserveViewport, on
     instance.on('moveend',updateCatalog);
     const reanchor = () => {
       const active=selection.current;
-      if(active && usablePoint(active)) onMapMotion(active.id,instance.latLngToContainerPoint(aptOutlineLabelPoint(active.outline,active.outlineSource)??active.coordinates),undefined,aptLeafletMascotProjection(instance),!aptMascotZoomVisible('leaflet',instance.getZoom()));
+      if(active && usablePoint(active)) onMapMotion(active.id,instance.latLngToContainerPoint(aptMapLabelPoint(active)??active.coordinates),undefined,aptLeafletMascotProjection(instance),!aptMascotZoomVisible('leaflet',instance.getZoom()));
     };
     instance.on('movestart zoomstart',onMotionStart);
     instance.on('moveend',reanchor);
     map.current = instance;
     markers.current = items;
     const target = selection.current;
-    if (!preserveViewport && target && usablePoint(target)) instance.setView(aptOutlineLabelPoint(target.outline, target.outlineSource) ?? target.coordinates, 17, { animate: false });
+    if (!preserveViewport && target && usablePoint(target)) instance.setView(aptMapLabelPoint(target) ?? target.coordinates, 17, { animate: false });
     const resize = new ResizeObserver(() => {
       if (map.current === instance) instance.invalidateSize({ animate: false });
     });
@@ -200,17 +201,18 @@ function ComplexMap({ complexes, selected, onSelect, peaks, preserveViewport, on
     if (!selected || !usablePoint(selected)) return;
     const instance = map.current;
     if (!instance) return;
-    if (!preserveViewport) instance.setView(aptOutlineLabelPoint(selected.outline, selected.outlineSource) ?? selected.coordinates, 17, { animate: false });
+    if (!preserveViewport) instance.setView(aptMapLabelPoint(selected) ?? selected.coordinates, 17, { animate: false });
     const selectedId = selected.id;
-    if (!preserveViewport) onMapMotion(selectedId,instance.latLngToContainerPoint(aptOutlineLabelPoint(selected.outline,selected.outlineSource)??selected.coordinates),aptDisplayName(selected),undefined,!aptMascotZoomVisible('leaflet',instance.getZoom()));
+    const reference = aptMapReference(selected);
+    if (!preserveViewport) onMapMotion(selectedId,instance.latLngToContainerPoint(aptMapLabelPoint(selected)??selected.coordinates),aptDisplayName(selected),undefined,!aptMascotZoomVisible('leaflet',instance.getZoom()));
     const controller = new AbortController();
     let outline: L.Polygon | undefined;
     let projectWalk: (()=>void) | undefined;
     function showOutline(polygons: Awaited<ReturnType<typeof loadAptComplexOutline>>) {
       if (!polygons.length || controller.signal.aborted || map.current !== instance) return;
-      const interim = isAptReferenceOutline(selected?.outlineSource);
-      outline = L.polygon(polygons, { color: interim ? aptProjectAreaColor : '#1d4ed8', weight: 3, ...(interim ? { dashArray: '6 4' } : {}), fillOpacity: interim ? 0.04 : 0.10, interactive: false }).addTo(instance);
-      const middle=aptOutlineLabelPoint(polygons, cadastral.current.get(selectedId) ?? selected.outlineSource);
+      const interim = !!reference || isAptReferenceOutline(selected?.outlineSource);
+      outline = L.polygon(polygons, { color: interim ? aptProjectAreaColor : '#1d4ed8', weight: 3, ...(interim ? { dashArray: '6 4' } : {}), fillOpacity: reference ? 0 : interim ? 0.04 : 0.10, interactive: false }).addTo(instance);
+      const middle=aptMapLabelPoint(selected, polygons, cadastral.current.get(selectedId) ?? selected.outlineSource);
       const dot=markers.current.get(selectedId);
       if (middle && !preserveViewport) {
         const actual = dot ?? supplementalPins.current.get(selectedId);
@@ -225,7 +227,7 @@ function ComplexMap({ complexes, selected, onSelect, peaks, preserveViewport, on
         instance.fitBounds(outline.getBounds(), { padding: [24, 24], maxZoom: 17, animate: false });
         onMapMotion(selectedId,instance.latLngToContainerPoint(middle??selected.coordinates!),aptDisplayName(selected),undefined,!aptMascotZoomVisible('leaflet',instance.getZoom()));
       }
-      if (aptMascotBoundary(cadastral.current.get(selectedId) ?? selected.outlineSource,
+      if (!reference && aptMascotBoundary(cadastral.current.get(selectedId) ?? selected.outlineSource,
         /^A\d{8}$/.test(selectedId) && polygons===selected.outline)) {
         projectWalk=()=>onWalkOutline(selectedId,
           polygons.map(polygon=>polygon.map(ring=>ring.map(point=>instance.latLngToContainerPoint(point)))),
@@ -234,7 +236,7 @@ function ComplexMap({ complexes, selected, onSelect, peaks, preserveViewport, on
         projectWalk();
       }
     }
-    const cached = selected.outline ?? outlines.current.get(selected.id);
+    const cached = reference?.polygons ?? selected.outline ?? outlines.current.get(selected.id);
     if (cached) {
       setShowVerifiedCadastre(cadastral.current.get(selected.id));
       showOutline(cached);
@@ -258,10 +260,10 @@ function ComplexMap({ complexes, selected, onSelect, peaks, preserveViewport, on
   }, [complexes, selected, preserveViewport, onWalkOutline, previewSequence, onMapMotion]);
 
 
-  const attribution = outlineAttribution(showVerifiedCadastre ?? selected?.outlineSource, selected?.outlineReference);
+  const attribution = aptMapAttribution(selected, showVerifiedCadastre);
   return <div className="relative h-full min-w-0">
     <div ref={host} aria-label="아파트와 정비사업 지도" className="relative z-0 h-full bg-slate-100" />
-    {selected && (selected.outlineSource || showVerifiedCadastre) && <a className="absolute left-2 top-2 z-10 rounded bg-white/90 px-1 text-[10px] text-slate-700" href={attribution.href}>{attribution.label}</a>}
+    {selected && (selected.outlineSource || showVerifiedCadastre || aptMapReference(selected)) && <a className="absolute left-2 top-2 z-10 rounded bg-white/90 px-1 text-[10px] text-slate-700" href={attribution.href}>{attribution.label}</a>}
   </div>;
 }
 
@@ -524,7 +526,7 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
   const [boundTile, setBoundTile] = useState<{ row: CatalogBoundary; coordinates: [number, number] }>();
   useEffect(() => {
     const row = selectionForBoundary;
-    if (!row || row.outline?.length || !usablePoint(row) ||
+    if (!row || row.outline?.length || row.mapReference || !usablePoint(row) ||
         parcelCorrections[row.id]?.[1] === null || (!row.catalogTile && !auditedTileBoundaryIds.has(row.id)) || (shape?.[0] === row.id && shape[4].length)) return;
     let current = true;
     const coordinates = row.coordinates;
@@ -564,6 +566,7 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
   const selectedParcel = selectedId ? parcelCorrections[selectedId] : undefined;
   const catalogSelection = useMemo<Complex | undefined>(() => {
     if (tileSelection) {
+      if (tileSelection.outline?.length || tileSelection.mapReference) return tileSelection;
       const feature = shape?.[0] === tileSelection.id ? shape :
         boundTile?.row[0] === tileSelection.id ? boundTile.row : undefined;
       const outline = feature?.[4] ?? officialPoint?.[6] ?? [];
@@ -581,7 +584,7 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
     } : undefined;
   }, [selectedId, facts, shape, supplementalMapData, selectedParcel, officialPoint, tileSelection, boundTile, extraLoading]);
   const selected = useMemo(() => {
-    if (!liveSelection || liveSelection.outline?.length) return liveSelection ?? catalogSelection;
+    if (!liveSelection || liveSelection.outline?.length || liveSelection.mapReference) return liveSelection ?? catalogSelection;
     const audited = auditedTileBoundaryIds.has(liveSelection.id);
     if (parcelCorrections[liveSelection.id]?.[1] === null || (liveSelection.outline && !audited)) return liveSelection;
     if (shape?.[0] === liveSelection.id && shape[4].length) {

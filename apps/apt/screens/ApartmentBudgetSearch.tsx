@@ -2,7 +2,7 @@ import { formatAptExclusiveArea } from '../../../src/housing/aptExclusiveAreaDis
 import { Fragment, useMemo, useState, type FormEvent } from 'react';
 import { Plus } from 'lucide-react';
 import { aptDisplayRoadAddress } from '../../../src/housing/aptRoadAddress';
-import type { AptOutline, AptOutlineSource } from '../../../src/housing/aptComplexOutline';
+import type { AptMapDisplay } from '../../../src/housing/aptMapDisplay';
 import { locationGradeAxes } from '../../../src/components/ApartmentRadar';
 import { maxAptLocationScore, readAptLocationScore, type AptLocationGrade } from '../../../src/housing/aptLocationScores';
 import type { AptCatalogJointSchool2027 } from '../../../src/housing/aptCatalog2027SchoolNotice';
@@ -19,7 +19,7 @@ import { mixedTenureHouseholds, usesMixedTenureResidentialRegister } from '../..
 import { aptDisplayName } from '../../../src/housing/aptComplexNames';
 
 type Grades = AptLocationGrade[];
-export type Complex = { catalogTile?: boolean; unifiedGrades?: boolean; originalAddress?: string; catalogJointSchool2027?: AptCatalogJointSchool2027; schoolEnrollment2027?: AptSchoolEnrollmentNotice; reviewedSchoolAssignment?: AptReviewedSchoolAssignment; marketOnly?: boolean; id: string; name: string; dong: string; district: string; region: string; livingArea?: string; homes: number; address: string; roadAddress?: string; roadAddressSource?: string; roadAddressBasis?: 'verified-building'; approvalDate?: string | null; coordinates?: [number, number]; routeEntrances?: [number, number][]; outline?: AptOutline; outlineSource?: AptOutlineSource; outlineReference?: string; unitTypes?: AptUnitType[]; details?: CardDetails; grades: Grades };
+export type Complex = AptMapDisplay & { catalogTile?: boolean; unifiedGrades?: boolean; originalAddress?: string; catalogJointSchool2027?: AptCatalogJointSchool2027; schoolEnrollment2027?: AptSchoolEnrollmentNotice; reviewedSchoolAssignment?: AptReviewedSchoolAssignment; marketOnly?: boolean; id: string; name: string; dong: string; district: string; region: string; livingArea?: string; homes: number; address: string; roadAddress?: string; roadAddressSource?: string; roadAddressBasis?: 'verified-building'; approvalDate?: string | null; coordinates?: [number, number]; routeEntrances?: [number, number][]; unitTypes?: AptUnitType[]; details?: CardDetails; grades: Grades };
 export type SearchFeed = AptSearchFeed<Complex> & { revision?: string; mapSearch?: AptMapSearchFeed<Complex> };
 type TierFeed = { revision: string; tiers: AptRecommendationTiers };
 const pageSize = 24;
@@ -124,10 +124,30 @@ function hasRepresentativeSchoolDetail(grade?: AptLocationGrade, notice?: AptSch
   return !official?.length || official.some(school => normalize(school.name) === normalize(name));
 }
 
+function SchoolRouteReference({ route }: { route: NonNullable<AptLocationGrade['schoolRouteReview']> }) {
+  const points = route.possibleCrossings;
+  const osm = 'https://www.openstreetmap.org/';
+  return <details className="mt-1 text-xs leading-relaxed text-slate-600">
+    <summary className="cursor-pointer">통학로 참고 · {points ? '횡단 가능 지점 ' + points.length + '곳' : '횡단 여부 미확인'}</summary>
+    <p><a className="underline" href={osm+'node/'+route.startNode}>단지 {route.fromPoint ? '기준점' : '경계'} 부근</a>에서{' '}
+      <a className="underline" href={osm+'node/'+route.endNode}>{route.school} 경계 부근</a>까지 공개 보행망으로 추정했습니다.
+      실제 출입구와 통학로에 따라 횡단 지점이 달라질 수 있어 점수에는 반영하지 않았습니다.</p>
+    {points && <ul className="flex flex-wrap gap-x-3">
+      {points.map(({node,road,lanes},index) => <li key={node}>
+        <a className="underline" href={osm+'node/'+node}>지점 {index+1}</a>{' · '}
+        <a className="underline" href={osm+'way/'+road}>{lanes ? lanes+'차로' : '차로 수 미확인'}</a>
+      </li>)}
+    </ul>}
+    <p>{route.asOf} 기준 · <a className="underline" href={route.source}>© OpenStreetMap contributors</a></p>
+  </details>;
+}
+
 export function RepresentativeSchoolDetail({ grade, notice, reviewed }: {
   grade?: AptLocationGrade; notice?: AptSchoolEnrollmentNotice; reviewed?: AptReviewedSchoolAssignment;
 }) {
-  if (!grade || !hasRepresentativeSchoolDetail(grade,notice,reviewed)) return null;
+  if (!grade) return null;
+  const route = grade.schoolRouteReview && <SchoolRouteReference route={grade.schoolRouteReview} />;
+  if (!hasRepresentativeSchoolDetail(grade,notice,reviewed)) return route ?? null;
   const [school] = (grade.label ?? '').split(' · ');
   const savedDistance = grade.label?.match(/([\d,.]+)\s*m\b/)?.[1];
   const distance = grade.schoolDistanceMetres;
@@ -137,11 +157,15 @@ export function RepresentativeSchoolDetail({ grade, notice, reviewed }: {
     : grade.distanceBasis === 'boundary' || /직선거리/.test(grade.label ?? '')
     ? '지도 경계 기준, 통학로와 별개' : /추정/.test(grade.label ?? '') ? '보행망 추정' : undefined;
   const nearby = grade.schoolDistanceReference === 'nearby-school' && !label.includes('인근 학교 추정');
+  const assignment = grade.schoolAssignment;
   const visible = <>{label}{nearby && ' (인근 학교 추정)'}{metres && ` · ${metres}m`}
     {grade.schoolDistanceReference === 'nearest-in-zone-options' && ' (통학구역 내 최단거리)'}</>;
-  return <p className="mt-1 text-xs text-slate-600" aria-label={basis ? `대표 초등학교: ${basis}` : '대표 초등학교'} title={basis}>
+  return <><p className="mt-1 text-xs text-slate-600" aria-label={basis ? `대표 초등학교: ${basis}` : '대표 초등학교'} title={basis}>
     {grade.source ? <a href={grade.source} className="underline-offset-2 hover:underline">{visible}</a> : visible}
-  </p>;
+    {assignment && !notice && <a href={assignment.source} className="mt-0.5 block underline underline-offset-2">
+      {assignment.title} · {assignment.asOf} 기준
+    </a>}
+  </p>{route}</>;
 }
 
 export function LocationRadar({ grades, compact = false, rankingAxes }: { grades: Grades; compact?: boolean; rankingAxes?: readonly boolean[] }) {

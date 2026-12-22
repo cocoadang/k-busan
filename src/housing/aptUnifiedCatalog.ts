@@ -17,6 +17,8 @@ import { aptOfficialComplexFacts } from './aptOfficialComplexFacts';
 import { aptRoadAddressFields } from './aptRoadAddressEvidence';
 import { aptParcelCorrectionAddress } from './aptRoadAddress';
 import { reviewedCatalogSchoolGrade } from './aptCatalogSchoolCoverage';
+import { applyAptSchoolAssignmentReview } from './aptSchoolAssignmentReview';
+import { applyAptSchoolCrossingReview } from './aptSchoolCrossingReview';
 import { reviewedCatalogStationGrade } from './aptCatalogStationCoverage';
 import { reviewedCatalogTerrainGrade } from './aptReviewedCatalogTerrain';
 import addressCoverage from './aptCatalogAddressCoverage.json';
@@ -54,7 +56,8 @@ export function completeAptGrades(id: string, scores: AptLocationGrade[]): AptLo
   if (missing(4) && Object.hasOwn(parcelReview, id)) {
     grades[4] = {grade:null, score:null, label:'평지 점수 산정 대기', pending:'평지 점수 산정 대기'};
   }
-  return grades;
+  const assigned = applyAptSchoolAssignmentReview(id, grades);
+  return applyAptSchoolCrossingReview(id, assigned, grades[5]);
 }
 
 type Point = [number,number];

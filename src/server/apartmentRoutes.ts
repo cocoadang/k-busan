@@ -1,4 +1,5 @@
 import { aptUnifiedCatalogDirectory } from '../housing/aptUnifiedCatalog';
+import { withAptMapCoverage } from '../housing/aptMapCoverage';
 import type { Express } from 'express';
 import { createAptWorkplaceHandler } from '../housing/aptWorkplaceLookup.ts';
 import { createAptKakaoCommuteHandler } from '../housing/aptKakaoCommute.ts';
@@ -14,7 +15,7 @@ export function registerApartmentRoutes(app: Express) {
   app.get('/api/apt/directory', createAptDirectoryHandler());
   app.get('/api/apt/catalog-market-directory', (_req,res) => {
     res.setHeader('Cache-Control','public, max-age=120, s-maxage=300');
-    res.json({directory:aptUnifiedCatalogDirectory()});
+    res.json({directory:aptUnifiedCatalogDirectory().map(withAptMapCoverage)});
   });
   app.get('/api/apt/map-config', aptMapConfigHandler);
   app.post('/api/jobs/apt-trades', async (_req, res) => {

@@ -11,6 +11,7 @@ import addressHistory from '../housing/aptCatalogAddressHistory.20261222.json';
 import rechecked from '../housing/aptCatalogRecheckedAddressCoverage.json';
 import parcelReview from '../housing/aptCatalogParcelAddressCoverage.json';
 import recheckedSales from '../housing/aptRecheckedSales.20261222.json';
+import parcelSales from '../housing/aptParcelSales.20261222.json';
 
 const grades=Array.from({length:6},()=>({grade:4,score:8,source:'https://example.org/source'}));
 const row=(id:string)=>({id,name:id,grades});
@@ -90,7 +91,7 @@ test('corrected parcels share verified ordinary sales across map detail, pins an
 
 test('new official addresses never borrow a price when their own ordinary sale archive is absent', () => {
   const registered = {...addressCoverage,...seoulAddressCoverage,...tierAddressCoverage,...rechecked,...parcelReview};
-  const archives = {...addressHistory,...recheckedSales};
+  const archives = {...addressHistory,...recheckedSales,...parcelSales};
   for (const [id,record] of Object.entries(registered)) {
     const history = aptCatalogMarketHistory(id);
     assert.ok(history,id);
@@ -128,12 +129,26 @@ test('bulk map candidate feed matches exact map directory and never counts cance
     const coverage=Object.fromEntries(['insufficient-metrics','outside-budget','no-comparable-area','no-sale','identity-hold','rental']
       .map(reason=>[reason,sample.unranked.filter(x=>x.reason===reason).length]));
     for(const id of ['A13402305','A13813006','A12009304']) {
-      assert.ok(sample.unranked.some(x=>x.complex.id===id&&x.reason==='identity-hold'&&!x.listing));
-      assert.equal(intake.prices[id],undefined);
-      assert.equal(intake.fallbackPrices[id],undefined);
+      assert.ok(!Object.hasOwn(intake.identityHolds,id));
+      assert.ok(intake.prices[id]?.length && intake.recordedSaleIds.includes(id));
+      assert.ok(!sample.unranked.some(x=>x.complex.id===id && x.reason==='identity-hold'));
     }
     console.info('Map search coverage, checked-in sale archives only:',{maximum,matched:sample.matched,...coverage});
   }
+});
+
+test('a mismatched site stays on hold and a later cancellation cannot return from older data',()=>{
+  const id='A13402305';
+  const site=aptCatalogMarketDirectory().find(row=>row.id===id)!;
+  const selected=new Set(['202611']);
+  const bad=catalogAptSearchSidecar(new Set(),selected,'2026-12-22',new Map(),[],[{...site,homes:396}]);
+  assert.equal(bad.identityHolds[id].catalogHomes,643);
+  assert.ok(!bad.recordedSaleIds.includes(id));
+  const stale:Sale=['2026-11-10',114.65,148500,18];
+  const ok=catalogAptSearchSidecar(new Set(),selected,'2026-12-22',
+    new Map([['202611',{sales:{[id]:[stale]},cancelled:{}}]]),[],[site]);
+  assert.ok(ok.prices[id].some(row=>row[0]==='2026-11-20'));
+  assert.ok(!ok.prices[id].some(row=>row.join('|')===stale.join('|')));
 });
 
 test('adding a fully evidenced candidate changes a blank cap denominator, not a fixed one or original axis evidence', () => {

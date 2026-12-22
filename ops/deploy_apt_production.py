@@ -1712,16 +1712,35 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
         if current_month < scheduled_month and project.get("approvalDate") is None:
             require(project["grades"][3].get("score") == 10,
                     f"Official pre-occupancy score not delivered: {project_id}")
+    banpo_school = by_id["A10019966"]["grades"][5]
+    require(banpo_school.get("schoolAssignment", {}).get("asOf") == "2026-09-01"
+            and banpo_school.get("label", "").startswith("서울반포초등학교")
+            and "서울서래초등학교" not in banpo_school.get("label", "")
+            and "622m" not in banpo_school.get("label", ""),
+            "Banpo reopened school is missing or still uses the prior temporary route")
     river = by_catalog["catalog-3eb342de667d836b8744596a"]
     if current_month < "2027-02" and river.get("outlineSource") == "housing_plan":
         river_access = river["grades"]
         require(river_access[1].get("score") == 10 and river_access[5].get("score") == 3
+                and river_access[1].get("stationDistanceMetres") == 68.580501
+                and river_access[1].get("source") == "https://www.openstreetmap.org/node/3402983947/history/4"
+                and river_access[1].get("pending") == "보행경로 미확인"
+                and river_access[5].get("schoolDistanceMetres") == 567.65
+                and river_access[5].get("pending") == "보행경로·입주 시 배정 미확인"
+                and river_access[5].get("schoolAssignment", {}).get("kind") == "current_zone"
                 and river_access[1].get("distanceBasis") == river_access[5].get("distanceBasis") == "boundary",
                 "Approved housing-plan reference distances missing")
     prestier = by_catalog["catalog-a9acbd7896c008a2a0dd54bf"]
     if prestier.get("outlineSource") == "sales_plan":
-        require(prestier["grades"][1].get("score") is not None and prestier["grades"][5].get("score") is not None
-                and prestier["grades"][1].get("distanceBasis") == prestier["grades"][5].get("distanceBasis") == "boundary",
+        prestier_access = prestier["grades"]
+        require(prestier_access[1].get("score") == 9 and prestier_access[5].get("score") == 8
+                and prestier_access[1].get("stationDistanceMetres") == 172.310509
+                and prestier_access[1].get("source") == "https://www.openstreetmap.org/node/3403176422/history/4"
+                and prestier_access[1].get("pending") == "보행경로 미확인"
+                and prestier_access[5].get("schoolDistanceMetres") == 83.981
+                and prestier_access[5].get("pending") == "보행경로·입주 시 배정 미확인"
+                and prestier_access[5].get("schoolAssignment", {}).get("kind") == "current_zone"
+                and prestier_access[1].get("distanceBasis") == prestier_access[5].get("distanceBasis") == "boundary",
                 "Prestier approved site-plan distance and route distinction missing")
     reviewed_access = json.loads(read(origin, "/apt-hex-access/20261209/parcel-reviewed-fill.json"))
     require(all(axis[3] in {"boundary", "walk", "boundary-touch"}

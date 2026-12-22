@@ -63,7 +63,8 @@ import { applyAptPreoccupancyGrade } from './aptPreoccupancy';
 import { applyAptApprovedPlanAccess } from './aptApprovedPlanAccess';
 import { applyAptMarketSeoulTerrain } from './aptMarketSeoulTerrain';
 import { reviewedAptNearEightGrade } from './aptSchoolProximity';
-import { mixedTenureHouseholds } from './aptMixedTenure';
+import { mixedTenureHouseholds, mixedTenureOwnershipId } from './aptMixedTenure';
+import mixedSaleReview from './aptMixedSaleReview.20261222.json';
 import mixedMap from './apt-map-outlines/market-mixed-tenure-dec09.json';
 import pointMarket from './aptPointMarketHistory.20261209.json';
 import addressMarket from './aptCatalogAddressHistory.20261222.json';
@@ -73,6 +74,7 @@ import tierAddressCoverage from './aptCatalogTierAddressCoverage.json';
 import rechecked from './aptCatalogRecheckedAddressCoverage.json';
 import parcelReview from './aptCatalogParcelAddressCoverage.json';
 import recheckedSales from './aptRecheckedSales.20261222.json';
+import parcelSales from './aptParcelSales.20261222.json';
 import { aptCatalogMarketBackfill } from './aptMarketBackfill';
 import bundangHaanReview from './aptTierBundangHaanReview.json';
 import stationReviewsDec21 from './aptTierRepresentativeReviewDec21.json';
@@ -82,7 +84,7 @@ type PointMarket = {rows:Sale[];officialSince:string;officialThrough:string;hist
 // Seoul RTMS and Uiwang MOLIT apartment sales only. Match the corrected parcel,
 // district, dong, normalized complex name and build year. Exclude direct and
 // cancelled transactions, including duplicate tuples hidden by cancellations.
-const pointMarketArchive = {...addressMarket,...recheckedSales,...pointMarket} as unknown as Readonly<Partial<Record<string, PointMarket>>>;
+const pointMarketArchive = {...addressMarket,...recheckedSales,...parcelSales,...pointMarket} as unknown as Readonly<Partial<Record<string, PointMarket>>>;
 
 type Point=[number,number];
 export type AptNoticeSupply = {notice:string;bands:[area:number,min:number,max:number][]};
@@ -219,7 +221,24 @@ export function officialAptUnpricedPlan(id:string|undefined,name:string) {
   if (!item || item.name!==name || item.approvalDate || item.rows.length || item.outlineSource!=='sales_plan' || !item.outline?.length) return undefined;
   return {coordinates:item.coordinates,outline:item.outline,outlineSource:item.outlineSource,outlineReference:item.outlineReference,supply:item.noticeSupply};
 }
+// OpenAPT counts the ownership and rental management offices separately.
+// Only the ownership ID can supply sales for a combined map footprint.
+export const mixedSaleChecks = Object.entries(mixedSaleReview).map(([id,check])=>{
+  const site = Object.hasOwn(mixedMap,id) ? mixedMap[id as keyof typeof mixedMap] : undefined;
+  const group = mixedTenureHouseholds(id);
+  const verified = !!site && site.officialAptId===id && site.pnu===check.pnu &&
+    site.approvalDate===check.approved && site.address===check.roadAddress && site.name===check.name &&
+    mixedTenureOwnershipId(check.rentalId)===id && group?.homes===check.catalogHomes &&
+    group.rentalHomes===check.rentalHomes && check.officialHomes+check.rentalHomes===site.homes;
+  return {id,check,verified};
+});
+const mixedSales = new Map(mixedSaleChecks.map(({id,check,verified})=>[
+  id, verified ? check.rows as unknown as Sale[] : [],
+] as const));
+
 function completeReviewedArchive(id:string,item:{rows:Sale[]}) {
+  const reviewed=mixedSales.get(id);
+  if (reviewed) return {rows:reviewed,officialSince:reviewed.at(-1)?.[0],officialThrough:reviewed[0]?.[0] ?? null};
   const saved=Object.hasOwn(aptCatalogMarketBackfill,id) ? aptCatalogMarketBackfill[id] : undefined;
   if (!saved || !item.rows.length || saved.rows.length<=item.rows.length) return undefined;
   const known=new Set(saved.rows.map(row=>row.join('|')));
@@ -243,15 +262,19 @@ export function aptCatalogMarketHistory(id:string) {
     if (!saved) return undefined;
     return {rows:saved.rows,officialSince:saved.officialSince,officialThrough:saved.officialThrough,
       completeMonths:[],asks:[],historySource:saved.historySource ?? 'https://rt.molit.go.kr/pt/xls/xls.do',
-      historyNote:Object.hasOwn(addressMarket,id) || Object.hasOwn(recheckedSales,id)
+      historyNote:Object.hasOwn(parcelSales,id)
+        ? '공개 실거래의 신고명과 주소를 대조하고, 차수가 혼재된 곳은 동·건축연도 등으로 구분했습니다. 해제·직거래 및 단지가 불분명한 거래는 제외했습니다.'
+        : Object.hasOwn(addressMarket,id) || Object.hasOwn(recheckedSales,id)
         ? '단지명·지번·건축연도가 일치하는 중개거래만 표시합니다. 해제 거래는 제외했습니다.'
         : '국토부 실거래 공개자료를 단지 주소와 신고명으로 대조한 내역입니다.'};
   }
   const complete=completeReviewedArchive(id,item);
   return {rows:complete?.rows ?? item.rows,officialSince:complete?.officialSince ?? item.officialSince,officialThrough:complete?.officialThrough ?? item.officialThrough,
-    completeMonths:[],asks:[],historySource:'https://rt.molit.go.kr/pt/xls/xls.do',
+    completeMonths:[],asks:[],historySource:mixedSales.has(id)
+      ? 'https://land.seoul.go.kr/land/rtms/transactionInfo.do' : 'https://rt.molit.go.kr/pt/xls/xls.do',
     ...(item.noticeSupply ? {noticeSupply:item.noticeSupply} : {}),
-    ...(item.historyNote ? {historyNote:item.historyNote} : {}),
+    ...(mixedSales.has(id) ? {historyNote:'서울시 신고자료에서 분양 세대의 중개매매를 확인했습니다. 임대 세대는 단지 규모에만 포함합니다.'}
+      : item.historyNote ? {historyNote:item.historyNote} : {}),
     ...(item.hideMarketCoverage ? {hideMarketCoverage:true} : {}),
     ...(item.rightsRows?.length ? {rightsRows:item.rightsRows, rightsSource:item.rightsSource, layoutSource:item.layoutSource, layoutLabel:item.layoutLabel,recruitmentNotice:item.recruitmentNotice} : {})};
 }

@@ -13,6 +13,22 @@ export type AptLocationGrade = {
   distanceBasis?: "walk" | "boundary" | "boundary-touch" | "center";
   schoolDistanceMetres?: number;
   schoolDistanceReference?: 'nearest-in-zone-options' | 'assumed-complex-outline' | 'nearby-school' | 'touching-geometry';
+  schoolAssignment?: {
+    kind: 'confirmed' | 'directional' | 'joint' | 'temporary' | 'current_zone';
+    schools: string[];
+    title: string;
+    asOf: string;
+    source: string;
+  };
+  schoolRouteReview?: {
+    school: string;
+    asOf: string;
+    source: string;
+    startNode: number;
+    endNode: number;
+    fromPoint?: true;
+    possibleCrossings?: {node: number; road: number; lanes?: number}[];
+  };
   stationDistanceMetres?: number;
   stationOfficialReference?: string;
 };

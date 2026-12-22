@@ -12,6 +12,9 @@ import tierRows from '../housing/aptCatalogTierAddressCoverage.json';
 import rechecked from '../housing/aptCatalogRecheckedAddressCoverage.json';
 import reviewData from '../../ops/apt_parcel_review_20261222.json';
 import parcelReview from '../housing/aptCatalogParcelAddressCoverage.json';
+import parcelSales from '../housing/aptParcelSales.20261222.json';
+import saleReview from '../../ops/apt_parcel_trade_checks_20261222.json';
+import { aptCatalogMarketHistory } from '../housing/aptOfficialTierMarket';
 
 const now = new Date('2026-12-22T00:00:00Z');
 const directory = aptUnifiedCatalogDirectory(now);
@@ -79,10 +82,44 @@ test('map and saved-sale search use identical grades and keep out-of-budget site
   const open=evaluate(Infinity);
   assert.ok(open.matched>900);
   assert.equal(open.matched+open.unranked.length,directory.length);
-  assert.ok(!open.unranked.some(row=>row.reason==='insufficient-metrics'));
+  const pending=open.unranked.filter(row=>row.reason==='insufficient-metrics');
+  assert.ok(pending.length>0);
+  for(const {complex,missingAxes,listing} of pending){
+    assert.ok(Object.hasOwn(parcelSales,complex.id) && listing,complex.id);
+    assert.deepEqual(missingAxes,[4],complex.id);
+    assert.equal(complex.grades[4].score,null);
+  }
+  const recorded=new Set(sidecar.recordedSaleIds);
+  for(const id of Object.keys(parcelReview)) assert.equal(recorded.has(id),Object.hasOwn(parcelSales,id),id);
   const capped=evaluate(1);
   assert.equal(capped.matched,0);
   assert.equal(capped.unranked.length,directory.length);
+});
+
+test('each reviewed parcel has the public brokerage history of its own phase or remains without a price',()=>{
+  const ids=Object.keys(parcelReview).filter(id=>lookup(id).details?.rentalShare!==100);
+  assert.deepEqual(ids.sort(),Object.keys(saleReview).sort());
+  assert.equal(ids.length,227);
+  assert.equal(Object.keys(parcelSales).length,207);
+  let count=0;
+  for(const [id,review] of Object.entries(saleReview)){
+    const saved=aptCatalogMarketHistory(id);
+    assert.ok(saved,id);
+    assert.equal(saved.rows.length,review.rows,id);
+    if(!review.rows) { assert.equal(saved.officialThrough,null); continue; }
+    assert.equal(saved.historySource,review.source);
+    assert.equal(saved.officialThrough,saved.rows[0][0]);
+    assert.equal(saved.officialSince,saved.rows.at(-1)?.[0]);
+    assert.equal(new Set(saved.rows.map(r=>JSON.stringify(r))).size,saved.rows.length);
+    count+=saved.rows.length;
+    for(const [day,area,price] of saved.rows) {
+      assert.ok(day<='2026-12-22' && area>0 && price>0);
+      if('area' in review) assert.ok((review.area as number[]).includes(area),id);
+    }
+    if(review.name==='장미3차') assert.deepEqual(review.matched,[['장미3','11','1984']]);
+    if(review.name==='의정부IB타워') assert.equal(lookup(id).details?.rentalShare,12.5);
+  }
+  assert.equal(count,6662);
 });
 
 test('verified school distances and station scores survive the common lookup, including real zeros',()=>{

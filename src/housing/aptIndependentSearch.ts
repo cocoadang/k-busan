@@ -1,4 +1,5 @@
 import { aptRoadAddressFields } from './aptRoadAddressEvidence';
+import { withAptMapCoverage } from './aptMapCoverage';
 import { aptUnifiedCatalogDirectory, completeAptGrades } from './aptUnifiedCatalog';
 import { reviewedAnsanMapReference } from './aptAnsanMapReference';
 import { reviewedPajuGoyangMapReference } from './aptPajuGoyangMapReference';
@@ -14,7 +15,7 @@ import type { AptMarketRight } from './aptOfficialTierMarket';
 import { calculateRecentMarketPeaks, recentMarketPeakWindow, recentMarketPeakDays, recentMarketPeakFallbackDays, recentMarketPeakBasis } from './aptRecentMarketPeaks';
 import indeogwonTheFirstSales from './aptIndeogwonTheFirstSales.json';
 import { aptMarketBackfillSales, aptOperatingMarketBackfill } from './aptMarketBackfill';
-import { aptCatalogMarketDirectory, aptCatalogMarketHistory, aptCatalogSavedMarketRows, aptCatalogMarketTierLink, aptVerifiedRightsProjectLink, cleanKnownAptOutlineOverlap, officialAptTierBoundary, officialAptUnpricedPlan } from './aptOfficialTierMarket';
+import { mixedSaleChecks, aptCatalogMarketDirectory, aptCatalogMarketHistory, aptCatalogSavedMarketRows, aptCatalogMarketTierLink, aptVerifiedRightsProjectLink, cleanKnownAptOutlineOverlap, officialAptTierBoundary, officialAptUnpricedPlan } from './aptOfficialTierMarket';
 import { verifiedAptBatchBoundary, verifiedAptBatchReferenceBoundary } from './aptBatchMapBoundaries';
 import { addAptGtxA } from './aptGtxA';
 import { addAptLine1South } from './aptLine1South';
@@ -607,7 +608,7 @@ export function createAptDirectoryHandler(makeDb = firestore): RequestHandler {
         ...manifest, directory: complexes.map(({ seedSalesJson: _seed, buildingWalks: _walks, ...complex }) => {
           const { outlineJson, ...display } = aptPublicComplex(complex);
           const geometry = publicMapOutline({ id: complex.id, outlineJson });
-          return { ...display, ...(geometry ?? reviewedDisplayOutline(display)) };
+          return withAptMapCoverage({ ...display, ...(geometry ?? reviewedDisplayOutline(display)) });
         }),
       }));
       cached = { expiresAt: Date.now() + 300_000, data };
@@ -645,6 +646,9 @@ export async function collectAptSalesForOperation(db = firestore()) {
 // price-per-m² peak pins or separate pre-sale rights. Existing loaded month
 // snapshots supply cancellation and explicit unresolved-identity evidence.
 type CatalogSearchCandidate = {
+  address?: string;
+  homes?: number;
+  approvalDate?: string | null;
   id: string;
   name: string;
   grades: AptLocationGrade[];
@@ -703,13 +707,17 @@ export function catalogAptSearchSidecar<T extends CatalogSearchCandidate = Retur
   }
   const prices:Record<string,Sale[]>={},fallbackPrices:Record<string,Sale>={};
   const recordedSaleIds:string[]=[];
-  // Published city records disagree with the catalog household scope; do not
-  // attach any price or rank until identity/phase is reconciled.
-  const identityHolds=Object.fromEntries(([
-    ['A13402305',396,643], ['A13813006',285,438], ['A12009304',554,704],
-  ] as const).filter(([id])=>catalogIds.has(id)).map(([id,officialHomes,catalogHomes])=>[id,{
-    officialHomes,catalogHomes,source:'https://openapt.seoul.go.kr/openApt/index.do?aptCode='+id,
-  }]));
+  const identityHolds:Record<string,{officialHomes:number;catalogHomes:number;source:string}>={};
+  for(const {id,check,verified} of mixedSaleChecks){
+    const site=directory.find(row=>row.id===id);
+    if(!site) continue;
+    addExclusions({[id]:check.denied.map(value=>value.row.join('|'))});
+    if(verified && site.name===check.name && site.homes===check.catalogHomes &&
+      site.address===check.roadAddress && site.approvalDate===check.approved &&
+      Math.abs((site.details?.rentalShare ?? -1)-100*check.rentalHomes/check.catalogHomes)<1e-6)continue;
+    identityHolds[id]={officialHomes:check.officialHomes,catalogHomes:check.catalogHomes,
+      source:'https://openapt.seoul.go.kr/openApt/index.do?aptCode='+id};
+  }
   for(const {id,details} of directory) {
     if (Object.hasOwn(identityHolds,id) || entirelyRental({id,details})) continue;
     const history = aptCatalogMarketHistory(id)?.rows ?? [];

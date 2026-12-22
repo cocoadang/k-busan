@@ -3,7 +3,8 @@ import { aptRentalMapLabel } from '../../../src/housing/aptRentalMap';
 import { aptRecentMarketPin, aptRecentMarketPinText, aptMarketStart, aptMarketStartZoom } from './aptRecentMarketPin';
 import { type RecentMarketPeaks } from '../../../src/housing/aptRecentMarketPeaks';
 import { useEffect, useRef, useState } from 'react';
-import { aptOutlineLabelPoint, aptProjectAreaColor, outlineAttribution, loadAptComplexOutline, type AptOutline, type AptOutlineSource } from '../../../src/housing/aptComplexOutline';
+import { aptMapAttribution, aptMapLabelPoint, aptMapReference, type AptMapDisplay } from '../../../src/housing/aptMapDisplay';
+import { aptProjectAreaColor, loadAptComplexOutline, type AptOutlineSource } from '../../../src/housing/aptComplexOutline';
 import { aptCatalogMapMarkers, catalogBoundaryRecordForSelection, type CatalogBounds, type CatalogBoundary } from '../../../src/housing/aptCatalogBoundaryTiles';
 import { aptDisplayName } from '../../../src/housing/aptComplexNames';
 import { aptProjectTimelineUrl, aptRedevelopmentPlaces } from '../../../src/housing/aptRedevelopmentPlaces';
@@ -40,7 +41,7 @@ type KakaoMaps = {
     removeListener(target: KakaoMap | Overlay, event: 'idle' | 'zoom_changed' | 'zoom_start' | 'dragstart' | 'click' | 'bounds_changed', fn: () => void): void;
   };
 };
-type ComplexPoint = { id: string; name: string; coordinates?: Point | null; outline?: AptOutline; outlineSource?: AptOutlineSource; outlineReference?: string };
+type ComplexPoint = AptMapDisplay & { id: string; name: string; coordinates?: Point | null };
 const kakaoMascotProjection=(map:KakaoMap,sdk:KakaoMaps):MascotProjection=>{
   const projection=map.getProjection();
   return {
@@ -117,7 +118,7 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailu
     let positionSequence = 0;
     try {
       const initial = initialSelection.current;
-      const map = new sdk.Map(element, { center: point(aptOutlineLabelPoint(initial?.outline, initial?.outlineSource) ?? initial?.coordinates ?? aptMarketStart), level: initial ? 3 : aptMarketStartZoom.kakao });
+      const map = new sdk.Map(element, { center: point(aptMapLabelPoint(initial) ?? initial?.coordinates ?? aptMarketStart), level: initial ? 3 : aptMarketStartZoom.kakao });
       activeMap.current = map;
       buttons.current = markers;
       const pinOverlays = new Map<string, InstanceType<KakaoMaps['CustomOverlay']>>();
@@ -141,7 +142,7 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailu
       }
       const rentalMarkers = new Map(complexes.flatMap(complex=>{const kind=aptRentalMapLabel(complex);return kind ? [[complex.id,kind] as const] : [];}));
       complexes.forEach(complex => {
-        const position = point(aptOutlineLabelPoint(complex.outline, complex.outlineSource) ?? complex.coordinates);
+        const position = point(aptMapLabelPoint(complex) ?? complex.coordinates);
         const marker = pin(position,aptDisplayName(complex),false,button=>onSelect(complex.id,undefined,button.getBoundingClientRect(),aptDisplayName(complex)));
         markers.set(complex.id,marker.button);
         pinOverlays.set(complex.id,marker.overlay);
@@ -211,7 +212,7 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailu
       sdk.event.addListener(map,'idle',updateCatalog);
       const reanchor=()=>{
         const active=initialSelection.current;
-        if(active)onMapMotion(active.id,map.getProjection().containerPointFromCoords(point(aptOutlineLabelPoint(active.outline,active.outlineSource)??active.coordinates)),undefined,kakaoMascotProjection(map,sdk),!aptMascotZoomVisible('kakao',map.getLevel()));
+        if(active)onMapMotion(active.id,map.getProjection().containerPointFromCoords(point(aptMapLabelPoint(active)??active.coordinates)),undefined,kakaoMascotProjection(map,sdk),!aptMascotZoomVisible('kakao',map.getLevel()));
       };
       sdk.event.addListener(map,'zoom_start',onMotionStart);
       sdk.event.addListener(map,'dragstart',onMotionStart);
@@ -247,14 +248,16 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailu
     buttons.current.forEach((button, id) => button.setAttribute('aria-pressed', String(id === selected?.id)));
     const map = activeMap.current;
     if (!map || !selected) return;
-    const position = new sdk.LatLng(...(aptOutlineLabelPoint(selected.outline, selected.outlineSource) ?? selected.coordinates));
+    const position = new sdk.LatLng(...(aptMapLabelPoint(selected) ?? selected.coordinates));
     if (!preserveViewport) { map.setCenter(position); map.setLevel(3); onMapMotion(selected.id,map.getProjection().containerPointFromCoords(position),aptDisplayName(selected),undefined,!aptMascotZoomVisible('kakao',map.getLevel())); }
     const controller = new AbortController();
     const shapes: Overlay[] = [];
     let projectWalk: (()=>void) | undefined;
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]);
     let outlineSource = selected.outlineSource;
-    const outline = selected.outline ? Promise.resolve(selected.outline) :
+    const reference = aptMapReference(selected);
+    const stored = reference?.polygons ?? selected.outline;
+    const outline = stored ? Promise.resolve(stored) :
       catalogBoundaryRecordForSelection(selected.id, selected.coordinates)
         .then(official => {
           if(signal.aborted) return [];
@@ -265,7 +268,7 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailu
       if (signal.aborted || !polygons.length) return;
       const bounds = new sdk.LatLngBounds();
       bounds.extend(position);
-      const middle = aptOutlineLabelPoint(polygons, outlineSource);
+      const middle = aptMapLabelPoint(selected, polygons, outlineSource);
       if (middle && !preserveViewport) {
         const pinPosition=new sdk.LatLng(...middle);
         const current=catalogPins.current.get(selected.id);
@@ -285,9 +288,9 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailu
           bounds.extend(vertex);
           return vertex;
         }));
-        const interim = selected.outlineSource === 'project_area';
+        const interim = !!reference || selected.outlineSource === 'project_area';
         const color = interim ? aptProjectAreaColor : '#1d4ed8';
-        const shape = new sdk.Polygon({ path, strokeColor: color, strokeWeight: 3, ...(interim ? { strokeStyle: 'shortdash' } : {}), fillColor: color, fillOpacity: interim ? 0.04 : 0.10, zIndex:3 });
+        const shape = new sdk.Polygon({ path, strokeColor: color, strokeWeight: 3, ...(interim ? { strokeStyle: 'shortdash' } : {}), fillColor: color, fillOpacity: reference ? 0 : interim ? 0.04 : 0.10, zIndex:3 });
         shapes.push(shape);
         shape.setMap(map);
       });
@@ -296,7 +299,7 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailu
         if (map.getLevel() < 3) map.setLevel(3);
         onMapMotion(selected.id,map.getProjection().containerPointFromCoords(middle ? new sdk.LatLng(...middle) : position),aptDisplayName(selected),undefined,!aptMascotZoomVisible('kakao',map.getLevel()));
       }
-      if (aptMascotBoundary(outlineSource, /^A\d{8}$/.test(selected.id) && polygons===selected.outline)) {
+      if (!reference && aptMascotBoundary(outlineSource, /^A\d{8}$/.test(selected.id) && polygons===selected.outline)) {
         projectWalk=()=>{
           const projection=map.getProjection();
           onWalkOutline(selected.id,
@@ -320,7 +323,7 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailu
   }, [sdk, selected, complexes, preserveViewport, onWalkOutline, previewSequence, onMapMotion]);
 
 
-  const attribution = outlineAttribution(showVerifiedCadastre ?? selected?.outlineSource, selected?.outlineReference);
+  const attribution = aptMapAttribution(selected, showVerifiedCadastre);
   return <div className="relative h-full min-w-0">
     <div ref={host} aria-label="카카오맵 아파트와 정비사업 지도" className="relative z-0 h-full overflow-hidden bg-slate-100" />
     {hasOutline && <a className="absolute left-2 top-2 z-10 rounded bg-white/90 px-1 text-[10px] text-slate-700" href={attribution.href}>{attribution.label}</a>}

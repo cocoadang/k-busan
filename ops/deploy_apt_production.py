@@ -508,6 +508,32 @@ def verify_apt_hexagon_directory(search, map_directory, supplement):
     evidence = json.loads(Path(__file__).with_name("apt_boundary_register_20261222.json").read_text(encoding="utf-8"))
     require(evidence.keys() == {key for key, item in shapes.items() if "identity" in item},
             "Apartment register review and map geometry have different IDs")
+    moved = json.loads((housing / "aptCatalogPinReview.20261222.json").read_text(encoding="utf-8"))["records"]
+    stations = json.loads((housing / "aptCatalogStationCoverage.20261222.odbl.json").read_text(encoding="utf-8"))["records"]
+    schools = json.loads((housing / "aptCatalogSchoolCoverage.20261222.odbl.json").read_text(encoding="utf-8"))["rows"]
+    for key, review in moved.items():
+        station, school = stations[key], schools[key][1][0]
+        for row in (mapped[key], searchable[key]):
+            require(row["name"] == review["name"] and row["homes"] == review["homes"]
+                    and row["coordinates"] == review["point"] == station[5]
+                    and row["coordinates"] != review["previous"], f"Incorrect apartment pin for {key}")
+            require(row["grades"][1].get("stationDistanceMetres") == station[1]
+                    and row["grades"][5].get("schoolDistanceMetres") == school[2]
+                    and school[0] == review["schoolId"]
+                    and review["school"] in row["grades"][5]["label"], f"Stale distances for {key}")
+    # A shared register may describe multiple separately managed apartment sites.
+    # Check its total area and households once and require disjoint parcel lists.
+    for register in {p["register"] for p in evidence.values() if "registerLots" in p}:
+        group = [p for p in evidence.values() if p["register"] == register]
+        lots = [lot for p in group for lot in p["lots"]]
+        blocks = [block for p in group for block in p["residentialBlocks"]]
+        require(len(group) > 1 and len(lots) == len(set(lots)) and len(blocks) == len(set(blocks))
+                and sum(p["residentialHouseholds"] for p in group) == group[0]["households"]
+                and all(sorted(p["registerLots"]) == sorted(lots)
+                        and p["households"] == group[0]["households"]
+                        and p["measured"] == group[0]["measured"]
+                        and p["registered"] == group[0]["registered"] for p in group),
+                f"Shared parcel review does not reconcile for {register}")
     for key, item in shapes.items():
         row = mapped[key]
         require(row["coordinates"] == item["point"], f"Moved marker for {key}")

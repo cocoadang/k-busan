@@ -46,7 +46,7 @@ test('reviewed map additions preserve identity, score rows and marker coordinate
       assert.match(aptMapAttribution(mapped).label, /단지 경계/);
     }
   }
-  assert.deepEqual(totals, { osm: 96, gg_kras: 145, seoul_kras: 154, kras_parcel: 154, building_footprints: 45 });
+  assert.deepEqual(totals, { osm: 96, gg_kras: 150, seoul_kras: 158, kras_parcel: 145, building_footprints: 45 });
 });
 
 test('a reviewed site is withheld after the apartment name or household count changes', () => {

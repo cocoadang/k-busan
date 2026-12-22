@@ -1,0 +1,79 @@
+{
+  "pointDataset": "apt_mst_info_202610_shp.zip",
+  "addressEdition": "2026-11",
+  "addressSource": "https://business.juso.go.kr/jst/jstAddressDetailsSearch",
+  "records": {
+    "catalog-1b02db8ac0a5852855f38999": {
+      "name": "상도동중앙하이츠빌아파트",
+      "homes": 544,
+      "address": "서울특별시 동작구 상도동 415",
+      "road": "상도로 320",
+      "pnu": "1159010200104150000",
+      "previous": [
+        37.5014488,
+        126.9517257
+      ],
+      "point": [
+        37.4990858624,
+        126.9497343953
+      ],
+      "apartmentSource": "https://kbland.kr/se/c/12554",
+      "schoolId": "B000022774",
+      "school": "서울상현초등학교",
+      "schoolPoint": [
+        37.494687555922,
+        126.95256455354
+      ],
+      "schoolPointSource": "https://jusoga.com/b/1159010200101340094000001/%EC%84%9C%EC%9A%B8%ED%8A%B9%EB%B3%84%EC%8B%9C-%EB%8F%99%EC%9E%91%EA%B5%AC-%EC%83%81%EB%8F%84%EB%A1%9C58%EA%B8%B8-21-%EC%83%81%EB%8F%84%EB%8F%99",
+      "assignmentSource": "https://www.aptfit.co.kr/complex/A15683402"
+    },
+    "catalog-902bbb8848e79041e3150a6b": {
+      "name": "삼성석탑아파트",
+      "homes": 139,
+      "address": "서울특별시 강남구 삼성동 3-3",
+      "road": "학동로 412",
+      "pnu": "1168010500100030003",
+      "previous": [
+        37.5175602,
+        127.0434776
+      ],
+      "point": [
+        37.5174154402,
+        127.0449649719
+      ],
+      "apartmentSource": "https://kbland.kr/se/c/44",
+      "schoolId": "B000002302",
+      "school": "서울언북초등학교",
+      "schoolPoint": [
+        37.519612377056,
+        127.04594284713
+      ],
+      "schoolPointSource": "https://jusoga.com/b/1168010400100270000018752/%EC%84%9C%EC%9A%B8%ED%8A%B9%EB%B3%84%EC%8B%9C-%EA%B0%95%EB%82%A8%EA%B5%AC-%EC%82%BC%EC%84%B1%EB%A1%9C135%EA%B8%B8-42-%EC%B2%AD%EB%8B%B4%EB%8F%99",
+      "assignmentSource": "https://114.ai.kr/school-assign/p/3686b577855dded490f90aa3"
+    },
+    "catalog-974af94ada581d2f47f5b7b3": {
+      "name": "은평뉴타운제각말5단지제2",
+      "homes": 175,
+      "address": "서울특별시 은평구 진관동 155",
+      "road": "연서로48길 11",
+      "pnu": "1138011400101550000",
+      "previous": [
+        37.6312466,
+        126.9308273
+      ],
+      "point": [
+        37.6383759952,
+        126.9363469919
+      ],
+      "apartmentSource": "https://kbland.kr/se/c/22965",
+      "schoolId": "B000001882",
+      "school": "서울신도초등학교",
+      "schoolPoint": [
+        37.632747413481,
+        126.9294940156
+      ],
+      "schoolPointSource": "https://jusoga.com/b/1138011400102010022000001/%EC%84%9C%EC%9A%B8%ED%8A%B9%EB%B3%84%EC%8B%9C-%EC%9D%80%ED%8F%89%EA%B5%AC-%EC%A7%84%EA%B4%801%EB%A1%9C-77-23-%EC%A7%84%EA%B4%80%EB%8F%99",
+      "assignmentSource": "https://home.114.ai.kr/apt/37754"
+    }
+  }
+}

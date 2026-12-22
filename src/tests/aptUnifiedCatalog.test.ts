@@ -138,6 +138,7 @@ test('all 312 holds have one outcome and every linked rental household is counte
 test('corrected jurisdictions, shared addresses and provisional school assignments survive lookup',()=>{
   const gaebong=lookup('catalog-87daa052b248a73c2b592b32');
   assert.deepEqual([gaebong.region,gaebong.district,gaebong.dong,gaebong.homes],['서울특별시','구로구','개봉동',268]);
+  assert.ok('originalAddress' in gaebong);
   assert.equal(gaebong.originalAddress,gaebong.address);
   const first=lookup('catalog-f1eab08c5b93eafdc3d5ca34');
   const second=lookup('catalog-f246f2e4e4cd0867a843c7d9');

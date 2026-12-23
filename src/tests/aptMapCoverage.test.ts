@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import review from '../../ops/apt_gis_review_20261222.json';
 import records from '../housing/apt-map-outlines/map-coverage-20261222.json';
 import chowol from '../housing/apt-map-outlines/chowol-20261222.json';
 import type { AptOutline } from '../housing/aptComplexOutline';
@@ -15,6 +16,8 @@ function inside([y, x]: number[], ring: number[][]) {
   }
   return hit;
 }
+
+const vworld = 'https://www.data.go.kr/data/15083092/fileData.do';
 
 test('reviewed map additions preserve identity, score rows and marker coordinates', () => {
   const totals: Record<string, number> = {};
@@ -36,7 +39,7 @@ test('reviewed map additions preserve identity, score rows and marker coordinate
     // A multi-building address can have its original marker in a courtyard.
     // Only individually registered building layers allow that exception.
     if (source === 'building_footprints' && identity) {
-      assert.match(reference, /^https:\/\/(smap\.seoul|gris\.gg)\.go\.kr\//);
+      if (reference !== vworld) assert.match(reference, /^https:\/\/(smap\.seoul|gris\.gg)\.go\.kr\//);
       assert.ok(polygons.some(([outer]) => outer.some(([y,x]) =>
         Math.hypot((point[0]-y)*111000, (point[1]-x)*89000) < 200)), id);
       const renamed = { ...original, name: identity.name + ' 변경' };
@@ -58,7 +61,7 @@ test('reviewed map additions preserve identity, score rows and marker coordinate
       assert.match(aptMapAttribution(mapped).label, /단지 경계/);
     }
   }
-  assert.deepEqual(totals, { osm: 96, gg_kras: 163, seoul_kras: 176, gg_parcel: 16, seoul_parcel: 29, kras_parcel: 115, building_footprints: 129 });
+  assert.deepEqual(totals, { osm: 96, gg_kras: 163, seoul_kras: 176, gg_parcel: 16, seoul_parcel: 31, kras_parcel: 115, building_footprints: 163 });
 });
 
 test('mixed-use Seoul sites retain registered households and a single cadastral site', () => {
@@ -181,4 +184,60 @@ test('separate STX blocks share a listing, while the rental site in Bulgwang sta
     assert.ok(!site.polygons.some(([outer,...holes]) =>
       inside(other.point, outer) && !holes.some(hole => inside(other.point, hole))));
   }
+});
+
+test('mixed-use counts keep the original register totals separate from residential homes', () => {
+  for (const [id, homes, shops, raw] of [
+    ['catalog-90e764af603bb657d293f061', 250, 14, 264],
+    ['catalog-f9e22b564f36adcf54d62bc6', 261, 35, 296],
+  ] as const) {
+    const audit = review[id];
+    assert.equal(audit.rawSummaryHouseholds, raw);
+    assert.equal(audit.unitReview.summaryHouseholds, raw);
+    assert.equal(audit.unitReview.nonResidentialUnits, shops);
+    assert.ok(!audit.titles.some(b => b.title === audit.unitReview.nonResidentialTitle));
+    assert.equal(audit.titles.reduce((sum, b) => sum + b.homes, 0), homes);
+    assert.equal(homes + shops, raw);
+    const { identity, point, polygons } = records[id];
+    const row = { id, ...identity, coordinates: point, grades: [{ score: 9 }] };
+    const mapped = withAptMapCoverage(row);
+    assert.equal(mapped.homes, homes);
+    assert.equal(mapped.grades, row.grades);
+    assert.equal(mapped.outline, polygons);
+    assert.equal(mapped.outlineSource, 'seoul_parcel');
+    assert.equal(aptMapReference(mapped), undefined);
+    const wrong = { ...row, homes: raw };
+    assert.equal(withAptMapCoverage(wrong), wrong);
+    const existing = { ...row, outline: mapped.outline, outlineSource: 'gov24' as const };
+    assert.equal(withAptMapCoverage(existing), existing);
+  }
+});
+
+test('VWorld residential buildings are unique by title and geometry and stay reference-only', () => {
+  const seen = new Set<string>();
+  const pairs: string[] = [];
+  for (const [id, item] of Object.entries(review)) {
+    if (item.kind !== 'buildings' || item.buildingSource !== vworld) continue;
+    const record = records[id as keyof typeof records];
+    if (!('identity' in record)) assert.fail(id);
+    const row = { id, ...record.identity, coordinates: record.point, grades: [{ score: 5 }] };
+    const mapped = withAptMapCoverage(row);
+    assert.equal(mapped.grades, row.grades);
+    assert.equal(mapped.outline, undefined);
+    assert.equal(aptMapReference(mapped)?.polygons, record.polygons);
+    assert.equal(aptMapAttribution(mapped).href, vworld);
+    assert.match(aptMapAttribution(mapped).label, /대지 경계 아님 .*GIS건물통합정보/);
+    let totalHomes = 0;
+    for (const building of item.titles) totalHomes += building.homes;
+    assert.equal(totalHomes, row.homes);
+    if (row.name.startsWith('중동포도마을')) pairs.push(row.name);
+    for (const key of [
+      ...item.titles.flatMap(b => [b.title, b.managementNo, 'gisId' in b ? String(b.gisId) : '']),
+      ...record.polygons.map(p => JSON.stringify(p)),
+    ]) {
+      assert.ok(key && !seen.has(key), id);
+      seen.add(key);
+    }
+  }
+  assert.deepEqual(pairs.sort(), ['중동포도마을삼보', '중동포도마을영남']);
 });

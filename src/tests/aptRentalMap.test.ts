@@ -24,5 +24,8 @@ test('rental pins never describe a missing or stale sale',()=>{
   assert.deepEqual(aptRecentMarketPinText('번동주공3단지',old,'공공임대'),{
     first:'번동주공3단지',second:'공공임대',title:'번동주공3단지 · 공공임대',
   });
-  assert.equal(aptRecentMarketPinText('미확인 단지').second,'최근 거래 미확인');
+  const mixed=aptRentalMapLabel({id:'A00000001',details:{rentalShare:60}});
+  assert.deepEqual(aptRecentMarketPinText('혼합단지',undefined,mixed),{
+    first:'혼합단지',second:'',title:'혼합단지',
+  });
 });

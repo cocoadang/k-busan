@@ -536,6 +536,23 @@ def verify_central_directory(search, map_directory, supplement):
     sites = json.loads((base / "sites.odbl.json").read_text(encoding="utf-8"))
     sources = json.loads((base / "sources.json").read_text(encoding="utf-8"))
     sites.update(json.loads((extra / "sites.odbl.json").read_text(encoding="utf-8")))
+    def access_file(name):
+        return json.loads((base / "access" / (name + ".json")).read_text(encoding="utf-8"))
+
+    access, schools, stops = access_file("rows"), access_file("schools"), access_file("stops.odbl")
+    zones, source = access_file("zones"), access_file("sources")
+    additions, checked = access_file("additional.odbl"), access_file("checks")
+    require(access.keys() == stock.keys() and len(checked) == 1010 and len(schools) == 536
+            and len(zones) >= 541 and not additions.keys() & sites.keys()
+            and source["asOf"] == "2026-09-20" and source["schoolEdition"] == "2026-10-01"
+            and source["source"] == "https://schoolzone.emac.kr/"
+            and set(source["split"]) == access_file("buildings").keys(),
+            "Regional attendance zone or residential evidence incomplete")
+    sites.update(additions)
+    require(checked.keys() <= sites.keys() and all(k in checked for k in additions)
+            and all(access[k][3] == (sites[k][0] if k in checked else None) for k in access),
+            "Residential reference rejected or missing from the reviewed set")
+    sites = {k: sites[k] for k in checked}
     require(sites.keys() <= stock.keys() and len({tuple(x["coordinates"]) for x in stock.values()}) == len(stock),
             "Unknown regional reference or duplicate map point")
 
@@ -599,6 +616,11 @@ def verify_central_directory(search, map_directory, supplement):
                 or (tenure == "혼합" and (rented is None or 0 < rented < homes)),
                 f"Invalid tenure or recorded sale in a rental-only complex: {key}")
         evidence = x.get("evidence", {})
+        conflict = evidence.get("rentalConflict")
+        require(bool(conflict) == (key == "A10020002") and
+                (not conflict or (conflict["initial"] == 64 and rented == 0 and homes == 1233
+                 and conflict["source"] == "https://www.df-ga.co.kr/data/gongo02.pdf#page=1")),
+                f"Unreviewed rental conflict for {key}")
         denominator = evidence.get("rentalDenominator", homes)
         parking_basis = {"A30530111": 412, "A30217005": 168}.get(key, homes)
         refs = evidence.get("ratioReference", [])
@@ -611,7 +633,7 @@ def verify_central_directory(search, map_directory, supplement):
                 f"regional source basis or residential unit total differs for {key}")
         require(all(central.get(field) == x[field] for field in ("tenure", "blocks", "builder"))
                 and central.get("type") == x.get("housingType") and central.get("areas") == x.get("areas")
-                and details.get("rentalShare") == (100 * rented / denominator if rented is not None else None)
+                and details.get("rentalShare") == (100 * rented / denominator if rented is not None and not conflict else None)
                 and details.get("parkingPerHome") == (x["parking"] / parking_basis if x["parking"] > 0 else None)
                 and [details.get("floorAreaRatio"), details.get("coverageRatio")] == x["ratios"],
                 f"Missing or inconsistent regional housing details for {key}")
@@ -619,17 +641,41 @@ def verify_central_directory(search, map_directory, supplement):
         require(len(grades) == 6 and all(type(g.get("score")) is int and 0 <= g["score"] <= 10
                 and g.get("source") and not g.get("pending") for g in grades),
                 f"Incomplete regional hexagon evidence for {key}")
-        _, station, distance, _, school, metres = x["access"]
+        zone_ids, options, trip, residential = access[key]
+        stop, distance, mode = trip[:3]
+        station, _, city = stops[stop]
+        school_id, metres, method = options[0][:3]
+        school, _, campus = schools[school_id]
+        ids = [option[0] for option in options]
+        require(zone_ids and len(set(ids)) == len(ids) and set(ids) == {k for z in zone_ids for k in zones[z]}
+                and options == sorted(options, key=lambda r: (r[1], r[0]))
+                and all(o[1] > 0 and math.isfinite(o[1]) for o in options)
+                and (residential or (mode == "center" and method.startswith("center-")))
+                and city == ("부산" if busan else "포항" if pohang else "세종" if sejong else "대전")
+                and mode in ("walk", "center", "boundary") and distance > 0
+                and (mode != "walk" or (not sejong and not pohang and len(trip) == 5 and trip[3] > 0 and trip[4] in (0, 1))),
+                f"Wrong attendance zone, distance ordering, station or geometry for {key}")
         transit, terrain, education = grades[1], grades[4], grades[5]
-        require(transit["distanceBasis"] == education["distanceBasis"] == "center"
+        station_score = sum(distance <= t for t in (150,225,300,400,500,625,750,875,1000,1250))
+        school_score = min(8, sum(metres <= t for t in (100,150,200,275,350,425,500,625,750,1000)))
+        basis = "walk" if method == "walk" else "center" if method in ("center-point", "school-point") else "boundary"
+        assignment = education.get("schoolAssignment", {})
+        require(transit["distanceBasis"] == mode and transit["score"] == station_score
                 and transit["stationDistanceMetres"] == distance and station in transit["label"]
                 and transit["label"].startswith("BRT · ") == sejong
                 and transit["label"].startswith("버스 · ") == pohang
+                and ("보행망" in transit["label"]) == (mode == "walk")
                 and transit["stationOfficialReference"] == ("https://www.data.go.kr/data/15067528/fileData.do" if pohang else
                     "https://www2.humetro.busan.kr/homepage/cyberstation/map.do" if busan else sources["brt" if sejong else "metro"])
-                and education["schoolDistanceMetres"] == metres and school in education["label"]
-                and education["schoolDistanceReference"] == "nearby-school"
-                and education["source"] == sources["school"]["source"] and not education.get("schoolAssignment")
+                and education["schoolDistanceMetres"] == metres and school == education["label"].split(" · ")[0]
+                and education["score"] == school_score and education["distanceBasis"] == basis
+                and education["schoolMeasurement"] == method and ("보행망" in education["label"]) == (method == "walk")
+                and education.get("schoolDistanceReference") == ("nearest-in-zone-options" if len(ids)>1 else None)
+                and not education.get("schoolProximity") and "crossings" not in education
+                and education["source"] == ("https://www.openstreetmap.org/" + campus if campus else source["source"])
+                and assignment.get("schools") == [schools[k][0] for k in ids]
+                and assignment.get("kind") == ("joint" if len(ids)>1 and key not in source["split"] else "current_zone")
+                and assignment.get("source") == source["source"] and assignment.get("asOf") == source["asOf"]
                 and "추정" in terrain["label"] and "copernicus-dem" in terrain["source"],
                 f"Wrong transport, school or terrain evidence for {key}")
 

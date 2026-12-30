@@ -1,0 +1,13 @@
+{
+"asOf":"2026-09-20",
+"crs":{"zoneAndSchool":"EPSG:5186","transportAndWalk":"EPSG:5179","points":"EPSG:4326 lat,lon"},
+"files":{"zones.zip":"https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2966&atchFileId=FILE_000000100002996&fileSn=0","links.zip":"https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2961&atchFileId=FILE_000000100002991&fileSn=0","schools.zip":"https://schoolzone.emac.kr/publicData/publicDataFileDownload.do?nttId=2967&atchFileId=FILE_000000100002997&fileSn=0"},
+"license":"© OpenStreetMap contributors · ODbL 1.0 · https://www.openstreetmap.org/copyright",
+"method":"운영 학교와 학구 연결 자료 대조. 주거동이 여러 학구에 있는 경우 후보를 합산. 참고선과 보행망은 거리 산출용이며 법적 단지 경계·차도 횡단·특정 동 배정을 보증하지 않음.",
+"osmDate":"2026-12-29T21:22:51Z",
+"osmSha256":"835ac1cbc07a1c7280ceba66b46a0709faf14365033eecc7425439342ca4c36c",
+"schoolEdition":"2026-10-01",
+"sha256":{"zones.zip":"66b7650d5eef3b900061083b3d8f5c8f6dcb8eb00b891e6b03132f08fdca2911","links.zip":"a102ef9cb6c31dfc0b26a1c8972ad5e4eb9ab680d88ec42fdb1a284742192c85","schools.zip":"43f9e58339953a0bc4bb09dfbf6ba8e8023146a7c2f6f1953356870203a6f379"},
+"source":"https://schoolzone.emac.kr/",
+"split":["A10024602","A10026042","A10028038","A30082206","A60475612","A60476101","A60809004","A60975405","A61177214","A61203036","A61375702","A61673308","A61676814","A79075806","A79125005"]
+}

@@ -7,6 +7,8 @@ import yuseong from './central/30200.json';
 import daedeok from './central/30230.json';
 import sejong from './central/36110.json';
 import references from './central/sites.odbl.json';
+import additions from './central/access/additional.odbl.json';
+import {regionalAccess,regionalAccessRows} from './aptRegionalAccess';
 import sources from './central/sources.json';
 import { aptBrandNameGrade } from './aptBrandNameGrade';
 import { scoreAptLocation, type AptLocationGrade } from './aptLocationScores';
@@ -19,6 +21,7 @@ export type CentralEvidence = {
   note?: string;
   ratioBasis?: string;
   rentalBasis?: string;
+  rentalConflict?: {initial:number; source:string};
   rentalDenominator?: number;
   parkingDenominator?: number;
   ratioReference?: {label:string;ratios:[number|null,number|null];source:string}[];
@@ -44,15 +47,16 @@ export function regionalCity(lawd:string) {
 }
 export const centralDistricts = ['36110','30110','30140','30170','30200','30230',...coastalDistricts];
 export const centralStock: Readonly<Record<string,Entry>> = Object.assign({},east,centre,west,yuseong,daedeok,sejong,coastalStock) as unknown as Record<string,Entry>;
-const sites = Object.assign({},references,coastalSites) as unknown as Record<string,[string,string,[number,number][]]>;
+const sites = Object.assign({},references,coastalSites,additions) as unknown as Record<string,[string,string,[number,number][]]>;
 const reliefSource = 'https://registry.opendata.aws/copernicus-dem/';
 const credits = '© OpenStreetMap contributors · Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA. All rights reserved.';
 
 function grades(id:string, entry:Entry, year:number):AptLocationGrade[] {
-  const {name,approvalDate,homes,builder,access:[stop,station,distance,,school,metres],relief:[delta,count,buffer]}=entry;
+  const {name,approvalDate,homes,builder,relief:[delta,count,buffer]}=entry;
   const source=sources.kapt.url;
   const age=year-Number(approvalDate.slice(0,4));
   const city=regionalCity(entry.lawd);
+  const {schoolGrade,transit,stop,station}=regionalAccess(id,city);
   const brt=city==='세종', bus=city==='포항';
   const busNodes:Record<string,string>=coast.pohang.extraOSMNodes;
   const origin='https://www.openstreetmap.org/node/'+(busNodes[stop]??stop);
@@ -65,21 +69,13 @@ function grades(id:string, entry:Entry, year:number):AptLocationGrade[] {
   const brand=aptBrandNameGrade(name,builder,id,approvalDate);
   return scoreAptLocation([
     {...brand,label:brand.label ?? '시공사 '+builder,source:brand.source || source},
-    {grade:1,distanceBasis:'center',stationDistanceMetres:distance,
-      label:(brt?'BRT · ':bus?'버스 · ':'')+station+' · 직선거리 '+Math.round(distance)+'m',
-      source:stopReference??(brt||(bus&&!busNodes[stop])?service:origin),
-      stationOfficialReference:service,
-      summary:brt?'단지 대표점에서 세종 BRT 운행 노선의 가까운 정차지까지 측정했습니다. 일반차로 정류장도 포함합니다.'
-        :bus?'단지 대표점과 포항 시내버스 정류장 간 직선거리입니다. 국토교통부 · © OpenStreetMap contributors'
-        :city==='부산'?'단지 대표점에서 인근 도시철도·광역전철·경전철 출입구까지의 직선거리입니다. © OpenStreetMap contributors'
-        :'단지 대표점에서 대전 1호선 출입구까지 직선거리 추정입니다. 연결 통로를 포함할 수 있습니다. © OpenStreetMap contributors'},
+    {...transit,source:stopReference??(brt||(bus&&!busNodes[stop])?service:origin),
+      stationOfficialReference:service},
     {grade:1+[500,1000,1500,2000].filter(n=>homes>=n).length,label:homes.toLocaleString('ko-KR')+'세대',source},
     {grade:5-[5,10,15,25].filter(n=>age>n).length,label:approvalDate+' 사용승인 · '+age+'년 경과',source},
     {...terrain,label:'주변 고도차 '+delta+'m 추정',
       summary:'단지 내부 경사 미측정. 대표점 60~210m에서 지도상 건물과 주변 '+buffer+'m를 제외한 '+count+'개 지점의 표면고도 90·10백분위 차이입니다. '+credits},
-    {grade:1,label:school+' · 직선거리 '+Math.round(metres)+'m',source:sources.school.source,
-      distanceBasis:'center',schoolDistanceMetres:metres,schoolDistanceReference:'nearby-school',
-      summary:'시내 인근 공립초와 단지 대표점 간 직선거리입니다. 실제 배정과 통학로는 미확인입니다.'},
+    schoolGrade,
   ],homes,age);
 }
 
@@ -92,7 +88,7 @@ function centralRow(id:string,x:Entry,year:number) {
   }));
   // Secondary addresses are for finder lookup only, never sale-name or parcel joins.
   const aliases=x.searchAddresses ? [...x.aliases??[],...x.searchAddresses] : x.aliases;
-  const rentalShare=x.rentalHomes===null?undefined:100*x.rentalHomes/(x.evidence?.rentalDenominator??x.homes);
+  const rentalShare=x.rentalHomes===null||x.evidence?.rentalConflict?undefined:100*x.rentalHomes/(x.evidence?.rentalDenominator??x.homes);
   return {id,name:x.name,homes:x.homes,address:x.address,roadAddress:x.roadAddress||undefined,
     region,district:x.district,dong:x.dong,coordinates:x.coordinates,approvalDate:x.approvalDate,
     marketOnly:true,unifiedGrades:true,grades:grades(id,x,year),
@@ -109,7 +105,7 @@ export function centralDirectory(now=new Date()) {
 export function centralMapDirectory() {
   return centralDirectory().map(row=>{
     const site=sites[row.id];
-    if(!site)return row;
+    if(!site || regionalAccessRows[row.id][3]!==site[0])return row;
     const mapReference:AptMapReference={source:'osm_residential',reference:'https://www.openstreetmap.org/'+site[0],polygons:[[site[2]]]};
     return {...row,mapReference};
   });

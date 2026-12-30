@@ -1,3 +1,4 @@
+import {regionalAccessRows} from '../housing/aptRegionalAccess';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {centralDirectory, centralMapDirectory, centralStock, centralDistricts, matchCentralTrade, regionalCity} from '../housing/aptCentralCatalog';
@@ -26,10 +27,11 @@ test('Busan and Pohang identities, georeferences, grades, unit counts and rail/b
     assert.equal(row.grades.length,6);
     for(const grade of row.grades)assert.ok(grade.source&&Number.isInteger(grade.score)&&grade.score!>=0&&grade.score!<=10,row.id);
     assert.equal(row.grades[1].label?.startsWith('버스 · '),bus);
-    assert.equal(row.grades[1].stationDistanceMetres,x.access[2]);
-    assert.equal(row.grades[5].schoolDistanceMetres,x.access[5]);
-    assert.equal(row.grades[5].schoolDistanceReference,'nearby-school');
-    assert.equal(row.grades[5].schoolAssignment,undefined);
+    const [,options,transit] = regionalAccessRows[row.id];
+    assert.equal(row.grades[1].stationDistanceMetres,transit[1]);
+    assert.equal(row.grades[5].schoolDistanceMetres,options[0][1]);
+    assert.equal(row.grades[5].schoolDistanceReference,options.length>1?'nearest-in-zone-options':undefined);
+    assert.equal(row.grades[5].schoolAssignment?.schools.length,options.length);
     assert.ok(!('outline' in mapped[i]));
   }
   assert.deepEqual([...districts].sort(),[...centralDistricts].sort());

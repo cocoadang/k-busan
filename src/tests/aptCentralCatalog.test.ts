@@ -24,8 +24,8 @@ test('one K-apt identity per map and search result, six sourced grades and no du
     assert.equal(x.grades.length,6);
     for(const g of x.grades)assert.ok(g.source&&g.label&&Number.isInteger(g.score)&&g.score>=0&&g.score<=10);
     assert.equal(x.grades[1].label.startsWith('BRT ·'),x.region.startsWith('세종'));
-    assert.equal(x.grades[5].schoolDistanceReference,'nearby-school');
-    assert.equal(x.grades[5].schoolAssignment,undefined);
+    assert.ok(x.grades[5].schoolAssignment?.schools.includes(x.grades[5].label!.split(' · ')[0]));
+    assert.equal(x.grades[5].schoolAssignment?.asOf,'2026-09-20');
     assert.match(x.grades[4].label,/추정/);
     assert.equal(x.details.rentalShare===100,x.central.tenure==='임대');
     points.add(x.coordinates.join(','));
@@ -123,8 +123,8 @@ test('housing counts, original supply and parcel-only references remain distinct
   assert.equal(at('A30676604').details.coverageRatio,17.93);
   assert.equal(at('A30181901').details.coverageRatio,undefined);
   const estimates=rows.filter(x=>x.central.ratios);
-  assert.equal(estimates.length,54);
-  assert.equal(estimates.filter(x=>x.central.ratios!.every(r=>r.values.every(n=>n!=null))).length,49);
+  assert.equal(estimates.length,65);
+  assert.equal(estimates.filter(x=>x.central.ratios!.every(r=>r.values.every(n=>n!=null))).length,60);
   assert.equal(at('A30175105').details.coverageRatio,24.12);
   assert.equal(at('A30175105').details.floorAreaRatio,undefined);
   for(const x of estimates){

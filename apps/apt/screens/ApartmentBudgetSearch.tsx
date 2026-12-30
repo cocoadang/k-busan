@@ -133,7 +133,10 @@ export function RepresentativeSchoolDetail({ grade, notice, reviewed }: {
   const distance = grade.schoolDistanceMetres;
   const metres = savedDistance ?? (distance === undefined ? undefined : Number(distance.toFixed(2)).toLocaleString('ko-KR'));
   const label = aptMetricCaption(school).replace(/\s+배정구역 기준$/, '');
-  const basis = grade.distanceBasis === 'center' ? '대표점 간 직선거리'
+  const basis = grade.distanceBasis === 'walk' ? '보행망 기준'
+    : grade.schoolMeasurement === 'center-boundary' ? '단지 대표점에서 학교 경계까지 직선거리'
+    : grade.schoolMeasurement === 'school-point' ? '주거지 외곽에서 학교 대표점까지 직선거리'
+    : grade.distanceBasis === 'center' ? '대표점 간 직선거리'
     : grade.distanceBasis === 'boundary' || /직선거리/.test(grade.label ?? '')
     ? '지도 경계 간 직선거리' : /추정/.test(grade.label ?? '') ? '보행망 기준' : undefined;
   const accessibleBasis = basis === '지도 경계 간 직선거리' ? '지도 경계 기준, 통학로와 별개' : basis;

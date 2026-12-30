@@ -12,6 +12,7 @@ export type AptLocationGrade = {
   schoolProximity?: 'touch' | 'near-five' | 'near-five-road' | 'near-eight-reviewed' | 'near';
   distanceBasis?: "walk" | "boundary" | "boundary-touch" | "center";
   schoolDistanceMetres?: number;
+  schoolMeasurement?: 'center-point'|'center-boundary'|'school-point'|'boundary'|'gate'|'walk';
   schoolDistanceReference?: 'nearest-in-zone-options' | 'assumed-complex-outline' | 'nearby-school' | 'touching-geometry';
   schoolAssignment?: {
     kind: 'confirmed' | 'directional' | 'joint' | 'temporary' | 'current_zone';

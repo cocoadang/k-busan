@@ -234,6 +234,14 @@ type ComplexIdentity = { id: string; lawd: string; parcel: string; homes: number
 // Source-dated official annual attendance lists; the two years agree for these
 // exact complexes. The OSM distance is an independent measurement, not a walk.
 const newOutlineSchoolSources = {
+  anseong: { noticeNumber: '게시번호 1109981', publishedOn: '2026-11-30',
+    noticeUrl: 'https://www.goean.kr/goean/na/ntt/selectNttInfo.do?bbsId=2721&mi=4447&nttSn=1109981',
+    addressJoinUrl: 'https://www.goean.kr/upload/goean/na/bbs_2721/2026/11/5944b37a-47fb-4507-af72-57967e651d04.xlsx',
+    currentAssignmentSource: 'https://www.goean.kr/upload/goean/ba/2025/10/CFA7812B-21D2-23D7-F1BE-A0491AE88788.xlsx' },
+  gwangju: { noticeNumber: '게시번호 1236246', publishedOn: '2026-11-24',
+    noticeUrl: 'https://www.goegh.kr/goegh/na/ntt/selectNttInfo.do?bbsId=5030&mi=8667&nttSn=1236246',
+    addressJoinUrl: 'https://www.goegh.kr/upload/goegh/na/bbs_5030/2026/11/2de069d7-217d-4d42-acb3-330f3b0d147c.xlsx',
+    currentAssignmentSource: 'https://www.goegh.kr/upload/goegh/na/bbs_5030/2025/11/D851FDE8-FAB2-CE20-CED3-5A649F9DB5C5.xlsx' },
   paju: { noticeNumber: '게시번호 1361934', publishedOn: '2026-12-01',
     noticeUrl: 'https://www.goepj.kr/ujhaeoleum-e/na/ntt/selectNttInfo.do?mi=12565&nttSn=1361934',
     addressJoinUrl: 'https://www.goepj.kr/upload/ujhaeoleum-e/na/bbs_8172/2026/12/bd1fbd0f-ee66-460e-b143-cd56145e7ec7.xlsx',
@@ -259,6 +267,10 @@ type ReviewedOutlineSchoolRow = readonly [
 const newOutlineSchoolRows: Readonly<Partial<Record<string, ReviewedOutlineSchoolRow>>> = {
   A10022675: ['41285', '', 1566, 'goyang', 'NEIS:J10:7621407', '고양장항초등학교', 305.944, 1292773374, 1408524615, 1, '2026·2027 행 34: 장항 A4, 16–18통'],
   A10020472: ["41285", "1-0", 1242, "goyang", "NEIS:J10:7621407", "고양장항초등학교", 681.751, 1417661071, 1408524615, 1, "2026·2027 행 34: 장항 A1 21–22통; 2026 신구대비표 G5 개정 반영"],
+  // LH A37 (운정중앙로 200) and city 12·14통 records independently join the legacy catalog address.
+  A10023371: ["41480", "385-0", 1810, "paju", "B000030818", "청미르초등학교", 58.815, 958327941, 1530475495, 1, "2026 행 196 · 2027 행 190: A37 물향기마을1단지 12·14통; 2027 별첨 행 3623–3626·3640–3643: 101–108동"],
+  A10022826: ["41550", "73-0", 1696, "anseong", "B000004394", "공도초등학교", 196.025, 884055050, 835204618, 2, "2026 행 159–160 · 2027 행 162–163: 승두리 사곡4·5리 쌍용더플래티넘프리미어"],
+  A10023699: ["41610", "656-0", 1396, "gwangju", "B000022648", "고산하늘초등학교", 20.573, 1311199517, 1311199518, 1, "2026 행 21–25 · 2027 행 16–20: 오포1동 고산5통 더샵오포센트럴포레"],
   A10025296: ["41281", "462-7", 1372, "goyang", "NEIS:J10:7621372", "원흥초등학교", 39.55, 609388934, 468988141, 6, "2026·2027 행 162: 원흥마을12단지, 19–20통"],
   A41222304: ["41281", "1096-0", 1046, "goyang", "NEIS:J10:7621288", "서정초등학교", 2.091, 475886840, 475600984, 6, "2026·2027 행 107: 서정마을3단지, 15–16통"],
   A41282606: ["41281", "870-0", 2032, "goyang", "B000004543", "화중초등학교", 1.654, 468979003, 468707623, 9, "2026 행 235 · 2027 행 234: 은빛마을5단지, 14–18통"],

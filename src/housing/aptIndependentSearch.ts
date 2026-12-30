@@ -89,7 +89,7 @@ type Complex = { id: string; region: string; lawd: string; name: string; dong: s
   homes: number; parcel: string; address: string; approvalDate: string | null; grades: Grades; seedSalesJson: string; outlineJson?: string;
   coordinates?: number[]; locationSource?: string;
   details?: { coverageRatio?: number; floorAreaRatio?: number; parkingPerHome?: number; rentalShare?: number; source?: string }; buildingWalks?: BuildingWalk[]; unitTypes?: AptUnitType[] };
-type Month = { lawd: string; month: string; salesJson: string; cancelledJson?: string; directJson?: string; fetchedAt: string; unresolved: string[] };
+type Month = { cancellationsPrefiltered?:boolean; lawd: string; month: string; salesJson: string; cancelledJson?: string; directJson?: string; fetchedAt: string; unresolved: string[] };
 type Manifest = { asOf: string; through: string; count: number; revision: string };
 type CadastralOutline = {
   outline: number[][][][]; address?: string; coordinates?: number[];
@@ -238,24 +238,32 @@ async function loadMonth(key: string, lawd: string, month: string) {
   for (let page = 1; page <= 30; page++) {
     const url = new URL(endpoint);
     url.search = new URLSearchParams({ serviceKey: key, LAWD_CD: lawd, DEAL_YMD: month, pageNo: String(page), numOfRows: '500' }).toString();
-    const response = await retryTransientMolit(async () => {
+    const xml = await retryTransientMolit(async () => {
       let response: Response;
       try {
-        response = await fetch(url, { signal: AbortSignal.timeout(12_000), redirect: 'error' });
+        response = await fetch(url, { signal: AbortSignal.timeout(18_000), redirect: 'error' });
       } catch (error) {
         throw Error(classifyMolitTransport(error));
       }
       if (!response.ok) throw Error('MOLIT_HTTP_' + response.status);
-      return response;
+      try{return await response.text();}
+      catch(error){throw Error(classifyMolitTransport(error));}
     });
-    const body = parser.parse(await response.text());
+    const body = parser.parse(xml);
     const code = String(body.response?.header?.resultCode ?? body.OpenAPI_ServiceResponse?.cmmMsgHeader?.returnReasonCode ?? '');
     if (!/^0{1,3}$/.test(code)) throw Error('MOLIT_RESPONSE_' + (/^\d{1,3}$/.test(code) ? code : 'INVALID'));
     const total = Number(body.response.body?.totalCount);
     const item = body.response.body?.items?.item;
     if (!Number.isSafeInteger(total) || total < 0 || (expected !== undefined && total !== expected)) throw Error('MOLIT_INCONSISTENT_TOTAL');
     expected = total;
-    if (item) rows.push(...[item].flat());
+    if (body.response.body?.pageNo!=null && Number(body.response.body.pageNo)!==page)throw Error('MOLIT_INCOMPLETE_MONTH');
+    if (item) {
+      const pageRows:Record<string,string>[]=[item].flat();
+      if(pageRows.some(row=>String(row.sggCd??'').trim()!==lawd||
+          String(row.dealYear)+String(row.dealMonth).padStart(2,'0')!==month))
+        throw Error('MOLIT_UNEXPECTED_DISTRICT_MONTH');
+      rows.push(...pageRows);
+    }
     if (rows.length === total) return rows;
     if (!item || rows.length > total) break;
   }
@@ -403,7 +411,7 @@ export function prepareCentralArchive() {
   const secret = process.env.APT_MOLIT_API_KEY?.trim() || process.env.MOLIT_API_KEY?.trim() || process.env.DATA_GO_KR_API_KEY?.trim();
   if(!secret)return;
   const db=firestore();
-  centralSeed=seedCentralArchive(db,loadMonth,secret.includes('%')?decodeURIComponent(secret):secret,monthsInKorea(Date.now(),36),regionalSnapshot)
+  centralSeed=seedCentralArchive(db,loadMonth,secret.includes('%')?decodeURIComponent(secret):secret,monthsInKorea(Date.now(),36),regionalSnapshot,true)
     .catch(()=>{console.warn('[apt] Central archive initialization incomplete');}).finally(async()=>{clearRegionalSnapshot();await db.terminate().catch(()=>{});});
 }
 export async function centralArchiveStatus() {
@@ -860,10 +868,11 @@ export function createAptSearchHandler(): RequestHandler {
         const confirmed = [...collected.values()].filter(report => recent.includes(report.month) && districts.has(report.lawd)).length;
         const centralMonths=[...collected.values()].filter(report=>recent.includes(report.month)&&centralDistricts.includes(report.lawd)).length;
         const latestContractDate = Object.values(prices).reduce((latest, rows) => rows.reduce((date, row) => row[0] > date ? row[0] : date, latest), '');
-        const latestApiSyncAt = [...collected.values()].reduce((latest, report) => report.fetchedAt > latest ? report.fetchedAt : latest, '');
+        const latestApiSyncAt = [...collected.values()].filter(r=>!r.cancellationsPrefiltered).reduce((latest, report) => report.fetchedAt > latest ? report.fetchedAt : latest, '');
         return { source: 'APT_FIRESTORE', ...manifest, months, snapshotMonths: snapshotMonths.filter(month => months.includes(month)), confirmedDistrictMonths: confirmed,
           expectedDistrictMonths: districts.size * recent.length, latestContractDate, latestApiSyncAt,
-          regionalCoverage:{confirmed:centralMonths,expected:centralDistricts.length*recent.length},
+          regionalCoverage:{confirmed:centralMonths,expected:centralDistricts.length*recent.length,
+            fromMirror:[...collected.values()].filter(r=>recent.includes(r.month)&&centralDistricts.includes(r.lawd)&&r.cancellationsPrefiltered).length},
           retainedMonths: months.filter(month => !recent.includes(month)), directory, prices, fallbackPrices, fallbackPriceEvidence,
           mapSearch: catalogAptSearchSidecar(new Set(directory.map(complex=>complex.id)), searchMonths,
             new Date(now + 9*3_600_000).toISOString().slice(0,10), official, live.values(), [...aptUnifiedCatalogDirectory(new Date(now)), ...centralDirectory(new Date(now))]) };
@@ -1200,7 +1209,7 @@ export function createAptRecentMarketPeaksHandler(makeDb = firestore, clock = Da
         const peaks={...supplemental.peaks,...live.peaks};
         const latestObservedContractDate=[live.latestObservedContractDate,supplemental.latestObservedContractDate]
           .sort((a,b)=>(b ?? '').localeCompare(a ?? ''))[0];
-        const latestApiSyncAt=collected.reduce((latest,report)=>report.fetchedAt>latest?report.fetchedAt:latest,'') || null;
+        const latestApiSyncAt=collected.filter(r=>!r.cancellationsPrefiltered).reduce((latest,report)=>report.fetchedAt>latest?report.fetchedAt:latest,'') || null;
         return {since:window.since,through:window.through,days:recentMarketPeakDays,fallbackSince:window.fallbackSince,fallbackDays:recentMarketPeakFallbackDays,basis:recentMarketPeakBasis,latestApiSyncAt,latestObservedContractDate,peaks};
       })();
       cache={date:window.through,until:now+5*60_000,result};

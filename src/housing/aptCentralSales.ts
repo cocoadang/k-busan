@@ -1,4 +1,4 @@
-import { molitErrorCode } from './molitTransport';
+import { molitErrorCode, confirmMolitReachability } from './molitTransport';
 import additionalReferences from './central/marketReferences.json';
 import type { Firestore } from '@google-cloud/firestore';
 import { centralDistricts, centralStock, projectCentralSales } from './aptCentralCatalog';
@@ -7,9 +7,26 @@ import type { Sale } from './aptBudgetSales';
 type Snapshot=typeof import('./aptRegionalSnapshot').regionalSnapshot;
 type Download=(key:string,district:string,month:string)=>Promise<Record<string,string>[]>;
 const collection='apt_sales_district_month_v1';
-const version='regional-20261230-v7';
+const version='regional-20261230-v8';
 const path='apt_search_v1/'+version;
-type Receipt={reused:number;refreshIssue?:string;written:number;expected:number;active:number;unlinked:number;cancelled:number;direct:number;through:string;complete:boolean};
+type Verification={requested:number;verified:number;held:number;fromMirror:number;failure?:string;checkedAt:string};
+type Receipt={official?:Verification;reused:number;refreshIssue?:string;written:number;expected:number;active:number;unlinked:number;cancelled:number;direct:number;through:string;complete:boolean};
+
+// The public extracts round the area to two decimals. A pair can be
+// reconciled across feeds only for the same complex, day, price and floor.
+function verifyPriorSales(json:string,sales:Record<string,Sale[]>,direct:Record<string,Sale[]>,cancelled:Record<string,string[]>) {
+  const previous:Record<string,Sale[]>=JSON.parse(json);
+  for(const [id,values] of Object.entries(previous)){
+    const available=[...sales[id]??[],...direct[id]??[],...(cancelled[id]??[]).map(key=>{
+      const [date,area,price,floor]=key.split('|');
+      return [date,Number(area),Number(price),Number(floor)] as Sale;
+    })];
+    for(const [date,area,price,floor] of values){
+      if(!available.some(r=>r[0]===date && r[2]===price && r[3]===floor && Math.abs(r[1]-area)<=0.005001))
+        throw Error('MOLIT_UNRESOLVED_REPLACEMENT');
+    }
+  }
+}
 
 export async function saveCentralMonth(db:Firestore, download:Download,key:string,district:string,month:string,snapshot?:Snapshot) {
   if(!centralDistricts.includes(district))throw Error('APT_UNEXPECTED_DISTRICT');
@@ -41,6 +58,9 @@ export async function saveCentralMonth(db:Firestore, download:Download,key:strin
         }
       }
     }
+    if(!saved && old.exists && old.get('cancellationsPrefiltered') && audit.fetched){
+      verifyPriorSales(old.get('salesJson'),sales,directReferences,cancelled);
+    }
     // No partial page or transient empty response can erase a valid archive.
     if(!audit.fetched&&old.exists&&old.get('audit')?.fetched>0)throw Error('MOLIT_EMPTY_REPLACEMENT');
     tx.set(ref,payload);
@@ -49,7 +69,7 @@ export async function saveCentralMonth(db:Firestore, download:Download,key:strin
 }
 
 type StoredMonth={get:(field:string)=>any;id:string};
-const priorVersions=['sejong-daejeon-20261230-v2','sejong-daejeon-20261230-v3','sejong-daejeon-20261230-v4','regional-20261230-v5','regional-20261230-v6'];
+const priorVersions=['sejong-daejeon-20261230-v2','sejong-daejeon-20261230-v3','sejong-daejeon-20261230-v4','regional-20261230-v5','regional-20261230-v6','regional-20261230-v7'];
 // Recount the saved contracts themselves. A receipt alone, missing month,
 // incorrect ID, rental sale or invalid aggregate cannot pass this check.
 function checkedArchive(row:StoredMonth) {
@@ -78,14 +98,14 @@ function checkedArchive(row:StoredMonth) {
     const refresh=row.get('version')===priorVersions[0] &&
       (['30140','30170'].includes(district) || Object.keys(counts).some(id=>
         Object.hasOwn(additionalReferences,id) && additionalReferences[id as keyof typeof additionalReferences].label==='아파트 직거래'));
-    return {audit,refresh,mirror:row.get('version')==='regional-20261230-v6' && row.get('cancellationsPrefiltered')===true};
+    return {audit,refresh,mirror:row.get('cancellationsPrefiltered')===true,legacy:row.get('version')==='regional-20261230-v6'};
   }catch{return;}
 }
 
 // Single, opt-in data migration for the tagged candidate. No supplier call from a
 // public route, no interval on Cloud Run, and no passwords passed to the deployer.
 // The lease is shared between instances. A retry only fills uncommitted months.
-export async function seedCentralArchive(db:Firestore,download:Download,key:string,months:string[],snapshot?:Snapshot) {
+export async function seedCentralArchive(db:Firestore,download:Download,key:string,months:string[],snapshot?:Snapshot,verify=false) {
   if(!key || months.length!==36)throw Error('APT_CENTRAL_SEED_CONFIGURATION');
   const ref=db.doc(path);
   const lease=Date.now();
@@ -121,7 +141,7 @@ export async function seedCentralArchive(db:Firestore,download:Download,key:stri
         try {
           const old=previous.get(district+'_'+month);
           let a=old?.audit;
-          const corrected=old?.mirror && snapshot?.(district,month)?.corrected;
+          const corrected=old?.mirror && old.legacy && snapshot?.(district,month)?.corrected;
           if(!old || corrected || (old.refresh && !receipt.refreshIssue && !snapshot)) {
             try { a=await saveCentralMonth(db,download,key,district,month,snapshot); }
             catch(error) {
@@ -139,17 +159,66 @@ export async function seedCentralArchive(db:Firestore,download:Download,key:stri
     }
     await Promise.all([worker(),worker(),worker()]);
   }
+  // One leased reconciliation of months still derived from public extracts.
+  // Two independent district probes bound outages. Never delete valid data
+  // on timeouts, authorization errors, an incomplete page or an identity gap.
+  if(verify){
+    const mirrors=jobs.filter(j=>previous.get(j.district+'_'+j.month)?.mirror);
+    const progress:Verification={requested:0,verified:0,held:0,fromMirror:mirrors.length,checkedAt:new Date().toISOString()};
+    receipt.official=progress;
+    const first=mirrors[0],other=mirrors.find(j=>j.month===first.month&&j.district.slice(0,2)!==first.district.slice(0,2));
+    if(first){
+      const prefetched=new Map<string,Awaited<ReturnType<Download>>>();
+      let skip='';
+      try{
+        const samples=await confirmMolitReachability(first.district,other?.district,lawd=>{
+          progress.requested++;
+          return download(key,lawd,first.month);
+        });
+        for(const sample of samples){
+          if(sample.status==='available')prefetched.set(sample.district+'_'+first.month,sample.rows);
+          else {skip=sample.district+'_'+first.month;progress.failure=sample.code;}
+        }
+        const queue=mirrors.filter(j=>j.district+'_'+j.month!==skip);
+        let stopped=false;
+        async function reconcile(){
+          while(!stopped && queue.length && Date.now()-lease<495000){
+            const {district,month}=queue.shift()!;
+            const id=district+'_'+month;
+            try{
+              const audit=await saveCentralMonth(db,async (k,d,m)=>{
+                const ready=prefetched.get(id);
+                if(ready)return ready;
+                progress.requested++;
+                return download(k,d,m);
+              },key,district,month);
+              previous.set(id,{...previous.get(id)!,audit,mirror:false});
+              progress.verified++;
+            }catch(error){
+              const reason=molitErrorCode(error);
+              if(reason==='MOLIT_UNRESOLVED_REPLACEMENT'||reason==='MOLIT_EMPTY_REPLACEMENT')progress.held++;
+              else {stopped=true;progress.failure=reason;}
+            }
+            if((progress.verified+progress.held)%60===0)await persist(false).catch(()=>{});
+          }
+        }
+        await Promise.all([reconcile(),reconcile()]);
+      }catch(error){progress.failure=molitErrorCode(error);}
+      progress.checkedAt=new Date().toISOString();
+    }
+  }
   // Reuse verified months first, including earlier reports which were
   // independently checked before this one-time coastal import.
   await pass(jobs);
   if(!jobs.length&&failed.length&&failed.length<8)await pass(failed.splice(0));
+  receipt.reused-=receipt.official?.verified??0;
   receipt.complete=receipt.written===receipt.expected && receipt.active>0;
   await persist(true);
 }
 export async function centralReceipt(db:Firestore) {
   const doc=await db.doc(path).get();
-  const {finished=false,reused=0,refreshIssue,written=0,expected=36*centralDistricts.length,active=0,direct=0,cancelled=0,unlinked=0,through,complete=false}=doc.data()??{};
-  return {finished,written,expected,active,direct,cancelled,unlinked,through,complete,reused,refreshIssue};
+  const {finished=false,reused=0,refreshIssue,official,written=0,expected=36*centralDistricts.length,active=0,direct=0,cancelled=0,unlinked=0,through,complete=false}=doc.data()??{};
+  return {finished,official,written,expected,active,direct,cancelled,unlinked,through,complete,reused,refreshIssue};
 }
 export async function centralHistory(db:Firestore,id:string,months:string[]) {
   const entry=centralStock[id];

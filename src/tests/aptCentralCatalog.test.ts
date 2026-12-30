@@ -281,3 +281,47 @@ test('Naedong Sinseong keeps six residential buildings and one identity across t
   assert.deepEqual(centralStock[row.id].aliases,['신성']);
   assert.equal(matchCentralTrade('30170',{umdNm:'내동',jibun:'28-4',aptNm:'신성'}),undefined);
 });
+
+test('supplier reconciliation preserves working prices on outage, validates rounded areas and respects cancellations',async()=>{
+  const months=Array.from({length:36},(_,i)=>String(2024+Math.floor(i/12))+String(1+i%12).padStart(2,'0'));
+  const opts={version:'regional-20261230-v7',salesJson:'{}',directCountsJson:'{}',
+    audit:{active:0,fetched:1,direct:0,cancelled:0,unlinked:1}};
+  const saved=new Map<string,any>();
+  const snap=(id:string)=>({id,exists:saved.has(id),get:(k:string)=>saved.get(id)?.[k],data:()=>saved.get(id)});
+  const doc=(id:string)=>({id,get:async()=>snap(id)});
+  const db={doc,collection:()=>({doc}),getAll:async(...refs:any[])=>refs.filter(x=>x.id).map(x=>snap(x.id)),
+    runTransaction:async(fn:any)=>fn({get:(ref:any)=>ref.get(),set:(r:any,v:unknown)=>saved.set(r.id,v)})} as unknown as Firestore;
+  for(const lawd of centralDistricts)for(const month of months)
+    saved.set(lawd+'_'+month,{...opts,lawd,month});
+  const district='26320',month='202505',id='A10020621';
+  const trade={sggCd:district,umdNm:'덕천동',jibun:'361',aptNm:'포레나부산덕천3차',buildYear:'2025',
+    dealYear:'2025',dealMonth:'05',dealDay:'15',floor:'3',excluUseAr:'84.9179',dealAmount:'57000',dealingGbn:'중개거래'};
+  const original={...opts,month,lawd:district,cancellationsPrefiltered:true,fetchedAt:'2026-12-30T05:46:00Z',
+    salesJson:JSON.stringify({[id]:[['2025-05-15',84.92,57000,3]]}),audit:{...opts.audit,active:1,unlinked:0}};
+  const key=district+'_'+month;
+  saved.set(key,original);
+  saved.set('47113_'+month,{...opts,month,lawd:'47113',cancellationsPrefiltered:true});
+  let calls=0;
+  const attempt=async(download:Parameters<typeof seedCentralArchive>[1])=>{
+    for(const k of saved.keys())if(k.startsWith('apt_search_v1/'))saved.delete(k);
+    await seedCentralArchive(db,download,'test',months,undefined,true);
+    return centralReceipt(db);
+  };
+  const failed=await attempt(async()=>{calls++;throw Error('MOLIT_HTTP_TIMEOUT')});
+  assert.equal(calls,2);
+  assert.equal(failed.official.failure,'MOLIT_HTTP_TIMEOUT');
+  assert.equal(failed.official.verified,0);
+  assert.equal(failed.complete,true);
+  assert.equal(saved.get(key),original);
+  const held=await attempt(async()=>[{...trade,dealAmount:'50000'}]);
+  assert.equal(held.official.held,1);
+  assert.equal(saved.get(key),original);
+  const valid=await attempt(async()=>[trade]);
+  assert.equal(valid.official.verified,1);
+  assert.equal(JSON.parse(saved.get(key).salesJson)[id][0][1],84.9179);
+  saved.set(key,original);
+  const cancelled=await attempt(async()=>[{...trade,cdealType:'O',cdealDay:'20250517'}]);
+  assert.equal(cancelled.official.verified,1);
+  assert.equal(saved.get(key).audit.cancelled,1);
+  assert.equal(saved.get(key).salesJson,'{}');
+});

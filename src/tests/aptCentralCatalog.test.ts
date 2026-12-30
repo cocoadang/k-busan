@@ -315,6 +315,9 @@ test('supplier reconciliation preserves working prices on outage, validates roun
   assert.equal(saved.get(key),original);
   const held=await attempt(async()=>[{...trade,dealAmount:'50000'}]);
   assert.equal(held.official.held,1);
+  assert.deepEqual(held.official.review,[{id,month,district,reason:'price-or-id',count:1}]);
+  assert.equal(held.byDistrict[district].months,36);
+  assert.equal(held.byDistrict[district].active,1);
   assert.equal(saved.get(key),original);
   const valid=await attempt(async()=>[trade]);
   assert.equal(valid.official.verified,1);

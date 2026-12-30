@@ -7,7 +7,7 @@ import type { Sale } from './aptBudgetSales';
 type Snapshot=typeof import('./aptRegionalSnapshot').regionalSnapshot;
 type Download=(key:string,district:string,month:string)=>Promise<Record<string,string>[]>;
 const collection='apt_sales_district_month_v1';
-const version='regional-20261230-v10';
+const version='regional-20261230-v11';
 // This is the closed import cohort, independent of the rolling chart period.
 // A January refresh must still reconcile the previous January 2024 extract.
 export const archiveCohort=Array.from({length:36},(_,i)=>String(2024+Math.floor(i/12))+String(i%12+1).padStart(2,'0'));
@@ -15,12 +15,29 @@ export function historicalImportMonths(recent:string[]){
   return archiveCohort.filter(month=>!recent.includes(month));
 }
 const path='apt_search_v1/'+version;
-type Verification={requested:number;verified:number;held:number;fromMirror:number;failure?:string;checkedAt:string};
-type Receipt={official?:Verification;reused:number;refreshIssue?:string;written:number;expected:number;active:number;unlinked:number;cancelled:number;direct:number;through:string;complete:boolean};
+type Hold={month:string;district:string;id:string;reason:string;count:number};
+type Verification={review?:Hold[];requested:number;verified:number;held:number;fromMirror:number;failure?:string;checkedAt:string};
+type Counts={months:number;active:number;direct:number;cancelled:number;unlinked:number};
+type Receipt={byDistrict?:Record<string,Counts>;official?:Verification;reused:number;refreshIssue?:string;written:number;expected:number;active:number;unlinked:number;cancelled:number;direct:number;through:string;complete:boolean};
 
+// The city register spans two districts for one site. Its 103/104 towers
+// appear under Dongnae but belong to the same K-apt complex in Yeonje.
+// Require every independent identifier. The projector still suppresses
+// duplicates and checks direct deals and withdrawals in the combined feed.
+export function isAsiadCrossDistrict(r:Record<string,string>) {
+  return r.sggCd?.trim()==='26260' && r.umdNm?.trim()==='거제동' && r.jibun?.trim()==='1528' &&
+    r.aptNm?.replace(/\s/g,'')==='아시아드코오롱하늘채' && r.buildYear?.trim()==='2019' &&
+    /^(?:제\s*)?0*10[34]\s*동?$/.test(r.aptDong?.trim()??'') &&
+    [84.55,84.57].some(a=>Math.abs(a-Number(r.excluUseAr))<=0.005001);
+}
+class Mismatch extends Error {
+  constructor(readonly review:Hold[]){super('MOLIT_UNRESOLVED_REPLACEMENT');}
+}
 // The public extracts round the area to two decimals. A pair can be
 // reconciled across feeds only for the same complex, day, price and floor.
-function verifyPriorSales(json:string,sales:Record<string,Sale[]>,direct:Record<string,Sale[]>,cancelled:Record<string,string[]>) {
+function verifyPriorSales(json:string,sales:Record<string,Sale[]>,direct:Record<string,Sale[]>,cancelled:Record<string,string[]>,
+  raw:Record<string,string>[],district:string,month:string) {
+  const review:Hold[]=[];
   const previous:Record<string,Sale[]>=JSON.parse(json);
   for(const [id,values] of Object.entries(previous)){
     const available=[...sales[id]??[],...direct[id]??[],...(cancelled[id]??[]).map(key=>{
@@ -29,11 +46,18 @@ function verifyPriorSales(json:string,sales:Record<string,Sale[]>,direct:Record<
     })];
     for(const [date,area,price,floor] of values){
       const match=available.findIndex(r=>r[0]===date && r[2]===price && r[3]===floor && Math.abs(r[1]-area)<=0.005001);
-      if(match<0)
-        throw Error('MOLIT_UNRESOLVED_REPLACEMENT');
-      available.splice(match,1);
+      if(match>=0){available.splice(match,1);continue;}
+      const day=raw.filter(r=>Number(r.dealDay)===Number(date.slice(-2)) && Number(r.floor)===floor);
+      const amount=day.filter(r=>Number(String(r.dealAmount).replace(/,/g,''))===price);
+      const exact=amount.filter(r=>Math.abs(Number(r.excluUseAr)-area)<=0.005001);
+      const reason=exact.length ? exact.some(r=>r.cdealType?.trim()==='O'||r.cdealDay?.replace(/[-\s]/g,''))?'withdrawn-unlinked':
+        exact.some(r=>!r.aptDong?.trim())?'no-building':'identity':
+        amount.length?'area-or-id':day.some(r=>Math.abs(Number(r.excluUseAr)-area)<=0.005001)?'price-or-id':'missing';
+      const group=review.find(r=>r.id===id && r.reason===reason);
+      if(group)group.count++;else review.push({id,district,month,reason,count:1});
     }
   }
+  if(review.length)throw new Mismatch(review);
 }
 
 export async function saveCentralMonth(db:Firestore, download:Download,key:string,district:string,month:string,snapshot?:Snapshot,onlyMirror=false) {
@@ -41,8 +65,14 @@ export async function saveCentralMonth(db:Firestore, download:Download,key:strin
   const ref=db.collection(collection).doc(district+'_'+month);
   const saved=snapshot?.(district,month);
   const fetchedAt=saved?.checkedAt??new Date().toISOString();
+  let raw=saved ? [] : await download(key,district,month);
+  if(!saved && district==='26470' && raw.length){
+    const other=await download(key,'26260',month);
+    const shared=other.filter(isAsiadCrossDistrict).map(row=>({...row,sggCd:district}));
+    raw=raw.concat(shared);
+  }
   const {sales,cancelled,directCounts,directReferences,audit}=saved?.projection??
-    projectCentralSales(district,month,await download(key,district,month));
+    projectCentralSales(district,month,raw);
   const payload={lawd:district,month,fetchedAt,salesJson:JSON.stringify(sales),cancelledJson:JSON.stringify(cancelled),
     directJson:'{}',directCountsJson:JSON.stringify(directCounts),
     referenceDirectJson:JSON.stringify(directReferences),unresolved:[],audit,version,
@@ -70,7 +100,7 @@ export async function saveCentralMonth(db:Firestore, download:Download,key:strin
       }
     }
     if(!saved && old.exists && old.get('cancellationsPrefiltered') && audit.fetched){
-      verifyPriorSales(old.get('salesJson'),sales,directReferences,cancelled);
+      verifyPriorSales(old.get('salesJson'),sales,directReferences,cancelled,raw,district,month);
     }
     // No partial page or transient empty response can erase a valid archive.
     if(!audit.fetched&&old.exists&&old.get('audit')?.fetched>0)throw Error('MOLIT_EMPTY_REPLACEMENT');
@@ -80,7 +110,7 @@ export async function saveCentralMonth(db:Firestore, download:Download,key:strin
 }
 
 type StoredMonth={get:(field:string)=>any;id:string};
-const priorVersions=['sejong-daejeon-20261230-v2','sejong-daejeon-20261230-v3','sejong-daejeon-20261230-v4','regional-20261230-v5','regional-20261230-v6','regional-20261230-v7','regional-20261230-v8','regional-20261230-v9'];
+const priorVersions=['sejong-daejeon-20261230-v2','sejong-daejeon-20261230-v3','sejong-daejeon-20261230-v4','regional-20261230-v5','regional-20261230-v6','regional-20261230-v7','regional-20261230-v8','regional-20261230-v9','regional-20261230-v10'];
 // Recount the saved contracts themselves. A receipt alone, missing month,
 // incorrect ID, rental sale or invalid aggregate cannot pass this check.
 function checkedArchive(row:StoredMonth) {
@@ -163,6 +193,10 @@ export async function seedCentralArchive(db:Firestore,download:Download,key:stri
           }
           if(!a)throw Error('APT_MISSING_MONTH');
           if(a===old?.audit)receipt.reused++;
+          const totals=receipt.byDistrict??={};
+          const local=totals[district]??={months:0,active:0,direct:0,cancelled:0,unlinked:0};
+          local.months++;
+          for(const key of ['active','direct','cancelled','unlinked'] as const)local[key]+=a[key];
           receipt.written++;receipt.active+=a.active;receipt.unlinked+=a.unlinked;
           receipt.direct+=a.direct;receipt.cancelled+=a.cancelled;
           if(receipt.written%80===0)await persist(false).catch(()=>{});
@@ -202,12 +236,16 @@ export async function seedCentralArchive(db:Firestore,download:Download,key:stri
               const audit=await saveCentralMonth(db,async (k,d,m)=>{
                 const ready=prefetched.get(id);
                 if(ready)return ready;
-                progress.requested++;
+                if(d===district)progress.requested++;
                 return download(k,d,m);
               },key,district,month,undefined,true);
               previous.set(id,{...previous.get(id)!,audit,mirror:false});
               progress.verified++;
             }catch(error){
+              if(error instanceof Mismatch){
+                const previous=progress.review??[];
+                progress.review=previous.concat(error.review).slice(0,200);
+              }
               const reason=molitErrorCode(error);
               if(reason==='MOLIT_UNRESOLVED_REPLACEMENT'||reason==='MOLIT_EMPTY_REPLACEMENT')progress.held++;
               else {stopped=true;progress.failure=reason;}
@@ -271,8 +309,8 @@ export async function centralReceipt(db:Firestore) {
   const [doc,history]=await Promise.all([db.doc(path).get(),db.doc('apt_search_v1/historical_molit_review').get()]);
   const recovery=history.get('finishedAt') ? {remaining:history.get('remaining'),remainingTotal:history.get('remainingTotal'),held:history.get('held'),
     verified:history.get('verified'),finishedAt:history.get('finishedAt'),issue:history.get('issue')} : undefined;
-  const {finished=false,reused=0,refreshIssue,official,written=0,expected=36*centralDistricts.length,active=0,direct=0,cancelled=0,unlinked=0,through,complete=false}=doc.data()??{};
-  return {finished,official,recovery,written,expected,active,direct,cancelled,unlinked,through,complete,reused,refreshIssue};
+  const {finished=false,reused=0,refreshIssue,official,byDistrict,written=0,expected=36*centralDistricts.length,active=0,direct=0,cancelled=0,unlinked=0,through,complete=false}=doc.data()??{};
+  return {finished,official,byDistrict,recovery,written,expected,active,direct,cancelled,unlinked,through,complete,reused,refreshIssue};
 }
 export async function centralHistory(db:Firestore,id:string,months:string[]) {
   const entry=centralStock[id];

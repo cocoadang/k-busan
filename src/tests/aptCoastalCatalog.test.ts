@@ -190,3 +190,19 @@ test('reviewed references stay outside brokered history, and a cancelled direct 
   assert.equal(count,22);
   clearRegionalSnapshot();
 });
+
+test('cross-district towers require the exact address, identity, apartment area and building',async()=>{
+  const {isAsiadCrossDistrict}=await import('../housing/aptCentralSales');
+  const {projectCentralSales}=await import('../housing/aptCentralCatalog');
+  const row={sggCd:'26260',umdNm:'거제동',jibun:'1528',aptNm:'아시아드코오롱하늘채',buildYear:'2019',aptDong:'103동',
+    dealYear:'2025',dealMonth:'06',dealDay:'09',floor:'42',excluUseAr:'84.55',dealAmount:'87300',dealingGbn:'중개거래'};
+  assert.equal(isAsiadCrossDistrict(row),true);
+  assert.equal(isAsiadCrossDistrict({...row,aptDong:'104'}),true);
+  for(const diff of [{sggCd:'26470'},{umdNm:'사직동'},{jibun:'1529'},{aptNm:'다름'},{buildYear:'2018'},
+    {aptDong:'102동'},{aptDong:''},{excluUseAr:'84.59'}])assert.equal(isAsiadCrossDistrict({...row,...diff}),false);
+  assert.equal(matchCentralTrade('26260',row),undefined);
+  const adjusted={...row,sggCd:'26470'};
+  const result=projectCentralSales('26470','202506',[adjusted,adjusted]);
+  assert.equal(result.sales.A10025258.length,1);
+  assert.equal(result.audit.active,1);
+});

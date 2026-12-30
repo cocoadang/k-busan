@@ -258,3 +258,17 @@ test('a supplier error preserves checked district-months but never fills a missi
   saved.set('36110_202605',{...opts,lawd:'36110',month:'202605'});
   assert.equal((await centralHistory(db,'A10022653',months)).reference,undefined);
 });
+
+test('Naedong Sinseong keeps six residential buildings and one identity across the two street addresses',()=>{
+  const match=centralDirectory().filter(x=>x.id==='A10021692');
+  assert.equal(match.length,1);
+  const [row]=match;
+  assert.equal(row.homes,30+30+40+40+40+40);
+  assert.equal(row.central.blocks,6);
+  assert.equal(row.roadAddress,'대전광역시 서구 동서대로1014번길 26');
+  assert.ok(row.central.aliases?.includes('대전광역시 서구 동서대로1014번길 25'));
+  assert.ok(row.central.aliases?.includes('대전광역시 서구 내동 28-4'));
+  assert.deepEqual(centralStock[row.id].lots,['27-3']);
+  assert.deepEqual(centralStock[row.id].aliases,['신성']);
+  assert.equal(matchCentralTrade('30170',{umdNm:'내동',jibun:'28-4',aptNm:'신성'}),undefined);
+});

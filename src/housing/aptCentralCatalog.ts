@@ -29,7 +29,7 @@ type Entry = {
   tenure: '분양'|'임대'|'혼합'; rentalHomes: number|null; blocks: number; parking: number;
   ratios: [number|null,number|null]; coordinates: [number,number]; pointSource: string;
   sharedContract?: [name:string,firstBuilding:number,lastBuilding:number];
-  housingType?: string; aliases?:string[]; areas?: [string,number][];
+  housingType?: string; aliases?:string[]; searchAddresses?:string[]; areas?: [string,number][];
   relief: [number,number,number]; access: [string,string,number,string,string,number];
 };
 export const centralDistricts = ['36110','30110','30140','30170','30200','30230'];
@@ -71,11 +71,13 @@ function centralRow(id:string,x:Entry,year:number) {
   const ratios: AptRatioRow[] | undefined = refs?.map(({label, ratios: values}) => ({
     block: refs.length > 1 ? label.match(/\d+단지/)?.[0] : undefined, values,
   }));
+  // Secondary addresses are for finder lookup only, never sale-name or parcel joins.
+  const aliases=x.searchAddresses ? [...x.aliases??[],...x.searchAddresses] : x.aliases;
   const rentalShare=x.rentalHomes===null?undefined:100*x.rentalHomes/(x.evidence?.rentalDenominator??x.homes);
   return {id,name:x.name,homes:x.homes,address:x.address,roadAddress:x.roadAddress||undefined,
     region,district:x.district,dong:x.dong,coordinates:x.coordinates,approvalDate:x.approvalDate,
     marketOnly:true,unifiedGrades:true,grades:grades(id,x,year),
-    central:{tenure:x.tenure,blocks:x.blocks,builder:x.builder,type:x.housingType,areas:x.areas,aliases:x.aliases,ratios},
+    central:{tenure:x.tenure,blocks:x.blocks,builder:x.builder,type:x.housingType,areas:x.areas,aliases,ratios},
     details:{rentalShare,parkingPerHome:x.parking>0?x.parking/(x.evidence?.parkingDenominator??x.homes):undefined,
       floorAreaRatio:floorAreaRatio??undefined,coverageRatio:coverageRatio??undefined}};
 }

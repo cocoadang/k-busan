@@ -4,6 +4,7 @@ import { aptRecentMarketPin, aptRecentMarketPinText, aptMarketStart, aptMarketSt
 import { type RecentMarketPeaks } from '../../../src/housing/aptRecentMarketPeaks';
 import { useEffect, useRef, useState } from 'react';
 import { createLocationDot, type LocationPoint } from './AptMapLocation';
+import { DistanceDrawing, type DistanceLayer, type ScreenPoint } from './AptDistanceMeasure';
 import { aptMapAttribution, aptMapLabelPoint, aptMapReference, type AptMapDisplay } from '../../../src/housing/aptMapDisplay';
 import { aptProjectAreaColor, loadAptComplexOutline, type AptOutlineSource } from '../../../src/housing/aptComplexOutline';
 import { aptCatalogMapMarkers, catalogBoundaryRecordForSelection, type CatalogBounds, type CatalogBoundary } from '../../../src/housing/aptCatalogBoundaryTiles';
@@ -38,8 +39,10 @@ type KakaoMaps = {
   Polygon: new (options: { path: Position[][]; strokeColor: string; strokeWeight: number; strokeStyle?: 'shortdash'; fillColor: string; fillOpacity: number; zIndex?: number }) => Overlay;
   event: {
     preventMap(): void;
-    addListener(target: KakaoMap | Overlay, event: 'idle' | 'zoom_changed' | 'zoom_start' | 'dragstart' | 'click' | 'bounds_changed', fn: () => void): void;
-    removeListener(target: KakaoMap | Overlay, event: 'idle' | 'zoom_changed' | 'zoom_start' | 'dragstart' | 'click' | 'bounds_changed', fn: () => void): void;
+    addListener(target: KakaoMap, event: 'click', fn: (event: { latLng: Position }) => void): void;
+    removeListener(target: KakaoMap, event: 'click', fn: (event: { latLng: Position }) => void): void;
+    addListener(target: KakaoMap | Overlay, event: 'idle' | 'zoom_changed' | 'zoom_start' | 'dragstart' | 'bounds_changed', fn: () => void): void;
+    removeListener(target: KakaoMap | Overlay, event: 'idle' | 'zoom_changed' | 'zoom_start' | 'dragstart' | 'bounds_changed', fn: () => void): void;
   };
 };
 type ComplexPoint = AptMapDisplay & { id: string; name: string; coordinates?: Point | null };
@@ -83,9 +86,10 @@ export function loadAptKakaoMaps() {
   return loading;
 }
 
-export function AptKakaoMap({ sdk, complexes, peaks, selected, userPoint, onSelect, onFailure, preserveViewport, onMapMotion, onMotionStart, onWalkOutline, previewSequence }: {
+export function AptKakaoMap({ sdk, complexes, peaks, selected, userPoint, measurement, onSelect, onFailure, preserveViewport, onMapMotion, onMotionStart, onWalkOutline, previewSequence }: {
   sdk: KakaoMaps;
   userPoint?: LocationPoint;
+  measurement?: DistanceLayer;
   peaks:RecentMarketPeaks;
   complexes: Array<ComplexPoint & { coordinates: Point }>;
   selected?: (ComplexPoint & { coordinates: Point }) | undefined;
@@ -99,6 +103,7 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, userPoint, onSele
 }) {
   const host = useRef<HTMLDivElement>(null);
   const activeMap = useRef<KakaoMap | null>(null);
+  const [pixels, setPixels] = useState<ScreenPoint[]>([]);
   const buttons = useRef(new Map<string, HTMLButtonElement>());
   const catalogPins = useRef(new Map<string, InstanceType<KakaoMaps['CustomOverlay']>>());
   const renderPrices=useRef<() => void>(()=>{});
@@ -136,7 +141,9 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, userPoint, onSele
           : 'block size-3 rounded-full border-2 border-white bg-blue-700 shadow-sm aria-pressed:scale-150 aria-pressed:border-blue-900 aria-pressed:bg-sky-400';
         button.dataset.pinClass=button.className;
         button.dataset.pinTitle=title;
-        button.addEventListener('click', () => action(button));
+        button.addEventListener('click', () => {
+          if (!element.hasAttribute('data-measuring')) action(button);
+        });
         const overlay = new sdk.CustomOverlay({ position, content: button, clickable: true, zIndex: 5 });
         overlay.setMap(map);
         if (!supplemental) overlays.push(overlay);
@@ -337,9 +344,32 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, userPoint, onSele
     return () => marker.setMap(null);
   }, [sdk, userPoint, complexes]);
 
+  useEffect(() => {
+    const map = activeMap.current;
+    if (!map || !measurement) return;
+    const project = () => {
+      const projection = map.getProjection();
+      setPixels(measurement.points.map(point => projection.containerPointFromCoords(new sdk.LatLng(...point))));
+    };
+    const add = ({ latLng }: { latLng: Position }) => measurement.addPoint?.([latLng.getLat(), latLng.getLng()]);
+    project();
+    const resize = new ResizeObserver(project);
+    if (host.current) resize.observe(host.current);
+    sdk.event.addListener(map, 'bounds_changed', project);
+    sdk.event.addListener(map, 'idle', project);
+    if (measurement.addPoint) sdk.event.addListener(map, 'click', add);
+    return () => {
+      resize.disconnect();
+      sdk.event.removeListener(map, 'bounds_changed', project);
+      sdk.event.removeListener(map, 'idle', project);
+      sdk.event.removeListener(map, 'click', add);
+    };
+  }, [measurement, sdk, complexes]);
+
   const attribution = aptMapAttribution(selected, showVerifiedCadastre);
   return <div className="relative h-full min-w-0">
-    <div ref={host} aria-label="카카오맵 아파트와 정비사업 지도" className="relative z-0 h-full overflow-hidden bg-slate-100" />
+    <div ref={host} data-measuring={measurement ? (measurement.addPoint ? 'active' : 'finished') : undefined} aria-label="카카오맵 아파트와 정비사업 지도" className="relative z-0 h-full overflow-hidden bg-slate-100" />
+    {measurement && <DistanceDrawing layer={measurement} pixels={pixels} />}
     {hasOutline && <a className="absolute left-2 top-2 z-10 max-w-[calc(100%-4.5rem)] rounded bg-white/90 px-1 text-[10px] text-slate-700" href={attribution.href}>{attribution.label}</a>}
   </div>;
 }

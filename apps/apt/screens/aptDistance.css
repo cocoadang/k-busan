@@ -1,0 +1,15 @@
+/* Leave native map gestures and the GPS marker in place while measuring. */
+[data-apt-measuring] [data-measuring="active"] {
+  cursor: crosshair !important;
+}
+
+[data-apt-measuring] [data-pin-class],
+[data-apt-measuring] .leaflet-marker-pane .leaflet-interactive {
+  opacity: .22;
+  pointer-events: none !important;
+}
+
+/* Kakao also handles presses on the absolutely positioned overlay wrapper. */
+[data-apt-measuring] [data-measuring] div:has(> button[data-pin-class]) {
+  pointer-events: none !important;
+}

@@ -11,7 +11,8 @@ import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from '
 import L from 'leaflet';
 import { X } from 'lucide-react';
 import { AptKakaoMap, loadAptKakaoMaps } from './AptKakaoMap';
-import { createLocationDot, MapLocationButton, useMapLocation, type LocationPoint } from './AptMapLocation';
+import { createLocationDot, MapTools, useMapLocation, type LocationPoint } from './AptMapLocation';
+import { DistanceDrawing, DistancePanel, useDistanceMeasure, type DistanceLayer, type ScreenPoint } from './AptDistanceMeasure';
 import { aptMapAttribution, aptMapLabelPoint, aptMapReference } from '../../../src/housing/aptMapDisplay';
 import { isAptReferenceOutline, aptProjectAreaColor, loadAptComplexOutline, type AptOutline, type AptOutlineSource } from '../../../src/housing/aptComplexOutline';
 import { fetchAptCatalogFacts, type AptCatalogFacts } from '../../../src/housing/aptCatalogFacts';
@@ -26,6 +27,7 @@ import { aptComplexGroup, aptDisplayName } from '../../../src/housing/aptComplex
 import { mixedTenureOwnershipId, mixedTenureHouseholds } from '../../../src/housing/aptMixedTenure';
 import 'leaflet/dist/leaflet.css';
 import './aptPinPreview.css';
+import './aptDistance.css';
 import { ApartmentFacts, aptCompletionYearLabel, LocationRadar, LocationScoreEvidence, CatalogJointSchoolNote, SchoolEnrollmentNote, RepresentativeSchoolDetail, type Complex } from './ApartmentBudgetSearch';
 import { aptRentalMapLabel, type RentalMapLabel } from '../../../src/housing/aptRentalMap';
 import AptMarketPrices from './AptMarketPrices';
@@ -63,8 +65,9 @@ const projectStyle = L.divIcon({
   iconAnchor: [8, 8],
 });
 
-function ComplexMap({ complexes, selected, userPoint, onSelect, peaks, preserveViewport, onMapMotion, onMotionStart, onWalkOutline, previewSequence }: {
+function ComplexMap({ complexes, selected, userPoint, measurement, onSelect, peaks, preserveViewport, onMapMotion, onMotionStart, onWalkOutline, previewSequence }: {
   userPoint?: LocationPoint;
+  measurement?: DistanceLayer;
   complexes: Complex[]; peaks:RecentMarketPeaks; selected: Complex | undefined; onSelect: (id: string, shape?: CatalogBoundary, anchor?: DOMRect, name?: string) => void;
   preserveViewport?: boolean; onMapMotion: (id:string,point:MascotPoint,name?:string,projection?:MascotProjection,farZoom?:boolean) => void;
   onMotionStart: () => void;
@@ -73,6 +76,7 @@ function ComplexMap({ complexes, selected, userPoint, onSelect, peaks, preserveV
 }) {
   const host = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
+  const [pixels, setPixels] = useState<ScreenPoint[]>([]);
   const markers = useRef(new Map<string, L.Marker>());
   const supplementalPins = useRef(new Map<string,L.Marker>());
   const selectedPinFallback = useRef<{id:string;pin:L.Marker}|undefined>(undefined);
@@ -107,7 +111,9 @@ function ComplexMap({ complexes, selected, userPoint, onSelect, peaks, preserveV
       const name = document.createElement('span');
       name.textContent = project.name;
       const marker = L.marker(point, { icon: projectStyle, title: project.name, keyboard: true, riseOnHover: true })
-        .bindTooltip(name).on('click', () => window.location.assign(aptProjectTimelineUrl(project.id))).addTo(instance);
+        .bindTooltip(name).on('click', () => {
+          if (!host.current?.hasAttribute('data-measuring')) window.location.assign(aptProjectTimelineUrl(project.id));
+        }).addTo(instance);
       marker.getElement()?.setAttribute('aria-label', project.name + ' 진행이력 보기');
     }
     const supplementalMarkers=L.layerGroup().addTo(instance);
@@ -272,9 +278,24 @@ function ComplexMap({ complexes, selected, userPoint, onSelect, peaks, preserveV
     return () => { marker.remove(); };
   }, [userPoint, complexes]);
 
+  useEffect(() => {
+    const instance = map.current;
+    if (!measurement || !instance) return;
+    const project = () => setPixels(measurement.points.map(point => instance.latLngToContainerPoint(point)));
+    const add = ({ latlng }: L.LeafletMouseEvent) => measurement.addPoint?.([latlng.lat, latlng.lng]);
+    project();
+    instance.on('move zoom resize', project);
+    if (measurement.addPoint) instance.on('click', add);
+    return () => {
+      instance.off('move zoom resize', project);
+      instance.off('click', add);
+    };
+  }, [measurement, complexes]);
+
   const attribution = aptMapAttribution(selected, showVerifiedCadastre);
   return <div className="relative h-full min-w-0">
-    <div ref={host} aria-label="아파트와 정비사업 지도" className="relative z-0 h-full bg-slate-100" />
+    <div ref={host} data-measuring={measurement ? (measurement.addPoint ? 'active' : 'finished') : undefined} aria-label="아파트와 정비사업 지도" className="relative z-0 h-full bg-slate-100" />
+    {measurement && <DistanceDrawing layer={measurement} pixels={pixels} />}
     {selected && (selected.outlineSource || showVerifiedCadastre || aptMapReference(selected)) && <a className="absolute left-2 top-2 z-10 max-w-[calc(100%-4.5rem)] rounded bg-white/90 px-1 text-[10px] text-slate-700" href={attribution.href}>{attribution.label}</a>}
   </div>;
 }
@@ -482,7 +503,7 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
         segmentLengths:aptMascotSegmentLengths(stops),stationary:false};
     });
   }).current;
-  const location = useMapLocation(() => {
+  const clearSelection = () => {
     setPreserveViewport(true);
     setDetailOpen(false);
     setPreview(undefined);
@@ -493,9 +514,19 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
     url.searchParams.delete('complex');
     url.searchParams.delete('area');
     window.history.replaceState(null, '', url);
-  });
+  };
+  const location = useMapLocation(clearSelection);
+  const { layer: measurement, dispatch: measure } = useDistanceMeasure();
+  function toggleMeasurement() {
+    if (!measurement) {
+      location.cancel();
+      clearSelection();
+    }
+    measure('toggle');
+  }
   const cancelLocate = location.cancel;
   const select = useRef((id: string, feature?: CatalogBoundary, pin?: DOMRect, name?: string) => {
+    if (mapHost.current?.hasAttribute('data-apt-measuring')) return;
     cancelLocate();
     setPreserveViewport(true);
     const host = mapHost.current?.getBoundingClientRect();
@@ -634,15 +665,16 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
     [selected,facts,selectedTerrain,supplementalMapData,selectedAccess]);
   const previewMatchesSelection=selected?.id===preview?.id;
   const closeDetails = () => setDetailOpen(false);
-  return <div ref={mapHost} className="relative h-full min-w-0">
+  return <div ref={mapHost} data-apt-measuring={measurement ? 'true' : undefined} className="relative h-full min-w-0">
     {failed && <div role="alert" className="p-4 text-sm">지도 데이터를 불러오지 못했습니다. <button type="button" className="font-semibold text-blue-800 underline" onClick={() => { setFailed(false); setAttempt(attempt + 1); }}>다시 시도</button></div>}
     {!feed && !failed && <p role="status" className="p-4 text-sm">저장된 단지를 불러오는 중입니다.</p>}
     {feed && selectedId && !selected && (!selectedId.startsWith('catalog-') || (!extraLoading && match)) && <p role="status" className="absolute left-3 right-16 top-3 z-10 rounded-lg bg-white px-3 py-2 text-sm text-slate-700 shadow">{match?.error ? '단지 정보를 불러오지 못했습니다. 다시 선택해 주세요.' : '요청한 단지를 찾을 수 없습니다. 지도에서 단지를 선택해 주세요.'}</p>}
     {feed && <div className="apt-market-map-results h-full">
-      {sdk ? <AptKakaoMap sdk={sdk} userPoint={location.point} complexes={mapPoints} peaks={peaks} selected={selected && usablePoint(selected) ? selected : undefined}
+      {sdk ? <AptKakaoMap sdk={sdk} userPoint={location.point} measurement={measurement} complexes={mapPoints} peaks={peaks} selected={selected && usablePoint(selected) ? selected : undefined}
         onSelect={select} onFailure={fallBackToLeaflet} preserveViewport={preserveViewport} onMapMotion={reanchorPreview} onMotionStart={onMotionStart} onWalkOutline={onWalkOutline} previewSequence={previewKey.current} /> :
-        <ComplexMap userPoint={location.point} complexes={visibleDirectory} peaks={peaks} selected={selected} onSelect={select} preserveViewport={preserveViewport} onMapMotion={reanchorPreview} onMotionStart={onMotionStart} onWalkOutline={onWalkOutline} previewSequence={previewKey.current} />}
-      <MapLocationButton location={location} besideDetails={Boolean(selected && detailOpen)} />
+        <ComplexMap userPoint={location.point} measurement={measurement} complexes={visibleDirectory} peaks={peaks} selected={selected} onSelect={select} preserveViewport={preserveViewport} onMapMotion={reanchorPreview} onMotionStart={onMotionStart} onWalkOutline={onWalkOutline} previewSequence={previewKey.current} />}
+      <MapTools location={location} besideDetails={Boolean(selected && detailOpen)} measuring={Boolean(measurement)} onMeasure={toggleMeasurement} />
+      {measurement && <DistancePanel layer={measurement} dispatch={measure} userPoint={location.point} />}
       {preview && <Fragment key={preview.key}><AptPinPreview name={preview.name} anchor={preview} stops={preview.stops} segmentLengths={preview.segmentLengths} stationary={preview.stationary} hidden={preview.hidden} screenBoundary={preview.screenBoundary}
         school={previewMatchesSelection ? selectedGrades?.[5] : undefined}
         station={previewMatchesSelection ? selectedGrades?.[1] : undefined}

@@ -116,7 +116,6 @@ function MarketHistory({ id, preferredArea, marketOnly, central }: MarketProps &
 
   if (history?.noticeSupply && !history.rows.length) return <section aria-label="최초 분양가" className="mt-4 border-t border-slate-200 pt-3">
     <h3 className="text-sm font-bold">최초 분양가</h3>
-    <p className="mt-1 text-xs text-slate-600">실거래 미확인 · 현재 시세와 별도</p>
     <ul className="mt-2 divide-y divide-slate-100 text-xs tabular-nums">
       {history.noticeSupply.bands.map(([area,min,max])=><li key={area} className="flex justify-between gap-2 py-1.5">
         <span>{formatAptExclusiveArea(area)}㎡형</span><strong>{formatPrice(min)} ~ {formatPrice(max)}</strong>

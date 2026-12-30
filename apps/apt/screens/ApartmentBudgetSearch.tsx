@@ -133,7 +133,7 @@ function SchoolRouteReference({ route }: { route: NonNullable<AptLocationGrade['
     {points && <ul className="flex flex-wrap gap-x-3">
       {points.map(({node,road,lanes},index) => <li key={node}>
         <a className="underline" href={osm+'node/'+node}>지점 {index+1}</a>{' · '}
-        <a className="underline" href={osm+'way/'+road}>{lanes ? lanes+'차로' : '차로 수 미확인'}</a>
+        <a className="underline" href={osm+'way/'+road}>{lanes ? lanes+'차로' : '도로 보기'}</a>
       </li>)}
     </ul>}
     <p>{route.asOf} 기준 · <a className="underline" href={route.source}>© OpenStreetMap contributors</a></p>

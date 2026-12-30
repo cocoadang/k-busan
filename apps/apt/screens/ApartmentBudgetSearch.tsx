@@ -18,8 +18,9 @@ import { aptOfficialComplexFacts } from '../../../src/housing/aptOfficialComplex
 import { mixedTenureHouseholds, usesMixedTenureResidentialRegister } from '../../../src/housing/aptMixedTenure';
 import { aptDisplayName } from '../../../src/housing/aptComplexNames';
 
+import type { CentralEvidence } from '../../../src/housing/aptCentralCatalog';
 type Grades = AptLocationGrade[];
-export type Complex = AptMapDisplay & { central?: {aliases?:string[];tenure:string;blocks:number;builder:string;type?:string;areas?:[string,number][]}; catalogTile?: boolean; unifiedGrades?: boolean; originalAddress?: string; catalogJointSchool2027?: AptCatalogJointSchool2027; schoolEnrollment2027?: AptSchoolEnrollmentNotice; reviewedSchoolAssignment?: AptReviewedSchoolAssignment; marketOnly?: boolean; id: string; name: string; dong: string; district: string; region: string; livingArea?: string; homes: number; address: string; roadAddress?: string; roadAddressSource?: string; roadAddressBasis?: 'verified-building'; approvalDate?: string | null; coordinates?: [number, number]; routeEntrances?: [number, number][]; unitTypes?: AptUnitType[]; details?: CardDetails; grades: Grades };
+export type Complex = AptMapDisplay & { central?: {evidence?:CentralEvidence;aliases?:string[];tenure:string;blocks:number;builder:string;type?:string;areas?:[string,number][]}; catalogTile?: boolean; unifiedGrades?: boolean; originalAddress?: string; catalogJointSchool2027?: AptCatalogJointSchool2027; schoolEnrollment2027?: AptSchoolEnrollmentNotice; reviewedSchoolAssignment?: AptReviewedSchoolAssignment; marketOnly?: boolean; id: string; name: string; dong: string; district: string; region: string; livingArea?: string; homes: number; address: string; roadAddress?: string; roadAddressSource?: string; roadAddressBasis?: 'verified-building'; approvalDate?: string | null; coordinates?: [number, number]; routeEntrances?: [number, number][]; unitTypes?: AptUnitType[]; details?: CardDetails; grades: Grades };
 export type SearchFeed = AptSearchFeed<Complex> & { revision?: string; mapSearch?: AptMapSearchFeed<Complex> };
 type TierFeed = { revision: string; centralTiers?: AptRecommendationTiers; tiers: AptRecommendationTiers };
 const pageSize = 24;
@@ -47,20 +48,29 @@ export function ApartmentFacts({ complex }: { complex: Complex }) {
   const rentalHint = mixed ? `${usesMixedTenureResidentialRegister(complex.id) ? '건축물대장 주거 세대 기준' : 'K-apt 합산 기준'}: 임대 ${mixed.rentalHomes.toLocaleString('ko-KR')}세대 / 전체 ${mixed.homes.toLocaleString('ko-KR')}세대`
     : '전체 공급 세대 중 공공·민간 임대주택으로 공급된 세대의 비율';
   const percent = (value?: number) => value == null ? '—' : value.toLocaleString('ko-KR', { maximumFractionDigits: 2 }) + '%';
+  const evidence = complex.central?.evidence;
+  const ratioBasis = evidence?.ratioBasis ?? details.ratioBasis;
   const ratio = (value?: number) =>
-    value != null && details.ratioBasis ? percent(value) + ' · ' + details.ratioBasis : percent(value);
+    value != null && ratioBasis ? percent(value) + ' · ' + ratioBasis : percent(value);
   const facts = [
     ['용적률', ratio(details.floorAreaRatio)],
     ['건폐율', ratio(details.coverageRatio)],
-    ['세대당 주차', details?.parkingPerHome == null ? '—' : details.parkingPerHome.toLocaleString('ko-KR', { maximumFractionDigits: 2 }) + '대'],
-    ['임대 비율', percent(official.rentalShare ?? complex.details?.rentalShare)],
+    [evidence?.parkingDenominator ? '관리 호당 주차' : '세대당 주차', details?.parkingPerHome == null ? '—' : details.parkingPerHome.toLocaleString('ko-KR', { maximumFractionDigits: 2 }) + '대'],
+    ['임대 비율', percent(official.rentalShare ?? complex.details?.rentalShare) + (evidence?.rentalBasis ? ' · '+evidence.rentalBasis : '')],
   ];
-  return <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs sm:grid-cols-3">
+  return <><dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs sm:grid-cols-3">
     {facts.map(([name, value]) => <div key={name} className="min-w-0">
-      <dt className="text-slate-600" title={name === '임대 비율' ? rentalHint : undefined}>{name}</dt>
+      <dt className="text-slate-600" title={name === '임대 비율' ? evidence?.note ?? rentalHint : undefined}>{name}</dt>
       <dd className="font-medium tabular-nums text-slate-900" aria-label={value === '—' ? '미확인' : undefined}>{value}</dd>
     </div>)}
-  </dl>;
+  </dl>
+    {evidence?.note && <p className="mt-1 text-xs leading-5 text-slate-600">{evidence.note}</p>}
+    {evidence?.ratioReference?.map(({label,ratios,source})=>
+      <p className="mt-1 text-xs leading-5 text-slate-600" key={label}>
+        {label} · 용적률 {percent(ratios[0]??undefined)} · 건폐율 {percent(ratios[1]??undefined)}{' '}
+        <a className="underline" href={source} target="_blank" rel="noreferrer">근거</a>
+      </p>)}
+  </>;
 }
 
 export function SchoolEnrollmentNote({ notice, reviewed, representative }: {
@@ -272,7 +282,7 @@ export function ApartmentSearchResultCard({ match, workplaces, rank }: {
   const showRoutes = commutes.some(Boolean);
   const showRadar = locationComparison.some(Boolean);
   const components = [
-    [complex.central ? '시내 급지' : '급지', points.tier, tier ? tier.name + ' · ' + tier.rank.toFixed(1) + '급지 · 59㎡ 환산가격으로 배점' : '확인된 생활권 급지 없음'],
+    [complex.central ? '시내 급지' : '급지', points.tier, tier ? tier.name + (tier.nearbyMetres == null ? '' : ' 인근 기준 · 중심까지 '+tier.nearbyMetres+'m') + ' · ' + tier.rank.toFixed(1) + '급지 · 59㎡ 환산가격으로 배점' : '확인된 생활권 급지 없음'],
     ['가격', points.price, priceUsesResultMaximum ? '단지 매매가 ÷ 검색 결과의 최고 매매가 × 30점' : '단지 매매가 ÷ 입력한 최대 매매가 × 30점'],
     ...(workplaces.length ? [['통근', points.commute, '모든 후보에 실측 또는 자료 기반 추정 경로가 있는 직장만 반영합니다.'] as const] : []),
     ['육각형', points.location, '모든 검색 결과에 공통으로 확인된 항목만 비교합니다.'],

@@ -6,7 +6,8 @@ import { excludeUnusuallyLowSales, type Sale } from '../../../src/housing/aptBud
 import type { AptMarketRight, AptNoticeSupply } from '../../../src/housing/aptOfficialTierMarket';
 
 type Ask = { area: number; price: number; checkedOn: string; registeredOn: string; url: string };
-type History = { rows: Sale[]; completeMonths: string[]; asks: Ask[]; historySource: string | null; officialThrough: string | null; officialSince?: string; historyNote?: string; noticeSupply?: AptNoticeSupply; rightsRows?: AptMarketRight[]; rightsOfficialThrough?: string; layoutSource?: string; layoutLabel?: string; recruitmentNotice?: string; hideMarketCoverage?: boolean };
+type MarketReference = { label: string; source: string; asOf?: string; examples: [string,number,number,number,string][] };
+type History = { centralStatus?: 'rental'|'no-brokered-sale'; reference?: MarketReference; rows: Sale[]; completeMonths: string[]; asks: Ask[]; historySource: string | null; officialThrough: string | null; officialSince?: string; historyNote?: string; noticeSupply?: AptNoticeSupply; rightsRows?: AptMarketRight[]; rightsOfficialThrough?: string; layoutSource?: string; layoutLabel?: string; recruitmentNotice?: string; hideMarketCoverage?: boolean };
 
 function median(values: number[]) {
   const sorted = [...values].sort((a, b) => a - b);
@@ -94,6 +95,28 @@ function MarketHistory({ id, preferredArea, marketOnly }: MarketProps & {key?: s
   const olderAsks = matchingAsks.filter(row => row.checkedOn < cutoff);
   const actual = filtered.length ? median(filtered.slice(0, 3).map(row => row[2])) : null;
   const gap = actual && listings.length ? 100 * (median(listings.map(row => row.price)) / actual - 1) : null;
+
+  if (history?.centralStatus && !history.rows.length) {
+    const ref=history.reference;
+    const months=history.completeMonths.length;
+    return <section aria-label="매매 자료 확인 결과" className="mt-4 border-t border-slate-200 pt-3">
+      <h4 className="text-sm font-semibold">{months ? '아파트 중개 매매 · '+months+'개월 조회' : '아파트 중개 매매'}</h4>
+      <p className="mt-1 text-xs text-slate-600">{history.historyNote}</p>
+      {ref && <div className="mt-3 rounded-lg bg-slate-50 p-3">
+        <strong className="text-sm text-slate-800">{ref.label} 참고</strong>
+        <ul className="mt-1 divide-y divide-slate-200 text-xs tabular-nums">
+          {ref.examples.map(([date,area,price,floor,kind],i)=><li key={i} className="flex flex-wrap items-center justify-between gap-1 py-1.5">
+            <span><time dateTime={date}>{date}</time> · {formatAptExclusiveArea(area)}㎡ · {floor}층 · {kind}</span>
+            <strong>{formatPrice(price)}</strong>
+          </li>)}
+        </ul>
+        <p className="mt-1 text-xs leading-5 text-slate-600">
+          {ref.asOf ? ref.asOf+' 확인 사례' : '최근 최대 3건'} · 시세·급지·추천 계산에서 제외합니다.{' '}
+          <a className="underline" href={ref.source} target="_blank" rel="noreferrer">자료 출처</a>
+        </p>
+      </div>}
+    </section>;
+  }
 
   if (history?.noticeSupply && !history.rows.length) return <section aria-label="최초 분양가" className="mt-4 border-t border-slate-200 pt-3">
     <h3 className="text-sm font-bold">최초 분양가</h3>

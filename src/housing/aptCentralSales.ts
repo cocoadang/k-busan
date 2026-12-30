@@ -1,10 +1,11 @@
+import additionalReferences from './central/marketReferences.json';
 import type { Firestore } from '@google-cloud/firestore';
 import { centralDistricts, centralStock, projectCentralSales } from './aptCentralCatalog';
 import type { Sale } from './aptBudgetSales';
 
 type Download=(key:string,district:string,month:string)=>Promise<Record<string,string>[]>;
 const collection='apt_sales_district_month_v1';
-const version='sejong-daejeon-20261230-v2';
+const version='sejong-daejeon-20261230-v3';
 const path='apt_search_v1/'+version;
 type Receipt={written:number;expected:number;active:number;unlinked:number;cancelled:number;direct:number;through:string;complete:boolean};
 
@@ -13,9 +14,10 @@ export async function saveCentralMonth(db:Firestore, download:Download,key:strin
   const ref=db.collection(collection).doc(district+'_'+month);
   const fetchedAt=new Date().toISOString();
   const rows=await download(key,district,month);
-  const {sales,cancelled,directCounts,audit}=projectCentralSales(district,month,rows);
+  const {sales,cancelled,directCounts,directReferences,audit}=projectCentralSales(district,month,rows);
   const payload={lawd:district,month,fetchedAt,salesJson:JSON.stringify(sales),cancelledJson:JSON.stringify(cancelled),
-    directJson:'{}',directCountsJson:JSON.stringify(directCounts),unresolved:[],audit,version};
+    directJson:'{}',directCountsJson:JSON.stringify(directCounts),
+    referenceDirectJson:JSON.stringify(directReferences),unresolved:[],audit,version};
   await db.runTransaction(async tx=>{
     const old=await tx.get(ref);
     if(old.exists&&old.get('fetchedAt')>=fetchedAt)return;
@@ -78,14 +80,16 @@ export async function centralReceipt(db:Firestore) {
 }
 export async function centralHistory(db:Firestore,id:string,months:string[]) {
   const entry=centralStock[id];
-  const rows:Sale[]=[],completeMonths:string[]=[];
+  const rows:Sale[]=[],referenceDirect:Sale[]=[],completeMonths:string[]=[];
   let excludedDirect=0,excludedCancelled=0;
   if(entry.tenure!=='임대'){
     const docs=await db.getAll(...months.map(month=>db.collection(collection).doc(entry.lawd+'_'+month)));
     for(const doc of docs){
       if(!doc.exists)continue;
       const list:Sale[]=JSON.parse(doc.get('salesJson')??'{}')[id]??[];
-      excludedDirect+=Number(JSON.parse(doc.get('directCountsJson')??'{}')[id]??0);
+      const count=Number(JSON.parse(doc.get('directCountsJson')??'{}')[id]??0);
+      if(count)referenceDirect.push(...(JSON.parse(doc.get('referenceDirectJson')??'{}')[id]??[]));
+      excludedDirect+=count;
       excludedCancelled+=(JSON.parse(doc.get('cancelledJson')??'{}')[id]??[]).length;
       rows.push(...list);completeMonths.push(doc.get('month'));
     }
@@ -93,8 +97,18 @@ export async function centralHistory(db:Firestore,id:string,months:string[]) {
   }
   const basis=entry.sharedContract?' · 같은 지번에서 동 번호가 확인된 거래만 반영':'';
   const reason=[excludedDirect&&'직거래 '+excludedDirect+'건',excludedCancelled&&'해제 '+excludedCancelled+'건'].filter(Boolean).join('·');
-  return {rows,completeMonths,excludedDirect,excludedCancelled,asks:[],historySource:'https://www.data.go.kr/data/15126468/openapi.do',
+  const historySource='https://www.data.go.kr/data/15126468/openapi.do';
+  const canShowReference=entry.tenure!=='임대' && !rows.length && completeMonths.length===months.length;
+  // Never pass other title types, leases, old sales or direct deals to the
+  // maps, peak calculations, sales chart, asking-price gaps or ranking feed.
+  const reference= !canShowReference ? undefined : referenceDirect.length ? {
+    label:'아파트 직거래',source:historySource,
+    examples:referenceDirect.sort((a,b)=>b[0].localeCompare(a[0])||b[1]-a[1]||b[3]-a[3]||b[2]-a[2])
+      .slice(0,3).map(row=>[...row,'직거래'])
+  } : Object.hasOwn(additionalReferences,id) ? additionalReferences[id as keyof typeof additionalReferences] : undefined;
+  return {rows,completeMonths,excludedDirect,excludedCancelled,asks:[],historySource,reference,
+    centralStatus:entry.tenure==='임대'?'rental':!rows.length?'no-brokered-sale':undefined,
     officialSince:rows.at(-1)?.[0],officialThrough:rows[0]?.[0]??null,
-    historyNote:entry.tenure==='임대'?'임대 전용 단지입니다.':(rows.length?'국토부 중개 매매 기준 · 해제·직거래 제외':'확인된 아파트 중개 매매가 없습니다.'+(reason?' '+reason+' 제외':''))+basis+
+    historyNote:entry.tenure==='임대'?'임대 전용 단지입니다.':(rows.length?'국토부 중개 매매 기준 · 해제·직거래 제외':'조회 기간에 확인된 아파트 중개 매매가 없습니다.'+(reason?' '+reason+' 제외':''))+basis+
     (completeMonths.length<months.length?' 일부 기간 수집 중입니다.':'')};
 }

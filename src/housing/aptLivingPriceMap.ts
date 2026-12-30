@@ -1,3 +1,4 @@
+import { aptLivingDistance, aptLivingRadius } from './aptLivingRadius';
 import naesonReview from './aptTierNaesonReview.json';
 import type { AptOutline, AptOutlineSource } from './aptComplexOutline';
 import { aptExpansionLivingArea, aptReferenceExpansion, isAptReferenceExpansion } from './aptReferenceExpansion';
@@ -208,9 +209,7 @@ export function aptLivingPriceMonths(now: number) {
       .toISOString().slice(0,7).replace('-', ''));
 }
 
-export const aptLivingCrossDongRadius = 1000;
-export const aptLivingLargeFringeRadius = 2000;
-export const aptLivingLargeFringeHomes = 1000;
+export { aptLivingDistance, aptLivingCrossDongRadius, aptLivingLargeFringeRadius, aptLivingLargeFringeHomes } from './aptLivingRadius';
 const wiryeMembers:Readonly<Record<string,string[]>>=wiryeVerified.members;
 // Yangcheon official project scope: Mokdong Shinshigaji 1–14, including 8–14 in Sinjeong-dong.
 const mokdongIds = new Set(['A15875101','A15875102','A15805003','A15805503','A15805504','A15875103',
@@ -235,13 +234,6 @@ export function aptLivingCenters(directory: readonly Location[]): AptLivingCente
 function isAptPoint(point?: readonly number[]): point is [number,number] {
   return !!point && point.length === 2 && point.every(Number.isFinite)
     && point[0]>=33 && point[0]<=39 && point[1]>=124 && point[1]<=132;
-}
-
-export function aptLivingDistance(a:[number,number],b:[number,number]) {
-  const rad = Math.PI/180;
-  const hav = Math.sin((a[0]-b[0])*rad/2)**2
-    + Math.cos(a[0]*rad)*Math.cos(b[0]*rad)*Math.sin((a[1]-b[1])*rad/2)**2;
-  return 12_742_000*Math.asin(Math.sqrt(Math.min(1,hav)));
 }
 
 function metropolitanLivingArea({district,dong,id}:Location, coordinates:[number,number]) {
@@ -340,7 +332,7 @@ export function aptLivingAssignment(location: Location, centers: AptLivingCenter
     // Avoid drawing neighbors into tightly scoped areas just because a center is close.
     if (!center || metropolitanNames.has(name) || isAptReferenceExpansion(name) || ['위례','종로','가락시장','장위'].includes(name) || (name==='거여·마천' && location.district!=='송파구')) return [];
     const distance = aptLivingDistance(coordinates,center);
-    const radius=(location.homes ?? 0)>=aptLivingLargeFringeHomes ? aptLivingLargeFringeRadius : aptLivingCrossDongRadius;
+    const radius=aptLivingRadius(location.homes ?? 0);
     return distance<=radius ? [{name,distance}] : [];
   }).sort((a,b)=>a.distance-b.distance || a.name.localeCompare(b.name,'ko'));
   const nearest = candidates[0];

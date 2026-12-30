@@ -12,7 +12,17 @@ import { aptCatalogTerrainGrade } from './aptCatalogTerrain';
 import type { AptMapReference } from './aptMapDisplay';
 import type { Sale } from './aptBudgetSales';
 
+export type CentralEvidence = {
+  note?: string;
+  ratioBasis?: string;
+  rentalBasis?: string;
+  rentalDenominator?: number;
+  parkingDenominator?: number;
+  ratioReference?: {label:string;ratios:[number|null,number|null];source:string}[];
+};
+
 type Entry = {
+  evidence?: CentralEvidence;
   name: string; homes: number; lawd: string; district: string; dong: string; lots: string[];
   address: string; roadAddress: string; approvalDate: string; builder: string;
   tenure: '분양'|'임대'|'혼합'; rentalHomes: number|null; blocks: number; parking: number;
@@ -56,12 +66,12 @@ function grades(id:string, entry:Entry, year:number):AptLocationGrade[] {
 function centralRow(id:string,x:Entry,year:number) {
   const [floorAreaRatio,coverageRatio]=x.ratios;
   const region=x.lawd==='36110'?'세종특별자치시':'대전광역시';
-  const rentalShare=x.rentalHomes===null?undefined:100*x.rentalHomes/x.homes;
+  const rentalShare=x.rentalHomes===null?undefined:100*x.rentalHomes/(x.evidence?.rentalDenominator??x.homes);
   return {id,name:x.name,homes:x.homes,address:x.address,roadAddress:x.roadAddress||undefined,
     region,district:x.district,dong:x.dong,coordinates:x.coordinates,approvalDate:x.approvalDate,
     marketOnly:true,unifiedGrades:true,grades:grades(id,x,year),
-    central:{tenure:x.tenure,blocks:x.blocks,builder:x.builder,type:x.housingType,areas:x.areas,aliases:x.aliases},
-    details:{rentalShare,parkingPerHome:x.parking>0?x.parking/x.homes:undefined,
+    central:{tenure:x.tenure,blocks:x.blocks,builder:x.builder,type:x.housingType,areas:x.areas,aliases:x.aliases,evidence:x.evidence},
+    details:{rentalShare,parkingPerHome:x.parking>0?x.parking/(x.evidence?.parkingDenominator??x.homes):undefined,
       floorAreaRatio:floorAreaRatio??undefined,coverageRatio:coverageRatio??undefined}};
 }
 let cached:{year:number;rows:ReturnType<typeof centralRow>[]} | undefined;
@@ -135,13 +145,14 @@ export function matchCentralTrade(lawd:string,r:Trade) {
 
 export function projectCentralSales(lawd:string,month:string,rows:Trade[]) {
   const sales:Record<string,Sale[]>={},cancelled:Record<string,string[]>={};
-  const seen=new Set<string>();
+  const seen=new Set<string>(),seenDirect=new Set<string>();
+  const directReferences:Record<string,Sale[]>={};
   let direct=0, cancelledCount=0,unlinked=0;
   const directCounts:Record<string,number>={};
   for(const r of rows) {
     const id=matchCentralTrade(lawd,r);
     if(!id){unlinked++;continue;}
-    if(r.dealingGbn?.trim()==='직거래'){direct++;directCounts[id]=(directCounts[id]??0)+1;continue;}
+    const isDirect=r.dealingGbn?.trim()==='직거래';
     const date=String(r.dealYear)+'-'+String(r.dealMonth).padStart(2,'0')+'-'+String(r.dealDay).padStart(2,'0');
     const value:Sale=[date,Number(r.excluUseAr),Number(String(r.dealAmount).replace(/,/g,'')),Number(r.floor)];
     if(!/^20\d\d-\d\d-\d\d$/.test(date)||date.slice(0,7).replace('-','')!==month ||
@@ -150,11 +161,20 @@ export function projectCentralSales(lawd:string,month:string,rows:Trade[]) {
       !String(r.floor??'').trim()||!Number.isSafeInteger(value[3]))throw Error('MOLIT_INVALID_TRADE');
     const key=value.join('|');
     if(r.cdealDay?.replace(/[-\s]/g,'')||r.cdealType?.trim()==='O'){
-      (cancelled[id]??=[]).push(key); cancelledCount++;continue;
+      // A cancelled private deal must never suppress a brokered sale with the same fields.
+      if(!isDirect)(cancelled[id]??=[]).push(key);
+      cancelledCount++;continue;
+    }
+    if(isDirect){
+      if(seenDirect.has(id+key))continue;
+      seenDirect.add(id+key);direct++;
+      directCounts[id]=(directCounts[id]??0)+1;
+      (directReferences[id]??=[]).push(value);
+      continue;
     }
     if(!seen.has(id+key)){(sales[id]??=[]).push(value);seen.add(id+key);}
   }
   // A different contract may survive a cancellation with identical projected fields.
   for(const [id,keys] of Object.entries(cancelled))cancelled[id]=keys.filter(k=>!seen.has(id+k));
-  return {sales,cancelled,directCounts,unresolved:[] as string[],direct:{},audit:{fetched:rows.length,active:seen.size,direct,cancelled:cancelledCount,unlinked}};
+  return {sales,cancelled,directCounts,directReferences,unresolved:[] as string[],direct:{},audit:{fetched:rows.length,active:seen.size,direct,cancelled:cancelledCount,unlinked}};
 }

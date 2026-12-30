@@ -12,13 +12,13 @@ test('one K-apt identity per map and search result, six sourced grades and no du
   const points=new Set<string>();
   assert.equal(new Set(rows.map(r=>r.id)).size,799);
   assert.equal(rows.filter(c=>c.region.startsWith('세종')).length,213);
-  assert.deepEqual(['분양','혼합','임대'].map(t=>rows.filter(r=>r.central.tenure===t).length),[692,40,67]);
+  assert.deepEqual(['분양','혼합','임대'].map(t=>rows.filter(r=>r.central.tenure===t).length),[691,41,67]);
   for(const [i,x] of rows.entries()){
     assert.equal(map[i].id,x.id);
     assert.deepEqual(map[i].grades,x.grades);
     assert.ok(!('outline' in map[i]));
     assert.ok(x.approvalDate && x.roadAddress && x.central.builder && x.details.parkingPerHome>0);
-    if(x.central.areas)assert.equal(x.central.areas.reduce((s,r)=>s+r[1],0),x.homes);
+    assert.ok(x.central.areas?.length);assert.equal(x.central.areas.reduce((s,r)=>s+r[1],0),x.homes);
     assert.equal(x.grades.length,6);
     for(const g of x.grades)assert.ok(g.source&&g.label&&Number.isInteger(g.score)&&g.score>=0&&g.score<=10);
     assert.equal(x.grades[1].label.startsWith('BRT ·'),x.region.startsWith('세종'));
@@ -96,4 +96,71 @@ test('a common transaction name must match the disclosed building number within 
   assert.equal(matchCentralTrade('36110',{umdNm:'도담동',jibun:'666',aptNm:'라온프라이빗시티 Ⅱ'}),'A33980029');
   assert.equal(matchCentralTrade('36110',{umdNm:'도담동',jibun:'666',aptNm:'라온프라이빗시티 Ⅰ'}),undefined);
   assert.equal(matchCentralTrade('30170',{umdNm:'정림동',jibun:'산23-21',aptNm:'한화포레나대전월평공원1단지'}),'A10020070');
+});
+
+test('housing counts, original supply and parcel-only references remain distinct',()=>{
+  const rows=centralDirectory();
+  const at=(id:string)=>rows.find(x=>x.id===id)!;
+  assert.equal(at('A30530111').homes,180);
+  assert.equal(at('A30530111').details.parkingPerHome,508/412);
+  assert.equal(at('A30217005').homes,153);
+  assert.equal(at('A30217005').details.rentalShare,4100/168);
+  assert.equal(at('A10020650').central.tenure,'혼합');
+  assert.equal(at('A10020650').central.evidence?.rentalBasis,'최초 공급');
+  assert.equal(at('A10020650').details.rentalShare,5000/997);
+  assert.equal(at('A10024070').details.rentalShare,undefined);
+  assert.equal(at('A33980012').central.evidence?.ratioReference?.length,2);
+  assert.equal(at('A30676604').details.coverageRatio,17.93);
+  assert.equal(at('A30181901').details.coverageRatio,undefined);
+  const estimates=rows.filter(x=>x.central.evidence?.ratioReference);
+  assert.ok(estimates.length>=40);
+  for(const x of estimates){
+    assert.equal(x.details.floorAreaRatio,undefined);
+    assert.equal(x.details.coverageRatio,undefined);
+    for(const r of x.central.evidence!.ratioReference!){
+      assert.ok(r.ratios[0]!>0 && r.ratios[1]!>0 && r.ratios[1]!<=100 && r.source.startsWith('https://'));
+    }
+  }
+});
+
+test('ranked city anchors can fill only nearby gaps, and never become extra comparables',()=>{
+  const out=centralLivingPrices([{sales:{
+    A30575501:[['2026-05-03',84,48000,8]],A33980705:[['2026-01-03',62,25000,4]]}}],
+    {minimumArea:59,minimumHouseholds:400,limit:5,median:rows=>rows[0].coordinates,
+     ranks:rows=>new Map(rows.map((row,index)=>[row.name,{rank:1+index,priceBandRank:1+index}]))});
+  assert.equal(out.centralRows.length,2);
+  assert.equal(out.centralTiers.A30575501.nearbyMetres,undefined);
+  assert.equal(out.centralTiers.A10020932.name,'대전 유성구 어은동');
+  assert.ok(out.centralTiers.A10020932.nearbyMetres! < 400);
+  assert.equal(out.centralTiers.A10021691.name,'세종 조치원읍 침산리');
+  assert.equal(out.centralTiers.A33985301,undefined);
+  assert.equal(out.centralTiers.A10024701,undefined);
+  for(const [id,tier] of Object.entries(out.centralTiers)){
+    assert.equal(tier.name.startsWith('세종'),centralStock[id].lawd==='36110');
+    assert.notEqual(centralStock[id].tenure,'임대');
+    if(tier.nearbyMetres!=null)assert.ok(tier.nearbyMetres<=(centralStock[id].homes>=1000?2000:1000));
+  }
+});
+
+test('private transactions and historic comparables cannot become brokered prices',async()=>{
+  const direct={...bora,dealingGbn:'직거래'};
+  const p=projectCentralSales('30170','202601',[direct,direct,...['2','12','28','29'].map(dealDay=>({...direct,dealDay})),
+    {...direct,dealDay:'31',cdealType:'O'},{...direct,dealDay:'30',cdealDay:'2026-02-01'}]);
+  assert.deepEqual(p.sales,{});
+  assert.deepEqual(p.cancelled,{});
+  assert.equal(p.directCounts.A30212012,5);
+  assert.equal(p.audit.cancelled,2);
+  const snapshot:any={month:'202601',salesJson:'{}',directCountsJson:JSON.stringify(p.directCounts),referenceDirectJson:JSON.stringify(p.directReferences)};
+  const db={collection:()=>({doc:()=>({})}),getAll:async()=>[{exists:true,get:(k:string)=>snapshot[k]}]} as unknown as Firestore;
+  const h=(id:string,months=['202601'])=>centralHistory(db,id,months);
+  const r=await h('A30212012');
+  assert.deepEqual(r.rows,[]);
+  assert.deepEqual(r.reference?.examples.map(x=>x[0]),['2026-01-29','2026-01-28','2026-01-12']);
+  assert.equal((await h('A30212012',['202601','202602'])).reference,undefined);
+  assert.equal((await h('A30274509')).reference,undefined);
+  assert.equal((await h('A10024397')).reference?.label,'연립·다세대 매매');
+  assert.equal((await h('A10022644')).reference?.label,'전세 보증금');
+  snapshot.salesJson=JSON.stringify({A30212012:[['2026-01-20',60,30100,5]],A10024397:[['2026-01-20',60,30100,5]]});
+  assert.equal((await h('A30212012')).reference,undefined);
+  assert.equal((await h('A10024397')).reference,undefined);
 });

@@ -584,10 +584,17 @@ def verify_central_directory(search, map_directory, supplement):
         require((tenure == "분양" and rented == 0) or (tenure == "임대" and rented == homes and key not in recorded)
                 or (tenure == "혼합" and (rented is None or 0 < rented < homes)),
                 f"Invalid tenure or recorded sale in a rental-only complex: {key}")
+        evidence = x.get("evidence", {})
+        denominator = evidence.get("rentalDenominator", homes)
+        parking_basis = {"A30530111": 412, "A30217005": 168}.get(key, homes)
+        require(evidence.get("parkingDenominator", homes) == parking_basis and central.get("evidence", {}) == evidence and
+                (denominator == homes or (key == "A30217005" and denominator == 168 and rented == 41 and homes == 153))
+                and (not x.get("areas") or sum(n for _, n in x["areas"]) == homes),
+                f"Sejong/Daejeon source basis or residential unit total differs for {key}")
         require(all(central.get(field) == x[field] for field in ("tenure", "blocks", "builder"))
                 and central.get("type") == x.get("housingType") and central.get("areas") == x.get("areas")
-                and details.get("rentalShare") == (100 * rented / homes if rented is not None else None)
-                and details.get("parkingPerHome") == x["parking"] / homes
+                and details.get("rentalShare") == (100 * rented / denominator if rented is not None else None)
+                and details.get("parkingPerHome") == x["parking"] / parking_basis
                 and [details.get("floorAreaRatio"), details.get("coverageRatio")] == x["ratios"],
                 f"Missing or inconsistent Sejong/Daejeon housing details for {key}")
         grades = row["grades"]

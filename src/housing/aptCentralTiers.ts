@@ -1,3 +1,4 @@
+import { aptLivingDistance, aptLivingRadius } from './aptLivingRadius';
 import {centralStock} from './aptCentralCatalog';
 import type {Sale} from './aptBudgetSales';
 import type {AptRecommendationTiers} from './aptWorkplaceRanking';
@@ -53,5 +54,20 @@ export function centralLivingPrices(reports:Iterable<{sales:Record<string,Sale[]
       return [{...item,score:band.rank}];
     }).sort((a,b)=>b.price-a.price);
   });
+  // This second pass never adds a representative, changes a band or
+  // propagates a match via a previously assigned neighboring complex.
+  for (const [id,x] of Object.entries(centralStock)) {
+    if(x.tenure==='임대' || tiers[id])continue;
+    const region=x.lawd==='36110'?'세종':'대전';
+    const radius=aptLivingRadius(x.homes);
+    const nearest=rows.flatMap(row=>{
+      if(row.region!==region || !row.anchor)return [];
+      const distance=aptLivingDistance(x.coordinates,row.anchor);
+      return distance<=radius ? [{row,distance}] : [];
+    }).sort((a,b)=>a.distance-b.distance || a.row.name.localeCompare(b.row.name,'ko'))[0];
+    if(!nearest)continue;
+    const basis=tiers[nearest.row.rankedComparisons[0].id];
+    if(basis)tiers[id]={...basis,nearbyMetres:Math.round(nearest.distance)};
+  }
   return {centralRows:rows,centralTiers:tiers};
 }

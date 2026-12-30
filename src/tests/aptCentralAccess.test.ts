@@ -18,7 +18,7 @@ test('2026 zone IDs, open school identities and like-for-like distances cover al
   assert.equal(rows.size,2488);
   assert.equal(Object.keys(zones).length,541);
   assert.equal(Object.keys(schools).length,536);
-  assert.equal(sources.split.length,15);
+  assert.equal(sources.split.length,16);
   let multiple=0, changed=0, outside=0;
   for(const {id,grades} of directory) {
     const [zoneIds,options] = regionalAccessRows[id];
@@ -42,7 +42,8 @@ test('2026 zone IDs, open school identities and like-for-like distances cover al
     assert.equal(g.score,Math.min(8,score),id);
     assert.equal(g.crossings,undefined);
   }
-  assert.deepEqual([multiple,changed,outside],[244,551,544]);
+  assert.deepEqual([multiple,changed,outside],[245,550,543]);
+  assert.deepEqual(rows.get('A30175502')!.grades[5].schoolAssignment?.schools,['대전문성초등학교','대전문화초등학교']);
   assert.equal(rows.get('A10026042')!.grades[5].schoolAssignment!.schools.length,9);
   assert.equal(rows.get('A10028175')!.grades[5].schoolDistanceMetres,198.176);
 });
@@ -82,4 +83,16 @@ test('original supply does not become a current rental count or add nonresidenti
   assert.equal(rows.get('A61283005')!.central.areas?.reduce((n,[,m])=>n+m,0),306);
   assert.equal(rows.get('A10021261')!.details.floorAreaRatio,undefined);
   assert.deepEqual(rows.get('A10021261')!.central.ratios?.[0].values,[190.89,41.07]);
+});
+
+test('public unit schedules match residential totals and keep shared facilities separate',()=>{
+  for(const [id,n,total] of [['A10023283',999,38975.32],['A61772810',160,12042.54],['A61987101',1084,47445.20]] as const){
+    const row=rows.get(id)!;
+    assert.equal(row.homes,n);
+    assert.equal(row.central.areas?.reduce((s,[,v])=>s+v,0),n);
+    assert.ok(Math.abs(row.central.areas!.reduce((s,[a,v])=>s+Number(a)*v,0)-total)<0.005);
+    assert.equal(row.details.rentalShare,id==='A61772810'?0:100);
+  }
+  assert.equal(rows.get('A61477902')!.details.coverageRatio,19.83);
+  assert.equal(rows.get('A61477902')!.details.floorAreaRatio,undefined);
 });

@@ -18,7 +18,7 @@ test('2026 zone IDs, open school identities and like-for-like distances cover al
   assert.equal(rows.size,2488);
   assert.equal(Object.keys(zones).length,541);
   assert.equal(Object.keys(schools).length,536);
-  assert.equal(sources.split.length,16);
+  assert.equal(sources.split.length,21);
   let multiple=0, changed=0, outside=0;
   for(const {id,grades} of directory) {
     const [zoneIds,options] = regionalAccessRows[id];
@@ -42,7 +42,7 @@ test('2026 zone IDs, open school identities and like-for-like distances cover al
     assert.equal(g.score,Math.min(8,score),id);
     assert.equal(g.crossings,undefined);
   }
-  assert.deepEqual([multiple,changed,outside],[245,550,543]);
+  assert.deepEqual([multiple,changed,outside],[248,548,541]);
   assert.deepEqual(rows.get('A30175502')!.grades[5].schoolAssignment?.schools,['대전문성초등학교','대전문화초등학교']);
   assert.equal(rows.get('A10026042')!.grades[5].schoolAssignment!.schools.length,9);
   assert.equal(rows.get('A10028175')!.grades[5].schoolDistanceMetres,198.176);
@@ -95,4 +95,43 @@ test('public unit schedules match residential totals and keep shared facilities 
   }
   assert.equal(rows.get('A61477902')!.details.coverageRatio,19.83);
   assert.equal(rows.get('A61477902')!.details.floorAreaRatio,undefined);
+});
+
+test('reviewed blocks keep coassigned schools once and leave conflicting placements pending',()=>{
+  for(const [id,expected,metres] of [
+    ['A10022890',['창신초등학교','거제초등학교','금성초등학교','공덕초등학교'],462.498],
+    ['A33982107',['한솔초등학교','미르초등학교'],92.726],
+    ['A61202008',['운산초등학교','백운초등학교'],505.375],
+    ['A60476604',['다선초등학교','다송초등학교'],397.091],
+    ['A61996110',['신정초등학교','정원초등학교'],27.862],
+  ] as const) {
+    const g=rows.get(id)!.grades[5];
+    assert.deepEqual(g.schoolAssignment?.schools,expected);
+    assert.equal(g.schoolAssignment?.kind,'current_zone');
+    assert.equal(g.schoolDistanceMetres,metres);
+    assert.equal(g.schoolDistanceReference,'nearest-in-zone-options');
+  }
+  assert.deepEqual(rows.get('A61996107')!.grades[5].schoolAssignment?.schools,['정관초등학교']);
+  assert.deepEqual(rows.get('A30212011')!.grades[5].schoolAssignment?.schools,['대전삼천초등학교']);
+  assert.deepEqual(rows.get('A10026291')!.grades[5].schoolAssignment?.schools,['해림초등학교']);
+  assert.equal(rows.get('A10026851')!.grades[5].schoolAssignment?.schools.length,8);
+});
+
+test('linked area schedules preserve the K-apt ID, residential denominator and parking inventory',()=>{
+  for(const [id,homes] of [['A10022002',4043],['A10026557',753]] as const){
+    const row=rows.get(id)!;
+    assert.equal(row.homes,homes);
+    assert.equal(row.central.areas!.reduce((n,[,v])=>n+v,0),homes);
+  }
+  assert.deepEqual(rows.get('A10022002')!.central.areas!.slice(-2),[['145.78',1],['147.11',6]]);
+  assert.deepEqual(rows.get('A10026557')!.central.areas!.slice(0,2),[['40',33],['49.4',32]]);
+  for (const [id,far,coverage,parking] of [
+    ['A10022312',297.87,45.13,107],['A10028191',183.44,14.9,551],['A10024253',184.22,18.4,669],
+    ['A10023538',163.5,19.9,300],['A10023910',149.8,16,340],
+  ] as const){
+    const row=rows.get(id)!;
+    assert.equal(row.details.floorAreaRatio,far);
+    assert.equal(row.details.coverageRatio,coverage);
+    assert.equal(row.details.parkingPerHome,parking/row.homes);
+  }
 });

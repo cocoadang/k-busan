@@ -154,11 +154,12 @@ export function RepresentativeSchoolDetail({ grade, notice, reviewed }: {
   const basis = grade.distanceBasis === 'center' ? '대표점 간 직선거리'
     : grade.distanceBasis === 'boundary' || /직선거리/.test(grade.label ?? '')
     ? '지도 경계 간 직선거리' : /추정/.test(grade.label ?? '') ? '보행망 기준' : undefined;
+  const accessibleBasis = basis === '지도 경계 간 직선거리' ? '지도 경계 기준, 통학로와 별개' : basis;
   const nearby = grade.schoolDistanceReference === 'nearby-school';
   const assignment = grade.schoolAssignment;
   const visible = <>{nearby && '인근 '}{label}{metres && ` · ${metres}m`}
     {grade.schoolDistanceReference === 'nearest-in-zone-options' && ' (통학구역 내 최단거리)'}</>;
-  return <><p className="mt-1 text-xs text-slate-600" aria-label={basis ? `대표 초등학교: ${basis}` : '대표 초등학교'} title={basis}>
+  return <><p className="mt-1 text-xs text-slate-600" aria-label={accessibleBasis ? `대표 초등학교: ${accessibleBasis}` : '대표 초등학교'} title={basis}>
     {grade.source ? <a href={grade.source} className="underline-offset-2 hover:underline">{visible}</a> : visible}
     {assignment && !notice && <a href={assignment.source} className="mt-0.5 block underline underline-offset-2">
       {assignment.title} · {assignment.asOf} 기준

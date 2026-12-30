@@ -154,6 +154,13 @@ test('display keeps the figures, sources and missing values distinct from review
   assert.equal(aptMetricCaption('서울문래초등학교 (인근 학교 추정) · 경계 직선거리 123m · 횡단 미확인'), '서울문래초등학교 · 경계 직선거리 123m');
 });
 
+test('legacy school notes never hide the source credit or imply a confirmed safe crossing',()=>{
+  const caption=aptMetricCaption('서울대방초등학교 · 초품아 · 경계 직선거리 5.33m · 차도 미확인 · 우선 반영');
+  assert.equal(caption,'서울대방초등학교 · 경계 직선거리 5.33m');
+  const description=aptMetricDescription('지도상 보행로가 표시됩니다. 차도 유무가 확인되지 않아 요청에 따라 우선 10점으로 표시합니다. © OpenStreetMap contributors 실제 교문과 통학로는 확인하지 않았습니다.');
+  assert.equal(description,'지도상 보행로가 표시됩니다. © OpenStreetMap contributors');
+});
+
 test('only a reviewed, currently ranked peer can cover a missing neighborhood beyond its anchor',()=>{
   const peers=['A30531305','A30276303','A10023716','A30530802','A30531303'];
   const compute=(ids:string[])=>centralLivingPrices([{sales:Object.fromEntries(ids.map(id=>[id,[['2026-03-03',84,55000,9]]]))}],

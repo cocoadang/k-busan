@@ -134,7 +134,7 @@ export function compareAptCommutes(a: CommuteTime & { km: number }, b: CommuteTi
   return a.minutes - b.minutes || a.km - b.km;
 }
 
-export type AptRecommendationTier = { name: string; rank: number; priceBandRank?: number; nearbyMetres?: number };
+export type AptRecommendationTier = { name: string; rank: number; priceBandRank?: number; nearbyMetres?: number; nearbyRepresentative?: string };
 export type AptRecommendationTiers = Readonly<Partial<Record<string, AptRecommendationTier>>>;
 export const aptSearchWeights = { price: 30, tier: 30, location: 20, commute: 20 } as const;
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value));

@@ -37,7 +37,7 @@ function distanceDialogue(metric: AptLocationGrade | undefined, axis: 'station'|
   const segments=metric.label.split(' · ');
   const schoolSegment=axis==='school' ? segments.find(part=>/^[^\n·]+?초(?:등학교)?(?: (?:정문|교문|배정구역 기준))?$/.test(part)) : undefined;
   let name=axis==='station'
-    ? segments[0].replace(/^(.+?)(?<!역) (\d+번 출구)$/, '$1역 $2')
+    ? (segments[0]==='BRT' && segments[1] ? 'BRT '+segments[1] : segments[0]).replace(/^(.+?)(?<!역) (\d+번 출구)$/, '$1역 $2')
     : schoolSegment;
   if (!name) return;
   if (axis==='school') {
@@ -54,7 +54,7 @@ function distanceDialogue(metric: AptLocationGrade | undefined, axis: 'station'|
     ? metric.schoolDistanceMetres : match ? Number(match[2].replaceAll(',','')) : NaN;
   if (!Number.isFinite(metres) || metres<0 || (metres===0 && !straight)) return;
   if (metres===0) return `지도상 ${name}까지 직선거리 0m야!`;
-  const basis=straight ? '직선거리' : /추정|참고/.test(metric.label) ? '보행 추정 거리'
+  const basis=straight ? '직선거리'
     : /보행망|도보망/.test(match?.[1]??'') ? '보행망 기준' : '도보';
   return `${name}까지 ${basis} ${metresText(metres)}야!`;
 }
@@ -66,7 +66,7 @@ function terrainDialogue(terrain?:AptLocationGrade, sample?:AptLocationGrade) {
     const metres=relief ? Number(relief[1].replaceAll(',','')) : NaN;
     if (Number.isFinite(metres) && metres>=0) {
       // Relief measures elevation range around the property, not a route gradient.
-      return `단지 주변 고도차는 ${metric.label.includes('추정') ? '추정 ' : ''}${metresText(metres)}야!`;
+      return `단지 주변 고도차는 ${metresText(metres)}야!`;
     }
   }
   if (!terrain?.source) return;

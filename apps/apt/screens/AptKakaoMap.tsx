@@ -5,6 +5,7 @@ import { type RecentMarketPeaks } from '../../../src/housing/aptRecentMarketPeak
 import { useEffect, useRef, useState } from 'react';
 import { createLocationDot, type LocationPoint } from './AptMapLocation';
 import { DistanceDrawing, type DistanceLayer, type ScreenPoint } from './AptDistanceMeasure';
+import { aptLayerCaption } from '../../../src/housing/aptMetricDisplay';
 import { aptMapAttribution, aptMapLabelPoint, aptMapReference, type AptMapDisplay } from '../../../src/housing/aptMapDisplay';
 import { aptProjectAreaColor, loadAptComplexOutline, type AptOutlineSource } from '../../../src/housing/aptComplexOutline';
 import { aptCatalogMapMarkers, catalogBoundaryRecordForSelection, type CatalogBounds, type CatalogBoundary } from '../../../src/housing/aptCatalogBoundaryTiles';
@@ -370,6 +371,6 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, userPoint, measur
   return <div className="relative h-full min-w-0">
     <div ref={host} data-measuring={measurement ? (measurement.addPoint ? 'active' : 'finished') : undefined} aria-label="카카오맵 아파트와 정비사업 지도" className="relative z-0 h-full overflow-hidden bg-slate-100" />
     {measurement && <DistanceDrawing layer={measurement} pixels={pixels} />}
-    {hasOutline && <a className="absolute left-2 top-2 z-10 max-w-[calc(100%-4.5rem)] rounded bg-white/90 px-1 text-[10px] text-slate-700" href={attribution.href}>{attribution.label}</a>}
+    {hasOutline && <a className="absolute left-2 top-2 z-10 max-w-[calc(100%-4.5rem)] rounded bg-white/90 px-1 text-[10px] text-slate-700" href={attribution.href}>{aptLayerCaption(attribution.label)}</a>}
   </div>;
 }

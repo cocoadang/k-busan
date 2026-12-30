@@ -1,0 +1,1458 @@
+{
+  "asOf": "2026-12-30",
+  "supersedes": "apt-central-followup-20261230.json",
+  "stock": {
+    "asOf": "2026-12-30",
+    "mixed": {
+      "kaptAsOf": "2026-07-31",
+      "note": "혼합 41곳 중 39곳은 K-apt 관리 분양수와 임대수 합계가 총호수와 일치한다. 39곳 중 27곳의 임대 공공·민간 소계는 공란에 해당하거나 상충하므로 합계 산정에 쓰지 않았다.",
+      "groups": {
+        "matched": [
+          "A10020932",
+          "A10022763",
+          "A10023786",
+          "A10024996",
+          "A10025327",
+          "A10025986",
+          "A30082701",
+          "A30172202",
+          "A30217005",
+          "A30277703",
+          "A33980001",
+          "A33980030"
+        ],
+        "noBreakdown": [
+          "A10020010",
+          "A10020221",
+          "A10020853",
+          "A10020893",
+          "A10020979",
+          "A10022667",
+          "A10023507",
+          "A10023685",
+          "A10023716",
+          "A10023828",
+          "A10024092",
+          "A10025292",
+          "A10025313",
+          "A10027997",
+          "A30012001",
+          "A30172201",
+          "A30178202",
+          "A33982103",
+          "A33982105",
+          "A33982107"
+        ],
+        "differentBreakdown": [
+          "A10021204",
+          "A10027471",
+          "A10027475",
+          "A10028100",
+          "A30182302",
+          "A30283501",
+          "A33982106"
+        ],
+        "unresolved": [
+          "A10020650",
+          "A10024070"
+        ]
+      }
+    },
+    "hanmaeum": {
+      "id": "A30676604",
+      "areas": [
+        [
+          "28.95",
+          1256
+        ],
+        [
+          "35.1",
+          300
+        ],
+        [
+          "39.9",
+          210
+        ],
+        [
+          "57.9",
+          2
+        ]
+      ],
+      "houses": 1768,
+      "separateRetail": 20,
+      "kaptTotalHomes": 1768,
+      "kaptRentalTotal": 1768,
+      "kaptRentalPublic": 1770,
+      "source": "https://onland.co.kr/danji/apt/27872",
+      "sourceAsOf": "2026-12-25",
+      "source2": "https://ezr.land/book/?addr=%EB%8C%80%EC%A0%84%EA%B4%91%EC%97%AD%EC%8B%9C+%EB%8C%80%EB%8D%95%EA%B5%AC+%EB%B2%95%EB%8F%99+188",
+      "pnu": "3023010800101880000",
+      "ledger": "10751548",
+      "blocks": {
+        "101동": 300,
+        "102동": 300,
+        "103동": 330,
+        "104동": 329,
+        "105동": 209,
+        "106동": 300
+      },
+      "note": "온랜드 면적별 4구간과 기존 2026년 공동주택 공시가격 복원값 모두 일치. K-apt 7월 주거 세대수와 임대합계, 동별 표제부 연계 합계도 일치한다. 102·105동의 개별 배분은 표제부 연계 300·209, 공시가격 299·210으로 다르고 전유공용면적은 1,767호라 동별 개별 배분은 보류한다."
+    },
+    "rentalChecks": {
+      "districtSource": "https://www.data.go.kr/data/15100433/fileData.do",
+      "districtSourceAsOf": "2026-09-30",
+      "index": "https://land.netfilcker.com/rental/search",
+      "indexQueries": [
+        "대전광역시 유성구 상대복용로29번길 51",
+        "대전광역시 중구 선화로 57",
+        "해링턴플레이스휴리움",
+        "대전아이파크시티"
+      ],
+      "note": "국토부 등록민간임대주택 공개자료를 인용하는 지역별 검색에서 이름과 주소 일치 사례를 찾지 못했다. 민간등록 임대주택은 관리상 임대세대와 범위가 다르고 누락 가능성도 있어 0으로 대체하지 않았다. 원본 CSV 직접 열람은 연결 시간 초과.",
+      "saleNotices": [
+        {
+          "asOf": "2026-02-12",
+          "source": "https://myhomedj.com/bbs/view/2",
+          "scope": "대전아이파크시티 1·2단지 회사 보유 공실세대 매각"
+        },
+        {
+          "asOf": "2026-03-18",
+          "source": "https://myhomedj.com/bbs/view/5",
+          "scope": "대전아이파크시티 1·2단지 회사 보유 임대차 승계조건 매각"
+        }
+      ],
+      "inference": "최초 214호나 0호 모두 2단지의 현행 잔량으로 확정할 근거가 부족하다. 1단지 386호는 7월 K-apt 관리 임대 합계와 일치하나 신규 매각 이후 잔량을 별도 확인한 수치는 아니다. 해링턴플레이스휴리움 50호 역시 최초 공급량에 한한다."
+    }
+  },
+  "registry": {
+    "A30175105": {
+      "ratios": [
+        null,
+        24.12
+      ],
+      "source": "https://ezr.land/book/?addr=%EB%8C%80%EC%A0%84%EA%B4%91%EC%97%AD%EC%8B%9C+%EC%A4%91%EA%B5%AC+%EB%AC%B8%ED%99%94%EB%8F%99+141",
+      "crossCheck": "https://apt.zaritalk.com/complex/%EB%AC%B8%ED%99%94%EB%8F%99-%ED%95%9C%EB%B0%AD%EC%9A%B0%EC%84%B1-15448",
+      "additionalSources": [
+        "https://apt.koreacharts.com/apt/A30175105/contents.html",
+        "https://www.k-apt.go.kr/cmmn/introMmentPop.do?bjdCode=30140&searchOccuDate=201702&upYn=Y"
+      ],
+      "asOf": "2026-12-30",
+      "pnu": "3014011600101410000",
+      "ledgerId": "10721316",
+      "landAreaM2": 47349,
+      "buildingAreaM2": 11420.76,
+      "totalAreaM2": 115825.39,
+      "verified": "문화동 141의 건폐율 24.12%는 총괄표제부 명시값. 대지 47,349㎡·건축면적 11,420.76㎡로 재확인. 자리톡 한밭우성 974세대 14동 건폐율과 일치하고 관리비 공시 연면적 115,825㎡와 일치. 총괄표제부 1,004세대 및 108동 중복은 미정정. 용적률 산정용 연면적이 0으로 표기되어 용적률 보류."
+    }
+  },
+  "parcelCalculations": {
+    "A10021692": {
+      "ratios": [
+        109.13,
+        24.53
+      ],
+      "source": "https://ezr.land/book/?addr=%EB%8C%80%EC%A0%84%EA%B4%91%EC%97%AD%EC%8B%9C+%EC%84%9C%EA%B5%AC+%EB%82%B4%EB%8F%99+27-3",
+      "additionalSources": [
+        "https://kbland.kr/se/c/8347",
+        "https://auctioning.co.kr/auction/detail_view.php?idx=1494891"
+      ],
+      "verified": "신성 27-3·28-4의 도로명 끝번호 25·26 각각 역조회해 동일 단지 확인. 대지권 14,585.5㎡와 일치. 동별 1~6동(100+120세대)·상가동, KB 6개동 220세대. 관리정보 1개동과 구분.",
+      "asOf": "2026-12-30",
+      "method": "부속지번 포함 토지대장 기준 환산",
+      "landAreaM2": 14585.5,
+      "homes": 220,
+      "residentialBlocks": 6,
+      "buildingAreaM2": 3577.82,
+      "floorAreaForRatioM2": 15916.82,
+      "ledgers": {
+        "3017011000100270003": {
+          "lots": [
+            [
+              "3017011000100270003",
+              "대전광역시 서구 내동 27-3",
+              7956.7
+            ],
+            [
+              "3017011000100280004",
+              "대전광역시 서구 내동 28-4",
+              6628.8
+            ]
+          ],
+          "landAreaM2": 14585.5,
+          "source": "https://ezr.land/book/?addr=%EB%8C%80%EC%A0%84%EA%B4%91%EC%97%AD%EC%8B%9C+%EC%84%9C%EA%B5%AC+%EB%82%B4%EB%8F%99+27-3",
+          "ledgerId": "10731522",
+          "ledgerHomes": 220,
+          "ledgerBldgArea": 3577.82,
+          "ledgerFloorAreaForRatio": 15916.82,
+          "ledgerTotalArea": 18331.172,
+          "blocks": [
+            {
+              "id": "1073120459",
+              "name": "1동",
+              "address": "대전광역시 서구 동서대로1014번길 25",
+              "homes": 30,
+              "approved": "19790807",
+              "buildingAreaM2": 647.98,
+              "totalAreaM2": 2752.99
+            },
+            {
+              "id": "1073120453",
+              "name": "2동",
+              "address": "대전광역시 서구 동서대로1014번길 25",
+              "homes": 30,
+              "approved": "19790807",
+              "buildingAreaM2": 473.44,
+              "totalAreaM2": 2752.99
+            },
+            {
+              "id": "1073120455",
+              "name": "3동",
+              "address": "대전광역시 서구 동서대로1014번길 25",
+              "homes": 40,
+              "approved": "19790807",
+              "buildingAreaM2": 463.33,
+              "totalAreaM2": 2708.06
+            },
+            {
+              "id": "1073120458",
+              "name": "4동",
+              "address": "대전광역시 서구 동서대로1014번길 26",
+              "homes": 40,
+              "approved": "19831213",
+              "buildingAreaM2": 555.0,
+              "totalAreaM2": 3372.076
+            },
+            {
+              "id": "1073120456",
+              "name": "5동",
+              "address": "대전광역시 서구 동서대로1014번길 26",
+              "homes": 40,
+              "approved": "19831213",
+              "buildingAreaM2": 555.0,
+              "totalAreaM2": 3372.076
+            },
+            {
+              "id": "1073120454",
+              "name": "6동",
+              "address": "대전광역시 서구 동서대로1014번길 26",
+              "homes": 40,
+              "approved": "19831213",
+              "buildingAreaM2": 492.96,
+              "totalAreaM2": 2972.08
+            },
+            {
+              "id": "1073120457",
+              "name": "상가동",
+              "address": "대전광역시 서구 동서대로1014번길 26",
+              "homes": 0,
+              "approved": "19790807",
+              "buildingAreaM2": 328.06,
+              "totalAreaM2": 333.21
+            }
+          ],
+          "homes": 220,
+          "residentialBlocks": 6,
+          "sumBldgArea": 3515.77,
+          "sumTotalArea": 18263.482,
+          "titleCount": 7
+        }
+      }
+    },
+    "A10022324": {
+      "ratios": [
+        null,
+        21.74
+      ],
+      "source": "https://ezr.land/book/?addr=%EB%8C%80%EC%A0%84%EA%B4%91%EC%97%AD%EC%8B%9C+%EC%84%9C%EA%B5%AC+%EA%B0%88%EB%A7%88%EB%8F%99+351-2",
+      "additionalSources": [
+        "https://wonsns.com/mydata/detail_view.php?idx=1495951",
+        "https://disco.re/d/dTyR8P"
+      ],
+      "verified": "단일필지 갈마동 351-2. 아파트 142세대 1,032.04㎡ 및 같은 대지 상가 509.82㎡ 포함. 대지권 7,090.7㎡ 확인. 용적률산정용연면적 미확인.",
+      "asOf": "2026-12-30",
+      "method": "동별 건축면적 합계·토지대장 기준 건폐율 참고값",
+      "landAreaM2": 7090.7,
+      "homes": 142,
+      "residentialBlocks": 1,
+      "buildingAreaM2": 1541.86,
+      "floorAreaForRatioM2": null,
+      "ledgers": {
+        "3017011100103510002": {
+          "lots": [
+            [
+              "3017011100103510002",
+              "대전광역시 서구 갈마동 351-2",
+              7090.7
+            ]
+          ],
+          "landAreaM2": 7090.7,
+          "source": "https://ezr.land/book/?addr=%EB%8C%80%EC%A0%84%EA%B4%91%EC%97%AD%EC%8B%9C+%EC%84%9C%EA%B5%AC+%EA%B0%88%EB%A7%88%EB%8F%99+351-2",
+          "ledgerId": null,
+          "ledgerHomes": null,
+          "ledgerBldgArea": null,
+          "ledgerFloorAreaForRatio": null,
+          "ledgerTotalArea": null,
+          "blocks": [
+            {
+              "id": "1073123134",
+              "name": "상가",
+              "address": "대전광역시 서구 갈마중로16번길 7",
+              "homes": 0,
+              "approved": "19900618",
+              "buildingAreaM2": 509.82,
+              "totalAreaM2": 565.28
+            },
+            {
+              "id": "1073123133",
+              "name": "아파트",
+              "address": "대전광역시 서구 갈마중로16번길 7",
+              "homes": 142,
+              "approved": "19900618",
+              "buildingAreaM2": 1032.04,
+              "totalAreaM2": 14408.65
+            }
+          ],
+          "homes": 142,
+          "residentialBlocks": 1,
+          "sumBldgArea": 1541.86,
+          "sumTotalArea": 14973.93,
+          "titleCount": 2
+        }
+      }
+    },
+    "A30272202": {
+      "ratios": [
+        null,
+        21.54
+      ],
+      "source": "https://ezr.land/book/?addr=%EB%8C%80%EC%A0%84%EA%B4%91%EC%97%AD%EC%8B%9C+%EC%84%9C%EA%B5%AC+%EA%B0%88%EB%A7%88%EB%8F%99+343-1",
+      "additionalSources": [
+        "https://m.wonsns.com/a/dv.php?idx=984379",
+        "https://disco.re/l/kzplb2"
+      ],
+      "verified": "갈마동 343-1·343-2 각 지번에서 본번과 연결지번 역방향 대조. 10개동 700세대 및 상가동 합산. 토지 38,696.1㎡ 사용. 과거 상가 대지권과 0.1㎡ 차이로 소수점 두 자리 산출값 동일.",
+      "asOf": "2026-12-30",
+      "method": "동별 건축면적 합계·토지대장 기준 건폐율 참고값",
+      "landAreaM2": 38696.1,
+      "homes": 700,
+      "residentialBlocks": 10,
+      "buildingAreaM2": 8336.09,
+      "floorAreaForRatioM2": null,
+      "ledgers": {
+        "3017011100103430001": {
+          "lots": [
+            [
+              "3017011100103430001",
+              "대전광역시 서구 갈마동 343-1",
+              36601.3
+            ],
+            [
+              "3017011100103430002",
+              "대전광역시 서구 갈마동 343-2",
+              2094.8
+            ]
+          ],
+          "landAreaM2": 38696.1,
+          "source": "https://ezr.land/book/?addr=%EB%8C%80%EC%A0%84%EA%B4%91%EC%97%AD%EC%8B%9C+%EC%84%9C%EA%B5%AC+%EA%B0%88%EB%A7%88%EB%8F%99+343-1",
+          "ledgerId": "10731100189090",
+          "ledgerHomes": null,
+          "ledgerBldgArea": null,
+          "ledgerFloorAreaForRatio": null,
+          "ledgerTotalArea": null,
+          "blocks": [
+            {
+              "id": "1073123112",
+              "name": "1동",
+              "address": "대전광역시 서구 갈마중로7번길 42",
+              "homes": 80,
+              "approved": "19890414",
+              "buildingAreaM2": 1020.01,
+              "totalAreaM2": 9305.91
+            },
+            {
+              "id": "1073123115",
+              "name": "2동",
+              "address": "대전광역시 서구 갈마중로7번길 42",
+              "homes": 80,
+              "approved": "19890414",
+              "buildingAreaM2": 958.89,
+              "totalAreaM2": 8569.57
+            },
+            {
+              "id": "1073123113",
+              "name": "3동",
+              "address": "대전광역시 서구 갈마중로7번길 42",
+              "homes": 100,
+              "approved": "19881119",
+              "buildingAreaM2": 1013.47,
+              "totalAreaM2": 9360.14
+            },
+            {
+              "id": "1073123116",
+              "name": "4동",
+              "address": "대전광역시 서구 갈마중로7번길 42",
+              "homes": 80,
+              "approved": "19890414",
+              "buildingAreaM2": 958.89,
+              "totalAreaM2": 8569.57
+            },
+            {
+              "id": "1073123122",
+              "name": "5동",
+              "address": "대전광역시 서구 갈마중로7번길 42",
+              "homes": 80,
+              "approved": "19881119",
+              "buildingAreaM2": 958.89,
+              "totalAreaM2": 8569.57
+            },
+            {
+              "id": "1073123117",
+              "name": "6동",
+              "address": "대전광역시 서구 갈마중로7번길 42",
+              "homes": 60,
+              "approved": "19890414",
+              "buildingAreaM2": 678.05,
+              "totalAreaM2": 5922.83
+            },
+            {
+              "id": "1073123121",
+              "name": "7동",
+              "address": "대전광역시 서구 갈마중로7번길 42",
+              "homes": 100,
+              "approved": "19881119",
+              "buildingAreaM2": 1013.47,
+              "totalAreaM2": 9360.14
+            },
+            {
+              "id": "1073123120",
+              "name": "8동",
+              "address": "대전광역시 서구 갈마중로7번길 42",
+              "homes": 40,
+              "approved": "19890414",
+              "buildingAreaM2": 473.76,
+              "totalAreaM2": 3884.08
+            },
+            {
+              "id": "1073123119",
+              "name": "9동",
+              "address": "대전광역시 서구 갈마중로7번길 42",
+              "homes": 40,
+              "approved": "19881119",
+              "buildingAreaM2": 473.76,
+              "totalAreaM2": 3884.08
+            },
+            {
+              "id": "1073123118",
+              "name": "10동",
+              "address": "대전광역시 서구 갈마중로7번길 42",
+              "homes": 40,
+              "approved": "19890414",
+              "buildingAreaM2": 473.76,
+              "totalAreaM2": 3884.08
+            },
+            {
+              "id": "1073123114",
+              "name": "상가동",
+              "address": "대전광역시 서구 갈마중로7번길 42",
+              "homes": 0,
+              "approved": "19881119",
+              "buildingAreaM2": 313.14,
+              "totalAreaM2": 847.52
+            }
+          ],
+          "homes": 700,
+          "residentialBlocks": 10,
+          "sumBldgArea": 8336.09,
+          "sumTotalArea": 72157.49,
+          "titleCount": 11
+        }
+      }
+    },
+    "A10027252": {
+      "ratios": [
+        null,
+        22.66
+      ],
+      "source": "https://ezr.land/book/?addr=%EB%8C%80%EC%A0%84%EA%B4%91%EC%97%AD%EC%8B%9C+%EC%84%9C%EA%B5%AC+%EB%82%B4%EB%8F%99+165",
+      "additionalSources": [
+        "https://ezr.land/book/?addr=%EB%8C%80%EC%A0%84%EA%B4%91%EC%97%AD%EC%8B%9C+%EC%84%9C%EA%B5%AC+%EB%82%B4%EB%8F%99+172-4",
+        "https://ezr.land/book/?addr=%EB%8C%80%EC%A0%84%EA%B4%91%EC%97%AD%EC%8B%9C+%EC%84%9C%EA%B5%AC+%EB%82%B4%EB%8F%99+167",
+        "https://zippoom.com/부동산/대전-서구-내동-서우3단지/609kfi"
+      ],
+      "verified": "내동 165·172-4·167의 1·3·2단지 주거 6개동 217+72+270세대 검증. 1·2단지 총괄표제부 상가 포함, 3단지는 단일동 표제부. 3단지의 용적률산정용연면적 미확인.",
+      "asOf": "2026-12-30",
+      "method": "총괄표제부·단일동 건축면적 합계로 건폐율 참고값",
+      "landAreaM2": 15357.0,
+      "homes": 559,
+      "residentialBlocks": 6,
+      "buildingAreaM2": 3479.885,
+      "floorAreaForRatioM2": null,
+      "ledgers": {
+        "3017011000101650000": {
+          "lots": [
+            [
+              "3017011000101650000",
+              "대전광역시 서구 내동 165",
+              5141.8
+            ]
+          ],
+          "landAreaM2": 5141.8,
+          "source": "https://ezr.land/book/?addr=%EB%8C%80%EC%A0%84%EA%B4%91%EC%97%AD%EC%8B%9C+%EC%84%9C%EA%B5%AC+%EB%82%B4%EB%8F%99+165",
+          "ledgerId": "10731524",
+          "ledgerHomes": 217,
+          "ledgerBldgArea": 1176.41,
+          "ledgerFloorAreaForRatio": 12776.96,
+          "ledgerTotalArea": 14202.04,
+          "blocks": [
+            {
+              "id": "1073120507",
+              "name": "101동",
+              "address": "대전광역시 서구 동서대로 976",
+              "homes": 63,
+              "approved": "19890928",
+              "buildingAreaM2": 327.82,
+              "totalAreaM2": 4685.3
+            },
+            {
+              "id": "1073120509",
+              "name": "102동",
+              "address": "대전광역시 서구 동서대로 976",
+              "homes": 63,
+              "approved": "19890928",
+              "buildingAreaM2": 325.63,
+              "totalAreaM2": 4584.56
+            },
+            {
+              "id": "1073120508",
+              "name": "103동",
+              "address": "대전광역시 서구 동서대로 976",
+              "homes": 91,
+              "approved": "19890928",
+              "buildingAreaM2": 422.28,
+              "totalAreaM2": 4730.82
+            }
+          ],
+          "homes": 217,
+          "residentialBlocks": 3,
+          "sumBldgArea": 1075.73,
+          "sumTotalArea": 14000.68,
+          "titleCount": 3
+        },
+        "3017011000101720004": {
+          "lots": [
+            [
+              "3017011000101720004",
+              "대전광역시 서구 내동 172-4",
+              2630.0
+            ]
+          ],
+          "landAreaM2": 2630.0,
+          "source": "https://ezr.land/book/?addr=%EB%8C%80%EC%A0%84%EA%B4%91%EC%97%AD%EC%8B%9C+%EC%84%9C%EA%B5%AC+%EB%82%B4%EB%8F%99+172-4",
+          "ledgerId": null,
+          "ledgerHomes": null,
+          "ledgerBldgArea": null,
+          "ledgerFloorAreaForRatio": null,
+          "ledgerTotalArea": null,
+          "blocks": [
+            {
+              "id": "1073120513",
+              "name": "",
+              "address": "대전광역시 서구 배재로 271",
+              "homes": 72,
+              "approved": "19901204",
+              "buildingAreaM2": 518.29,
+              "totalAreaM2": 6584.756
+            }
+          ],
+          "homes": 72,
+          "residentialBlocks": 1,
+          "sumBldgArea": 518.29,
+          "sumTotalArea": 6584.756,
+          "titleCount": 1
+        },
+        "3017011000101670000": {
+          "lots": [
+            [
+              "3017011000101670000",
+              "대전광역시 서구 내동 167",
+              7585.2
+            ]
+          ],
+          "landAreaM2": 7585.2,
+          "source": "https://ezr.land/book/?addr=%EB%8C%80%EC%A0%84%EA%B4%91%EC%97%AD%EC%8B%9C+%EC%84%9C%EA%B5%AC+%EB%82%B4%EB%8F%99+167",
+          "ledgerId": "10731525",
+          "ledgerHomes": 270,
+          "ledgerBldgArea": 1785.185,
+          "ledgerFloorAreaForRatio": 21965.4,
+          "ledgerTotalArea": 23715.585,
+          "blocks": [
+            {
+              "id": "1073120510",
+              "name": "201동",
+              "address": "대전광역시 서구 동서대로 994",
+              "homes": 165,
+              "approved": "19900928",
+              "buildingAreaM2": 833.54,
+              "totalAreaM2": 13071.96
+            },
+            {
+              "id": "1073120512",
+              "name": "202동",
+              "address": "대전광역시 서구 동서대로 994",
+              "homes": 105,
+              "approved": "19900928",
+              "buildingAreaM2": 559.62,
+              "totalAreaM2": 8659.2
+            },
+            {
+              "id": "1073120511",
+              "name": "상가",
+              "address": "대전광역시 서구 동서대로 994",
+              "homes": 0,
+              "approved": "19900928",
+              "buildingAreaM2": 392.025,
+              "totalAreaM2": 1984.425
+            }
+          ],
+          "homes": 270,
+          "residentialBlocks": 2,
+          "sumBldgArea": 1785.185,
+          "sumTotalArea": 23715.585,
+          "titleCount": 3
+        }
+      }
+    },
+    "A30009202": {
+      "floorAreaForRatioM2": 10175.24,
+      "buildingAreaM2": 1068.3,
+      "totalAreaM2": 15813.85,
+      "residentialBlocks": 1,
+      "households": 259,
+      "source": "https://ezr.land/book/?addr=%EB%8C%80%EC%A0%84%EA%B4%91%EC%97%AD%EC%8B%9C+%EB%8F%99%EA%B5%AC+%EA%B0%80%EC%96%91%EB%8F%99+162-11",
+      "additionalSources": [
+        "https://disco.re/l/bvj7fd",
+        "https://cdn.zippoom.com/%EB%B6%80%EB%8F%99%EC%82%B0/%EB%8C%80%EC%A0%84-%EB%8F%99%EA%B5%AC-%EA%B0%80%EC%96%91%EB%8F%99-%ED%81%B0%EC%86%943%EC%B0%A8/1y82b2"
+      ],
+      "parcels": [
+        {
+          "address": "대전광역시 동구 가양동 162-11",
+          "pnu": "3011011400101620011",
+          "areaM2": 3155.5,
+          "floorAreaForRatioM2": 10175.24,
+          "buildingAreaM2": 1068.3,
+          "totalAreaM2": 15813.85,
+          "residentialBlocks": 1,
+          "households": 259,
+          "ledgerId": "1071120961",
+          "source": "https://ezr.land/book/?addr=%EB%8C%80%EC%A0%84%EA%B4%91%EC%97%AD%EC%8B%9C+%EB%8F%99%EA%B5%AC+%EA%B0%80%EC%96%91%EB%8F%99+162-11"
+        }
+      ],
+      "landAreaM2": 3155.5,
+      "status": "parcel_estimate",
+      "asOf": "2026-12-30",
+      "verified": "큰솔3차 단일동 표제부를 디스코와 집품에서 대조. 259세대·외필지 0, 2002-07-31 사용승인, 토지대장 3,155.5㎡. 대장상 대지면적 누락으로 토지대장 필지면적을 사용한 참고값.",
+      "method": "토지대장 필지면적 기준 산출값",
+      "pnu": "3011011400101620011",
+      "ledgerId": "1071120961",
+      "ratios": [
+        322.46,
+        33.86
+      ]
+    },
+    "A10022326": {
+      "floorAreaForRatioM2": 13453.02,
+      "buildingAreaM2": 1662.3,
+      "totalAreaM2": 14795.38,
+      "residentialBlocks": 2,
+      "households": 147,
+      "source": "https://ezr.land/book/?addr=%EB%8C%80%EC%A0%84%EA%B4%91%EC%97%AD%EC%8B%9C+%EB%8F%99%EA%B5%AC+%EA%B0%80%EC%96%91%EB%8F%99+33-4",
+      "additionalSources": [
+        "https://zippoom.com/%EB%B6%80%EB%8F%99%EC%82%B0/%EB%8C%80%EC%A0%84-%EB%8F%99%EA%B5%AC-%EA%B0%80%EC%96%91%EB%8F%99-%EC%9E%84%EA%B4%91%ED%95%98%EC%9D%B4%EC%B8%A0/4uxsvk",
+        "https://ezr.land/book/?addr=%EB%8C%80%EC%A0%84%EA%B4%91%EC%97%AD%EC%8B%9C+%EB%8F%99%EA%B5%AC+%EA%B0%80%EC%96%91%EB%8F%99+34-5"
+      ],
+      "parcels": [
+        {
+          "address": "대전광역시 동구 가양동 33-4",
+          "pnu": "3011011400100330004",
+          "areaM2": 4424.7,
+          "floorAreaForRatioM2": 9971.1,
+          "buildingAreaM2": 1002.78,
+          "totalAreaM2": 10735.3,
+          "residentialBlocks": 1,
+          "households": 99,
+          "ledgerId": "1071120792",
+          "source": "https://ezr.land/book/?addr=%EB%8C%80%EC%A0%84%EA%B4%91%EC%97%AD%EC%8B%9C+%EB%8F%99%EA%B5%AC+%EA%B0%80%EC%96%91%EB%8F%99+33-4"
+        },
+        {
+          "address": "대전광역시 동구 가양동 34-5",
+          "pnu": "3011011400100340005",
+          "areaM2": 2258.7,
+          "floorAreaForRatioM2": 3481.92,
+          "buildingAreaM2": 659.52,
+          "totalAreaM2": 4060.08,
+          "residentialBlocks": 1,
+          "households": 48,
+          "ledgerId": "107111004",
+          "source": "https://ezr.land/book/?addr=%EB%8C%80%EC%A0%84%EA%B4%91%EC%97%AD%EC%8B%9C+%EB%8F%99%EA%B5%AC+%EA%B0%80%EC%96%91%EB%8F%99+34-5"
+        }
+      ],
+      "landAreaM2": 6683.4,
+      "status": "parcel_estimate",
+      "asOf": "2026-12-30",
+      "verified": "임광하이츠 2동(33-4) 표제부 99세대와 3동(34-5) 총괄표제부 48세대, 1991-10-15 사용승인 및 도로명 일치. 중복된 33-4는 한 번만 합산. 대장상 대지면적 누락으로 토지대장 필지면적을 사용한 참고값.",
+      "method": "토지대장 필지면적 기준 산출값",
+      "pnu": "3011011400100330004",
+      "ledgerId": "1071120792",
+      "ratios": [
+        201.29,
+        24.87
+      ]
+    },
+    "A30676902": {
+      "floorAreaForRatioM2": 31366.77,
+      "buildingAreaM2": 2658.3,
+      "totalAreaM2": 33658.67,
+      "residentialBlocks": 4,
+      "households": 324,
+      "source": "https://ezr.land/book/?addr=%EB%8C%80%EC%A0%84%EA%B4%91%EC%97%AD%EC%8B%9C+%EB%8C%80%EB%8D%95%EA%B5%AC+%EB%B9%84%EB%9E%98%EB%8F%99+130-7",
+      "additionalSources": [
+        "https://cdn.zippoom.com/%EB%B6%80%EB%8F%99%EC%82%B0/%EB%8C%80%EC%A0%84-%EB%8C%80%EB%8D%95%EA%B5%AC-%EB%B9%84%EB%9E%98%EB%8F%99-%EA%B8%88%EC%84%B1%EB%B0%B1%EC%A1%B0%EC%95%84%ED%8C%8C%ED%8A%B8/0k4fza",
+        "https://cdn.zippoom.com/%EB%B6%80%EB%8F%99%EC%82%B0/%EB%8C%80%EC%A0%84-%EB%8C%80%EB%8D%95%EA%B5%AC-%EB%B9%84%EB%9E%98%EB%8F%99-%EA%B8%88%EC%84%B1%EB%B0%B1%EC%A1%B02%EC%B0%A8/9yimf1",
+        "https://ezr.land/book/?addr=%EB%8C%80%EC%A0%84%EA%B4%91%EC%97%AD%EC%8B%9C+%EB%8C%80%EB%8D%95%EA%B5%AC+%EB%B9%84%EB%9E%98%EB%8F%99+133-5",
+        "https://ezr.land/book/?addr=%EB%8C%80%EC%A0%84%EA%B4%91%EC%97%AD%EC%8B%9C+%EB%8C%80%EB%8D%95%EA%B5%AC+%EB%B9%84%EB%9E%98%EB%8F%99+136-1"
+      ],
+      "parcels": [
+        {
+          "address": "대전광역시 대덕구 비래동 130-7",
+          "pnu": "3023011000101300007",
+          "areaM2": 1826.3,
+          "floorAreaForRatioM2": 4874.22,
+          "buildingAreaM2": 378.66,
+          "totalAreaM2": 5241.35,
+          "residentialBlocks": 1,
+          "households": 48,
+          "ledgerId": "1075114112",
+          "source": "https://ezr.land/book/?addr=%EB%8C%80%EC%A0%84%EA%B4%91%EC%97%AD%EC%8B%9C+%EB%8C%80%EB%8D%95%EA%B5%AC+%EB%B9%84%EB%9E%98%EB%8F%99+130-7"
+        },
+        {
+          "address": "대전광역시 대덕구 비래동 133-5",
+          "pnu": "3023011000101330005",
+          "areaM2": 2683.4,
+          "floorAreaForRatioM2": 8626.23,
+          "buildingAreaM2": 626.94,
+          "totalAreaM2": 9176.94,
+          "residentialBlocks": 1,
+          "households": 84,
+          "ledgerId": "1075119670",
+          "source": "https://ezr.land/book/?addr=%EB%8C%80%EC%A0%84%EA%B4%91%EC%97%AD%EC%8B%9C+%EB%8C%80%EB%8D%95%EA%B5%AC+%EB%B9%84%EB%9E%98%EB%8F%99+133-5"
+        },
+        {
+          "address": "대전광역시 대덕구 비래동 136-1",
+          "pnu": "3023011000101360001",
+          "areaM2": 6065.4,
+          "floorAreaForRatioM2": 17866.32,
+          "buildingAreaM2": 1652.7,
+          "totalAreaM2": 19240.38,
+          "residentialBlocks": 2,
+          "households": 192,
+          "ledgerId": "107511330",
+          "source": "https://ezr.land/book/?addr=%EB%8C%80%EC%A0%84%EA%B4%91%EC%97%AD%EC%8B%9C+%EB%8C%80%EB%8D%95%EA%B5%AC+%EB%B9%84%EB%9E%98%EB%8F%99+136-1"
+        }
+      ],
+      "landAreaM2": 10575.1,
+      "status": "parcel_estimate",
+      "asOf": "2026-12-30",
+      "verified": "비래금성백조 102동(130-7) 48세대, 101동(133-5) 84세대는 동별 표제부, 103·105동(136-1) 192세대는 총괄표제부 사용. 1991-03-20 승인, 4개 동 합계 324세대. 대장상 대지면적 누락으로 토지대장 필지면적을 사용한 참고값.",
+      "method": "토지대장 필지면적 기준 산출값",
+      "pnu": "3023011000101300007",
+      "ledgerId": "1075114112",
+      "ratios": [
+        296.61,
+        25.14
+      ]
+    },
+    "A30177405": {
+      "floorAreaForRatioM2": 68755.98,
+      "buildingAreaM2": 4806.38,
+      "totalAreaM2": 73179.161,
+      "residentialBlocks": 6,
+      "households": 750,
+      "source": "https://ezr.land/book/?addr=%EB%8C%80%EC%A0%84%EA%B4%91%EC%97%AD%EC%8B%9C+%EC%A4%91%EA%B5%AC+%ED%83%9C%ED%8F%89%EB%8F%99+407",
+      "additionalSources": [
+        "https://www.k-apt.go.kr/cmmn/introMmentPop.do?bjdCode=30140&searchOccuDate=201805&upYn=Y",
+        "https://land.wardenstone.com/%EB%8B%A8%EC%A7%80/%EB%8C%80%EC%A0%84%EA%B4%91%EC%97%AD%EC%8B%9C/%EC%A4%91%EA%B5%AC/fb3db090f45f347f0528"
+      ],
+      "parcels": [
+        {
+          "address": "대전광역시 중구 태평동 407",
+          "pnu": "3014011400104070000",
+          "areaM2": 35040.3,
+          "floorAreaForRatioM2": 68755.98,
+          "buildingAreaM2": 4806.38,
+          "totalAreaM2": 73179.161,
+          "residentialBlocks": 6,
+          "households": 750,
+          "ledgerId": "10721961",
+          "source": "https://ezr.land/book/?addr=%EB%8C%80%EC%A0%84%EA%B4%91%EC%97%AD%EC%8B%9C+%EC%A4%91%EA%B5%AC+%ED%83%9C%ED%8F%89%EB%8F%99+407"
+        }
+      ],
+      "landAreaM2": 35040.3,
+      "status": "parcel_estimate",
+      "asOf": "2026-12-30",
+      "verified": "K-apt·총괄표제부·주거 6동 세대 합계 모두 750. 26동의 전유부 181호와 동별 표제부 180세대 차이를 구분. 전유 호수 대신 세대수로 대조. 대장상 대지면적 누락으로 토지대장 필지면적을 사용한 참고값.",
+      "method": "토지대장 필지면적 기준 산출값",
+      "pnu": "3014011400104070000",
+      "ledgerId": "10721961",
+      "ratios": [
+        196.22,
+        13.72
+      ]
+    },
+    "A30184101": {
+      "floorAreaForRatioM2": 15200.79,
+      "buildingAreaM2": 1299.63,
+      "totalAreaM2": 16496.14,
+      "residentialBlocks": 2,
+      "households": 182,
+      "source": "https://ezr.land/book/?addr=%EB%8C%80%EC%A0%84%EA%B4%91%EC%97%AD%EC%8B%9C+%EC%A4%91%EA%B5%AC+%EC%A4%91%EC%B4%8C%EB%8F%99+88",
+      "additionalSources": [
+        "https://www.k-apt.go.kr/cmmn/introMmentPop.do?bjdCode=30&searchOccuDate=201707&upYn=Y",
+        "https://land.wardenstone.com/realtx/%EB%8C%80%EC%A0%84%EA%B4%91%EC%97%AD%EC%8B%9C/%EC%A4%91%EA%B5%AC/3112f53aab9d0444c26f"
+      ],
+      "parcels": [
+        {
+          "address": "대전광역시 중구 중촌동 88",
+          "pnu": "3014010400100880000",
+          "areaM2": 6126.6,
+          "floorAreaForRatioM2": 15200.79,
+          "buildingAreaM2": 1299.63,
+          "totalAreaM2": 16496.14,
+          "residentialBlocks": 2,
+          "households": 182,
+          "ledgerId": "10721645",
+          "source": "https://ezr.land/book/?addr=%EB%8C%80%EC%A0%84%EA%B4%91%EC%97%AD%EC%8B%9C+%EC%A4%91%EA%B5%AC+%EC%A4%91%EC%B4%8C%EB%8F%99+88"
+        }
+      ],
+      "landAreaM2": 6126.6,
+      "status": "parcel_estimate",
+      "asOf": "2026-12-30",
+      "verified": "K-apt·총괄표제부·동별 합계 78+104=182세대 일치. 전유호 집계 183과 구분. 상가동 면적은 같은 대지의 총괄표제부에 포함. 대장상 대지면적 누락으로 토지대장 필지면적을 사용한 참고값.",
+      "method": "토지대장 필지면적 기준 산출값",
+      "pnu": "3014010400100880000",
+      "ledgerId": "10721645",
+      "ratios": [
+        248.11,
+        21.21
+      ]
+    },
+    "A30075903": {
+      "floorAreaForRatioM2": 27599.48,
+      "buildingAreaM2": 5883.24,
+      "totalAreaM2": 27599.48,
+      "residentialBlocks": 15,
+      "households": 460,
+      "source": "https://ezr.land/book/?addr=%EB%8C%80%EC%A0%84%EA%B4%91%EC%97%AD%EC%8B%9C+%EB%8F%99%EA%B5%AC+%EA%B0%80%EC%98%A4%EB%8F%99+216",
+      "additionalSources": [
+        "https://www.donggu.go.kr/dg/kor/contents/163",
+        "https://land.wardenstone.com/%EB%8B%A8%EC%A7%80/%EB%8C%80%EC%A0%84%EA%B4%91%EC%97%AD%EC%8B%9C/%EB%8F%99%EA%B5%AC/044a9fc961cd0a09395c",
+        "https://ezr.land/book/?addr=%EB%8C%80%EC%A0%84%EA%B4%91%EC%97%AD%EC%8B%9C+%EB%8F%99%EA%B5%AC+%EA%B0%80%EC%98%A4%EB%8F%99+210",
+        "https://mongddang.me/property/3011010500102100000",
+        "https://kbland.kr/se/c/8278"
+      ],
+      "parcels": [
+        {
+          "address": "대전광역시 동구 가오동 216",
+          "pnu": "3011010500102160000",
+          "areaM2": 12783.0,
+          "floorAreaForRatioM2": 11932.0,
+          "buildingAreaM2": 2625.04,
+          "totalAreaM2": 11932.0,
+          "residentialBlocks": 6,
+          "households": 200,
+          "ledgerId": "10711887",
+          "source": "https://ezr.land/book/?addr=%EB%8C%80%EC%A0%84%EA%B4%91%EC%97%AD%EC%8B%9C+%EB%8F%99%EA%B5%AC+%EA%B0%80%EC%98%A4%EB%8F%99+216"
+        },
+        {
+          "address": "대전광역시 동구 가오동 210",
+          "pnu": "3011010500102100000",
+          "areaM2": 18804.0,
+          "floorAreaForRatioM2": 15667.48,
+          "buildingAreaM2": 3258.2,
+          "totalAreaM2": 15667.48,
+          "residentialBlocks": 9,
+          "households": 260,
+          "ledgerId": "10711886",
+          "source": "https://ezr.land/book/?addr=%EB%8C%80%EC%A0%84%EA%B4%91%EC%97%AD%EC%8B%9C+%EB%8F%99%EA%B5%AC+%EA%B0%80%EC%98%A4%EB%8F%99+210"
+        }
+      ],
+      "landAreaM2": 31587.0,
+      "status": "parcel_estimate",
+      "asOf": "2026-12-30",
+      "verified": "동구청 가오동1구역 기존 현황 15동 460세대. 210번지 9동 260세대 및 216번지 6동 200세대 동별 합계와 두 총괄표제부 일치. 관련 지번 중 본번·부번 0인 항목과 호수 1건 차이는 별도 기록. 정비구역 예정 면적은 미사용. 대장상 대지면적 누락으로 토지대장 필지면적을 사용한 참고값.",
+      "method": "토지대장 필지면적 기준 산출값",
+      "pnu": "3011010500102160000",
+      "ledgerId": "10711887",
+      "ratios": [
+        87.38,
+        18.63
+      ]
+    },
+    "A30678703": {
+      "floorAreaForRatioM2": 76315.29,
+      "buildingAreaM2": 15778.57,
+      "totalAreaM2": 81253.72,
+      "residentialBlocks": 7,
+      "households": 594,
+      "source": "https://ezr.land/book/?addr=%EB%8C%80%EC%A0%84%EA%B4%91%EC%97%AD%EC%8B%9C+%EB%8C%80%EB%8D%95%EA%B5%AC+%EC%98%A4%EC%A0%95%EB%8F%99+635-1",
+      "additionalSources": [
+        "https://www.k-apt.go.kr/cmmn/introMmentPop.do?bjdCode=30&searchOccuDate=201803&upYn=Y",
+        "https://land.wardenstone.com/%EB%8B%A8%EC%A7%80/%EB%8C%80%EC%A0%84%EA%B4%91%EC%97%AD%EC%8B%9C/%EB%8C%80%EB%8D%95%EA%B5%AC/30f16fefc0a95493eac3",
+        "https://cdn.zippoom.com/%EB%B6%80%EB%8F%99%EC%82%B0/%EB%8C%80%EC%A0%84-%EB%8C%80%EB%8D%95%EA%B5%AC-%EC%98%A4%EC%A0%95%EB%8F%99-%EC%8B%A0%EB%8F%99%EC%95%84/vw7von"
+      ],
+      "parcels": [
+        {
+          "address": "대전광역시 대덕구 오정동 635-1",
+          "pnu": "3023010100106350001",
+          "areaM2": 30852.0,
+          "floorAreaForRatioM2": 76315.29,
+          "buildingAreaM2": 15778.57,
+          "totalAreaM2": 81253.72,
+          "residentialBlocks": 7,
+          "households": 594,
+          "ledgerId": "10751410",
+          "source": "https://ezr.land/book/?addr=%EB%8C%80%EC%A0%84%EA%B4%91%EC%97%AD%EC%8B%9C+%EB%8C%80%EB%8D%95%EA%B5%AC+%EC%98%A4%EC%A0%95%EB%8F%99+635-1"
+        }
+      ],
+      "landAreaM2": 30852.0,
+      "status": "parcel_estimate",
+      "asOf": "2026-12-30",
+      "verified": "K-apt와 총괄표제부 594세대, 주거 7동·상가동·유치원 같은 지번. 용적률 산정용 연면적만 사용. 건축면적이 다른 자료와 달라 건폐율은 보류. 대장상 대지면적 누락으로 토지대장 필지면적을 사용한 참고값.",
+      "method": "토지대장 필지면적 기준 산출값",
+      "pnu": "3023010100106350001",
+      "ledgerId": "10751410",
+      "ratios": [
+        247.36,
+        null
+      ]
+    },
+    "A30176002": {
+      "floorAreaForRatioM2": 42261.22,
+      "buildingAreaM2": 12886.19,
+      "totalAreaM2": 44975.79,
+      "residentialBlocks": 3,
+      "households": 456,
+      "source": "https://ezr.land/book/?addr=%EB%8C%80%EC%A0%84%EA%B4%91%EC%97%AD%EC%8B%9C+%EC%A4%91%EA%B5%AC+%EB%AC%B8%ED%99%94%EB%8F%99+311-6",
+      "additionalSources": [
+        "https://www.k-apt.go.kr/cmmn/introMmentPop.do?bjdCode=30140116&searchOccuDate=201802&upYn=Y",
+        "https://land.wardenstone.com/%EB%8B%A8%EC%A7%80/%EB%8C%80%EC%A0%84%EA%B4%91%EC%97%AD%EC%8B%9C/%EC%A4%91%EA%B5%AC/8334fc55f2f7352022f6",
+        "https://ezr.land/book/?addr=%EB%8C%80%EC%A0%84%EA%B4%91%EC%97%AD%EC%8B%9C+%EC%A4%91%EA%B5%AC+%EB%AC%B8%ED%99%94%EB%8F%99+311-4"
+      ],
+      "parcels": [
+        {
+          "address": "대전광역시 중구 문화동 311-6",
+          "pnu": "3014011600103110006",
+          "areaM2": 10882.0,
+          "floorAreaForRatioM2": 26581.8,
+          "buildingAreaM2": 8038.19,
+          "totalAreaM2": 28391.38,
+          "residentialBlocks": 2,
+          "households": 288,
+          "ledgerId": "107211067",
+          "source": "https://ezr.land/book/?addr=%EB%8C%80%EC%A0%84%EA%B4%91%EC%97%AD%EC%8B%9C+%EC%A4%91%EA%B5%AC+%EB%AC%B8%ED%99%94%EB%8F%99+311-6"
+        },
+        {
+          "address": "대전광역시 중구 문화동 311-4",
+          "pnu": "3014011600103110004",
+          "areaM2": 8242.0,
+          "floorAreaForRatioM2": 15679.42,
+          "buildingAreaM2": 4848.0,
+          "totalAreaM2": 16584.41,
+          "residentialBlocks": 1,
+          "households": 168,
+          "ledgerId": "1072121",
+          "source": "https://ezr.land/book/?addr=%EB%8C%80%EC%A0%84%EA%B4%91%EC%97%AD%EC%8B%9C+%EC%A4%91%EA%B5%AC+%EB%AC%B8%ED%99%94%EB%8F%99+311-4"
+        }
+      ],
+      "landAreaM2": 19124.0,
+      "status": "parcel_estimate",
+      "asOf": "2026-12-30",
+      "verified": "문화동 삼익 311-6번지 288세대, 311-4번지 168세대. K-apt·주거 3동 세대 합계 및 두 총괄표제부 456세대 일치. 호수 합계는 463으로 구분. 건축면적 이상으로 용적률만 산출. 대장상 대지면적 누락으로 토지대장 필지면적을 사용한 참고값.",
+      "method": "토지대장 필지면적 기준 산출값",
+      "pnu": "3014011600103110006",
+      "ledgerId": "107211067",
+      "ratios": [
+        220.99,
+        null
+      ]
+    },
+    "A10025654": {
+      "ratios": [
+        136.18,
+        27.91
+      ],
+      "source": "https://ezr.land/book/?addr=%EB%8C%80%EC%A0%84%EA%B4%91%EC%97%AD%EC%8B%9C+%EB%8C%80%EB%8D%95%EA%B5%AC+%EB%8C%80%ED%99%94%EB%8F%99+30-1",
+      "additionalSources": [
+        "https://council.daedeok.go.kr/kr/bbs/download.do?bbs_id=committeeResult&uid=06F4716C109436DBFF063989D9F761C7#page=2",
+        "https://www.daedeok.go.kr/ebook/site/src/viewer/download.php?host=main&no=1&site=20240102_022628#page=22",
+        "https://zippoom.com/%EB%B6%80%EB%8F%99%EC%82%B0/%EB%8C%80%EC%A0%84-%EB%8C%80%EB%8D%95%EA%B5%AC-%EB%8C%80%ED%99%94%EB%8F%99-%EC%86%8C%EB%9D%BC%EC%95%84%ED%8C%8C%ED%8A%B8/mdf7gf",
+        "https://apt.koreacharts.com/apt/A10025654/contents.html"
+      ],
+      "asOf": "2026-12-30",
+      "pnu": "3023010200100300001",
+      "ledgerId": "107511285",
+      "landAreaM2": 13452,
+      "floorAreaForRatioM2": 18318.95,
+      "buildingAreaM2": 3754.03,
+      "totalAreaM2": 19649.69,
+      "status": "parcel_estimate",
+      "method": "토지대장 필지면적 기준 산출값",
+      "residentialBlocks": 5,
+      "households": 270,
+      "ledgerHouseholds": 269,
+      "verified": "대화동 30-1 단일 필지. 대덕구의회 2025-11-21 심사보고서와 총괄·동별 대장 5동 269세대. 대덕구 2024 업무계획 및 K-apt는 5동 270세대. 주소·준공일·동수와 연면적 19,649.69㎡가 일치해 동일 단지 확인. 관리 세대수 유지, 토지대장과 집품에서 대조한 13,452㎡로 산출한 참고값. 정비예정구역 면적 제외."
+    }
+  },
+  "held": {
+    "A10021585": "동별 아파트 세대수와 건물 집계 115·116 차이, 2개 동과 관리 3개 동 차이",
+    "A10022265": "지목·이용상황이 아파트 대지 외 용도 포함",
+    "A30077402": "판암동 239·242의 동별 합계와 총괄표제부 세대수가 달라 일부 블록 비율 제외",
+    "A30077601": "지목·이용상황이 아파트 대지 외 용도 포함",
+    "A30078103": "기본 자료 복수지번",
+    "A30113001": "대장 수치 확인 필요",
+    "A30175502": "부속지번에 별도 연립주택 포함. 888세대와 관리 880세대 차이",
+    "A30181901": "건폐율 9%와 30%가 상충. 용적률 214%만 반영.",
+    "A30182201": "부속지번과 도로명 관련 지번 대조 필요",
+    "A30534002": "복수 대장 또는 대장 누락",
+    "A30676102": "같은 도로명의 단독주택과 공동주택 총괄표제부가 따로 있어 대지 범위 보류",
+    "A30678401": "공식 재건축 계획에 나온 비율은 준공단지 현황이 아니며, 부속지번에 도로 포함 및 중복.",
+    "A30679201": "전·답, 도로·공원과 다른 주거 호수 포함",
+    "A30679502": "K-apt·총괄표제부 468세대와 13동 세대 합계 469세대 불일치. 제11동 61세대 표기 검증 필요.",
+    "A33975104": "신흥리 393 총괄표제부 용적률 산정용 연면적 및 건축면적 누락. 아파트픽 연면적 83,952.4㎡와 K-apt 93,164㎡ 차이가 있어 상가 포함 범위 재확인 필요.",
+    "A30212010": "둔산동 1809 전체 5단지 2,910세대·26개 주거동 한 필지에 해당. 통합 리모델링 공고 150,985㎡·2,910세대 대조. 개별단지 귀속 금지. 601동 건축면적 59,235.738㎡가 연면적 14,477.04㎡ 초과해 건폐율 제외.",
+    "A30275103": "가수원동 809·808의 각 주거동 및 상가동 건축면적과 연면적 합계가 각 총괄표제부와 정확히 일치함. 809는 330세대 일치, 808은 390세대·동별합 391세대·총괄표제부 341세대로 상이. 세대수 변경 금지. 준공일·도로명·필지 일치.",
+    "A30275102": "762 단일필지 주거 4동 408세대, 총괄표제부 424세대. 주건축물 7건 합계와 총괄 차이 건축 83.08㎡, 연면적 166.16㎡로 부속건축물 1동 검증 필요. 대지권 14,438.3㎡ 일치.",
+    "A30275104": "769-2 단일필지 주거 9동 754세대·2026년 관리소 입찰 754세대, 총괄표제부 804세대. 동별 합산과 총괄 차이 건축·연면적 각 756.07㎡, 건물 추가 확인 필요. 대지권 34,442.7㎡ 일치.",
+    "A30274703": "총괄 건폐율 236.56%, 101동 건축면적 8,906.5812㎡가 다른 8개 동에 비해 과대. 용적률 250.88%도 산정용 연면적 나누기 대지면적 225.62%와 불일치. 건폐율 산출 제외.",
+    "A30275701": "총괄 건폐율 106.71%, 주동 및 상가의 건축면적 합계 12,230.89㎡도 대지의 80.34%로 불확실해 산출 제외.",
+    "A30228005": "월평동 218·월평북로 11 동일 지번 조회 시 1단지 8동만 반환, 총괄표제부 10731110의 모든 면적 항목 0. LH도 3단지 1,386세대 소재지를 월평북로 11로 공고. 이 주소만으로 3단지 경계 및 별도 대지면적 판단 불가.",
+    "A30279306": "월평동 218·월평북로 11 동일 지번 조회 시 1단지 8동만 반환, 총괄표제부 10731110의 모든 면적 항목 0. LH도 3단지 1,386세대 소재지를 월평북로 11로 공고. 이 주소만으로 3단지 경계 및 별도 대지면적 판단 불가.",
+    "A30212011": "둔산동 1809 공유필지 · 총괄표제부 10731349, 주거 26동 2,910세대 일치. 5개 관리단지에 중복 배정하지 않음.",
+    "A30212014": "둔산동 1809 공유필지 · 총괄표제부 10731349, 주거 26동 2,910세대 일치. 5개 관리단지에 중복 배정하지 않음.",
+    "A30278201": "둔산동 1809 공유필지 · 총괄표제부 10731349, 주거 26동 2,910세대 일치. 5개 관리단지에 중복 배정하지 않음.",
+    "A30278206": "둔산동 1809 공유필지 · 총괄표제부 10731349, 주거 26동 2,910세대 일치. 5개 관리단지에 중복 배정하지 않음."
+  },
+  "proximity": {
+    "method": "기존 법정동·중심권 매칭이 없는 경우에만 동일 시군구의 실거래 대표단지 직선반경으로 보완한다. 2026-12-30 후보는 전부 1km 이내다. 임대 전용은 제외한다. 검토한 쌍의 좌표와 이번 집계의 대표 자격이 유지될 때만 사용한다. 공개 도로망 연결성은 양끝 120m 이내 접속을 허용하고 자동차전용·통행제한·차량터널을 제외한 사전 점검용이다. m은 도로망 경로와 양끝 연결 길이 합으로 실제 도보거리, 통근시간, 점수 산정에 사용하지 않는다.",
+    "source": {
+      "through": "2026-12-29T21:22:51Z",
+      "source": "https://download.geofabrik.de/asia/south-korea.html",
+      "md5": "d5f1055ad7a17725a15bc14303ecbf10",
+      "credit": "© OpenStreetMap contributors https://www.openstreetmap.org/copyright ODbL 1.0"
+    },
+    "reviewed": [
+      {
+        "id": "A10022344",
+        "peer": "A30531305",
+        "metres": 766,
+        "origin": [
+          36.351218,
+          127.335705
+        ],
+        "target": [
+          36.344435,
+          127.337198
+        ],
+        "m": 1264,
+        "first": 579252394,
+        "last": 14308617564,
+        "access": [
+          101,
+          116
+        ],
+        "ways": [
+          1313063410,
+          774889156,
+          107295582,
+          966428943,
+          107295569,
+          70118926,
+          888636254,
+          675394063,
+          724840054,
+          70118919,
+          1570622033
+        ],
+        "streets": [
+          [
+            1313063410,
+            [
+              "유성대로654번길",
+              null,
+              null
+            ]
+          ],
+          [
+            774889156,
+            [
+              "유성대로654번길",
+              null,
+              null
+            ]
+          ],
+          [
+            107295582,
+            [
+              "월드컵대로351번길",
+              null,
+              null
+            ]
+          ],
+          [
+            966428943,
+            [
+              "월드컵대로",
+              null,
+              null
+            ]
+          ],
+          [
+            70118926,
+            [
+              "월드컵대로",
+              null,
+              null
+            ]
+          ],
+          [
+            675394063,
+            [
+              "도안대로",
+              null,
+              null
+            ]
+          ],
+          [
+            724840054,
+            [
+              "도안대로",
+              null,
+              null
+            ]
+          ]
+        ]
+      },
+      {
+        "id": "A30283501",
+        "peer": "A30276303",
+        "metres": 666,
+        "origin": [
+          36.324534,
+          127.376964
+        ],
+        "target": [
+          36.323728,
+          127.369596
+        ],
+        "m": 735,
+        "first": 324877773,
+        "last": 324879081,
+        "access": [
+          112,
+          105
+        ],
+        "ways": [
+          29475652,
+          725728156
+        ],
+        "streets": [
+          [
+            29475652,
+            [
+              "도산로167번길",
+              null,
+              null
+            ]
+          ],
+          [
+            725728156,
+            [
+              "배재로172번길",
+              null,
+              null
+            ]
+          ]
+        ]
+      },
+      {
+        "id": "A30283702",
+        "peer": "A10023716",
+        "metres": 977,
+        "origin": [
+          36.321842,
+          127.384338
+        ],
+        "target": [
+          36.31307,
+          127.383624
+        ],
+        "m": 1535,
+        "first": 324877736,
+        "last": 11384118896,
+        "access": [
+          78,
+          119
+        ],
+        "ways": [
+          967887526,
+          1531316829,
+          142899518,
+          1531316830,
+          142899600,
+          1113281695,
+          1227627510,
+          1227627489,
+          1227627492,
+          1227627480
+        ],
+        "streets": [
+          [
+            967887526,
+            [
+              "유등로",
+              null,
+              null
+            ]
+          ],
+          [
+            1531316829,
+            [
+              "유등로",
+              null,
+              null
+            ]
+          ],
+          [
+            1531316830,
+            [
+              "유등로",
+              null,
+              null
+            ]
+          ],
+          [
+            142899600,
+            [
+              "유등로",
+              null,
+              null
+            ]
+          ]
+        ]
+      },
+      {
+        "id": "A30580101",
+        "peer": "A30530802",
+        "metres": 908,
+        "origin": [
+          36.353413,
+          127.331719
+        ],
+        "target": [
+          36.361578,
+          127.332051
+        ],
+        "m": 1065,
+        "first": 436873763,
+        "last": 10951371586,
+        "access": [
+          105,
+          111
+        ],
+        "ways": [
+          29377006,
+          1347769150,
+          1313763882,
+          1313763879,
+          1486253085,
+          1095776014,
+          43011574,
+          966971414,
+          966971415,
+          972224212,
+          972224152,
+          972224151,
+          37867587,
+          40846711,
+          94501302,
+          94501260,
+          966971419,
+          1178740636
+        ],
+        "streets": [
+          [
+            29377006,
+            [
+              "유성대로680번길",
+              null,
+              null
+            ]
+          ],
+          [
+            1347769150,
+            [
+              "유성대로680번길",
+              null,
+              null
+            ]
+          ],
+          [
+            43011574,
+            [
+              "유성대로",
+              null,
+              null
+            ]
+          ],
+          [
+            966971415,
+            [
+              "유성대로",
+              "yes",
+              null
+            ]
+          ],
+          [
+            972224212,
+            [
+              "유성대로",
+              null,
+              null
+            ]
+          ],
+          [
+            972224151,
+            [
+              "유성대로",
+              null,
+              null
+            ]
+          ],
+          [
+            37867587,
+            [
+              "현충원로",
+              null,
+              null
+            ]
+          ],
+          [
+            40846711,
+            [
+              "유성대로719번길",
+              null,
+              null
+            ]
+          ],
+          [
+            94501302,
+            [
+              "장대로71번길",
+              null,
+              null
+            ]
+          ],
+          [
+            94501260,
+            [
+              "유성대로729번길",
+              null,
+              null
+            ]
+          ],
+          [
+            966971419,
+            [
+              "유성대로729번길",
+              null,
+              null
+            ]
+          ]
+        ]
+      },
+      {
+        "id": "A30580102",
+        "peer": "A30531303",
+        "metres": 805,
+        "origin": [
+          36.350438,
+          127.329082
+        ],
+        "target": [
+          36.344222,
+          127.333697
+        ],
+        "m": 1023,
+        "first": 436824636,
+        "last": 12165891567,
+        "access": [
+          112,
+          113
+        ],
+        "ways": [
+          37402807,
+          116563498,
+          1288729487,
+          1414455330,
+          107295629,
+          469105573
+        ],
+        "streets": [
+          [
+            37402807,
+            [
+              "유성대로626번길",
+              null,
+              null
+            ]
+          ],
+          [
+            1288729487,
+            [
+              "상대서로",
+              null,
+              null
+            ]
+          ],
+          [
+            1414455330,
+            [
+              "상대서로",
+              null,
+              null
+            ]
+          ],
+          [
+            107295629,
+            [
+              "상대서로",
+              null,
+              null
+            ]
+          ],
+          [
+            469105573,
+            [
+              "상대서로68번길",
+              null,
+              null
+            ]
+          ]
+        ]
+      }
+    ]
+  },
+  "originalSupply": {
+    "A10020650": 50,
+    "A10024070": 214
+  }
+}

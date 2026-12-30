@@ -9,6 +9,17 @@ type Parameters = {
   median:(rows:{coordinates:[number,number]}[])=>[number,number]|undefined;
 };
 
+// Reviewed same-district pairs only. Keep the coordinates that were checked
+// against the street network in ops/apt-central-verification-20261230.json.
+type Point = [number,number];
+const reviewedPeers: Readonly<Partial<Record<string,[string,Point,Point]>>> = {
+  A10022344: ['A30531305', [36.351218, 127.335705], [36.344435, 127.337198]],
+  A30283501: ['A30276303', [36.324534, 127.376964], [36.323728, 127.369596]],
+  A30283702: ['A10023716', [36.321842, 127.384338], [36.31307, 127.383624]],
+  A30580101: ['A30530802', [36.353413, 127.331719], [36.361578, 127.332051]],
+  A30580102: ['A30531303', [36.350438, 127.329082], [36.344222, 127.333697]],
+};
+
 // Preserve Seoul/Gyeonggi's reference and bands. Each city uses its own
 // independent rank anchor and its legal neighborhoods, without cross-city peers.
 export function centralLivingPrices(reports:Iterable<{sales:Record<string,Sale[]>}>, rules:Parameters){
@@ -65,9 +76,23 @@ export function centralLivingPrices(reports:Iterable<{sales:Record<string,Sale[]
       const distance=aptLivingDistance(x.coordinates,row.anchor);
       return distance<=radius ? [{row,distance}] : [];
     }).sort((a,b)=>a.distance-b.distance || a.row.name.localeCompare(b.row.name,'ko'))[0];
-    if(!nearest)continue;
-    const basis=tiers[nearest.row.rankedComparisons[0].id];
-    if(basis)tiers[id]={...basis,nearbyMetres:Math.round(nearest.distance)};
+    if(nearest){
+      const basis=tiers[nearest.row.rankedComparisons[0].id];
+      if(basis)tiers[id]={...basis,nearbyMetres:Math.round(nearest.distance)};
+      continue;
+    }
+    // A reviewed building may be inside the radius even though its group's
+    // median point is outside it. Never use another fallback as a peer.
+    const pair=reviewedPeers[id];
+    if(!pair)continue;
+    const [peer,from,to]=pair;
+    const target=centralStock[peer];
+    if(!target || target.lawd!==x.lawd || target.district!==x.district ||
+        aptLivingDistance(x.coordinates,from)>0 || aptLivingDistance(target.coordinates,to)>0)continue;
+    const distance=aptLivingDistance(x.coordinates,target.coordinates);
+    if(distance>radius || !rows.some(row=>row.region===region && row.rankedComparisons.some(r=>r.id===peer)))continue;
+    const basis=tiers[peer];
+    if(basis && basis.nearbyMetres==null)tiers[id]={...basis,nearbyMetres:Math.round(distance),nearbyRepresentative:peer};
   }
   return {centralRows:rows,centralTiers:tiers};
 }

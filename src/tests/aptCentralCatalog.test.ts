@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {centralDirectory,centralMapDirectory,centralStock,matchCentralTrade,projectCentralSales} from '../housing/aptCentralCatalog';
+import {aptLayerCaption, aptMetricCaption, aptMetricDescription, formatAptRatio} from '../housing/aptMetricDisplay';
 import {centralLivingPrices} from '../housing/aptCentralTiers';
 import {appendAptMapSearchCandidates,findAptMatches} from '../housing/aptSearchMatches';
 import {seedCentralArchive,centralHistory,centralReceipt} from '../housing/aptCentralSales';
@@ -106,21 +107,71 @@ test('housing counts, original supply and parcel-only references remain distinct
   assert.equal(at('A30217005').homes,153);
   assert.equal(at('A30217005').details.rentalShare,4100/168);
   assert.equal(at('A10020650').central.tenure,'혼합');
-  assert.equal(at('A10020650').central.evidence?.rentalBasis,'최초 공급');
-  assert.equal(at('A10020650').details.rentalShare,5000/997);
+  assert.equal(centralStock.A10020650.evidence?.rentalBasis,'최초 공급');
+  assert.equal(at('A10020650').details.rentalShare,undefined);
   assert.equal(at('A10024070').details.rentalShare,undefined);
-  assert.equal(at('A33980012').central.evidence?.ratioReference?.length,2);
+  assert.equal(at('A33980012').central.ratios?.length,2);
   assert.equal(at('A30676604').details.coverageRatio,17.93);
   assert.equal(at('A30181901').details.coverageRatio,undefined);
-  const estimates=rows.filter(x=>x.central.evidence?.ratioReference);
-  assert.ok(estimates.length>=40);
+  const estimates=rows.filter(x=>x.central.ratios);
+  assert.equal(estimates.length,54);
+  assert.equal(estimates.filter(x=>x.central.ratios!.every(r=>r.values.every(n=>n!=null))).length,49);
+  assert.equal(at('A30175105').details.coverageRatio,24.12);
+  assert.equal(at('A30175105').details.floorAreaRatio,undefined);
   for(const x of estimates){
     assert.equal(x.details.floorAreaRatio,undefined);
     assert.equal(x.details.coverageRatio,undefined);
-    for(const r of x.central.evidence!.ratioReference!){
-      assert.ok(r.ratios[0]!>0 && r.ratios[1]!>0 && r.ratios[1]!<=100 && r.source.startsWith('https://'));
+    const refs=centralStock[x.id].evidence!.ratioReference!;
+    assert.deepEqual(x.central.ratios!.map(row=>row.values),refs.map(r=>r.ratios));
+    for(const r of refs){
+      const [floor,coverage]=r.ratios;
+      assert.ok((floor!=null || coverage!=null) && (floor==null || floor>0));
+      assert.ok((coverage==null || (coverage>0 && coverage<=100)) && r.source.startsWith('https://'));
     }
   }
+});
+
+test('display keeps the figures, sources and missing values distinct from review notes',()=>{
+  const rows=centralDirectory();
+  for(const x of rows){
+    assert.equal('evidence' in x.central,false);
+    for(const metric of x.grades){
+      const text=aptMetricCaption(metric.label)+' '+aptMetricDescription(metric.summary);
+      assert.doesNotMatch(text,/추정|미확인|미측정|참고값/);
+      if(metric.source?.includes('copernicus-dem'))assert.match(text,/주변 고도차 [0-9.]+m .*© OpenStreetMap contributors .*COPERNICUS/);
+    }
+  }
+  const data=(id:string)=>rows.find(row=>row.id===id)!.central.ratios;
+  assert.equal(formatAptRatio(undefined,data('A33980012')), '5단지 160.3%\n6단지 161.98%');
+  assert.equal(formatAptRatio(undefined,data('A10022324')), '—');
+  assert.equal(formatAptRatio(undefined,data('A10022324'),1), '21.74%');
+  assert.equal(formatAptRatio(0), '0%');
+  assert.equal(aptLayerCaption('주거지 참고선 · 단지 경계 미확인 © OpenStreetMap'),'주거지 외곽 © OpenStreetMap');
+  assert.equal(aptLayerCaption('건물 윤곽 참고선 · 대지 경계 아님 · 국토교통부 GIS건물통합정보(브이월드)'), '건물 윤곽 · 국토교통부 GIS건물통합정보(브이월드)');
+  assert.equal(aptLayerCaption('단지 경계 · 국토교통부 브이월드'),'단지 경계 · 국토교통부 브이월드');
+  assert.equal(formatAptRatio(undefined), '—');
+  assert.equal(aptMetricCaption('추정 · 단지 주변 지면고도차 11.7m'), '단지 주변 지면고도차 11.7m');
+  assert.equal(aptMetricCaption('서울문래초등학교 (인근 학교 추정) · 경계 직선거리 123m · 횡단 미확인'), '서울문래초등학교 · 경계 직선거리 123m');
+});
+
+test('only a reviewed, currently ranked peer can cover a missing neighborhood beyond its anchor',()=>{
+  const peers=['A30531305','A30276303','A10023716','A30530802','A30531303'];
+  const compute=(ids:string[])=>centralLivingPrices([{sales:Object.fromEntries(ids.map(id=>[id,[['2026-03-03',84,55000,9]]]))}],
+    {minimumArea:59,minimumHouseholds:400,limit:5,median:()=>[36.1,127.1],
+      ranks:rows=>new Map(rows.map((r,index)=>[r.name,{rank:index+1,priceBandRank:index+1}]))});
+  const out=compute(peers);
+  const expected=['A10022344','A30283501','A30283702','A30580101','A30580102'];
+  const representatives=out.centralRows.flatMap(row=>row.rankedComparisons.map(r=>r.id));
+  assert.deepEqual(representatives.sort(),peers.slice().sort());
+  for(const [i,id] of expected.entries()){
+    const tier=out.centralTiers[id];
+    assert.equal(tier.nearbyRepresentative,peers[i]);
+    assert.equal(tier.rank,out.centralTiers[peers[i]].rank);
+    assert.ok(tier.nearbyMetres!<=1000);
+    assert.equal(centralStock[id].lawd,centralStock[peers[i]].lawd);
+    assert.equal(compute(peers.filter(p=>p!==peers[i])).centralTiers[id],undefined);
+  }
+  for(const id of ['A10024701','A33985301','A33987201','A36394101'])assert.equal(out.centralTiers[id],undefined);
 });
 
 test('ranked city anchors can fill only nearby gaps, and never become extra comparables',()=>{

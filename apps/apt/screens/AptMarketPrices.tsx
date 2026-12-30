@@ -51,7 +51,7 @@ function PriceChart({ rows, asks }: { rows: Sale[]; asks: Ask[] }) {
   </figure>;
 }
 
-type MarketProps = { id: string; preferredArea?: number | null; marketOnly?: boolean };
+type MarketProps = { id: string; central?: boolean; preferredArea?: number | null; marketOnly?: boolean };
 
 export default function AptMarketPrices(props: MarketProps) {
   // Changing the selected complex must not preserve the last price, source,
@@ -59,7 +59,7 @@ export default function AptMarketPrices(props: MarketProps) {
   return <MarketHistory key={props.id} {...props} />;
 }
 
-function MarketHistory({ id, preferredArea, marketOnly }: MarketProps & {key?: string}) {
+function MarketHistory({ id, preferredArea, marketOnly, central }: MarketProps & {key?: string}) {
   const [history, setHistory] = useState<History | null>(null);
   const [error, setError] = useState(false);
   const [period, setPeriod] = useState(12);
@@ -97,24 +97,20 @@ function MarketHistory({ id, preferredArea, marketOnly }: MarketProps & {key?: s
   const gap = actual && listings.length ? 100 * (median(listings.map(row => row.price)) / actual - 1) : null;
 
   if (history?.centralStatus && !history.rows.length) {
-    const ref=history.reference;
-    const months=history.completeMonths.length;
-    return <section aria-label="매매 자료 확인 결과" className="mt-4 border-t border-slate-200 pt-3">
-      <h4 className="text-sm font-semibold">{months ? '아파트 중개 매매 · '+months+'개월 조회' : '아파트 중개 매매'}</h4>
-      <p className="mt-1 text-xs text-slate-600">{history.historyNote}</p>
-      {ref && <div className="mt-3 rounded-lg bg-slate-50 p-3">
-        <strong className="text-sm text-slate-800">{ref.label} 참고</strong>
-        <ul className="mt-1 divide-y divide-slate-200 text-xs tabular-nums">
-          {ref.examples.map(([date,area,price,floor,kind],i)=><li key={i} className="flex flex-wrap items-center justify-between gap-1 py-1.5">
-            <span><time dateTime={date}>{date}</time> · {formatAptExclusiveArea(area)}㎡ · {floor}층 · {kind}</span>
+    const ref = history.reference;
+    if (!ref?.examples.length) return <p className="mt-3 border-t pt-2 text-sm text-slate-600">
+      연결된 실거래가 없습니다.
+    </p>;
+    return <section aria-label={ref.label} className="mt-4 border-t border-slate-200 pt-3">
+      <h3 className="text-sm font-bold">{ref.label}</h3>
+      <ul className="mt-2 divide-y divide-slate-100 text-xs tabular-nums">
+        {ref.examples.map(([date,area,price,floor,kind],i) =>
+          <li key={i} className="flex flex-wrap justify-between gap-x-2 py-1.5">
+            <span><time dateTime={date}>{date}</time> · {kind} · {formatAptExclusiveArea(area)}㎡ · {floor}층</span>
             <strong>{formatPrice(price)}</strong>
           </li>)}
-        </ul>
-        <p className="mt-1 text-xs leading-5 text-slate-600">
-          {ref.asOf ? ref.asOf+' 확인 사례' : '최근 최대 3건'} · 시세·급지·추천 계산에서 제외합니다.{' '}
-          <a className="underline" href={ref.source} target="_blank" rel="noreferrer">자료 출처</a>
-        </p>
-      </div>}
+      </ul>
+      <a className="mt-2 inline-block text-xs text-blue-800 underline" href={ref.source} target="_blank" rel="noreferrer">자료 보기</a>
     </section>;
   }
 
@@ -188,7 +184,7 @@ function MarketHistory({ id, preferredArea, marketOnly }: MarketProps & {key?: s
     </p>}
     {error && <p role="status" className="mt-2 text-xs text-amber-800">실거래 이력을 불러오지 못했습니다.</p>}
     {!error && !history && <p role="status" className="mt-2 text-xs text-slate-600">실거래 이력을 불러오는 중입니다.</p>}
-    {history?.historyNote && <p className="mt-1 text-xs text-slate-600">{history.historyNote}</p>}
+    {!central && history?.historyNote && <p className="mt-1 text-xs text-slate-600">{history.historyNote}</p>}
     {history && !history.officialThrough && history.completeMonths.filter(month => month >= start.slice(0, 7).replace('-', '')).length < period &&
       <p className="mt-2 text-xs text-slate-600">확보한 신고 거래만 표시합니다.</p>}
     <PriceChart rows={filtered} asks={listings} />

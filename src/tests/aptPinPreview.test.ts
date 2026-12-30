@@ -85,12 +85,12 @@ test('mascot names each destination and distinguishes straight, mapped and estim
     station:{grade:4,label:'신반포 2번 출구 · 경계 직선거리 155m · 보행경로 미확인',source,distanceBasis:'boundary'},
     school:{grade:4,label:'왕배초등학교 · 경계 직선거리 23m',source,distanceBasis:'boundary',schoolDistanceMetres:23.2,pending:'통학로 차도 횡단 확인 필요'},
     terrain:{grade:4,label:'주변 표본 추정 고도차 6.5m',source},
-  }),['여기가 예시단지야!','신반포역 2번 출구까지 직선거리 155m야!','왕배초등학교까지 직선거리 23.2m야!','단지 주변 고도차는 추정 6.5m야!']);
+  }),['여기가 예시단지야!','신반포역 2번 출구까지 직선거리 155m야!','왕배초등학교까지 직선거리 23.2m야!','단지 주변 고도차는 6.5m야!']);
   assert.deepEqual(aptPinDialogue({
     name:'예시단지',
     station:{grade:4,label:'서울역 2번 출구 · 출입구 기준 · 최단 보행망 1,182m',source,distanceBasis:'walk'},
     school:{grade:4,label:'단지 경계 인근 도보 · 서울대은초 · 공개 보행망 588m · 거리 기준 추정',source,pending:'횡단 미확인'},
-  }),['여기가 예시단지야!','서울역 2번 출구까지 보행망 기준 1,182m야!','서울대은초까지 보행 추정 거리 588m야!']);
+  }),['여기가 예시단지야!','서울역 2번 출구까지 보행망 기준 1,182m야!','서울대은초까지 보행망 기준 588m야!']);
 });
 
 test('mascot never presents unrelated distance, uncertain assignment or slope from relief',()=>{
@@ -236,4 +236,9 @@ test('a fallback walking path respects holes and does not use an offscreen or na
   assert.ok(placement.path);
   assert.ok(aptMascotPathContained(placement.path,polygons));
   for(const {x,y} of placement.path) assert.ok(x>134 || x<67 || y-47>160 || y+7<60);
+});
+
+test('BRT dialogue names the stop and keeps measured distances',()=>{
+  assert.deepEqual(aptPinDialogue({name:'예시',station:{grade:3,source:'https://bis.sejong.go.kr',label:'BRT · 정부세종청사 · 직선거리 306m'}}),
+    ['여기가 예시야!','BRT 정부세종청사까지 직선거리 306m야!']);
 });

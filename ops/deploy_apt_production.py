@@ -587,7 +587,11 @@ def verify_central_directory(search, map_directory, supplement):
         evidence = x.get("evidence", {})
         denominator = evidence.get("rentalDenominator", homes)
         parking_basis = {"A30530111": 412, "A30217005": 168}.get(key, homes)
-        require(evidence.get("parkingDenominator", homes) == parking_basis and central.get("evidence", {}) == evidence and
+        refs = evidence.get("ratioReference", [])
+        published = [{"values": r["ratios"], **({"block": re.search(r"\d+단지", r["label"])[0]}
+                      if len(refs) > 1 else {})} for r in refs]
+        require("evidence" not in central and central.get("ratios", []) == published
+                and evidence.get("parkingDenominator", homes) == parking_basis and
                 (denominator == homes or (key == "A30217005" and denominator == 168 and rented == 41 and homes == 153))
                 and (not x.get("areas") or sum(n for _, n in x["areas"]) == homes),
                 f"Sejong/Daejeon source basis or residential unit total differs for {key}")

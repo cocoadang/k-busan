@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import ApartmentBudgetSearch, { aptCompletionYearLabel, ApartmentSearchResultCard, MapSearchCandidates, RepresentativeSchoolDetail, SchoolEnrollmentNote, type Complex } from '../../apps/apt/screens/ApartmentBudgetSearch';
+import ApartmentBudgetSearch, { ApartmentFacts, LocationRadar, LocationScoreEvidence, aptCompletionYearLabel, ApartmentSearchResultCard, MapSearchCandidates, RepresentativeSchoolDetail, SchoolEnrollmentNote, type Complex } from '../../apps/apt/screens/ApartmentBudgetSearch';
 import { findAptMatches, type SearchQuery } from '../housing/aptSearchMatches';
 import type { AptCommute, AptTransitNetwork } from '../housing/aptTransitRouting';
 import { aptSchoolEnrollmentNotice } from '../housing/aptSchoolEnrollmentNotice';
@@ -265,4 +265,24 @@ test('fixed hub labels retain the concise source-backed estimate marker and no b
   const html=renderToStaticMarkup(createElement(ApartmentSearchResultCard,{match:{...match,commutes},rank:1,workplaces:hubs}));
   assert.match(html,/강남역 기준.*약 61분.*종각역 기준.*약 39분/);
   assert.doesNotMatch(html,/21\.0km|도보 9분|승차 38분|환승 9분|대기 4분|자료 기반 추정|지하철 · 추정/);
+});
+
+test('the map and compact card present the same distances and omit operator notes',()=>{
+  const grades=complex.grades.map(x=>({...x}));
+  grades[1]={...grades[1],label:'BRT · 정부세종청사 · 직선거리 326m'};
+  grades[4]={...grades[4],label:'주변 고도차 4.3m 추정',summary:'단지 내부 경사 미측정. 주변 표본 기준입니다.'};
+  grades[5]={...grades[5],label:'예시초등학교 · 직선거리 104m',schoolDistanceReference:'nearby-school',
+    summary:'학교와 단지 대표점 간 직선거리입니다. 실제 배정과 통학로는 미확인입니다.'};
+  const example:Complex={...complex,id:'A10020650',grades,central:{tenure:'혼합',blocks:12,builder:'예시',
+    ratios:[{values:[null,19.25]}]}};
+  const html=[
+    createElement(ApartmentFacts,{complex:example}),
+    createElement(LocationRadar,{grades}),
+    createElement(LocationRadar,{grades,compact:true}),
+    createElement(LocationScoreEvidence,{grades}),
+    createElement(RepresentativeSchoolDetail,{grade:grades[5]}),
+  ].map(x=>renderToStaticMarkup(x)).join('');
+  assert.doesNotMatch(html,/추정|참고값|최초 공급|미확인|미측정|배정 초등학교/);
+  for(const text of ['평지','BRT 접근성','인근 예시초등학교','직선거리 104m','주변 고도차 4.3m','19.25%','—'])
+    assert.ok(html.includes(text),text);
 });

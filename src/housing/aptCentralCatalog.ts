@@ -9,6 +9,7 @@ import sources from './central/sources.json';
 import { aptBrandNameGrade } from './aptBrandNameGrade';
 import { scoreAptLocation, type AptLocationGrade } from './aptLocationScores';
 import { aptCatalogTerrainGrade } from './aptCatalogTerrain';
+import type { AptRatioRow } from './aptMetricDisplay';
 import type { AptMapReference } from './aptMapDisplay';
 import type { Sale } from './aptBudgetSales';
 
@@ -66,11 +67,15 @@ function grades(id:string, entry:Entry, year:number):AptLocationGrade[] {
 function centralRow(id:string,x:Entry,year:number) {
   const [floorAreaRatio,coverageRatio]=x.ratios;
   const region=x.lawd==='36110'?'세종특별자치시':'대전광역시';
+  const refs = x.evidence?.ratioReference;
+  const ratios: AptRatioRow[] | undefined = refs?.map(({label, ratios: values}) => ({
+    block: refs.length > 1 ? label.match(/\d+단지/)?.[0] : undefined, values,
+  }));
   const rentalShare=x.rentalHomes===null?undefined:100*x.rentalHomes/(x.evidence?.rentalDenominator??x.homes);
   return {id,name:x.name,homes:x.homes,address:x.address,roadAddress:x.roadAddress||undefined,
     region,district:x.district,dong:x.dong,coordinates:x.coordinates,approvalDate:x.approvalDate,
     marketOnly:true,unifiedGrades:true,grades:grades(id,x,year),
-    central:{tenure:x.tenure,blocks:x.blocks,builder:x.builder,type:x.housingType,areas:x.areas,aliases:x.aliases,evidence:x.evidence},
+    central:{tenure:x.tenure,blocks:x.blocks,builder:x.builder,type:x.housingType,areas:x.areas,aliases:x.aliases,ratios},
     details:{rentalShare,parkingPerHome:x.parking>0?x.parking/(x.evidence?.parkingDenominator??x.homes):undefined,
       floorAreaRatio:floorAreaRatio??undefined,coverageRatio:coverageRatio??undefined}};
 }

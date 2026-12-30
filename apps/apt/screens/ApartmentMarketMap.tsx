@@ -13,6 +13,7 @@ import { X } from 'lucide-react';
 import { AptKakaoMap, loadAptKakaoMaps } from './AptKakaoMap';
 import { createLocationDot, MapTools, useMapLocation, type LocationPoint } from './AptMapLocation';
 import { DistanceDrawing, DistancePanel, useDistanceMeasure, type DistanceLayer, type ScreenPoint } from './AptDistanceMeasure';
+import { aptLayerCaption } from '../../../src/housing/aptMetricDisplay';
 import { aptMapAttribution, aptMapLabelPoint, aptMapReference } from '../../../src/housing/aptMapDisplay';
 import { isAptReferenceOutline, aptProjectAreaColor, loadAptComplexOutline, type AptOutline, type AptOutlineSource } from '../../../src/housing/aptComplexOutline';
 import { fetchAptCatalogFacts, type AptCatalogFacts } from '../../../src/housing/aptCatalogFacts';
@@ -296,12 +297,12 @@ function ComplexMap({ complexes, selected, userPoint, measurement, onSelect, pea
   return <div className="relative h-full min-w-0">
     <div ref={host} data-measuring={measurement ? (measurement.addPoint ? 'active' : 'finished') : undefined} aria-label="아파트와 정비사업 지도" className="relative z-0 h-full bg-slate-100" />
     {measurement && <DistanceDrawing layer={measurement} pixels={pixels} />}
-    {selected && (selected.outlineSource || showVerifiedCadastre || aptMapReference(selected)) && <a className="absolute left-2 top-2 z-10 max-w-[calc(100%-4.5rem)] rounded bg-white/90 px-1 text-[10px] text-slate-700" href={attribution.href}>{attribution.label}</a>}
+    {selected && (selected.outlineSource || showVerifiedCadastre || aptMapReference(selected)) && <a className="absolute left-2 top-2 z-10 max-w-[calc(100%-4.5rem)] rounded bg-white/90 px-1 text-[10px] text-slate-700" href={attribution.href}>{aptLayerCaption(attribution.label)}</a>}
   </div>;
 }
 
-function MarketDetails({ complex, preferredArea, facts, catalogOnly, catalogMarketAvailable, catalogMarketState, terrain, school, assignedSchool, plannedMoveIn, access, verifiedParcel }: {
-  complex: Complex; preferredArea: number | null; facts?: AptCatalogFacts; catalogOnly?: boolean; catalogMarketAvailable?: boolean; catalogMarketState?: 'loading' | 'unavailable' | 'ready'; terrain?: AptLocationGrade; school?: AptCatalogMapExtras[1]; assignedSchool?: AptCatalogMapExtras[2]; plannedMoveIn?: AptCatalogMapExtras[3]; access?: AptHexAccess; verifiedParcel?: CorrectedAptParcel;
+function MarketDetails({ complex, preferredArea, facts, catalogOnly, catalogMarketAvailable, catalogMarketState, terrain, school, assignedSchool, plannedMoveIn, access }: {
+  complex: Complex; preferredArea: number | null; facts?: AptCatalogFacts; catalogOnly?: boolean; catalogMarketAvailable?: boolean; catalogMarketState?: 'loading' | 'unavailable' | 'ready'; terrain?: AptLocationGrade; school?: AptCatalogMapExtras[1]; assignedSchool?: AptCatalogMapExtras[2]; plannedMoveIn?: AptCatalogMapExtras[3]; access?: AptHexAccess;
 }) {
   const groupName = aptComplexGroup(complex.id);
   const name = aptDisplayName(complex);
@@ -323,11 +324,9 @@ function MarketDetails({ complex, preferredArea, facts, catalogOnly, catalogMark
     <p className="mt-1 text-sm text-slate-600">{aptDisplayRoadAddress(complex)}</p>
     {rental && <span className="mt-2 inline-block rounded bg-teal-50 px-2 py-0.5 text-xs font-semibold text-teal-900">{rental}</span>}
     {!complex.marketOnly && groupName && <p className="mt-1 text-xs text-slate-600">세대수는 {complex.name} 통합 관리 기준입니다.</p>}
-    {catalogOnly && complex.outline?.length === 0 && <p className="mt-1 text-xs text-slate-600">단지 경계 미확인</p>}
-    {verifiedParcel?.[1] === null && <p className="mt-1 text-xs text-slate-600">새 지번의 단지 경계 미확인</p>}
     {!catalogOnly && !usablePoint(complex) && <p className="mt-1 text-xs text-slate-600">지도 위치 확인 중</p>}
     {complex.central && <p className="mt-1 text-xs text-slate-600">
-      {complex.central.type ?? '아파트'} · {complex.central.tenure}{complex.central.tenure==='혼합' && complex.details?.rentalShare == null && ' (임대 비율 미확인)'} · {complex.central.blocks}개 동 · {complex.central.builder}
+      {complex.central.type ?? '아파트'} · {complex.central.tenure} · {complex.central.blocks}개 동 · {complex.central.builder}
     </p>}
     {(!complex.marketOnly || mixed || complex.central) && <ApartmentFacts complex={complex} />}
     {complex.central?.areas?.length && <details className="mt-2 text-xs text-slate-600">
@@ -342,12 +341,12 @@ function MarketDetails({ complex, preferredArea, facts, catalogOnly, catalogMark
       <SchoolEnrollmentNote notice={complex.schoolEnrollment2027} representative={displayGrades[5]} />}
     <RepresentativeSchoolDetail grade={displayGrades[5]} notice={complex.schoolEnrollment2027} reviewed={complex.reviewedSchoolAssignment} />
     <LocationScoreEvidence grades={displayGrades} />
-    {showAssignedSchool && <p className="mt-1 text-xs text-slate-600">배정 초등학교 {assignedSchool} · 거리 미확인</p>}
+    {showAssignedSchool && <p className="mt-1 text-xs text-slate-600">배정 초등학교 {assignedSchool}</p>}
     {construction && <p className="mt-1 text-xs text-slate-600"><a className="underline" href={construction.reference}>{construction.label}</a> · 계획 기준</p>}
     {!hasAptReviewedConstruction(complex.id) && plannedMoveIn && !approvalDate && <p className="mt-1 text-xs text-slate-600"><a className="underline" href={plannedMoveIn[1]}>{plannedMoveIn[0]} 입주 예정</a> · 사용승인 전</p>}
     {!complex.central && floorPlanNames.has(complex.name) && <RaemianSurFloorPlans name={complex.name}
       preferredArea={preferredArea === null ? undefined : String(Math.floor(preferredArea))} />}
-    {rental ? null : catalogOnly && !catalogMarketAvailable ? <p className="mt-3 border-t pt-2 text-sm text-slate-600">{catalogMarketState === 'loading' ? '실거래를 확인하는 중입니다.' : catalogMarketState === 'unavailable' ? '실거래 목록을 불러오지 못했습니다.' : '연결된 실거래가 없습니다.'}</p> : <AptMarketPrices id={complex.id} preferredArea={preferredArea} marketOnly={complex.marketOnly} />}
+    {rental ? null : catalogOnly && !catalogMarketAvailable ? <p className="mt-3 border-t pt-2 text-sm text-slate-600">{catalogMarketState === 'loading' ? '실거래를 확인하는 중입니다.' : catalogMarketState === 'unavailable' ? '실거래 목록을 불러오지 못했습니다.' : '연결된 실거래가 없습니다.'}</p> : <AptMarketPrices central={!!complex.central} id={complex.id} preferredArea={preferredArea} marketOnly={complex.marketOnly} />}
   </article>;
 }
 
@@ -693,7 +692,7 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
       {selected && detailOpen && <Fragment key={selected.id}>
         <MarketDetailSheet onClose={closeDetails}>
           <MarketDetails complex={selected} preferredArea={preferredArea ?? peaks[selected.id]?.area} facts={facts} catalogOnly={!liveSelection} catalogMarketAvailable={officialPoint?.[4] === true || (mapExtras?.id === selectedId && mapExtras?.verifiedMarket === true)} school={supplementalMapData?.[1]}
-            assignedSchool={supplementalMapData?.[2] ?? officialPoint?.[5]} plannedMoveIn={supplementalMapData?.[3]} access={selectedAccess} verifiedParcel={selectedParcel}
+            assignedSchool={supplementalMapData?.[2] ?? officialPoint?.[5]} plannedMoveIn={supplementalMapData?.[3]} access={selectedAccess}
             terrain={selectedTerrain} catalogMarketState={extraLoading ? 'loading' : extraFailed ? 'unavailable' : 'ready'} />
         </MarketDetailSheet>
       </Fragment>}

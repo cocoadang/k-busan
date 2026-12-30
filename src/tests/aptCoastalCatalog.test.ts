@@ -206,3 +206,30 @@ test('cross-district towers require the exact address, identity, apartment area 
   assert.equal(result.sales.A10025258.length,1);
   assert.equal(result.audit.active,1);
 });
+
+test('Daewon shared district register address requires the precise lot, year and tower',()=>{
+  const r={sggCd:'26230',umdNm:'범천동',jibun:'851-1',roadNm:'황령대로18번길',roadNmBonbun:'00043',
+    roadNmBubun:'00000',aptNm:'대원아파트',aptDong:'1동',buildYear:'1984'};
+  assert.equal(matchCentralTrade('26230',r),'A61482801');
+  assert.equal(matchCentralTrade('26230',{...r,aptDong:'2동',buildYear:'1986'}),'A61482803');
+  for(const diff of [{aptDong:''},{aptDong:'3동'},{buildYear:'1986'},{roadNmBonbun:'44'},{jibun:'851-2'}])
+    assert.notEqual(matchCentralTrade('26230',{...r,...diff}),'A61482801');
+});
+
+test('Deokcheon tower 101 cannot transfer its contracts to the neighbouring rental site',()=>{
+  const r={sggCd:'26320',umdNm:'덕천동',jibun:'802',aptNm:'덕천주공1',roadNm:'덕천로',roadNmBonbun:'00074',
+    aptDong:'101동',buildYear:'1991',excluUseAr:'36.16'};
+  assert.equal(matchCentralTrade('26320',r),'A61682303');
+  assert.equal(matchCentralTrade('26320',{...r,excluUseAr:'36.34'}),'A61682303');
+  for(const diff of [{aptNm:'덕천주공2'},{aptDong:'102'},{jibun:'808'},{excluUseAr:'49.94'},{buildYear:'1992'}])
+    assert.notEqual(matchCentralTrade('26320',{...r,...diff}),'A61682303');
+});
+test('Munhyeon area reconciliation is local to a unique verified contract',async()=>{
+  const {reviewedArea}=await import('../housing/aptCentralSales');
+  const prev:Sale=['2026-06-18',125.04,50500,22];
+  const next:Sale=['2026-06-18',125.05,50500,22];
+  assert.ok(reviewedArea('A60878104',prev,next));
+  assert.ok(!reviewedArea('A60878104',prev,['2026-06-18',125.05,50500,21]));
+  assert.ok(!reviewedArea('A60878104',prev,['2026-06-18',125.06,50500,22]));
+  assert.ok(!reviewedArea('A60878105',prev,next));
+});

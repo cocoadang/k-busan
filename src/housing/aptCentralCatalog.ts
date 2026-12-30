@@ -174,13 +174,29 @@ export function matchCentralTrade(lawd:string,r:Trade) {
   const accepted=candidates.filter(c=>{
     const shared=c.x.sharedContract;
     if(shared && clean(shared[0])===name) {
-      if(!matches.includes(c) || !building || (street && !c.roads.includes(street))) return false;
+      if(!matches.includes(c) || !building) return false;
+      // K-apt manages tower 1 at no. 37. The road-address register names
+      // both towers at no. 43 (building 2623010400108510001047453).
+      // The site address alone cannot distinguish the two management IDs.
+      const daewonOne=c.id==='A61482801' && lawd==='26230' && clean(r.umdNm)==='범천동' &&
+        parcel==='851-1' && street==='황령대로18번길/43-0' && Number(building[1])===1 &&
+        Number(r.buildYear)===1984;
+      if(street && !c.roads.includes(street) && !daewonOne)return false;
       if(c.x.sharedBuildings)return c.x.sharedBuildings.includes(Number(building[1]));
       return Number(building[1])>=shared[1] && Number(building[1])<=shared[2];
     }
     const named=c.names.includes(name);
     const sameYear=Number(c.x.approvalDate.slice(0,4))===Number(r.buildYear);
-    if(atRoad.length&&!atRoad.includes(c))return false;
+    // The 101 tower of Deokcheon 1 is listed under no. 74 in the
+    // road-address register, alongside the 2xx towers of Deokcheon 2.
+    // Its management parcel 802, tower, year, unit type and name must all
+    // agree. No road-only or neighbouring rental match is allowed.
+    if(atRoad.length&&!atRoad.includes(c)){
+      return c.id==='A61682303' && lawd==='26320' && clean(r.umdNm)==='덕천동' &&
+        parcel==='802-0' && name==='덕천주공1' && street==='덕천로/74-0' &&
+        Number(building?.[1])===101 && Number(r.buildYear)===1991 &&
+        [36.16,36.34].some(a=>Math.abs(a-Number(r.excluUseAr))<=0.005001);
+    }
     if(candidates.length>1)return named;
     if(named)return true;
     // A different registered name can be accepted for coastal records only

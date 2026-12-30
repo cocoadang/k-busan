@@ -1,7 +1,7 @@
 import {regionalSnapshot, clearRegionalSnapshot} from './aptRegionalSnapshot';
 import { centralLivingPrices } from "./aptCentralTiers";
 import { centralDirectory, centralDistricts, centralStock } from './aptCentralCatalog';
-import { centralHistory, centralReceipt, resumeHistoricalImports, saveCentralMonth, seedCentralArchive } from './aptCentralSales';
+import { archiveCohort, historicalImportMonths, centralHistory, centralReceipt, resumeHistoricalImports, saveCentralMonth, seedCentralArchive } from './aptCentralSales';
 import { aptRoadAddressFields } from './aptRoadAddressEvidence';
 import { withAptMapCoverage } from './aptMapCoverage';
 import { aptUnifiedCatalogDirectory, completeAptGrades } from './aptUnifiedCatalog';
@@ -411,7 +411,7 @@ export function prepareCentralArchive() {
   const secret = process.env.APT_MOLIT_API_KEY?.trim() || process.env.MOLIT_API_KEY?.trim() || process.env.DATA_GO_KR_API_KEY?.trim();
   if(!secret)return;
   const db=firestore();
-  centralSeed=seedCentralArchive(db,loadMonth,secret.includes('%')?decodeURIComponent(secret):secret,monthsInKorea(Date.now(),36),regionalSnapshot,true)
+  centralSeed=seedCentralArchive(db,loadMonth,secret.includes('%')?decodeURIComponent(secret):secret,archiveCohort,regionalSnapshot,true)
     .catch(()=>{console.warn('[apt] Central archive initialization incomplete');}).finally(async()=>{clearRegionalSnapshot();await db.terminate().catch(()=>{});});
 }
 export async function centralArchiveStatus() {
@@ -473,7 +473,7 @@ export async function refreshAptSales(db = firestore(), now = Date.now()) {
   }
   if(written>0 && failures.every(reason=>/\/MOLIT_(?:UNRESOLVED|EMPTY)_REPLACEMENT$/.test(reason))){
     try{
-      const report=await resumeHistoricalImports(db,loadMonth,key,monthsInKorea(now,36).slice(0,-3),now);
+      const report=await resumeHistoricalImports(db,loadMonth,key,historicalImportMonths(months),now);
       if(report?.issue)failures.push('regional/history/'+report.issue);
     }catch(error){failures.push('regional/history/'+molitErrorCode(error));}
   }

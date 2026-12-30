@@ -344,3 +344,15 @@ test('backfill pauses on an outage, rotates identity holds and respects the hour
   await resumeHistoricalImports(db,load,'test',months,3600_000);
   assert.deepEqual(called,['202401','202402','202402']);
 });
+
+test('new year rolls the chart without dropping an unreconciled district-month',async()=>{
+  const {archiveCohort,historicalImportMonths}=await import('../housing/aptCentralSales');
+  const december=historicalImportMonths(['202610','202611','202612']);
+  const january=historicalImportMonths(['202611','202612','202701']);
+  assert.equal(archiveCohort.length,36);
+  assert.equal(december.length*18,594);
+  assert.equal(january.length*18,612);
+  assert.deepEqual(january,[...december,'202610']);
+  assert.equal(january[0],'202401');
+  assert.deepEqual(historicalImportMonths(['202701','202702','202703']),archiveCohort);
+});

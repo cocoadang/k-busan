@@ -7,7 +7,13 @@ import type { Sale } from './aptBudgetSales';
 type Snapshot=typeof import('./aptRegionalSnapshot').regionalSnapshot;
 type Download=(key:string,district:string,month:string)=>Promise<Record<string,string>[]>;
 const collection='apt_sales_district_month_v1';
-const version='regional-20261230-v9';
+const version='regional-20261230-v10';
+// This is the closed import cohort, independent of the rolling chart period.
+// A January refresh must still reconcile the previous January 2024 extract.
+export const archiveCohort=Array.from({length:36},(_,i)=>String(2024+Math.floor(i/12))+String(i%12+1).padStart(2,'0'));
+export function historicalImportMonths(recent:string[]){
+  return archiveCohort.filter(month=>!recent.includes(month));
+}
 const path='apt_search_v1/'+version;
 type Verification={requested:number;verified:number;held:number;fromMirror:number;failure?:string;checkedAt:string};
 type Receipt={official?:Verification;reused:number;refreshIssue?:string;written:number;expected:number;active:number;unlinked:number;cancelled:number;direct:number;through:string;complete:boolean};
@@ -74,7 +80,7 @@ export async function saveCentralMonth(db:Firestore, download:Download,key:strin
 }
 
 type StoredMonth={get:(field:string)=>any;id:string};
-const priorVersions=['sejong-daejeon-20261230-v2','sejong-daejeon-20261230-v3','sejong-daejeon-20261230-v4','regional-20261230-v5','regional-20261230-v6','regional-20261230-v7','regional-20261230-v8'];
+const priorVersions=['sejong-daejeon-20261230-v2','sejong-daejeon-20261230-v3','sejong-daejeon-20261230-v4','regional-20261230-v5','regional-20261230-v6','regional-20261230-v7','regional-20261230-v8','regional-20261230-v9'];
 // Recount the saved contracts themselves. A receipt alone, missing month,
 // incorrect ID, rental sale or invalid aggregate cannot pass this check.
 function checkedArchive(row:StoredMonth) {
@@ -170,7 +176,7 @@ export async function seedCentralArchive(db:Firestore,download:Download,key:stri
   // on timeouts, authorization errors, an incomplete page or an identity gap.
   if(verify){
     const mirrors=jobs.filter(j=>previous.get(j.district+'_'+j.month)?.mirror)
-      .sort((a,b)=>Number(Boolean(snapshot?.(b.district,b.month)?.reviewed))-Number(Boolean(snapshot?.(a.district,a.month)?.reviewed)));
+      .sort((a,b)=>a.month.localeCompare(b.month));
     const progress:Verification={requested:0,verified:0,held:0,fromMirror:mirrors.length,checkedAt:new Date().toISOString()};
     receipt.official=progress;
     const first=mirrors[0],other=mirrors.find(j=>j.month===first.month&&j.district.slice(0,2)!==first.district.slice(0,2));
@@ -236,8 +242,9 @@ export async function resumeHistoricalImports(db:Firestore,download:Download,key
   });
   if(!lease)return;
   const pending=await db.collection(collection).where('cancellationsPrefiltered','==',true).select('month','lawd').get();
-  const rows=pending.docs.filter(d=>centralDistricts.includes(d.get('lawd')) && months.includes(d.get('month')) &&
-    d.id===d.get('lawd')+'_'+d.get('month')).sort((a,b)=>a.id.localeCompare(b.id));
+  const cohort=pending.docs.filter(d=>centralDistricts.includes(d.get('lawd')) && archiveCohort.includes(d.get('month')) &&
+    d.id===d.get('lawd')+'_'+d.get('month'));
+  const rows=cohort.filter(d=>months.includes(d.get('month'))).sort((a,b)=>a.id.localeCompare(b.id));
   const batch=[...rows.filter(x=>x.id>lease.cursor),...rows.filter(x=>x.id<=lease.cursor)].slice(0,limit);
   let cursor=lease.cursor,verified=0,issue='',held=0;
   const start=Date.now();
@@ -255,13 +262,14 @@ export async function resumeHistoricalImports(db:Firestore,download:Download,key
     cursor=item.id;
   }
   const remaining=rows.length-verified;
-  await state.set({cursor,verified,held,remaining,issue,done:remaining===0,finishedAt:new Date().toISOString()},{merge:true});
+  const remainingTotal=cohort.length-verified;
+  await state.set({cursor,verified,held,remaining,remainingTotal,issue,done:remainingTotal===0,finishedAt:new Date().toISOString()},{merge:true});
   return {verified,held,remaining,issue};
 }
 
 export async function centralReceipt(db:Firestore) {
   const [doc,history]=await Promise.all([db.doc(path).get(),db.doc('apt_search_v1/historical_molit_review').get()]);
-  const recovery=history.get('finishedAt') ? {remaining:history.get('remaining'),held:history.get('held'),
+  const recovery=history.get('finishedAt') ? {remaining:history.get('remaining'),remainingTotal:history.get('remainingTotal'),held:history.get('held'),
     verified:history.get('verified'),finishedAt:history.get('finishedAt'),issue:history.get('issue')} : undefined;
   const {finished=false,reused=0,refreshIssue,official,written=0,expected=36*centralDistricts.length,active=0,direct=0,cancelled=0,unlinked=0,through,complete=false}=doc.data()??{};
   return {finished,official,recovery,written,expected,active,direct,cancelled,unlinked,through,complete,reused,refreshIssue};

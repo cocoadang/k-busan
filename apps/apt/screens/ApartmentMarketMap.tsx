@@ -11,6 +11,7 @@ import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from '
 import L from 'leaflet';
 import { X } from 'lucide-react';
 import { AptKakaoMap, loadAptKakaoMaps } from './AptKakaoMap';
+import { createLocationDot, MapLocationButton, useMapLocation, type LocationPoint } from './AptMapLocation';
 import { aptMapAttribution, aptMapLabelPoint, aptMapReference } from '../../../src/housing/aptMapDisplay';
 import { isAptReferenceOutline, aptProjectAreaColor, loadAptComplexOutline, type AptOutline, type AptOutlineSource } from '../../../src/housing/aptComplexOutline';
 import { fetchAptCatalogFacts, type AptCatalogFacts } from '../../../src/housing/aptCatalogFacts';
@@ -62,7 +63,8 @@ const projectStyle = L.divIcon({
   iconAnchor: [8, 8],
 });
 
-function ComplexMap({ complexes, selected, onSelect, peaks, preserveViewport, onMapMotion, onMotionStart, onWalkOutline, previewSequence }: {
+function ComplexMap({ complexes, selected, userPoint, onSelect, peaks, preserveViewport, onMapMotion, onMotionStart, onWalkOutline, previewSequence }: {
+  userPoint?: LocationPoint;
   complexes: Complex[]; peaks:RecentMarketPeaks; selected: Complex | undefined; onSelect: (id: string, shape?: CatalogBoundary, anchor?: DOMRect, name?: string) => void;
   preserveViewport?: boolean; onMapMotion: (id:string,point:MascotPoint,name?:string,projection?:MascotProjection,farZoom?:boolean) => void;
   onMotionStart: () => void;
@@ -259,11 +261,21 @@ function ComplexMap({ complexes, selected, onSelect, peaks, preserveViewport, on
     };
   }, [complexes, selected, preserveViewport, onWalkOutline, previewSequence, onMapMotion]);
 
+  useEffect(() => {
+    const instance = map.current;
+    if (!instance || !userPoint) return;
+    const marker = L.marker(userPoint, {
+      icon: L.divIcon({ html: createLocationDot(), className: '', iconSize: [18, 18], iconAnchor: [9, 9] }),
+      interactive: false, keyboard: false, zIndexOffset: 10000,
+    }).addTo(instance);
+    instance.setView(userPoint, Math.max(instance.getZoom(), aptMarketStartZoom.leaflet), { animate: false });
+    return () => { marker.remove(); };
+  }, [userPoint, complexes]);
 
   const attribution = aptMapAttribution(selected, showVerifiedCadastre);
   return <div className="relative h-full min-w-0">
     <div ref={host} aria-label="아파트와 정비사업 지도" className="relative z-0 h-full bg-slate-100" />
-    {selected && (selected.outlineSource || showVerifiedCadastre || aptMapReference(selected)) && <a className="absolute left-2 top-2 z-10 rounded bg-white/90 px-1 text-[10px] text-slate-700" href={attribution.href}>{attribution.label}</a>}
+    {selected && (selected.outlineSource || showVerifiedCadastre || aptMapReference(selected)) && <a className="absolute left-2 top-2 z-10 max-w-[calc(100%-4.5rem)] rounded bg-white/90 px-1 text-[10px] text-slate-700" href={attribution.href}>{attribution.label}</a>}
   </div>;
 }
 
@@ -470,7 +482,21 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
         segmentLengths:aptMascotSegmentLengths(stops),stationary:false};
     });
   }).current;
+  const location = useMapLocation(() => {
+    setPreserveViewport(true);
+    setDetailOpen(false);
+    setPreview(undefined);
+    setShape(undefined);
+    setSelectedId(null);
+    setPreferredArea(null);
+    const url = new URL(window.location.href);
+    url.searchParams.delete('complex');
+    url.searchParams.delete('area');
+    window.history.replaceState(null, '', url);
+  });
+  const cancelLocate = location.cancel;
   const select = useRef((id: string, feature?: CatalogBoundary, pin?: DOMRect, name?: string) => {
+    cancelLocate();
     setPreserveViewport(true);
     const host = mapHost.current?.getBoundingClientRect();
     if (pin && host && name) {
@@ -611,11 +637,12 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
   return <div ref={mapHost} className="relative h-full min-w-0">
     {failed && <div role="alert" className="p-4 text-sm">지도 데이터를 불러오지 못했습니다. <button type="button" className="font-semibold text-blue-800 underline" onClick={() => { setFailed(false); setAttempt(attempt + 1); }}>다시 시도</button></div>}
     {!feed && !failed && <p role="status" className="p-4 text-sm">저장된 단지를 불러오는 중입니다.</p>}
-    {feed && selectedId && !selected && (!selectedId.startsWith('catalog-') || (!extraLoading && match)) && <p role="status" className="absolute inset-x-3 top-3 z-10 rounded-lg bg-white px-3 py-2 text-sm text-slate-700 shadow">{match?.error ? '단지 정보를 불러오지 못했습니다. 다시 선택해 주세요.' : '요청한 단지를 찾을 수 없습니다. 지도에서 단지를 선택해 주세요.'}</p>}
+    {feed && selectedId && !selected && (!selectedId.startsWith('catalog-') || (!extraLoading && match)) && <p role="status" className="absolute left-3 right-16 top-3 z-10 rounded-lg bg-white px-3 py-2 text-sm text-slate-700 shadow">{match?.error ? '단지 정보를 불러오지 못했습니다. 다시 선택해 주세요.' : '요청한 단지를 찾을 수 없습니다. 지도에서 단지를 선택해 주세요.'}</p>}
     {feed && <div className="apt-market-map-results h-full">
-      {sdk ? <AptKakaoMap sdk={sdk} complexes={mapPoints} peaks={peaks} selected={selected && usablePoint(selected) ? selected : undefined}
+      {sdk ? <AptKakaoMap sdk={sdk} userPoint={location.point} complexes={mapPoints} peaks={peaks} selected={selected && usablePoint(selected) ? selected : undefined}
         onSelect={select} onFailure={fallBackToLeaflet} preserveViewport={preserveViewport} onMapMotion={reanchorPreview} onMotionStart={onMotionStart} onWalkOutline={onWalkOutline} previewSequence={previewKey.current} /> :
-        <ComplexMap complexes={visibleDirectory} peaks={peaks} selected={selected} onSelect={select} preserveViewport={preserveViewport} onMapMotion={reanchorPreview} onMotionStart={onMotionStart} onWalkOutline={onWalkOutline} previewSequence={previewKey.current} />}
+        <ComplexMap userPoint={location.point} complexes={visibleDirectory} peaks={peaks} selected={selected} onSelect={select} preserveViewport={preserveViewport} onMapMotion={reanchorPreview} onMotionStart={onMotionStart} onWalkOutline={onWalkOutline} previewSequence={previewKey.current} />}
+      <MapLocationButton location={location} besideDetails={Boolean(selected && detailOpen)} />
       {preview && <Fragment key={preview.key}><AptPinPreview name={preview.name} anchor={preview} stops={preview.stops} segmentLengths={preview.segmentLengths} stationary={preview.stationary} hidden={preview.hidden} screenBoundary={preview.screenBoundary}
         school={previewMatchesSelection ? selectedGrades?.[5] : undefined}
         station={previewMatchesSelection ? selectedGrades?.[1] : undefined}

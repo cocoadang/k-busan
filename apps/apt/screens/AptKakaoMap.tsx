@@ -3,6 +3,7 @@ import { aptRentalMapLabel } from '../../../src/housing/aptRentalMap';
 import { aptRecentMarketPin, aptRecentMarketPinText, aptMarketStart, aptMarketStartZoom } from './aptRecentMarketPin';
 import { type RecentMarketPeaks } from '../../../src/housing/aptRecentMarketPeaks';
 import { useEffect, useRef, useState } from 'react';
+import { createLocationDot, type LocationPoint } from './AptMapLocation';
 import { aptMapAttribution, aptMapLabelPoint, aptMapReference, type AptMapDisplay } from '../../../src/housing/aptMapDisplay';
 import { aptProjectAreaColor, loadAptComplexOutline, type AptOutlineSource } from '../../../src/housing/aptComplexOutline';
 import { aptCatalogMapMarkers, catalogBoundaryRecordForSelection, type CatalogBounds, type CatalogBoundary } from '../../../src/housing/aptCatalogBoundaryTiles';
@@ -82,8 +83,9 @@ export function loadAptKakaoMaps() {
   return loading;
 }
 
-export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailure, preserveViewport, onMapMotion, onMotionStart, onWalkOutline, previewSequence }: {
+export function AptKakaoMap({ sdk, complexes, peaks, selected, userPoint, onSelect, onFailure, preserveViewport, onMapMotion, onMotionStart, onWalkOutline, previewSequence }: {
   sdk: KakaoMaps;
+  userPoint?: LocationPoint;
   peaks:RecentMarketPeaks;
   complexes: Array<ComplexPoint & { coordinates: Point }>;
   selected?: (ComplexPoint & { coordinates: Point }) | undefined;
@@ -322,10 +324,22 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, onSelect, onFailu
     };
   }, [sdk, selected, complexes, preserveViewport, onWalkOutline, previewSequence, onMapMotion]);
 
+  useEffect(() => {
+    const map = activeMap.current;
+    if (!map || !userPoint) return;
+    const position = new sdk.LatLng(...userPoint);
+    const marker = new sdk.CustomOverlay({
+      position, content: createLocationDot(), clickable: false, xAnchor: 0.5, yAnchor: 0.5, zIndex: 20,
+    });
+    marker.setMap(map);
+    if (map.getLevel() > aptMarketStartZoom.kakao) map.setLevel(aptMarketStartZoom.kakao);
+    map.setCenter(position);
+    return () => marker.setMap(null);
+  }, [sdk, userPoint, complexes]);
 
   const attribution = aptMapAttribution(selected, showVerifiedCadastre);
   return <div className="relative h-full min-w-0">
     <div ref={host} aria-label="카카오맵 아파트와 정비사업 지도" className="relative z-0 h-full overflow-hidden bg-slate-100" />
-    {hasOutline && <a className="absolute left-2 top-2 z-10 rounded bg-white/90 px-1 text-[10px] text-slate-700" href={attribution.href}>{attribution.label}</a>}
+    {hasOutline && <a className="absolute left-2 top-2 z-10 max-w-[calc(100%-4.5rem)] rounded bg-white/90 px-1 text-[10px] text-slate-700" href={attribution.href}>{attribution.label}</a>}
   </div>;
 }

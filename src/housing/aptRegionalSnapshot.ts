@@ -49,7 +49,9 @@ export function regionalSnapshot(district:string,month:string) {
   check(directReferences,audit.direct);
   const directCounts=Object.fromEntries(Object.entries(directReferences).map(([key,rows])=>[key,rows.length]));
   const projection:Projection={sales,directReferences,directCounts,audit,cancelled:{},direct:{},unresolved:[]};
-  return {projection,checkedAt,source:provenance.mirror,sourceHash:source.sourceSHA256};
+  const corrected=Object.hasOwn(provenance.late.months,district+'_'+month);
+  return {projection,checkedAt:corrected?'2026-12-30T06:21:00.000Z':checkedAt,corrected,
+    source:provenance.mirror,sourceHash:corrected?totals.processedSHA256:source.sourceSHA256};
 }
 
 export function clearRegionalSnapshot(){cache.clear();}

@@ -7,7 +7,7 @@ import type { Sale } from './aptBudgetSales';
 type Snapshot=typeof import('./aptRegionalSnapshot').regionalSnapshot;
 type Download=(key:string,district:string,month:string)=>Promise<Record<string,string>[]>;
 const collection='apt_sales_district_month_v1';
-const version='regional-20261230-v6';
+const version='regional-20261230-v7';
 const path='apt_search_v1/'+version;
 type Receipt={reused:number;refreshIssue?:string;written:number;expected:number;active:number;unlinked:number;cancelled:number;direct:number;through:string;complete:boolean};
 
@@ -22,18 +22,34 @@ export async function saveCentralMonth(db:Firestore, download:Download,key:strin
     directJson:'{}',directCountsJson:JSON.stringify(directCounts),
     referenceDirectJson:JSON.stringify(directReferences),unresolved:[],audit,version,
     ...(saved?{snapshotSource:saved.source,snapshotHash:saved.sourceHash,cancellationsPrefiltered:true}:{})};
-  await db.runTransaction(async tx=>{
+  return db.runTransaction(async tx=>{
     const old=await tx.get(ref);
-    if(old.exists&&old.get('fetchedAt')>=fetchedAt)return;
+    if(old.exists&&(old.get('fetchedAt')>=fetchedAt || (saved && !old.get('cancellationsPrefiltered')))){
+      const existing=checkedArchive(old);
+      if(!existing)throw Error('APT_INVALID_EXISTING_MONTH');
+      return existing.audit;
+    }
+    // A corrected mirror can only extend a previous mirror. Preserve all
+    // earlier rows, including references, and never replace a supplier month.
+    if(old.exists&&saved){
+      for(const field of ['salesJson','referenceDirectJson'] as const){
+        const previous:Record<string,Sale[]>=JSON.parse(old.get(field));
+        const next:Record<string,Sale[]>=JSON.parse(payload[field]);
+        for(const [id,rows] of Object.entries(previous)){
+          const keep=new Set(next[id]?.map(r=>r.join('|')));
+          if(rows.some(row=>!keep.has(row.join('|'))))throw Error('APT_SNAPSHOT_REGRESSION');
+        }
+      }
+    }
     // No partial page or transient empty response can erase a valid archive.
     if(!audit.fetched&&old.exists&&old.get('audit')?.fetched>0)throw Error('MOLIT_EMPTY_REPLACEMENT');
     tx.set(ref,payload);
+    return audit;
   });
-  return audit;
 }
 
 type StoredMonth={get:(field:string)=>any;id:string};
-const priorVersions=['sejong-daejeon-20261230-v2','sejong-daejeon-20261230-v3','sejong-daejeon-20261230-v4','regional-20261230-v5'];
+const priorVersions=['sejong-daejeon-20261230-v2','sejong-daejeon-20261230-v3','sejong-daejeon-20261230-v4','regional-20261230-v5','regional-20261230-v6'];
 // Recount the saved contracts themselves. A receipt alone, missing month,
 // incorrect ID, rental sale or invalid aggregate cannot pass this check.
 function checkedArchive(row:StoredMonth) {
@@ -62,7 +78,7 @@ function checkedArchive(row:StoredMonth) {
     const refresh=row.get('version')===priorVersions[0] &&
       (['30140','30170'].includes(district) || Object.keys(counts).some(id=>
         Object.hasOwn(additionalReferences,id) && additionalReferences[id as keyof typeof additionalReferences].label==='아파트 직거래'));
-    return {audit,refresh};
+    return {audit,refresh,mirror:row.get('version')==='regional-20261230-v6' && row.get('cancellationsPrefiltered')===true};
   }catch{return;}
 }
 
@@ -84,7 +100,7 @@ export async function seedCentralArchive(db:Firestore,download:Download,key:stri
   const refs=jobs.map(({month,district})=>db.collection(collection).doc(district+'_'+month));
   const previous=new Map<string,ReturnType<typeof checkedArchive>>();
   for(let i=0;i<refs.length;i+=80) {
-    const records=await db.getAll(...refs.slice(i,i+80),{fieldMask:['audit','version','lawd','month','salesJson','directCountsJson']});
+    const records=await db.getAll(...refs.slice(i,i+80),{fieldMask:['audit','version','lawd','month','salesJson','directCountsJson','cancellationsPrefiltered']});
     for(const row of records)if(row.exists)previous.set(row.id,checkedArchive(row));
   }
   const receipt:Receipt={reused:0,written:0,expected:jobs.length,active:0,unlinked:0,direct:0,cancelled:0,through:months.at(-1)!,complete:false};
@@ -105,10 +121,11 @@ export async function seedCentralArchive(db:Firestore,download:Download,key:stri
         try {
           const old=previous.get(district+'_'+month);
           let a=old?.audit;
-          if(!old || (old.refresh && !receipt.refreshIssue && !snapshot)) {
+          const corrected=old?.mirror && snapshot?.(district,month)?.corrected;
+          if(!old || corrected || (old.refresh && !receipt.refreshIssue && !snapshot)) {
             try { a=await saveCentralMonth(db,download,key,district,month,snapshot); }
             catch(error) {
-              if(!old)throw error;
+              if(!old||corrected)throw error;
               receipt.refreshIssue=molitErrorCode(error);
             }
           }

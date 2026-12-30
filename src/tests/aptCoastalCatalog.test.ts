@@ -81,7 +81,11 @@ test('verified fallback spans all 648 coastal months and excludes direct sales f
       for(const key of Object.keys(projection.sales))recorded.add(key);
     }
   }
-  assert.equal(total,102304);
+  assert.equal(total,102317);
+  assert.equal(active,84930);
+  assert.equal(direct,7085);
+  assert.equal(recorded.size,1575);
+  assert.ok(recorded.has('A10020621') && recorded.has('A10020156') && !recorded.has('A10020083'));
   assert.ok(active>=81000 && direct>=6700 && recorded.size>=1423);
   assert.equal(regionalSnapshot('36110','202602'),undefined);
   assert.equal(regionalSnapshot('47111','202701'),undefined);
@@ -117,4 +121,35 @@ test('excluded buildings, absent block identifiers and other phases cannot acqui
   assert.equal(matchCentralTrade('26380',r),undefined);
   assert.equal(matchCentralTrade('26440',{umdNm:'강동동',jibun:'BL-20',aptNm:'강서자이에코델타',buildYear:'2025'}),'A10020645');
   assert.equal(matchCentralTrade('26440',{umdNm:'강동동',jibun:'BL-19',aptNm:'강서자이에코델타',buildYear:'2025'}),undefined);
+});
+
+test('a corrected archive only extends prior snapshots and respects fresher supplier data',async()=>{
+  const {saveCentralMonth}=await import('../housing/aptCentralSales');
+  const {regionalSnapshot}=await import('../housing/aptRegionalSnapshot');
+  const district='26320', month='202505', id='A10020621';
+  const correction=regionalSnapshot(district,month)!;
+  assert.equal(correction.corrected,true);
+  assert.equal(regionalSnapshot(district,'202504')?.corrected,false);
+  const source=correction.projection;
+  const oldSales={...source.sales};
+  const delta=oldSales[id].length;
+  delete oldSales[id];
+  let saved:any={version:'regional-20261230-v6',lawd:district,month,cancellationsPrefiltered:true,
+    fetchedAt:'2026-12-30T05:46:00.000Z',salesJson:JSON.stringify(oldSales),
+    directCountsJson:JSON.stringify(source.directCounts),referenceDirectJson:JSON.stringify(source.directReferences),
+    audit:{...source.audit,active:source.audit.active-delta,fetched:source.audit.fetched-delta}};
+  const snap=()=>({id:district+'_'+month,exists:true,get:(k:string)=>saved[k]});
+  const db={collection:()=>({doc:()=>({})}),runTransaction:async(fn:any)=>fn({get:snap,set:(_:any,v:unknown)=>saved=v})} as unknown as import('@google-cloud/firestore').Firestore;
+  const apply=()=>saveCentralMonth(db,async()=>{throw Error('unexpected download')},'test',district,month,regionalSnapshot);
+  const initial=saved;
+  saved={...initial,cancellationsPrefiltered:false};
+  assert.equal((await apply()).active,initial.audit.active);
+  saved={...initial,salesJson:JSON.stringify({[id]:[['2025-05-18',65,55500,2]]})};
+  await assert.rejects(apply,/APT_SNAPSHOT_REGRESSION/);
+  saved=initial;
+  assert.equal((await apply()).active,source.audit.active);
+  const updated=saved;
+  await apply();
+  assert.equal(saved,updated);
+  assert.deepEqual(JSON.parse(saved.salesJson),source.sales);
 });

@@ -234,5 +234,468 @@
         "직거래"
       ]
     ]
+  },
+  "A10019952": {
+    "label": "분양권·입주권 거래",
+    "source": "https://zip.statnorth.kr/presale/부산/해운대구/송정동-더폴디오션-ea29f9484e82",
+    "crossCheck": "https://github.com/marine26k-sys/korea-apartment-public-data/blob/e54f5db32988720ee3358fb7c168055a826f01ac/data/presale/26350/202606.json",
+    "asOf": "2026-12-30",
+    "examples": [
+      [
+        "2026-06-16",
+        67.78,
+        52383,
+        20,
+        "중개거래"
+      ],
+      [
+        "2026-06-01",
+        67.78,
+        51790,
+        25,
+        "중개거래"
+      ],
+      [
+        "2026-05-28",
+        67.78,
+        42811,
+        4,
+        "중개거래"
+      ]
+    ]
+  },
+  "A10020008": {
+    "label": "분양권·입주권 거래",
+    "source": "https://zip.statnorth.kr/presale/부산/연제구/연산동-시청역-해모로-센티아-adb764868ae3",
+    "crossCheck": "https://github.com/marine26k-sys/korea-apartment-public-data/blob/e54f5db32988720ee3358fb7c168055a826f01ac/data/presale/26470/202610.json",
+    "asOf": "2026-12-30",
+    "examples": [
+      [
+        "2026-10-03",
+        59.77,
+        52500,
+        20,
+        "중개거래"
+      ],
+      [
+        "2026-09-18",
+        59.77,
+        50900,
+        13,
+        "중개거래"
+      ],
+      [
+        "2026-08-16",
+        59.77,
+        49500,
+        5,
+        "중개거래"
+      ]
+    ]
+  },
+  "A10020059": {
+    "label": "분양권·입주권 거래",
+    "source": "https://zip.statnorth.kr/presale/부산/사상구/주례동-냉정역-비스타동원-7e1b086a6e53",
+    "crossCheck": "https://github.com/marine26k-sys/korea-apartment-public-data/blob/e54f5db32988720ee3358fb7c168055a826f01ac/data/presale/26530/202503.json",
+    "asOf": "2026-12-30",
+    "examples": [
+      [
+        "2025-03-12",
+        76.3422,
+        60130,
+        9,
+        "직거래"
+      ]
+    ]
+  },
+  "A10020083": {
+    "label": "분양권·입주권 거래",
+    "source": "https://zip.statnorth.kr/presale/부산/남구/대연동-한화포레나-부산대연-5be60d7284a7",
+    "crossCheck": "https://github.com/marine26k-sys/korea-apartment-public-data/blob/e54f5db32988720ee3358fb7c168055a826f01ac/data/presale/26290/202612.json",
+    "asOf": "2026-12-30",
+    "examples": [
+      [
+        "2026-12-14",
+        59.8962,
+        72000,
+        3,
+        "중개거래"
+      ],
+      [
+        "2026-12-04",
+        59.8962,
+        80400,
+        22,
+        "중개거래"
+      ],
+      [
+        "2026-10-27",
+        59.8962,
+        76200,
+        8,
+        "중개거래"
+      ]
+    ]
+  },
+  "A10020289": {
+    "label": "분양권·입주권 거래",
+    "source": "https://zip.statnorth.kr/presale/부산/남구/우암동-두산위브더제니스-오션시티-a551c8bd888c",
+    "crossCheck": "https://github.com/marine26k-sys/korea-apartment-public-data/blob/e54f5db32988720ee3358fb7c168055a826f01ac/data/presale/26290/202611.json",
+    "asOf": "2026-12-30",
+    "examples": [
+      [
+        "2026-11-15",
+        84.9982,
+        61570,
+        12,
+        "직거래"
+      ],
+      [
+        "2026-11-10",
+        84.9746,
+        62791,
+        24,
+        "중개거래"
+      ],
+      [
+        "2026-10-27",
+        84.9982,
+        55585,
+        1,
+        "중개거래"
+      ]
+    ]
+  },
+  "A10020378": {
+    "label": "분양권·입주권 거래",
+    "source": "https://zip.statnorth.kr/presale/부산/강서구/강동동-에코델타시티푸르지오린-6b22ec922941",
+    "crossCheck": "https://github.com/marine26k-sys/korea-apartment-public-data/blob/e54f5db32988720ee3358fb7c168055a826f01ac/data/presale/26440/202511.json",
+    "asOf": "2026-12-30",
+    "examples": [
+      [
+        "2025-11-16",
+        93.7983,
+        63800,
+        11,
+        "중개거래"
+      ],
+      [
+        "2025-11-02",
+        93.7983,
+        66678,
+        18,
+        "중개거래"
+      ],
+      [
+        "2025-10-29",
+        93.7983,
+        63140,
+        7,
+        "중개거래"
+      ]
+    ]
+  },
+  "A10020475": {
+    "label": "분양권·입주권 거래",
+    "source": "https://zip.statnorth.kr/presale/부산/연제구/연산동-연산-하늘채-엘센트로-bafda217bde5",
+    "crossCheck": "https://github.com/marine26k-sys/korea-apartment-public-data/blob/e54f5db32988720ee3358fb7c168055a826f01ac/data/presale/26470/202601.json",
+    "asOf": "2026-12-30",
+    "examples": [
+      [
+        "2026-01-28",
+        75.8879,
+        60000,
+        23,
+        "중개거래"
+      ],
+      [
+        "2026-01-06",
+        75.8638,
+        56000,
+        15,
+        "중개거래"
+      ],
+      [
+        "2025-11-07",
+        75.8879,
+        58500,
+        28,
+        "중개거래"
+      ]
+    ]
+  },
+  "A10020596": {
+    "label": "분양권·입주권 거래",
+    "source": "https://zip.statnorth.kr/presale/부산/동구/범일동-범일역신화하니엘팔라시오-598fdd4160cd",
+    "crossCheck": "https://github.com/marine26k-sys/korea-apartment-public-data/blob/e54f5db32988720ee3358fb7c168055a826f01ac/data/presale/26170/202606.json",
+    "asOf": "2026-12-30",
+    "examples": [
+      [
+        "2026-06-05",
+        49.2,
+        37192,
+        23,
+        "직거래"
+      ],
+      [
+        "2026-02-11",
+        49.23,
+        36109,
+        6,
+        "직거래"
+      ],
+      [
+        "2026-02-10",
+        49.23,
+        36519,
+        22,
+        "직거래"
+      ]
+    ]
+  },
+  "A10020663": {
+    "label": "분양권·입주권 거래",
+    "source": "https://zip.statnorth.kr/presale/부산/부산진구/양정동-두산위브더제니스센트럴양정-cbdc04ecb962",
+    "crossCheck": "https://github.com/marine26k-sys/korea-apartment-public-data/blob/e54f5db32988720ee3358fb7c168055a826f01ac/data/presale/26230/202512.json",
+    "asOf": "2026-12-30",
+    "examples": [
+      [
+        "2025-12-12",
+        59.8912,
+        50000,
+        22,
+        "중개거래"
+      ],
+      [
+        "2025-07-04",
+        59.8912,
+        56420,
+        19,
+        "중개거래"
+      ],
+      [
+        "2024-08-30",
+        59.8912,
+        56420,
+        35,
+        "직거래"
+      ]
+    ]
+  },
+  "A10020727": {
+    "label": "분양권·입주권 거래",
+    "source": "https://zip.statnorth.kr/presale/부산/부산진구/전포동-서면가화만사성더테라스-dcedc09716d4",
+    "crossCheck": "https://github.com/marine26k-sys/korea-apartment-public-data/blob/e54f5db32988720ee3358fb7c168055a826f01ac/data/presale/26230/202504.json",
+    "asOf": "2026-12-30",
+    "examples": [
+      [
+        "2025-04-25",
+        67.3423,
+        44140,
+        13,
+        "직거래"
+      ]
+    ]
+  },
+  "A10020042": {
+    "label": "아파트 직거래",
+    "source": "https://zip.statnorth.kr/apt/%EB%B6%80%EC%82%B0/%EC%82%AC%ED%95%98%EA%B5%AC/%EC%8B%A0%ED%8F%89%EB%8F%99-%EC%A4%91%EC%95%99%ED%95%98%EC%9D%B4%EC%B8%A0%EB%8D%94%ED%9E%90-1cca6e2c833d",
+    "crossCheck": "https://github.com/gerald0704/apt-data/tree/c00fb685eced57ebac18a3ddedc6b9460e4cc6cb/details",
+    "asOf": "2026-12-30",
+    "examples": [
+      [
+        "2026-08-01",
+        61.03,
+        32400,
+        9,
+        "직거래"
+      ]
+    ]
+  },
+  "A10022530": {
+    "label": "아파트 직거래",
+    "source": "https://cy-on.kr/trades/33742/",
+    "crossCheck": "https://github.com/gerald0704/apt-data/tree/c00fb685eced57ebac18a3ddedc6b9460e4cc6cb/details",
+    "asOf": "2026-12-30",
+    "examples": [
+      [
+        "2025-07-11",
+        84.92,
+        39850,
+        25,
+        "직거래"
+      ]
+    ]
+  },
+  "A10024210": {
+    "label": "아파트 직거래",
+    "source": "https://land.wardenstone.com/단지/부산광역시/강서구/c0a8c961fe8f6223994e",
+    "crossCheck": "https://github.com/gerald0704/apt-data/tree/c00fb685eced57ebac18a3ddedc6b9460e4cc6cb/details",
+    "asOf": "2026-12-30",
+    "examples": [
+      [
+        "2024-12-02",
+        33.6,
+        18900,
+        10,
+        "직거래"
+      ]
+    ]
+  },
+  "A10020063": {
+    "label": "분양권·입주권 거래",
+    "source": "https://zip.statnorth.kr/presale/경북/포항시-북구/학산동-학산한신더휴엘리트파크-b3c8eb6f9114",
+    "crossCheck": "https://www.ndsts.com/apt_buy/apt_buylist_name?apt_name=학산한신더휴엘리트파크&dong=학산동&region_code=47113",
+    "asOf": "2026-12-30",
+    "examples": [
+      [
+        "2026-12-22",
+        84.9239,
+        45900,
+        11,
+        "권리 거래"
+      ],
+      [
+        "2026-12-15",
+        84.9239,
+        45170,
+        27,
+        "권리 거래"
+      ],
+      [
+        "2026-12-11",
+        84.9239,
+        44300,
+        10,
+        "권리 거래"
+      ]
+    ]
+  },
+  "A10020337": {
+    "label": "분양권·입주권 거래",
+    "source": "https://zip.statnorth.kr/presale/경북/포항시-북구/득량동-삼구트리니엔시그니처-32f17c709def",
+    "crossCheck": "https://aptlens.co.kr/c/90amfuijlkua?type=presale",
+    "asOf": "2026-12-30",
+    "examples": [
+      [
+        "2026-12-16",
+        84.9993,
+        41150,
+        5,
+        "중개거래"
+      ],
+      [
+        "2026-08-05",
+        84.9993,
+        44980,
+        29,
+        "직거래"
+      ]
+    ]
+  },
+  "A10021113": {
+    "label": "연립·다세대 매매",
+    "source": "https://zip.statnorth.kr/villa/부산/사하구/다대동-우신주택-48380b73f974",
+    "crossCheck": "https://saljip.kr/complexes/dasaedae/26380-960/우신주택/trades",
+    "asOf": "2026-12-30",
+    "examples": [
+      [
+        "2026-02-23",
+        39.78,
+        5150,
+        1,
+        "직거래"
+      ]
+    ]
+  },
+  "A10021516": {
+    "label": "연립·다세대 매매",
+    "source": "https://dapt.kr/연립다세대/부산광역시/동래구/명장동/명장우성/vFf0001",
+    "crossCheck": "https://apt.infomoa.co.kr/villa/b/26260fe92403/",
+    "asOf": "2026-12-30",
+    "examples": [
+      [
+        "2025-03-27",
+        70.32,
+        22500,
+        2,
+        "중개거래"
+      ]
+    ]
+  },
+  "A60706001": {
+    "label": "연립·다세대 매매",
+    "source": "https://zip.statnorth.kr/villa/부산/동래구/온천동-명륜역대원칸타빌-9b14fdc4725e",
+    "crossCheck": "https://apt.infomoa.co.kr/villa/b/26260835935b/",
+    "asOf": "2026-12-30",
+    "examples": [
+      [
+        "2026-11-24",
+        22.1527,
+        7000,
+        4,
+        "중개거래"
+      ]
+    ]
+  },
+  "A10019976": {
+    "label": "전세 보증금",
+    "source": "https://ilsangkit.co.kr/real-estate/apt-rent/busan/dong/퀸즈이즈카운티",
+    "crossCheck": "https://www.aptdamoa.com/real-price/48695/contents.html",
+    "asOf": "2026-12-30",
+    "examples": [
+      [
+        "2026-11-20",
+        61.86,
+        30000,
+        15,
+        "전세"
+      ]
+    ]
+  },
+  "A10020510": {
+    "label": "전세 보증금",
+    "source": "https://getloupe.kr/실거래가/단지/26710-기장역유림노르웨이숲센트럴-882",
+    "crossCheck": "https://bizdang.com/실거래/기장군/기장역유림노르웨이숲센트럴",
+    "asOf": "2026-12-30",
+    "examples": [
+      [
+        "2026-06-23",
+        58.9562,
+        20000,
+        3,
+        "전세"
+      ]
+    ]
+  },
+  "A10021031": {
+    "label": "전세 보증금",
+    "source": "https://www.aptdamoa.com/real-price/16121/contents.html",
+    "crossCheck": "https://onland.co.kr/danji/apt/46983",
+    "asOf": "2026-12-30",
+    "examples": [
+      [
+        "2025-07-02",
+        59.65,
+        17000,
+        15,
+        "전세"
+      ]
+    ]
+  },
+  "A10021202": {
+    "label": "전세 보증금",
+    "source": "https://www.budongsantong.com/apartment/busan/geumjeong-gu/a-4156090246332747",
+    "crossCheck": "https://apt.k9gle.com/apt/10395/구서동-구서역포르투나",
+    "asOf": "2026-12-30",
+    "examples": [
+      [
+        "2026-12-03",
+        49.829,
+        16700,
+        19,
+        "전세"
+      ]
+    ]
   }
 }

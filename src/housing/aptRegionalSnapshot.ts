@@ -50,8 +50,9 @@ export function regionalSnapshot(district:string,month:string) {
   const directCounts=Object.fromEntries(Object.entries(directReferences).map(([key,rows])=>[key,rows.length]));
   const projection:Projection={sales,directReferences,directCounts,audit,cancelled:{},direct:{},unresolved:[]};
   const corrected=Object.hasOwn(provenance.late.months,district+'_'+month);
-  return {projection,checkedAt:corrected?'2026-12-30T06:21:00.000Z':checkedAt,corrected,
-    source:provenance.mirror,sourceHash:corrected?totals.processedSHA256:source.sourceSHA256};
+  const reviewed=Object.hasOwn(provenance.review.updated,district+'_'+month);
+  return {projection,checkedAt:reviewed?'2026-12-30T06:49:00.000Z':corrected?'2026-12-30T06:21:00.000Z':checkedAt,corrected,reviewed,
+    source:provenance.mirror,sourceHash:reviewed||corrected?totals.processedSHA256:source.sourceSHA256};
 }
 
 export function clearRegionalSnapshot(){cache.clear();}

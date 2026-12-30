@@ -16,6 +16,9 @@ type Parameters = {
 // against the street network in ops/apt-central-verification-20261230.json.
 type Point = [number,number];
 const reviewedPeers: Readonly<Partial<Record<string,[string,Point,Point]>>> = {
+  // Gijang, same eup and bus link. This peer may supply a tier only while
+  // it is itself a transaction-backed representative in the current period.
+  A10024590: ['A10023692', [35.2255167,129.2266623], [35.23316,129.221599]],
   A10022344: ['A30531305', [36.351218, 127.335705], [36.344435, 127.337198]],
   A30283501: ['A30276303', [36.324534, 127.376964], [36.323728, 127.369596]],
   A30283702: ['A10023716', [36.321842, 127.384338], [36.31307, 127.383624]],

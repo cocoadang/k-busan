@@ -171,12 +171,12 @@ test('legacy school notes never hide the source credit or imply a confirmed safe
 });
 
 test('only a reviewed, currently ranked peer can cover a missing neighborhood beyond its anchor',()=>{
-  const peers=['A30531305','A30276303','A10023716','A30530802','A30531303'];
+  const peers=['A10023692','A30531305','A30276303','A10023716','A30530802','A30531303'];
   const compute=(ids:string[])=>centralLivingPrices([{sales:Object.fromEntries(ids.map(id=>[id,[['2026-03-03',84,55000,9]]]))}],
     {minimumArea:59,minimumHouseholds:400,limit:5,median:()=>[36.1,127.1],
       ranks:rows=>new Map(rows.map((r,index)=>[r.name,{rank:index+1,priceBandRank:index+1}]))});
   const out=compute(peers);
-  const expected=['A10022344','A30283501','A30283702','A30580101','A30580102'];
+  const expected=['A10024590','A10022344','A30283501','A30283702','A30580101','A30580102'];
   const representatives=out.centralRows.flatMap(row=>row.rankedComparisons.map(r=>r.id));
   assert.deepEqual(representatives.sort(),peers.slice().sort());
   for(const [i,id] of expected.entries()){
@@ -324,4 +324,23 @@ test('supplier reconciliation preserves working prices on outage, validates roun
   assert.equal(cancelled.official.verified,1);
   assert.equal(saved.get(key).audit.cancelled,1);
   assert.equal(saved.get(key).salesJson,'{}');
+});
+
+test('backfill pauses on an outage, rotates identity holds and respects the hourly lease',async()=>{
+  const {resumeHistoricalImports}=await import('../housing/aptCentralSales');
+  const state:Record<string,any>={};
+  const doc={get:async()=>({get:(k:string)=>state[k]}),set:(v:object)=>Object.assign(state,v)};
+  const months=['202401','202402','202403'];
+  const docs=months.map(month=>({id:'26110_'+month,get:(k:string)=>k==='lawd'?'26110':month}));
+  const db={doc:()=>doc,collection:()=>({where:()=>({select:()=>({get:async()=>({docs})})}),doc:(id:string)=>({id})}),
+    runTransaction:async(fn:any)=>fn({get:()=>doc.get(),set:(_:any,v:object)=>doc.set(v)})} as unknown as Firestore;
+  const called:string[]=[];
+  const load=async(_key:string,_lawd:string,m:string):Promise<never>=>{
+    called.push(m);throw Error(m==='202401'?'MOLIT_UNRESOLVED_REPLACEMENT':'MOLIT_HTTP_TIMEOUT');
+  };
+  const first=await resumeHistoricalImports(db,load,'test',months,0);
+  assert.deepEqual(first,{verified:0,held:1,remaining:3,issue:'MOLIT_HTTP_TIMEOUT'});
+  assert.equal(await resumeHistoricalImports(db,load,'test',months,1000),undefined);
+  await resumeHistoricalImports(db,load,'test',months,3600_000);
+  assert.deepEqual(called,['202401','202402','202402']);
 });

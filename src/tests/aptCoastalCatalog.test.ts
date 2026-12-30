@@ -81,9 +81,9 @@ test('verified fallback spans all 648 coastal months and excludes direct sales f
       for(const key of Object.keys(projection.sales))recorded.add(key);
     }
   }
-  assert.equal(total,102317);
+  assert.equal(total,102316);
   assert.equal(active,84930);
-  assert.equal(direct,7085);
+  assert.equal(direct,7102);
   assert.equal(recorded.size,1575);
   assert.ok(recorded.has('A10020621') && recorded.has('A10020156') && !recorded.has('A10020083'));
   assert.ok(active>=81000 && direct>=6700 && recorded.size>=1423);
@@ -152,4 +152,41 @@ test('a corrected archive only extends prior snapshots and respects fresher supp
   await apply();
   assert.equal(saved,updated);
   assert.deepEqual(JSON.parse(saved.salesJson),source.sales);
+});
+
+test('mixed buildings count only registered homes and never infer public rentals from offices',()=>{
+  for(const [id,n] of Object.entries({A60706001:50,A10019952:184,A10022061:141,A60070101:268,A10021527:105})){
+    const x=centralStock[id];
+    assert.equal(x.homes,n);
+    assert.equal(x.rentalHomes,0);
+    if(id!=='A60706001')assert.equal(x.areas!.reduce((a,b)=>a+b[1],0),n);
+  }
+});
+
+test('reviewed references stay outside brokered history, and a cancelled direct deal stays removed',async()=>{
+  const {regionalSnapshot,clearRegionalSnapshot}=await import('../housing/aptRegionalSnapshot');
+  const {centralHistory}=await import('../housing/aptCentralSales');
+  const references=(await import('../housing/central/marketReferences.json')).default;
+  const months=Array.from({length:36},(_,i)=>String(2024+Math.floor(i/12))+String(1+i%12).padStart(2,'0'));
+  const db={collection:()=>({doc:(id:string)=>({id})}),getAll:async(...refs:{id:string}[])=>refs.map(({id})=>{
+    const [lawd,month]=id.split('_');
+    const x=regionalSnapshot(lawd,month)!.projection;
+    const fields:Record<string,string>={month,salesJson:JSON.stringify(x.sales),
+      directCountsJson:JSON.stringify(x.directCounts),referenceDirectJson:JSON.stringify(x.directReferences)};
+    return {exists:true,get:(s:string)=>fields[s]};
+  })} as unknown as import('@google-cloud/firestore').Firestore;
+  let count=0;
+  for(const [id,r] of Object.entries(references)){
+    if(!/^(26|47)/.test(centralStock[id].lawd))continue;
+    const h=await centralHistory(db,id,months);
+    assert.equal(h.rows.length,0,id);
+    assert.equal(h.reference?.label,r.label,id);
+    assert.ok(h.reference?.examples.length,id);
+    if(id==='A10021202')assert.equal(h.excludedDirect,0);
+    if(id==='A10020042')assert.equal(h.excludedDirect,17);
+    if(id==='A10024210')assert.equal(h.excludedDirect,1);
+    count++;
+  }
+  assert.equal(count,22);
+  clearRegionalSnapshot();
 });

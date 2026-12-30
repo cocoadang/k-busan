@@ -1,7 +1,7 @@
 import {regionalSnapshot, clearRegionalSnapshot} from './aptRegionalSnapshot';
 import { centralLivingPrices } from "./aptCentralTiers";
 import { centralDirectory, centralDistricts, centralStock } from './aptCentralCatalog';
-import { centralHistory, centralReceipt, saveCentralMonth, seedCentralArchive } from './aptCentralSales';
+import { centralHistory, centralReceipt, resumeHistoricalImports, saveCentralMonth, seedCentralArchive } from './aptCentralSales';
 import { aptRoadAddressFields } from './aptRoadAddressEvidence';
 import { withAptMapCoverage } from './aptMapCoverage';
 import { aptUnifiedCatalogDirectory, completeAptGrades } from './aptUnifiedCatalog';
@@ -470,6 +470,12 @@ export async function refreshAptSales(db = firestore(), now = Date.now()) {
       try{await saveCentralMonth(db,loadMonth,key,district,month);written++;}
       catch(error){failures.push(district+'/'+month+'/'+molitErrorCode(error));}
     }));
+  }
+  if(written>0 && failures.every(reason=>/\/MOLIT_(?:UNRESOLVED|EMPTY)_REPLACEMENT$/.test(reason))){
+    try{
+      const report=await resumeHistoricalImports(db,loadMonth,key,monthsInKorea(now,36).slice(0,-3),now);
+      if(report?.issue)failures.push('regional/history/'+report.issue);
+    }catch(error){failures.push('regional/history/'+molitErrorCode(error));}
   }
   return { written, failures };
 }

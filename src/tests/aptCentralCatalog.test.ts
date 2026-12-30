@@ -97,9 +97,10 @@ test('a common transaction name must match the disclosed building number within 
   for(const [id,x] of Object.entries(centralStock)){
     if(!x.sharedContract)continue;
     const [aptNm,first,last]=x.sharedContract;
-    assert.equal(last-first+1,x.blocks);
+    const codes=x.sharedBuildings??Array.from({length:last-first+1},(_,i)=>first+i);
+    assert.equal(new Set(codes).size,x.blocks);
     const input={umdNm:x.dong,jibun:x.lots[0],aptNm};
-    for (let i=first;i<=last;i++)assert.equal(matchCentralTrade(x.lawd,{...input,aptDong:i+'동'}),id);
+    for (const i of codes)assert.equal(matchCentralTrade(x.lawd,{...input,aptDong:i+'동'}),id);
     for (const aptDong of ['', ' ', '999', 'A', '미공개'])assert.equal(matchCentralTrade(x.lawd,{...input,aptDong}),undefined);
   }
   assert.equal(matchCentralTrade('36110',{umdNm:'도담동',jibun:'666',aptNm:'라온프라이빗시티 Ⅱ'}),'A33980029');

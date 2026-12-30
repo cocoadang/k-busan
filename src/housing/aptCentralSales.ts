@@ -4,33 +4,36 @@ import type { Firestore } from '@google-cloud/firestore';
 import { centralDistricts, centralStock, projectCentralSales } from './aptCentralCatalog';
 import type { Sale } from './aptBudgetSales';
 
+type Snapshot=typeof import('./aptRegionalSnapshot').regionalSnapshot;
 type Download=(key:string,district:string,month:string)=>Promise<Record<string,string>[]>;
 const collection='apt_sales_district_month_v1';
-const version='regional-20261230-v5';
+const version='regional-20261230-v6';
 const path='apt_search_v1/'+version;
 type Receipt={reused:number;refreshIssue?:string;written:number;expected:number;active:number;unlinked:number;cancelled:number;direct:number;through:string;complete:boolean};
 
-export async function saveCentralMonth(db:Firestore, download:Download,key:string,district:string,month:string) {
+export async function saveCentralMonth(db:Firestore, download:Download,key:string,district:string,month:string,snapshot?:Snapshot) {
   if(!centralDistricts.includes(district))throw Error('APT_UNEXPECTED_DISTRICT');
   const ref=db.collection(collection).doc(district+'_'+month);
-  const fetchedAt=new Date().toISOString();
-  const rows=await download(key,district,month);
-  const {sales,cancelled,directCounts,directReferences,audit}=projectCentralSales(district,month,rows);
+  const saved=snapshot?.(district,month);
+  const fetchedAt=saved?.checkedAt??new Date().toISOString();
+  const {sales,cancelled,directCounts,directReferences,audit}=saved?.projection??
+    projectCentralSales(district,month,await download(key,district,month));
   const payload={lawd:district,month,fetchedAt,salesJson:JSON.stringify(sales),cancelledJson:JSON.stringify(cancelled),
     directJson:'{}',directCountsJson:JSON.stringify(directCounts),
-    referenceDirectJson:JSON.stringify(directReferences),unresolved:[],audit,version};
+    referenceDirectJson:JSON.stringify(directReferences),unresolved:[],audit,version,
+    ...(saved?{snapshotSource:saved.source,snapshotHash:saved.sourceHash,cancellationsPrefiltered:true}:{})};
   await db.runTransaction(async tx=>{
     const old=await tx.get(ref);
     if(old.exists&&old.get('fetchedAt')>=fetchedAt)return;
     // No partial page or transient empty response can erase a valid archive.
-    if(!rows.length&&old.exists&&old.get('audit')?.fetched>0)throw Error('MOLIT_EMPTY_REPLACEMENT');
+    if(!audit.fetched&&old.exists&&old.get('audit')?.fetched>0)throw Error('MOLIT_EMPTY_REPLACEMENT');
     tx.set(ref,payload);
   });
   return audit;
 }
 
 type StoredMonth={get:(field:string)=>any;id:string};
-const priorVersions=['sejong-daejeon-20261230-v2','sejong-daejeon-20261230-v3','sejong-daejeon-20261230-v4'];
+const priorVersions=['sejong-daejeon-20261230-v2','sejong-daejeon-20261230-v3','sejong-daejeon-20261230-v4','regional-20261230-v5'];
 // Recount the saved contracts themselves. A receipt alone, missing month,
 // incorrect ID, rental sale or invalid aggregate cannot pass this check.
 function checkedArchive(row:StoredMonth) {
@@ -66,7 +69,7 @@ function checkedArchive(row:StoredMonth) {
 // Single, opt-in data migration for the tagged candidate. No supplier call from a
 // public route, no interval on Cloud Run, and no passwords passed to the deployer.
 // The lease is shared between instances. A retry only fills uncommitted months.
-export async function seedCentralArchive(db:Firestore,download:Download,key:string,months:string[]) {
+export async function seedCentralArchive(db:Firestore,download:Download,key:string,months:string[],snapshot?:Snapshot) {
   if(!key || months.length!==36)throw Error('APT_CENTRAL_SEED_CONFIGURATION');
   const ref=db.doc(path);
   const lease=Date.now();
@@ -102,8 +105,8 @@ export async function seedCentralArchive(db:Firestore,download:Download,key:stri
         try {
           const old=previous.get(district+'_'+month);
           let a=old?.audit;
-          if(!old || (old.refresh && !receipt.refreshIssue)) {
-            try { a=await saveCentralMonth(db,download,key,district,month); }
+          if(!old || (old.refresh && !receipt.refreshIssue && !snapshot)) {
+            try { a=await saveCentralMonth(db,download,key,district,month,snapshot); }
             catch(error) {
               if(!old)throw error;
               receipt.refreshIssue=molitErrorCode(error);
@@ -119,6 +122,8 @@ export async function seedCentralArchive(db:Firestore,download:Download,key:stri
     }
     await Promise.all([worker(),worker(),worker()]);
   }
+  // Reuse verified months first, including earlier reports which were
+  // independently checked before this one-time coastal import.
   await pass(jobs);
   if(!jobs.length&&failed.length&&failed.length<8)await pass(failed.splice(0));
   receipt.complete=receipt.written===receipt.expected && receipt.active>0;

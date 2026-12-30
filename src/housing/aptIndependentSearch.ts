@@ -1,3 +1,4 @@
+import {regionalSnapshot, clearRegionalSnapshot} from './aptRegionalSnapshot';
 import { centralLivingPrices } from "./aptCentralTiers";
 import { centralDirectory, centralDistricts, centralStock } from './aptCentralCatalog';
 import { centralHistory, centralReceipt, saveCentralMonth, seedCentralArchive } from './aptCentralSales';
@@ -402,8 +403,8 @@ export function prepareCentralArchive() {
   const secret = process.env.APT_MOLIT_API_KEY?.trim() || process.env.MOLIT_API_KEY?.trim() || process.env.DATA_GO_KR_API_KEY?.trim();
   if(!secret)return;
   const db=firestore();
-  centralSeed=seedCentralArchive(db,loadMonth,secret.includes('%')?decodeURIComponent(secret):secret,monthsInKorea(Date.now(),36))
-    .catch(()=>{console.warn('[apt] Central archive initialization incomplete');}).finally(async()=>{await db.terminate().catch(()=>{});});
+  centralSeed=seedCentralArchive(db,loadMonth,secret.includes('%')?decodeURIComponent(secret):secret,monthsInKorea(Date.now(),36),regionalSnapshot)
+    .catch(()=>{console.warn('[apt] Central archive initialization incomplete');}).finally(async()=>{clearRegionalSnapshot();await db.terminate().catch(()=>{});});
 }
 export async function centralArchiveStatus() {
   // Candidate verification can wait for the migration already started at boot.

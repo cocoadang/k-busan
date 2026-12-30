@@ -307,7 +307,7 @@ export function MapSearchCandidates({rows,directory}:{rows:AptMapSearchCandidate
       labels.push(...complex.central.aliases ?? [],complex.dong,complex.district,complex.region);
       const words=lookup.trim().toLowerCase().split(/\s+/);
       if (words.length>1 && words.every(word=>labels.some(label=>normalize(label).includes(word)))) return true;
-      const city=complex.region.slice(0,2);
+      const city=complex.region.includes('포항시')?'포항':complex.region.slice(0,2);
       if (term.startsWith(city) && labels.some(label=>normalize(label).includes(term.slice(2))))return true;
     }
     return labels.some(value=>normalize(value).includes(term));

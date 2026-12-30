@@ -30,6 +30,7 @@ type Entry = {
   address: string; roadAddress: string; approvalDate: string; builder: string;
   tenure: '분양'|'임대'|'혼합'; rentalHomes: number|null; blocks: number; parking: number;
   ratios: [number|null,number|null]; coordinates: [number,number]; pointSource: string;
+  sharedBuildings?: number[];
   sharedContract?: [name:string,firstBuilding:number,lastBuilding:number];
   housingType?: string; aliases?:string[]; searchAddresses?:string[]; areas?: [string,number][];
   relief: [number,number,number]; access: [string,string,number,string,string,number];
@@ -137,10 +138,32 @@ for(const [id,x] of Object.entries(centralStock)){
   byNeighborhood.set(key,bucket);
 }
 
+// Original block numbers used by the transaction register, scoped to the
+// exact source locality, transaction name, year and K-apt identity only.
+const originalBlocks=new Map<string,string>([
+  ['26500|광안동|1340|드파인광안|2026','A10020002'],
+  ['26440|강동동|가-|에코델타호반써밋스마트시티|2024','A10022696'],
+  ['26440|강동동|가-|에코델타스마트시티수자인|2024','A10022541'],
+  ['26440|강동동|BL-19|이편한세상에코델타센터포인트|2025','A10020649'],
+  ['26440|강동동|BL-20|강서자이에코델타|2025','A10020645'],
+  ['26440|강동동|가-|부산에코델타시티디에트르더퍼스트|2026','A10020020'],
+  ['26440|강동동|가-|에코델타더베르힐|2026','A10020264'],
+  ['47113|흥해읍이인리|BL-24-7|한화포레나포항|2024','A10022688'],
+  ['47113|흥해읍이인리|BL-24-1|KTX포항역삼구트리니엔|2024','A10022747'],
+  ['47111|동해면|가-131|포항코아루블루인시티|2018','A10026456'],
+]);
+
 // Match against the full address book, including rental records, before
 // excluding rentals. Shared sites require a unique named management unit.
 export function matchCentralTrade(lawd:string,r:Trade) {
   if(r.sggCd?.trim() && r.sggCd.trim()!==lawd)return;
+  const block=originalBlocks.get([lawd,clean(r.umdNm),r.jibun?.trim(),r.aptNm?.trim(),r.buildYear?.trim()].join('|'));
+  if(block){
+    const x=centralStock[block];
+    const street=road(r.roadNm,r.roadNmBonbun,r.roadNmBubun);
+    return x && x.lawd===lawd && x.tenure!=='임대' && x.approvalDate.slice(0,4)===r.buildYear.trim() &&
+      (!street||streetKeys(x.roadAddress).includes(street)) ? block : undefined;
+  }
   const rows=byNeighborhood.get(lawd+'/'+clean(r.umdNm))??[];
   const parcel=lot(r.jibun), street=road(r.roadNm,r.roadNmBonbun,r.roadNmBubun),name=clean(r.aptNm);
   if(!name)return;
@@ -152,6 +175,7 @@ export function matchCentralTrade(lawd:string,r:Trade) {
     const shared=c.x.sharedContract;
     if(shared && clean(shared[0])===name) {
       if(!matches.includes(c) || !building || (street && !c.roads.includes(street))) return false;
+      if(c.x.sharedBuildings)return c.x.sharedBuildings.includes(Number(building[1]));
       return Number(building[1])>=shared[1] && Number(building[1])<=shared[2];
     }
     const named=c.names.includes(name);

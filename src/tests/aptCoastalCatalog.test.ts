@@ -66,3 +66,55 @@ test('never attach an ambiguous, mismatched district or rental-only coastal sale
     if(x.tenure==='임대')assert.notEqual(matchCentralTrade(x.lawd,r),id);
   }
 });
+
+test('verified fallback spans all 648 coastal months and excludes direct sales from ranking',async()=>{
+  const {regionalSnapshot,clearRegionalSnapshot}=await import('../housing/aptRegionalSnapshot');
+  let total=0,direct=0,active=0;
+  const recorded=new Set<string>();
+  for(const lawd of centralDistricts.filter(x=>/^(26|47)/.test(x))){
+    for(let j=0;j<36;j++){
+      const month=String(2024+Math.floor(j/12))+String(1+j%12).padStart(2,'0');
+      const {projection}=regionalSnapshot(lawd,month)!;
+      total+=projection.audit.fetched;
+      direct+=projection.audit.direct;
+      active+=projection.audit.active;
+      for(const key of Object.keys(projection.sales))recorded.add(key);
+    }
+  }
+  assert.equal(total,102304);
+  assert.ok(active>=81000 && direct>=6700 && recorded.size>=1423);
+  assert.equal(regionalSnapshot('36110','202602'),undefined);
+  assert.equal(regionalSnapshot('47111','202701'),undefined);
+  clearRegionalSnapshot();
+});
+
+test('non-numeric registered block references must match their locality, year and phase exactly',()=>{
+  const r={umdNm:'흥해읍 이인리',jibun:'BL-24-7',aptNm:'한화포레나포항',buildYear:'2024'};
+  assert.equal(matchCentralTrade('47113',r),'A10022688');
+  for(const diff of [{buildYear:'2023'},{aptNm:'한화포레나포항2차'},{jibun:'BL-24-1'},{umdNm:'흥해읍 학천리'}])
+    assert.equal(matchCentralTrade('47113',{...r,...diff}),undefined);
+  assert.equal(matchCentralTrade('47113',{...r,jibun:'BL-24-1',aptNm:'KTX포항역삼구트리니엔'}),'A10022747');
+  assert.equal(matchCentralTrade('47111',{umdNm:'동해면',jibun:'가-131',aptNm:'포항코아루블루인시티',buildYear:'2018'}),'A10026456');
+});
+
+test('shared addresses are assigned by registered building, never by the most common trading name',()=>{
+  for(const [lawd,umdNm,jibun,aptNm,blocks] of [
+    ['26440','명지동','3243','엘크루블루오션',{'401':'A61870407','501':'A61870409','613':'A61870408'}],
+    ['26260','온천동','1350','한사랑',{'101':'A10021977','102':'A10021327'}],
+    ['26230','범천동','851-1','대원아파트',{'1':'A61482801','2':'A61482803'}],
+  ] as const){
+    for(const [aptDong,id] of Object.entries(blocks))assert.equal(matchCentralTrade(lawd,{umdNm,jibun,aptNm,aptDong}),id);
+    assert.equal(matchCentralTrade(lawd,{umdNm,jibun,aptNm}),undefined);
+    assert.equal(matchCentralTrade(lawd,{umdNm,jibun,aptNm,aptDong:'999'}),undefined);
+  }
+});
+
+test('excluded buildings, absent block identifiers and other phases cannot acquire a sale',()=>{
+  const r={umdNm:'신평동',jibun:'100',aptNm:'신평한성임호'};
+  for(const aptDong of ['1','2'])assert.equal(matchCentralTrade('26380',{...r,aptDong}),'A60472701');
+  for(const aptDong of ['3','5'])assert.equal(matchCentralTrade('26380',{...r,aptDong}),'A60472602');
+  assert.equal(matchCentralTrade('26380',{...r,aptDong:'4'}),undefined);
+  assert.equal(matchCentralTrade('26380',r),undefined);
+  assert.equal(matchCentralTrade('26440',{umdNm:'강동동',jibun:'BL-20',aptNm:'강서자이에코델타',buildYear:'2025'}),'A10020645');
+  assert.equal(matchCentralTrade('26440',{umdNm:'강동동',jibun:'BL-19',aptNm:'강서자이에코델타',buildYear:'2025'}),undefined);
+});

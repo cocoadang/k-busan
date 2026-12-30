@@ -266,7 +266,7 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, userPoint, measur
     let outlineSource = selected.outlineSource;
     const reference = aptMapReference(selected);
     const stored = reference?.polygons ?? selected.outline;
-    const outline = stored ? Promise.resolve(stored) :
+    const outline = stored ? Promise.resolve(stored) : 'central' in selected ? Promise.resolve([]) :
       catalogBoundaryRecordForSelection(selected.id, selected.coordinates)
         .then(official => {
           if(signal.aborted) return [];

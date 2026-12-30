@@ -19,7 +19,7 @@ import { mixedTenureHouseholds, usesMixedTenureResidentialRegister } from '../..
 import { aptDisplayName } from '../../../src/housing/aptComplexNames';
 
 type Grades = AptLocationGrade[];
-export type Complex = AptMapDisplay & { central?: {tenure:string;blocks:number;builder:string;type?:string;areas?:[string,number][]}; catalogTile?: boolean; unifiedGrades?: boolean; originalAddress?: string; catalogJointSchool2027?: AptCatalogJointSchool2027; schoolEnrollment2027?: AptSchoolEnrollmentNotice; reviewedSchoolAssignment?: AptReviewedSchoolAssignment; marketOnly?: boolean; id: string; name: string; dong: string; district: string; region: string; livingArea?: string; homes: number; address: string; roadAddress?: string; roadAddressSource?: string; roadAddressBasis?: 'verified-building'; approvalDate?: string | null; coordinates?: [number, number]; routeEntrances?: [number, number][]; unitTypes?: AptUnitType[]; details?: CardDetails; grades: Grades };
+export type Complex = AptMapDisplay & { central?: {aliases?:string[];tenure:string;blocks:number;builder:string;type?:string;areas?:[string,number][]}; catalogTile?: boolean; unifiedGrades?: boolean; originalAddress?: string; catalogJointSchool2027?: AptCatalogJointSchool2027; schoolEnrollment2027?: AptSchoolEnrollmentNotice; reviewedSchoolAssignment?: AptReviewedSchoolAssignment; marketOnly?: boolean; id: string; name: string; dong: string; district: string; region: string; livingArea?: string; homes: number; address: string; roadAddress?: string; roadAddressSource?: string; roadAddressBasis?: 'verified-building'; approvalDate?: string | null; coordinates?: [number, number]; routeEntrances?: [number, number][]; unitTypes?: AptUnitType[]; details?: CardDetails; grades: Grades };
 export type SearchFeed = AptSearchFeed<Complex> & { revision?: string; mapSearch?: AptMapSearchFeed<Complex> };
 type TierFeed = { revision: string; centralTiers?: AptRecommendationTiers; tiers: AptRecommendationTiers };
 const pageSize = 24;
@@ -180,7 +180,8 @@ export function LocationRadar({ grades, compact = false, rankingAxes }: { grades
   const stationReview = stationPending?.startsWith('경로 재확인 필요') ? stationPending : undefined;
   const measured = scores.map((score, index) => score === null || (index === 1 && stationReview) ? null : point(index, score));
   const brt = grades[1]?.label?.startsWith('BRT ·');
-  const axisName = (index: number) => index === 1 && brt ? 'BRT 접근성' : locationGradeAxes[index][1];
+  const axisName = (index: number) => index === 1 && brt ? 'BRT 접근성'
+    : index === 4 && grades[4]?.label?.endsWith('m 추정') ? '평지 추정' : locationGradeAxes[index][1];
   const axisValue = (index: number) => index === 1 && stationReview ? '—' : scores[index] ?? '—';
   const scoreLabel = compact ? scores.flatMap((_, i) => {
     const value = axisValue(i);
@@ -347,7 +348,17 @@ export function MapSearchCandidates({rows,directory}:{rows:AptMapSearchCandidate
   if(!directory.length)return null;
   const normalize=(value:string)=>value.toLowerCase().replace(/\s+/g,'');
   const term=normalize(lookup);
-  const found=term ? directory.filter(complex=>[complex.name,complex.address,complex.originalAddress ?? '',complex.roadAddress ?? '',complex.id].some(value=>normalize(value).includes(term))) : [];
+  const found=term ? directory.filter(complex=>{
+    const labels=[complex.name,complex.address,complex.originalAddress ?? '',complex.roadAddress ?? '',complex.id];
+    if (complex.central) {
+      labels.push(...complex.central.aliases ?? [],complex.dong,complex.district,complex.region);
+      const words=lookup.trim().toLowerCase().split(/\s+/);
+      if (words.length>1 && words.every(word=>labels.some(label=>normalize(label).includes(word)))) return true;
+      const city=complex.region.slice(0,2);
+      if (term.startsWith(city) && labels.some(label=>normalize(label).includes(term.slice(2))))return true;
+    }
+    return labels.some(value=>normalize(value).includes(term));
+  }) : [];
   return <details className="mt-4 rounded-lg border border-slate-200 p-3">
     <summary className="cursor-pointer text-sm font-semibold text-slate-900">전체 단지 · 지도 보기 <span className="text-xs font-normal text-slate-600">{directory.length.toLocaleString('ko-KR')}곳</span></summary>
     <label className="mt-3 grid gap-1 text-xs font-semibold">단지명 또는 주소

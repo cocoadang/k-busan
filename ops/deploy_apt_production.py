@@ -606,7 +606,7 @@ def verify_central_directory(search, map_directory, supplement):
                 and "추정" in terrain["label"] and "copernicus-dem" in terrain["source"],
                 f"Wrong transport, school or terrain evidence for {key}")
 
-    for is_sejong, city, minimum in ((True, "Sejong", 80), (False, "Daejeon", 300)):
+    for is_sejong, city, minimum in ((True, "Sejong", 187), (False, "Daejeon", 505)):
         ids = {key for key, x in stock.items() if (x["lawd"] == "36110") == is_sejong}
         sold = len(ids & recorded)
         require(sold >= minimum, f"Only {sold} {city} complexes have confirmed sales, expected at least {minimum}")

@@ -4,7 +4,7 @@ import type { Sale } from './aptBudgetSales';
 
 type Download=(key:string,district:string,month:string)=>Promise<Record<string,string>[]>;
 const collection='apt_sales_district_month_v1';
-const version='sejong-daejeon-20261230-v1';
+const version='sejong-daejeon-20261230-v2';
 const path='apt_search_v1/'+version;
 type Receipt={written:number;expected:number;active:number;unlinked:number;cancelled:number;direct:number;through:string;complete:boolean};
 
@@ -13,9 +13,9 @@ export async function saveCentralMonth(db:Firestore, download:Download,key:strin
   const ref=db.collection(collection).doc(district+'_'+month);
   const fetchedAt=new Date().toISOString();
   const rows=await download(key,district,month);
-  const {sales,cancelled,audit}=projectCentralSales(district,month,rows);
+  const {sales,cancelled,directCounts,audit}=projectCentralSales(district,month,rows);
   const payload={lawd:district,month,fetchedAt,salesJson:JSON.stringify(sales),cancelledJson:JSON.stringify(cancelled),
-    directJson:'{}',unresolved:[],audit,version};
+    directJson:'{}',directCountsJson:JSON.stringify(directCounts),unresolved:[],audit,version};
   await db.runTransaction(async tx=>{
     const old=await tx.get(ref);
     if(old.exists&&old.get('fetchedAt')>=fetchedAt)return;
@@ -79,17 +79,22 @@ export async function centralReceipt(db:Firestore) {
 export async function centralHistory(db:Firestore,id:string,months:string[]) {
   const entry=centralStock[id];
   const rows:Sale[]=[],completeMonths:string[]=[];
+  let excludedDirect=0,excludedCancelled=0;
   if(entry.tenure!=='임대'){
     const docs=await db.getAll(...months.map(month=>db.collection(collection).doc(entry.lawd+'_'+month)));
     for(const doc of docs){
       if(!doc.exists)continue;
       const list:Sale[]=JSON.parse(doc.get('salesJson')??'{}')[id]??[];
+      excludedDirect+=Number(JSON.parse(doc.get('directCountsJson')??'{}')[id]??0);
+      excludedCancelled+=(JSON.parse(doc.get('cancelledJson')??'{}')[id]??[]).length;
       rows.push(...list);completeMonths.push(doc.get('month'));
     }
     rows.sort((a,b)=>b[0].localeCompare(a[0]));
   }
-  return {rows,completeMonths,asks:[],historySource:'https://www.data.go.kr/data/15126468/openapi.do',
+  const basis=entry.sharedContract?' · 같은 지번에서 동 번호가 확인된 거래만 반영':'';
+  const reason=[excludedDirect&&'직거래 '+excludedDirect+'건',excludedCancelled&&'해제 '+excludedCancelled+'건'].filter(Boolean).join('·');
+  return {rows,completeMonths,excludedDirect,excludedCancelled,asks:[],historySource:'https://www.data.go.kr/data/15126468/openapi.do',
     officialSince:rows.at(-1)?.[0],officialThrough:rows[0]?.[0]??null,
-    historyNote:entry.tenure==='임대'?'임대 전용 단지입니다.':(rows.length?'국토부 중개 매매 기준 · 해제·직거래 제외':'확인된 일반 매매가 없습니다.')+
+    historyNote:entry.tenure==='임대'?'임대 전용 단지입니다.':(rows.length?'국토부 중개 매매 기준 · 해제·직거래 제외':'확인된 아파트 중개 매매가 없습니다.'+(reason?' '+reason+' 제외':''))+basis+
     (completeMonths.length<months.length?' 일부 기간 수집 중입니다.':'')};
 }

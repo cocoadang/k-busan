@@ -249,7 +249,7 @@ function ComplexMap({ complexes, selected, userPoint, measurement, onSelect, pea
       setShowVerifiedCadastre(cadastral.current.get(selected.id));
       showOutline(cached);
     }
-    else void catalogBoundaryRecordForSelection(selected.id, selected.coordinates)
+    else if (!('central' in selected)) void catalogBoundaryRecordForSelection(selected.id, selected.coordinates)
       .then(official => {
         if (controller.signal.aborted) return [];
         if(official){const source=official[5] ?? 'vworld';cadastral.current.set(selected.id,source);setShowVerifiedCadastre(source);return official[4];}
@@ -676,7 +676,7 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
   return <div ref={mapHost} data-apt-measuring={measurement ? 'true' : undefined} className="relative h-full min-w-0">
     {failed && <div role="alert" className="p-4 text-sm">지도 데이터를 불러오지 못했습니다. <button type="button" className="font-semibold text-blue-800 underline" onClick={() => { setFailed(false); setAttempt(attempt + 1); }}>다시 시도</button></div>}
     {!feed && !failed && <p role="status" className="p-4 text-sm">저장된 단지를 불러오는 중입니다.</p>}
-    {feed && selectedId && !selected && (!selectedId.startsWith('catalog-') || (!extraLoading && match)) && <p role="status" className="absolute left-3 right-16 top-3 z-10 rounded-lg bg-white px-3 py-2 text-sm text-slate-700 shadow">{match?.error ? '단지 정보를 불러오지 못했습니다. 다시 선택해 주세요.' : '요청한 단지를 찾을 수 없습니다. 지도에서 단지를 선택해 주세요.'}</p>}
+    {feed && selectedId && !selected && !extraLoading && (!selectedId.startsWith('catalog-') || match) && <p role="status" className="absolute left-3 right-16 top-3 z-10 rounded-lg bg-white px-3 py-2 text-sm text-slate-700 shadow">{match?.error ? '단지 정보를 불러오지 못했습니다. 다시 선택해 주세요.' : '요청한 단지를 찾을 수 없습니다. 지도에서 단지를 선택해 주세요.'}</p>}
     {feed && <div className="apt-market-map-results h-full">
       {sdk ? <AptKakaoMap sdk={sdk} userPoint={location.point} measurement={measurement} complexes={mapPoints} peaks={peaks} selected={selected && usablePoint(selected) ? selected : undefined}
         onSelect={select} onFailure={fallBackToLeaflet} preserveViewport={preserveViewport} onMapMotion={reanchorPreview} onMotionStart={onMotionStart} onWalkOutline={onWalkOutline} previewSequence={previewKey.current} /> :

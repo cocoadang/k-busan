@@ -83,3 +83,17 @@ test('36 months seeded once, failures retried, history consistent and no rental 
   assert.equal((await centralHistory(db,'A30212012',months)).rows.length,1);
   assert.equal((await centralHistory(db,'A30274509',months)).rows.length,0);
 });
+
+test('a common transaction name must match the disclosed building number within the verified block range',()=>{
+  for(const [id,x] of Object.entries(centralStock)){
+    if(!x.sharedContract)continue;
+    const [aptNm,first,last]=x.sharedContract;
+    assert.equal(last-first+1,x.blocks);
+    const input={umdNm:x.dong,jibun:x.lots[0],aptNm};
+    for (let i=first;i<=last;i++)assert.equal(matchCentralTrade(x.lawd,{...input,aptDong:i+'동'}),id);
+    for (const aptDong of ['', ' ', '999', 'A', '미공개'])assert.equal(matchCentralTrade(x.lawd,{...input,aptDong}),undefined);
+  }
+  assert.equal(matchCentralTrade('36110',{umdNm:'도담동',jibun:'666',aptNm:'라온프라이빗시티 Ⅱ'}),'A33980029');
+  assert.equal(matchCentralTrade('36110',{umdNm:'도담동',jibun:'666',aptNm:'라온프라이빗시티 Ⅰ'}),undefined);
+  assert.equal(matchCentralTrade('30170',{umdNm:'정림동',jibun:'산23-21',aptNm:'한화포레나대전월평공원1단지'}),'A10020070');
+});

@@ -17,6 +17,7 @@ type Entry = {
   address: string; roadAddress: string; approvalDate: string; builder: string;
   tenure: '분양'|'임대'|'혼합'; rentalHomes: number|null; blocks: number; parking: number;
   ratios: [number|null,number|null]; coordinates: [number,number]; pointSource: string;
+  sharedContract?: [name:string,firstBuilding:number,lastBuilding:number];
   housingType?: string; aliases?:string[]; areas?: [string,number][];
   relief: [number,number,number]; access: [string,string,number,string,string,number];
 };
@@ -59,7 +60,7 @@ function centralRow(id:string,x:Entry,year:number) {
   return {id,name:x.name,homes:x.homes,address:x.address,roadAddress:x.roadAddress||undefined,
     region,district:x.district,dong:x.dong,coordinates:x.coordinates,approvalDate:x.approvalDate,
     marketOnly:true,unifiedGrades:true,grades:grades(id,x,year),
-    central:{tenure:x.tenure,blocks:x.blocks,builder:x.builder,type:x.housingType,areas:x.areas},
+    central:{tenure:x.tenure,blocks:x.blocks,builder:x.builder,type:x.housingType,areas:x.areas,aliases:x.aliases},
     details:{rentalShare,parkingPerHome:x.parking>0?x.parking/x.homes:undefined,
       floorAreaRatio:floorAreaRatio??undefined,coverageRatio:coverageRatio??undefined}};
 }
@@ -111,7 +112,13 @@ export function matchCentralTrade(lawd:string,r:Trade) {
   const matches=rows.filter(c=>parcel&&c.parcels.includes(parcel));
   const atRoad=rows.filter(c=>street&&c.roads.includes(street));
   const candidates=matches.length?matches:atRoad;
+  const building=/^(?:제\s*)?0*([1-9]\d*)\s*동?$/.exec(String(r.aptDong??'').trim());
   const accepted=candidates.filter(c=>{
+    const shared=c.x.sharedContract;
+    if(shared && clean(shared[0])===name) {
+      if(!matches.includes(c) || !building || (street && !c.roads.includes(street))) return false;
+      return Number(building[1])>=shared[1] && Number(building[1])<=shared[2];
+    }
     const named=c.names.includes(name);
     const sameYear=Number(c.x.approvalDate.slice(0,4))===Number(r.buildYear);
     if(atRoad.length&&!atRoad.includes(c))return false;
@@ -130,10 +137,11 @@ export function projectCentralSales(lawd:string,month:string,rows:Trade[]) {
   const sales:Record<string,Sale[]>={},cancelled:Record<string,string[]>={};
   const seen=new Set<string>();
   let direct=0, cancelledCount=0,unlinked=0;
+  const directCounts:Record<string,number>={};
   for(const r of rows) {
     const id=matchCentralTrade(lawd,r);
     if(!id){unlinked++;continue;}
-    if(r.dealingGbn?.trim()==='직거래'){direct++;continue;}
+    if(r.dealingGbn?.trim()==='직거래'){direct++;directCounts[id]=(directCounts[id]??0)+1;continue;}
     const date=String(r.dealYear)+'-'+String(r.dealMonth).padStart(2,'0')+'-'+String(r.dealDay).padStart(2,'0');
     const value:Sale=[date,Number(r.excluUseAr),Number(String(r.dealAmount).replace(/,/g,'')),Number(r.floor)];
     if(!/^20\d\d-\d\d-\d\d$/.test(date)||date.slice(0,7).replace('-','')!==month ||
@@ -148,5 +156,5 @@ export function projectCentralSales(lawd:string,month:string,rows:Trade[]) {
   }
   // A different contract may survive a cancellation with identical projected fields.
   for(const [id,keys] of Object.entries(cancelled))cancelled[id]=keys.filter(k=>!seen.has(id+k));
-  return {sales,cancelled,unresolved:[] as string[],direct:{},audit:{fetched:rows.length,active:seen.size,direct,cancelled:cancelledCount,unlinked}};
+  return {sales,cancelled,directCounts,unresolved:[] as string[],direct:{},audit:{fetched:rows.length,active:seen.size,direct,cancelled:cancelledCount,unlinked}};
 }

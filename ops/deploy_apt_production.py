@@ -85,6 +85,8 @@ def create_candidate(service, previous, candidate):
     collection_flags = {"IMPORT_FLOOR_PLANS_ON_START", "IMPORT_FLOOR_PLANS_ON_POLL"}
     env[:] = [item for item in env if item["name"] not in collection_flags]
     env.extend({"name": name, "value": "false"} for name in sorted(collection_flags))
+    env[:] = [item for item in env if item["name"] != "APT_CENTRAL_IMPORT"]
+    env.append({"name": "APT_CENTRAL_IMPORT", "value": "20261230"})
     if "APT_PLAN_CDN_ORIGIN" in os.environ:
         env[:] = [item for item in env if item["name"] != "APT_PLAN_CDN_ORIGIN"]
         if cdn_origin := os.environ["APT_PLAN_CDN_ORIGIN"]:
@@ -131,6 +133,38 @@ def read(origin, path):
             reason = "connection failed"
         print(f"{path}: {reason}; retrying ({attempt}/4)", flush=True)
         time.sleep(5 * attempt)
+
+
+def wait_for_central_archive(origin):
+    path = "/api/apt/catalog-market-directory?view=central-receipt"
+    request = Request(origin + path, headers={"Cache-Control": "no-cache", "User-Agent": "Apt-Deploy/1.0"})
+    deadline = time.monotonic() + 8 * 60
+    last = None
+    while (remaining := deadline - time.monotonic()) > 0:
+        try:
+            # Use a single bounded request per poll. The candidate can hold the
+            # request up to eight seconds while the startup import is running.
+            with urlopen(request, timeout=min(30, remaining)) as response:
+                receipt = json.load(response)
+            written, expected = receipt.get("written"), receipt.get("expected")
+            active = receipt.get("active")
+            status = f"{written}/{expected} district-months, {active} active sales"
+            if receipt.get("complete") is True:
+                require(written == expected == 216 and type(active) is int and active > 0,
+                        f"Invalid Sejong/Daejeon archive receipt: {status}")
+                print(f"Verified Sejong/Daejeon archive: {status}", flush=True)
+                return
+        except HTTPError as error:
+            if error.code not in TRANSIENT_HTTP:
+                raise RuntimeError(f"{path}: HTTP {error.code}") from error
+            status = f"HTTP {error.code}"
+        except (URLError, TimeoutError) as error:
+            status = type(error).__name__
+        if last != status:
+            print(f"Waiting for Sejong/Daejeon archive: {status}", flush=True)
+            last = status
+        time.sleep(max(0, min(2, deadline - time.monotonic())))
+    raise RuntimeError(f"Sejong/Daejeon archive incomplete after 8 minutes: {last}")
 
 
 def frontend_entry(origin, page="/"):
@@ -478,6 +512,107 @@ def verify_official_school_zone_matches(rows, evidence):
             and len(reviewed_gracium["zones"]) == 2,
             "Existing reviewed Seoul school names must take precedence over bulk geometry")
     return published
+
+
+def verify_central_directory(search, map_directory, supplement):
+    base = Path(__file__).resolve().parents[1] / "src/housing/central"
+    counts = {"36110": 213, "30110": 89, "30140": 99, "30170": 168, "30200": 170, "30230": 60}
+    require({path.stem for path in base.glob("[0-9]*.json")} == counts.keys(),
+            "Unexpected Sejong/Daejeon district inventory")
+    stock = {}
+    for district, count in counts.items():
+        rows = json.loads((base / f"{district}.json").read_text(encoding="utf-8"))
+        require(len(rows) == count and stock.keys().isdisjoint(rows)
+                and all(re.fullmatch(r"A[0-9]{8}", key) and x["lawd"] == district for key, x in rows.items()),
+                f"Invalid or duplicate K-apt records for {district}")
+        stock.update(rows)
+    sites = json.loads((base / "sites.odbl.json").read_text(encoding="utf-8"))
+    sources = json.loads((base / "sources.json").read_text(encoding="utf-8"))
+    require(sites.keys() <= stock.keys() and len({tuple(x["coordinates"]) for x in stock.values()}) == 799,
+            "Unknown Sejong/Daejeon reference or duplicate map point")
+
+    sidecar = search["mapSearch"]
+    require(stock.keys().isdisjoint(row["id"] for row in search["directory"] + map_directory["directory"])
+            and stock.keys().isdisjoint(search["prices"]) and stock.keys().isdisjoint(search["fallbackPrices"]),
+            "Sejong/Daejeon leaked into the original Apt directory or prices")
+
+    def regional_rows(rows):
+        selected = [row for row in rows if "central" in row or row["id"] in stock
+                    or row.get("region") in ("세종특별자치시", "대전광역시")]
+        index = {row["id"]: row for row in selected}
+        require(len(selected) == len(stock) and index.keys() == stock.keys(),
+                "Missing, duplicate or unexpected Sejong/Daejeon map or search ID")
+        return index
+
+    mapped = regional_rows(supplement["directory"])
+    searchable = regional_rows(sidecar["directory"])
+    coverage = search["regionalCoverage"]
+    require(coverage["confirmed"] == coverage["expected"] == 3 * len(counts),
+            "Sejong/Daejeon search is missing a recent district-month")
+    recorded = set(sidecar["recordedSaleIds"]) & stock.keys()
+    priced = (sidecar["prices"].keys() | sidecar["fallbackPrices"].keys()) & stock.keys()
+    require(priced <= recorded and len(recorded) == sum(key in stock for key in sidecar["recordedSaleIds"]),
+            "Unrecorded prices or duplicate Sejong/Daejeon sales IDs")
+    for key in priced:
+        # Older sales outside the search area range only appear in recordedSaleIds.
+        sales = list(sidecar["prices"].get(key, []))
+        if key in sidecar["fallbackPrices"]:
+            sales.append(sidecar["fallbackPrices"][key])
+        require(sales and len(sales) == len({tuple(sale) for sale in sales})
+                and all(re.fullmatch(r"20\d\d-\d\d-\d\d", date) and type(area) in (int, float) and area > 0
+                        and type(price) is int and price > 0 and type(floor) is int
+                        for date, area, price, floor in sales),
+                f"Invalid or duplicated Sejong/Daejeon transaction for {key}")
+    for key, x in stock.items():
+        row = mapped[key]
+        sejong = x["lawd"] == "36110"
+        lat, lng = x["coordinates"]
+        require(36.15 < lat < 36.79 and 127.05 < lng < 127.66 and x["homes"] > 0
+                and all(row.get(field) == x[field] for field in (
+                    "name", "homes", "address", "roadAddress", "district", "dong", "coordinates", "approvalDate"))
+                and row.get("region") == ("세종특별자치시" if sejong else "대전광역시")
+                and row.get("marketOnly") is True and row.get("unifiedGrades") is True
+                and not ({"rows", "outline", "outlineSource", "outlineReference"} & row.keys())
+                and {k: v for k, v in row.items() if k != "mapReference"} == searchable[key],
+                f"Sejong/Daejeon identity or map/search mismatch for {key}")
+        site = sites.get(key)
+        require(row.get("mapReference") == ({"source": "osm_residential",
+                "reference": "https://www.openstreetmap.org/" + site[0], "polygons": [[site[2]]]} if site else None),
+                f"Unexpected Sejong/Daejeon map reference for {key}")
+        central, details = row["central"], row["details"]
+        homes, rented, tenure = x["homes"], x["rentalHomes"], x["tenure"]
+        require((tenure == "분양" and rented == 0) or (tenure == "임대" and rented == homes and key not in recorded)
+                or (tenure == "혼합" and (rented is None or 0 < rented < homes)),
+                f"Invalid tenure or recorded sale in a rental-only complex: {key}")
+        require(all(central.get(field) == x[field] for field in ("tenure", "blocks", "builder"))
+                and central.get("type") == x.get("housingType") and central.get("areas") == x.get("areas")
+                and details.get("rentalShare") == (100 * rented / homes if rented is not None else None)
+                and details.get("parkingPerHome") == x["parking"] / homes
+                and [details.get("floorAreaRatio"), details.get("coverageRatio")] == x["ratios"],
+                f"Missing or inconsistent Sejong/Daejeon housing details for {key}")
+        grades = row["grades"]
+        require(len(grades) == 6 and all(type(g.get("score")) is int and 0 <= g["score"] <= 10
+                and g.get("source") and not g.get("pending") for g in grades),
+                f"Incomplete Sejong/Daejeon hexagon evidence for {key}")
+        _, station, distance, _, school, metres = x["access"]
+        transit, terrain, education = grades[1], grades[4], grades[5]
+        require(transit["distanceBasis"] == education["distanceBasis"] == "center"
+                and transit["stationDistanceMetres"] == distance and station in transit["label"]
+                and transit["label"].startswith("BRT · ") == sejong
+                and transit["stationOfficialReference"] == sources["brt" if sejong else "metro"]
+                and education["schoolDistanceMetres"] == metres and school in education["label"]
+                and education["schoolDistanceReference"] == "nearby-school"
+                and education["source"] == sources["school"]["source"] and not education.get("schoolAssignment")
+                and "추정" in terrain["label"] and "copernicus-dem" in terrain["source"],
+                f"Wrong transport, school or terrain evidence for {key}")
+
+    for is_sejong, city, minimum in ((True, "Sejong", 80), (False, "Daejeon", 300)):
+        ids = {key for key, x in stock.items() if (x["lawd"] == "36110") == is_sejong}
+        sold = len(ids & recorded)
+        require(sold >= minimum, f"Only {sold} {city} complexes have confirmed sales, expected at least {minimum}")
+        require(ids & priced, f"No {city} sale rows available to Apt search")
+        print(f"Verified {len(ids)} {city} complexes, {sold} with sales, {len(ids & priced)} with search prices", flush=True)
+    return stock.keys()
 
 
 def verify_apt_hexagon_directory(search, map_directory, supplement):
@@ -1284,6 +1419,10 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
         print(f"Verified {len(supplemental_ids & map_by_id.keys())} supplemental map boundaries", flush=True)
     catalog_ref = json.loads(read(origin, "/api/apt/catalog-market-directory"))
     verify_apt_hexagon_directory(search, map_directory, catalog_ref)
+    central_ids = verify_central_directory(search, map_directory, catalog_ref)
+    # The existing pin audit below checks the exact Seoul/Gyeonggi inventory.
+    # Keep its scope unchanged after checking the full map/search union above.
+    catalog_ref = {"directory": [row for row in catalog_ref["directory"] if row["id"] not in central_ids]}
     catalog_ids = {row["id"] for row in catalog_ref["directory"]}
     require(len(catalog_ids) >= 114 and "catalog-d9ab675f3ab0ee2acce2c16f" in catalog_ids
             and "catalog-5d74e47161b6e725d8e9cf50" in catalog_ids
@@ -2078,6 +2217,7 @@ def deploy():
     require(len(candidate) <= 63, "Candidate revision name exceeds the Cloud Run limit")
     print(f"Production {previous}; candidate {candidate}", flush=True)
     url = create_candidate(service, previous, candidate)
+    wait_for_central_archive(url)
     entries = verify(url, verify_cdn=True)
     check_main()
     require(live_revision(describe()) == previous, "Production traffic changed during candidate verification")

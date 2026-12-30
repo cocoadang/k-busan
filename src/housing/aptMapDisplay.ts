@@ -3,7 +3,7 @@ import { aptOutlineLabelPoint, outlineAttribution, type AptOutline, type AptOutl
 // Reference layers are deliberately outside the complex outline contract.
 // Only the two map renderers consume them. They never define a site or a walk.
 export type AptMapReference = {
-  source: 'kras_parcel' | 'building_footprints';
+  source: 'kras_parcel' | 'building_footprints' | 'osm_residential';
   reference: string;
   polygons: AptOutline;
 };
@@ -25,6 +25,7 @@ export function aptMapLabelPoint(row?: AptMapDisplay, polygons = row?.outline, s
 
 export function aptMapAttribution(row?: AptMapDisplay, tileSource?: AptOutlineSource) {
   const layer = aptMapReference(row);
+  if (layer?.source === 'osm_residential') return { href: layer.reference, label: '주거지 참고선 · 단지 경계 미확인 © OpenStreetMap' };
   if (layer?.source === 'kras_parcel') {
     const authority = layer.reference.startsWith('https://kras.gg.go.kr/') ? '경기도' : '서울시';
     return { href: layer.reference, label: '필지 참고선 · 단지 전체 경계 미확인 · ' + authority + ' 일사편리' };

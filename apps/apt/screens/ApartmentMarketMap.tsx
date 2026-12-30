@@ -326,7 +326,15 @@ function MarketDetails({ complex, preferredArea, facts, catalogOnly, catalogMark
     {catalogOnly && complex.outline?.length === 0 && <p className="mt-1 text-xs text-slate-600">단지 경계 미확인</p>}
     {verifiedParcel?.[1] === null && <p className="mt-1 text-xs text-slate-600">새 지번의 단지 경계 미확인</p>}
     {!catalogOnly && !usablePoint(complex) && <p className="mt-1 text-xs text-slate-600">지도 위치 확인 중</p>}
-    {(!complex.marketOnly || mixed) && <ApartmentFacts complex={complex} />}
+    {complex.central && <p className="mt-1 text-xs text-slate-600">
+      {complex.central.type ?? '아파트'} · {complex.central.tenure}{complex.central.tenure==='혼합' && complex.details?.rentalShare == null && ' (임대 비율 미확인)'} · {complex.central.blocks}개 동 · {complex.central.builder}
+    </p>}
+    {(!complex.marketOnly || mixed || complex.central) && <ApartmentFacts complex={complex} />}
+    {complex.central?.areas?.length && <details className="mt-2 text-xs text-slate-600">
+      <summary className="cursor-pointer">전용면적별 세대수</summary>
+      <ul className="mt-1 grid grid-cols-2 gap-1 tabular-nums">{complex.central.areas.map(([area,homes],i)=>
+        <li key={i}>{area}㎡ · {homes.toLocaleString('ko-KR')}세대</li>)}</ul>
+    </details>}
     <LocationRadar grades={displayGrades} />
     {complex.marketOnly && readAptLocationScore(displayGrades[1]) === null && <AptMarketStationReference complex={complex} />}
     <CatalogJointSchoolNote notice={complex.catalogJointSchool2027} />
@@ -337,7 +345,7 @@ function MarketDetails({ complex, preferredArea, facts, catalogOnly, catalogMark
     {showAssignedSchool && <p className="mt-1 text-xs text-slate-600">배정 초등학교 {assignedSchool} · 거리 미확인</p>}
     {construction && <p className="mt-1 text-xs text-slate-600"><a className="underline" href={construction.reference}>{construction.label}</a> · 계획 기준</p>}
     {!hasAptReviewedConstruction(complex.id) && plannedMoveIn && !approvalDate && <p className="mt-1 text-xs text-slate-600"><a className="underline" href={plannedMoveIn[1]}>{plannedMoveIn[0]} 입주 예정</a> · 사용승인 전</p>}
-    {floorPlanNames.has(complex.name) && <RaemianSurFloorPlans name={complex.name}
+    {!complex.central && floorPlanNames.has(complex.name) && <RaemianSurFloorPlans name={complex.name}
       preferredArea={preferredArea === null ? undefined : String(Math.floor(preferredArea))} />}
     {rental ? null : catalogOnly && !catalogMarketAvailable ? <p className="mt-3 border-t pt-2 text-sm text-slate-600">{catalogMarketState === 'loading' ? '실거래를 확인하는 중입니다.' : catalogMarketState === 'unavailable' ? '실거래 목록을 불러오지 못했습니다.' : '연결된 실거래가 없습니다.'}</p> : <AptMarketPrices id={complex.id} preferredArea={preferredArea} marketOnly={complex.marketOnly} />}
   </article>;

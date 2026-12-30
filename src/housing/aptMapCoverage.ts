@@ -34,7 +34,7 @@ export function withAptMapCoverage<T extends { id: string; coordinates?: readonl
       (record.identity && (record.identity.homes !== row.homes || record.identity.name !== row.name)) ||
       row.coordinates?.[0] !== record.point[0] || row.coordinates[1] !== record.point[1]) return current;
   const { source, polygons, reference } = record;
-  if (source === 'kras_parcel' || source === 'building_footprints') {
+  if (source === 'kras_parcel' || source === 'building_footprints' || source === 'osm_residential') {
     return { ...row, mapReference: { source, polygons, reference } };
   }
   return { ...row, outline: polygons, outlineSource: source, outlineReference: reference, keepMapPoint: true };

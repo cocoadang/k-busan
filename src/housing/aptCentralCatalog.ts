@@ -1,0 +1,152 @@
+import east from './central/30110.json';
+import centre from './central/30140.json';
+import west from './central/30170.json';
+import yuseong from './central/30200.json';
+import daedeok from './central/30230.json';
+import sejong from './central/36110.json';
+import references from './central/sites.odbl.json';
+import sources from './central/sources.json';
+import { aptBrandNameGrade } from './aptBrandNameGrade';
+import { scoreAptLocation, type AptLocationGrade } from './aptLocationScores';
+import { aptCatalogTerrainGrade } from './aptCatalogTerrain';
+import type { AptMapReference } from './aptMapDisplay';
+import type { Sale } from './aptBudgetSales';
+
+type Entry = {
+  name: string; homes: number; lawd: string; district: string; dong: string; lots: string[];
+  address: string; roadAddress: string; approvalDate: string; builder: string;
+  tenure: '분양'|'임대'|'혼합'; rentalHomes: number|null; blocks: number; parking: number;
+  ratios: [number|null,number|null]; coordinates: [number,number]; pointSource: string;
+  housingType?: string; aliases?:string[]; areas?: [string,number][];
+  relief: [number,number,number]; access: [string,string,number,string,string,number];
+};
+export const centralDistricts = ['36110','30110','30140','30170','30200','30230'];
+export const centralStock: Readonly<Record<string,Entry>> = Object.assign({},east,centre,west,yuseong,daedeok,sejong) as unknown as Record<string,Entry>;
+const sites = references as unknown as Record<string,[string,string,[number,number][]]>;
+const reliefSource = 'https://registry.opendata.aws/copernicus-dem/';
+const credits = '© OpenStreetMap contributors · Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA. All rights reserved.';
+
+function grades(id:string, entry:Entry, year:number):AptLocationGrade[] {
+  const {name,approvalDate,homes,builder,access:[stop,station,distance,,school,metres],relief:[delta,count,buffer]}=entry;
+  const source=sources.kapt.url;
+  const age=year-Number(approvalDate.slice(0,4));
+  const brt=entry.lawd==='36110';
+  const terrain=aptCatalogTerrainGrade([delta,count],reliefSource);
+  if(!terrain || count<30)throw Error('APT_INVALID_CENTRAL_RELIEF');
+  const brand=aptBrandNameGrade(name,builder,id,approvalDate);
+  return scoreAptLocation([
+    {...brand,label:brand.label ?? '시공사 '+builder,source:brand.source || source},
+    {grade:1,distanceBasis:'center',stationDistanceMetres:distance,
+      label:(brt?'BRT · ':'')+station+' · 직선거리 '+Math.round(distance)+'m',
+      source:brt?sources.brt:'https://www.openstreetmap.org/node/'+stop,
+      stationOfficialReference:brt?sources.brt:sources.metro,
+      summary:brt?'단지 대표점에서 세종 BRT 운행 노선의 가까운 정차지까지 측정했습니다. 일반차로 정류장도 포함합니다.'
+        :'단지 대표점에서 대전 1호선 출입구까지 직선거리 추정입니다. 연결 통로를 포함할 수 있습니다. © OpenStreetMap contributors'},
+    {grade:1+[500,1000,1500,2000].filter(n=>homes>=n).length,label:homes.toLocaleString('ko-KR')+'세대',source},
+    {grade:5-[5,10,15,25].filter(n=>age>n).length,label:approvalDate+' 사용승인 · '+age+'년 경과',source},
+    {...terrain,label:'주변 고도차 '+delta+'m 추정',
+      summary:'단지 내부 경사 미측정. 대표점 60~210m에서 지도상 건물과 주변 '+buffer+'m를 제외한 '+count+'개 지점의 표면고도 90·10백분위 차이입니다. '+credits},
+    {grade:1,label:school+' · 직선거리 '+Math.round(metres)+'m',source:sources.school.source,
+      distanceBasis:'center',schoolDistanceMetres:metres,schoolDistanceReference:'nearby-school',
+      summary:'시내 인근 공립초와 단지 대표점 간 직선거리입니다. 실제 배정과 통학로는 미확인입니다.'},
+  ],homes,age);
+}
+
+function centralRow(id:string,x:Entry,year:number) {
+  const [floorAreaRatio,coverageRatio]=x.ratios;
+  const region=x.lawd==='36110'?'세종특별자치시':'대전광역시';
+  const rentalShare=x.rentalHomes===null?undefined:100*x.rentalHomes/x.homes;
+  return {id,name:x.name,homes:x.homes,address:x.address,roadAddress:x.roadAddress||undefined,
+    region,district:x.district,dong:x.dong,coordinates:x.coordinates,approvalDate:x.approvalDate,
+    marketOnly:true,unifiedGrades:true,grades:grades(id,x,year),
+    central:{tenure:x.tenure,blocks:x.blocks,builder:x.builder,type:x.housingType,areas:x.areas},
+    details:{rentalShare,parkingPerHome:x.parking>0?x.parking/x.homes:undefined,
+      floorAreaRatio:floorAreaRatio??undefined,coverageRatio:coverageRatio??undefined}};
+}
+let cached:{year:number;rows:ReturnType<typeof centralRow>[]} | undefined;
+export function centralDirectory(now=new Date()) {
+  const year=new Date(now.getTime()+32400000).getUTCFullYear();
+  if (cached?.year!==year) cached={year,rows:Object.entries(centralStock).map(([id,x])=>centralRow(id,x,year))};
+  return cached.rows;
+}
+export function centralMapDirectory() {
+  return centralDirectory().map(row=>{
+    const site=sites[row.id];
+    if(!site)return row;
+    const mapReference:AptMapReference={source:'osm_residential',reference:'https://www.openstreetmap.org/'+site[0],polygons:[[site[2]]]};
+    return {...row,mapReference};
+  });
+}
+
+const clean=(s:string)=>String(s??'').normalize('NFKC').toLowerCase().replace(/[^a-z0-9가-힣]/g,'').replace(/아파트$/,'');
+function lot(s:string) {
+  const m=/^\s*(산?)\s*(\d+)(?:-(\d+))?\s*$/.exec(s);
+  return m?m[1]+Number(m[2])+'-'+Number(m[3]||0):'';
+}
+function road(street:string,main:string,sub?:string) {
+  return street&&Number(main)>0?clean(street)+'/'+Number(main)+'-'+Number(sub||0):'';
+}
+function streetKeys(s:string) {
+  return s.split(',').flatMap(part=>{
+    const m=/(\S+(?:로|길))\s+(\d+)(?:-(\d+))?(?=\s|$)/.exec(part.trim());
+    return m?[road(m[1],m[2],m[3])]:[];
+  });
+}
+type Trade=Record<string,string>;
+const byNeighborhood=new Map<string,{id:string;x:Entry;roads:string[];names:string[];parcels:string[]}[]>();
+for(const [id,x] of Object.entries(centralStock)){
+  const key=x.lawd+'/'+clean(x.dong);
+  const bucket=byNeighborhood.get(key)??[];
+  bucket.push({id,x,roads:streetKeys(x.roadAddress),names:[x.name,...x.aliases??[]].map(clean),parcels:x.lots.map(lot)});
+  byNeighborhood.set(key,bucket);
+}
+
+// Match against the full address book, including rental records, before
+// excluding rentals. Shared sites require a unique named management unit.
+export function matchCentralTrade(lawd:string,r:Trade) {
+  if(r.sggCd?.trim() && r.sggCd.trim()!==lawd)return;
+  const rows=byNeighborhood.get(lawd+'/'+clean(r.umdNm))??[];
+  const parcel=lot(r.jibun), street=road(r.roadNm,r.roadNmBonbun,r.roadNmBubun),name=clean(r.aptNm);
+  if(!name)return;
+  const matches=rows.filter(c=>parcel&&c.parcels.includes(parcel));
+  const atRoad=rows.filter(c=>street&&c.roads.includes(street));
+  const candidates=matches.length?matches:atRoad;
+  const accepted=candidates.filter(c=>{
+    const named=c.names.includes(name);
+    const sameYear=Number(c.x.approvalDate.slice(0,4))===Number(r.buildYear);
+    if(atRoad.length&&!atRoad.includes(c))return false;
+    if(candidates.length>1)return named;
+    if(named)return true;
+    if(!matches.length)return sameYear && (c.names.some(n=>n.length>=4 && (n.includes(name)||name.includes(n))) && name.length>=4);
+    return sameYear && atRoad.length===1 && atRoad[0]===c &&
+      c.names.some(n=>n.length>=4 && name.length>=4 && (n.includes(name)||name.includes(n)) &&
+        (name.match(/\d+/g)??[]).join(',')===(n.match(/\d+/g)??[]).join(','));
+  });
+  if(accepted.length!==1 || accepted[0].x.tenure==='임대')return;
+  return accepted[0].id;
+}
+
+export function projectCentralSales(lawd:string,month:string,rows:Trade[]) {
+  const sales:Record<string,Sale[]>={},cancelled:Record<string,string[]>={};
+  const seen=new Set<string>();
+  let direct=0, cancelledCount=0,unlinked=0;
+  for(const r of rows) {
+    const id=matchCentralTrade(lawd,r);
+    if(!id){unlinked++;continue;}
+    if(r.dealingGbn?.trim()==='직거래'){direct++;continue;}
+    const date=String(r.dealYear)+'-'+String(r.dealMonth).padStart(2,'0')+'-'+String(r.dealDay).padStart(2,'0');
+    const value:Sale=[date,Number(r.excluUseAr),Number(String(r.dealAmount).replace(/,/g,'')),Number(r.floor)];
+    if(!/^20\d\d-\d\d-\d\d$/.test(date)||date.slice(0,7).replace('-','')!==month ||
+      !Number.isFinite(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date||
+      !Number.isFinite(value[1])||value[1]<=0||!Number.isSafeInteger(value[2])||value[2]<=0||
+      !String(r.floor??'').trim()||!Number.isSafeInteger(value[3]))throw Error('MOLIT_INVALID_TRADE');
+    const key=value.join('|');
+    if(r.cdealDay?.replace(/[-\s]/g,'')||r.cdealType?.trim()==='O'){
+      (cancelled[id]??=[]).push(key); cancelledCount++;continue;
+    }
+    if(!seen.has(id+key)){(sales[id]??=[]).push(value);seen.add(id+key);}
+  }
+  // A different contract may survive a cancellation with identical projected fields.
+  for(const [id,keys] of Object.entries(cancelled))cancelled[id]=keys.filter(k=>!seen.has(id+k));
+  return {sales,cancelled,unresolved:[] as string[],direct:{},audit:{fetched:rows.length,active:seen.size,direct,cancelled:cancelledCount,unlinked}};
+}

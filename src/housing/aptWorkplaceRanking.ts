@@ -27,7 +27,7 @@ export function straightLineKm(a: AptCoordinates, b: AptCoordinates) {
 
 export type AptTransitBoardings = { rail: number; bus: number };
 
-export type AptCommuteModel = { method: 'rail-graph-v1'; networkEdition: string };
+export type AptCommuteModel = { method: 'rail-graph-v1' | 'central-transit-v1'; networkEdition: string };
 type CommuteTime = {
   estimate?: AptCommuteModel;
   km?: number;
@@ -72,11 +72,7 @@ export function aptCommutePoints(route: CommuteTime | number | null) {
   return aptCommuteScore(route).points;
 }
 
-// Exact provider results require real entrance endpoints and consistent boardings.
-export function verifiedAptCommuteScore(route: CommuteTime | number | null) {
-  if (!route || typeof route === 'number' || route.source !== 'kakao' || route.centerFallback
-    || !Number.isFinite(route.minutes) || route.minutes < 0) return null;
-  if (route.mode === 'walk') return aptCommuteScore(route);
+function rideScore(route: CommuteTime) {
   const counts = route.boardings;
   if (!counts || !Number.isSafeInteger(counts.rail) || !Number.isSafeInteger(counts.bus)
     || counts.rail < 0 || counts.bus < 0) return null;
@@ -88,18 +84,35 @@ export function verifiedAptCommuteScore(route: CommuteTime | number | null) {
   return aptCommuteScore(route);
 }
 
+// Exact provider results require real entrance endpoints and consistent boardings.
+export function verifiedAptCommuteScore(route: CommuteTime | number | null) {
+  if (!route || typeof route === 'number' || route.source !== 'kakao' || route.centerFallback
+    || !Number.isFinite(route.minutes) || route.minutes < 0) return null;
+  return route.mode === 'walk' ? aptCommuteScore(route) : rideScore(route);
+}
+
 // An explicitly versioned, complete network model can fill a missing exact route.
 export function rankingAptCommuteScore(route: CommuteTime | number | null) {
   const verified = verifiedAptCommuteScore(route);
   if (verified) return verified;
   if (!route || typeof route === 'number' || route.source || route.centerFallback
-    || route.estimate?.method !== 'rail-graph-v1'
+    || (route.estimate?.method !== 'rail-graph-v1' && route.estimate?.method !== 'central-transit-v1')
     || !/^\d{4}-\d{2}-\d{2}$/.test(route.estimate.networkEdition)
     || !Number.isFinite(route.minutes) || route.minutes <= 0
     || !Number.isFinite(route.km) || route.km! <= 0) return null;
   const d = route.duration;
   if (!d || ![d.walking, d.rail, d.transfer, d.waiting].every(n => Number.isFinite(n) && n >= 0)
     || Math.abs(d.walking + d.rail + d.transfer + d.waiting - route.minutes) > 1e-6) return null;
+  if (route.estimate.method === 'central-transit-v1') {
+    if (route.railTransfers !== undefined) return null;
+    if (route.mode === 'walk') {
+      return route.boardings === undefined && route.transfers === undefined &&
+        d.walking > 0 && d.rail === 0 && d.waiting === 0 && d.transfer === 0 ? aptCommuteScore(route) : null;
+    }
+    if (d.rail <= 0 || d.waiting <= 0 || route.transfers === undefined ||
+        route.transfers > 2 || (route.transfers > 0) !== (d.transfer > 0)) return null;
+    return rideScore(route);
+  }
   if (route.mode === 'walk' && d.walking > 0 && d.rail === 0 && d.waiting === 0 && d.transfer === 0)
     return aptCommuteScore(route);
   if (route.mode !== 'rail' || d.rail <= 0 || d.waiting <= 0

@@ -1,3 +1,6 @@
+import { centralLivingPrices } from "./aptCentralTiers";
+import { centralDirectory, centralDistricts, centralStock } from './aptCentralCatalog';
+import { centralHistory, centralReceipt, saveCentralMonth, seedCentralArchive } from './aptCentralSales';
 import { aptRoadAddressFields } from './aptRoadAddressEvidence';
 import { withAptMapCoverage } from './aptMapCoverage';
 import { aptUnifiedCatalogDirectory, completeAptGrades } from './aptUnifiedCatalog';
@@ -54,7 +57,7 @@ import { scoreAptLocation, type AptLocationGrade } from './aptLocationScores';
 import { applyAptHexAccess, type AptHexAccess } from "./aptHexAccess";
 import { applyAptSchoolProximity } from './aptSchoolProximity';
 import hexAccess from "./aptHexAccess.20261209.json";
-import { aptLivingMinimumArea, aptLivingMinimumHouseholds, aptLivingRepresentativeSeparation, aptLivingRepresentativePriceRatio, aptLivingRepresentativeHouseholdRatio, aptLivingPriceMonths, aptLivingPriceRows, aptMetropolitanSaleWindowMonths, aptStationArchiveSeedAreas, aptRepresentativeMedian, aptLivingAssignment, aptLivingCenters, type AptSmallReferenceRow, type AptTierVerifiedRow, type AptTierComplex, type AptTierRepresentativeLocation } from './aptLivingPriceMap';
+import { aptLivingPriceRanks, aptLivingRepresentativeLimit, aptLivingMinimumArea, aptLivingMinimumHouseholds, aptLivingRepresentativeSeparation, aptLivingRepresentativePriceRatio, aptLivingRepresentativeHouseholdRatio, aptLivingPriceMonths, aptLivingPriceRows, aptMetropolitanSaleWindowMonths, aptStationArchiveSeedAreas, aptRepresentativeMedian, aptLivingAssignment, aptLivingCenters, type AptSmallReferenceRow, type AptTierVerifiedRow, type AptTierComplex, type AptTierRepresentativeLocation } from './aptLivingPriceMap';
 import smallReference from './aptSmallReference.json';
 import referencePeaks from './aptSmallReferencePeaks.json';
 import verifiedTierSupplement from './aptTierVerifiedSupplements.json';
@@ -393,6 +396,22 @@ export function projectSales(rows: Record<string, string>[], complexes: TradeCom
   return { sales, cancelled, direct, unresolved: [...unresolved] };
 }
 
+let centralSeed:Promise<void>|undefined;
+export function prepareCentralArchive() {
+  if(!process.env.K_REVISION || process.env.APT_CENTRAL_IMPORT!=='20261230' || centralSeed)return;
+  const secret = process.env.APT_MOLIT_API_KEY?.trim() || process.env.MOLIT_API_KEY?.trim() || process.env.DATA_GO_KR_API_KEY?.trim();
+  if(!secret)return;
+  const db=firestore();
+  centralSeed=seedCentralArchive(db,loadMonth,secret.includes('%')?decodeURIComponent(secret):secret,monthsInKorea(Date.now(),36))
+    .catch(()=>{console.warn('[apt] Central archive initialization incomplete');}).finally(async()=>{await db.terminate().catch(()=>{});});
+}
+export async function centralArchiveStatus() {
+  // Candidate verification can wait for the migration already started at boot.
+  if(centralSeed)await Promise.race([centralSeed,new Promise(resolve=>setTimeout(resolve,8000))]);
+  const db=firestore();
+  try{return await centralReceipt(db);}finally{await db.terminate().catch(()=>{});}
+}
+
 export async function refreshAptSales(db = firestore(), now = Date.now()) {
   const secret = process.env.APT_MOLIT_API_KEY?.trim() || process.env.MOLIT_API_KEY?.trim() || process.env.DATA_GO_KR_API_KEY?.trim();
   if (!secret) throw Error('MOLIT_KEY_UNAVAILABLE');
@@ -434,6 +453,13 @@ export async function refreshAptSales(db = firestore(), now = Date.now()) {
         const code = molitErrorCode(error);
         failures.push(lawd + '/' + month + '/' + (code === 'APT_REFRESH_FAILED' ? 'WRITE_FAILED' : code));
       }
+    }));
+  }
+  // Continue to refresh all newly covered districts via the authenticated job.
+  for(const district of centralDistricts){
+    await Promise.all(months.map(async month=>{
+      try{await saveCentralMonth(db,loadMonth,key,district,month);written++;}
+      catch(error){failures.push(district+'/'+month+'/'+molitErrorCode(error));}
     }));
   }
   return { written, failures };
@@ -830,14 +856,16 @@ export function createAptSearchHandler(): RequestHandler {
           const { buildingWalks: _walks, outlineJson: _outline, ...display } = aptPublicComplex(complex);
           return display;
         });
-        const confirmed = [...collected.values()].filter(report => recent.includes(report.month)).length;
+        const confirmed = [...collected.values()].filter(report => recent.includes(report.month) && districts.has(report.lawd)).length;
+        const centralMonths=[...collected.values()].filter(report=>recent.includes(report.month)&&centralDistricts.includes(report.lawd)).length;
         const latestContractDate = Object.values(prices).reduce((latest, rows) => rows.reduce((date, row) => row[0] > date ? row[0] : date, latest), '');
         const latestApiSyncAt = [...collected.values()].reduce((latest, report) => report.fetchedAt > latest ? report.fetchedAt : latest, '');
         return { source: 'APT_FIRESTORE', ...manifest, months, snapshotMonths: snapshotMonths.filter(month => months.includes(month)), confirmedDistrictMonths: confirmed,
           expectedDistrictMonths: districts.size * recent.length, latestContractDate, latestApiSyncAt,
+          regionalCoverage:{confirmed:centralMonths,expected:centralDistricts.length*recent.length},
           retainedMonths: months.filter(month => !recent.includes(month)), directory, prices, fallbackPrices, fallbackPriceEvidence,
           mapSearch: catalogAptSearchSidecar(new Set(directory.map(complex=>complex.id)), searchMonths,
-            new Date(now + 9*3_600_000).toISOString().slice(0,10), official, live.values(), aptUnifiedCatalogDirectory(new Date(now))) };
+            new Date(now + 9*3_600_000).toISOString().slice(0,10), official, live.values(), [...aptUnifiedCatalogDirectory(new Date(now)), ...centralDirectory(new Date(now))]) };
       })();
       cache = { key, until: Date.now() + 60_000, value };
       void value.catch(() => { if (cache?.value === value) cache = undefined; });
@@ -891,7 +919,7 @@ export function createAptLivingPriceHandler(makeDb = firestore): RequestHandler 
         const stationByKey = new Map(verifiedStations.map(review=>[aptStationTierSourceKey(review.id),review]));
         const stationRows = verifiedStations.flatMap(aptStationTierSaleRows);
         const districts = new Set(reference.filter(c=>!entirelyRental(c)).map(c=>c.lawd));
-        const batchRefs = months.flatMap(month=>[...districts].map(district=>store.collection(batches).doc(district+'_'+month)));
+        const batchRefs = months.flatMap(month=>[...districts,...centralDistricts].map(district=>store.collection(batches).doc(district+'_'+month)));
         const [csv, ...batchesRead] = await Promise.all([
           store.getAll(...months.map(month=>store.collection(marketMonths).doc(month)),{fieldMask:['salesJson','cancelledJson']}),
           ...Array.from({length:Math.ceil(batchRefs.length/100)},(_,i)=>store.getAll(...batchRefs.slice(i*100,i*100+100))),
@@ -1048,14 +1076,16 @@ export function createAptLivingPriceHandler(makeDb = firestore): RequestHandler 
           });
           return {...row, rankedComparisons, ...(unpricedRepresentatives ? {unpricedRepresentatives} : {}), anchor: aptRepresentativeMedian(rankedComparisons) ?? row.anchor};
         });
-        const full = {...info,
+        const {centralRows,centralTiers}=centralLivingPrices(live.values(),{minimumArea:aptLivingMinimumArea,
+          minimumHouseholds:aptLivingMinimumHouseholds,limit:aptLivingRepresentativeLimit,ranks:aptLivingPriceRanks,median:aptRepresentativeMedian});
+        const full = {...info,centralRows,
           smallReferenceAsOf:smallReference.asOf,
           seoulRightsSnapshot:verifiedTierSupplement.seoulRightsSnapshot,
           gyeonggiRightsSnapshot:verifiedTierSupplement.gyeonggiRightsSnapshot,
           metropolitanArchiveSources:metropolitanArchive.sources,
           officialSeoulDealingThrough:verifiedTierSales.end,
           ...livingPrices, rows};
-        return { full, recommendation: {...info, tiers: recommendationTiers} };
+        return { full, recommendation: {...info, centralTiers, tiers: recommendationTiers} };
       })();
       cache = {key,expiresAt:now+30*60_000,value};
       void value.catch(()=>{if(cache?.value===value)cache=undefined;});
@@ -1184,6 +1214,16 @@ export function createAptMarketHistoryHandler(makeDb = firestore): RequestHandle
   return async (req, res) => {
     const suppliedId = typeof req.query.complex === 'string' ? req.query.complex : '';
     const id = mixedTenureOwnershipId(suppliedId) ?? suppliedId;
+    if(Object.hasOwn(centralStock,id)) {
+      const db=makeDb();
+      try {
+        const data=await centralHistory(db,id,monthsInKorea(Date.now(),36));
+        res.setHeader('Cache-Control','public, max-age=60, s-maxage=300');
+        res.json(data);
+      }catch{res.status(503).json({error:'APT_MARKET_HISTORY_UNAVAILABLE'});}
+      finally{await db.terminate().catch(()=>{});}
+      return;
+    }
     const catalog = aptCatalogMarketHistory(id);
     if (catalog) {
       res.setHeader('Cache-Control','public, max-age=120, s-maxage=300');

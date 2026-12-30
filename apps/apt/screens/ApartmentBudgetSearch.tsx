@@ -19,9 +19,9 @@ import { mixedTenureHouseholds, usesMixedTenureResidentialRegister } from '../..
 import { aptDisplayName } from '../../../src/housing/aptComplexNames';
 
 type Grades = AptLocationGrade[];
-export type Complex = AptMapDisplay & { catalogTile?: boolean; unifiedGrades?: boolean; originalAddress?: string; catalogJointSchool2027?: AptCatalogJointSchool2027; schoolEnrollment2027?: AptSchoolEnrollmentNotice; reviewedSchoolAssignment?: AptReviewedSchoolAssignment; marketOnly?: boolean; id: string; name: string; dong: string; district: string; region: string; livingArea?: string; homes: number; address: string; roadAddress?: string; roadAddressSource?: string; roadAddressBasis?: 'verified-building'; approvalDate?: string | null; coordinates?: [number, number]; routeEntrances?: [number, number][]; unitTypes?: AptUnitType[]; details?: CardDetails; grades: Grades };
+export type Complex = AptMapDisplay & { central?: {tenure:string;blocks:number;builder:string;type?:string;areas?:[string,number][]}; catalogTile?: boolean; unifiedGrades?: boolean; originalAddress?: string; catalogJointSchool2027?: AptCatalogJointSchool2027; schoolEnrollment2027?: AptSchoolEnrollmentNotice; reviewedSchoolAssignment?: AptReviewedSchoolAssignment; marketOnly?: boolean; id: string; name: string; dong: string; district: string; region: string; livingArea?: string; homes: number; address: string; roadAddress?: string; roadAddressSource?: string; roadAddressBasis?: 'verified-building'; approvalDate?: string | null; coordinates?: [number, number]; routeEntrances?: [number, number][]; unitTypes?: AptUnitType[]; details?: CardDetails; grades: Grades };
 export type SearchFeed = AptSearchFeed<Complex> & { revision?: string; mapSearch?: AptMapSearchFeed<Complex> };
-type TierFeed = { revision: string; tiers: AptRecommendationTiers };
+type TierFeed = { revision: string; centralTiers?: AptRecommendationTiers; tiers: AptRecommendationTiers };
 const pageSize = 24;
 const commuteMode = { rail: '지하철', walk: '도보', bus: '버스', mixed: '지하철·버스' };
 const formatScore = (points: number) => points.toLocaleString('ko-KR', { maximumFractionDigits: 1 });
@@ -179,7 +179,8 @@ export function LocationRadar({ grades, compact = false, rankingAxes }: { grades
   const stationPending = grades[1]?.pending;
   const stationReview = stationPending?.startsWith('경로 재확인 필요') ? stationPending : undefined;
   const measured = scores.map((score, index) => score === null || (index === 1 && stationReview) ? null : point(index, score));
-  const axisName = (index: number) => locationGradeAxes[index][1];
+  const brt = grades[1]?.label?.startsWith('BRT ·');
+  const axisName = (index: number) => index === 1 && brt ? 'BRT 접근성' : locationGradeAxes[index][1];
   const axisValue = (index: number) => index === 1 && stationReview ? '—' : scores[index] ?? '—';
   const scoreLabel = compact ? scores.flatMap((_, i) => {
     const value = axisValue(i);
@@ -201,7 +202,7 @@ export function LocationRadar({ grades, compact = false, rankingAxes }: { grades
           return <g key={locationGradeAxes[index][0]}>
             <text x={x} y={y} dominantBaseline="middle" textAnchor="middle" fontSize={compact ? 12 : 10}
               fontWeight={compact ? 600 : undefined} fill="currentColor">
-              {locationGradeAxes[index][0]}{compact ? ` ${axisValue(index)}` : ''}
+              {index === 1 && brt ? 'BRT' : locationGradeAxes[index][0]}{compact ? ` ${axisValue(index)}` : ''}
             </text>
             {p && next && <line x1={p[0]} y1={p[1]} x2={next[0]} y2={next[1]} stroke="currentColor" strokeWidth="2" />}
             {p && <circle cx={p[0]} cy={p[1]} r="3" fill="currentColor" />}
@@ -215,7 +216,7 @@ export function LocationRadar({ grades, compact = false, rankingAxes }: { grades
           return (
             <div key={locationGradeAxes[index][0]} className="flex items-baseline justify-between gap-x-2">
               <dt className="font-semibold">
-                {locationGradeAxes[index][1]}
+                {axisName(index)}
               </dt>
               {review
                 ? <dd className="min-w-0 text-right text-amber-800">경로 재확인 필요</dd>
@@ -235,7 +236,7 @@ export function LocationScoreEvidence({grades}:{grades:Grades}) {
     <dl className="mt-2 grid gap-2 rounded-lg bg-slate-50 p-3 leading-relaxed">
       {grades.map(({label,summary,source},index)=>{
         if (!label && !summary) return null;
-        const axis=locationGradeAxes[index][1];
+        const axis=index===1 && label?.startsWith('BRT ·') ? 'BRT 접근성' : locationGradeAxes[index][1];
         return <div key={axis} className="grid grid-cols-[4rem_1fr] gap-1">
           <dt className="font-semibold text-slate-800">{axis} 기준</dt>
           <dd className="min-w-0 break-words">{label}
@@ -270,7 +271,7 @@ export function ApartmentSearchResultCard({ match, workplaces, rank }: {
   const showRoutes = commutes.some(Boolean);
   const showRadar = locationComparison.some(Boolean);
   const components = [
-    ['급지', points.tier, tier ? tier.name + ' · ' + tier.rank.toFixed(1) + '급지 · 59㎡ 환산가격으로 배점' : '확인된 생활권 급지 없음'],
+    [complex.central ? '시내 급지' : '급지', points.tier, tier ? tier.name + ' · ' + tier.rank.toFixed(1) + '급지 · 59㎡ 환산가격으로 배점' : '확인된 생활권 급지 없음'],
     ['가격', points.price, priceUsesResultMaximum ? '단지 매매가 ÷ 검색 결과의 최고 매매가 × 30점' : '단지 매매가 ÷ 입력한 최대 매매가 × 30점'],
     ...(workplaces.length ? [['통근', points.commute, '모든 후보에 실측 또는 자료 기반 추정 경로가 있는 직장만 반영합니다.'] as const] : []),
     ['육각형', points.location, '모든 검색 결과에 공통으로 확인된 항목만 비교합니다.'],
@@ -284,6 +285,7 @@ export function ApartmentSearchResultCard({ match, workplaces, rank }: {
           <a className="min-w-0 break-keep py-0.5 text-blue-800 [overflow-wrap:anywhere] hover:underline" href={`/?view=map&complex=${encodeURIComponent(complex.id)}&area=${area}`}>{name}</a>
         </h3>
         <p className="mt-0.5 text-xs tabular-nums text-slate-600">
+          {complex.central && <>{complex.region.slice(0,2)} {complex.dong} · </>}
           {complex.homes.toLocaleString('ko-KR')}세대{completion && ' · ' + completion}
         </p>
       </div>
@@ -310,7 +312,9 @@ export function ApartmentSearchResultCard({ match, workplaces, rank }: {
             </dt>
             <dd className="flex flex-wrap items-baseline gap-x-1.5">
               <span className="whitespace-nowrap font-semibold tabular-nums text-blue-800">{`약 ${Math.round(trip.minutes)}분`}</span>
-              {!(trip.mode === 'rail' && estimated) &&
+              {trip.estimate?.method === 'central-transit-v1' && trip.mode !== 'walk'
+                ? <span className="text-slate-600">{trip.mode==='mixed' ? 'BRT·지하철' : trip.mode==='bus' ? 'BRT' : '대전 1호선'} · 추정</span>
+                : !(trip.mode === 'rail' && estimated) &&
                 <span className="text-slate-600">{commuteMode[trip.mode]}{estimated ? ' · 추정' : ''}</span>}
             </dd>
           </div>;
@@ -446,6 +450,7 @@ export default function ApartmentBudgetSearch() {
         if (!response.ok) throw Error('APT_TIER_UNAVAILABLE');
         const payload = await response.json() as TierFeed;
         if (typeof payload.revision !== 'string' || !payload.tiers || typeof payload.tiers !== 'object' || Array.isArray(payload.tiers)) throw Error('APT_TIER_INVALID');
+        if (payload.centralTiers) payload.tiers = {...payload.tiers, ...payload.centralTiers};
         ranked = payload;
         setTierFeed(payload);
         setTierCheckedAt(Date.now());

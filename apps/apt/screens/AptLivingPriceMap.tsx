@@ -7,9 +7,10 @@ import {
   aptLivingPriceColor, aptLivingPriceText, aptLivingRankText, type AptLivingPriceResult,
 } from '../../../src/housing/aptLivingPriceMap';
 
-type PriceFeed = Omit<AptLivingPriceResult, 'rows'> & { rows: Row[] };
+type PriceFeed = Omit<AptLivingPriceResult, 'rows'> & { rows: Row[]; centralRows?: Row[] };
 type BaseRow = AptLivingPriceResult['rows'][number];
 type Row = Omit<BaseRow, 'rankedComparisons'> & {
+  withinCity?: boolean;
   rankedComparisons: Array<BaseRow['rankedComparisons'][number] & {
     mapPointUrl?:string;
     outline?: AptOutline;
@@ -182,7 +183,7 @@ function PriceMap({ rows, selection, onSelect, onFocus, onMapClick }: { rows: Ro
           button.addEventListener('blur',()=>{pin.keyboard=false; emphasize(pin);});
           button.addEventListener('click',()=>press(pin));
           if (item.outline?.length) drawOutline(item.outline,item,pin,true);
-          else void loadAptComplexOutline(item.name,item.coordinates,signal)
+          else if (!row.withinCity) void loadAptComplexOutline(item.name,item.coordinates,signal)
             .then(polygons=>{
               if (signal.aborted) return;
               drawOutline(polygons,item,pin,false);
@@ -373,7 +374,7 @@ export default function AptLivingPriceMap() {
       if (!response.ok) throw Error('LIVING_PRICE_UNAVAILABLE');
       const data: PriceFeed = await response.json();
       if (!Array.isArray(data.rows) || !Array.isArray(data.months) || !data.rows.length) throw Error('INVALID_LIVING_PRICES');
-      if (!stop.signal.aborted) setFeed({...data,rows:data.rows.filter(row=>row.rankedComparisons.length > 0)});
+      if (!stop.signal.aborted) setFeed({...data,rows:[...data.rows,...data.centralRows ?? []].filter(row=>row.rankedComparisons.length > 0)});
     }).catch(()=>{if (!stop.signal.aborted) setError(true);});
     return ()=>stop.abort();
   },[attempt]);
@@ -408,6 +409,7 @@ export default function AptLivingPriceMap() {
       <aside id="apt-tier-sidebar" ref={sidebar} aria-label="생활권 패널" tabIndex={0} className={`row-start-2 z-20 max-h-[min(76svh,calc(100dvh-var(--main-nav-space)-4rem))] min-h-0 min-w-0 touch-pan-y flex-col overflow-y-auto overscroll-contain rounded-t-2xl border border-slate-200 bg-white p-2.5 pb-3 shadow-md lg:absolute lg:inset-y-3 lg:left-3 lg:right-auto lg:flex lg:max-h-none lg:w-[min(24rem,36vw)] lg:space-y-2 lg:overflow-hidden lg:rounded-xl lg:p-3 ${mobileSearch || detail ? 'flex' : 'hidden'}`}>
         {detail && <section ref={detailPanel} aria-label={detail.name + " 생활권 상세"} className={`relative shrink-0 rounded-lg bg-slate-50 pb-2 pt-2 lg:block lg:max-h-[52dvh] lg:overflow-y-auto lg:overscroll-contain lg:[scrollbar-gutter:stable] ${mobileSearch ? 'hidden' : 'block'}`}>
           <button type="button" onClick={dismissDetail} aria-label="급지 상세 닫기" className="absolute left-1 top-1.5 grid size-10 place-items-center rounded-full text-slate-700 lg:hidden"><X aria-hidden="true" className="size-5"/></button>
+          {detail.withinCity && <p className="mb-1 ps-11 text-xs text-slate-600 lg:ps-2">{detail.name} · 시내 상대 급지 · 최근 12개월 매매 · 400세대 이상 최대 5단지</p>}
           <AptTierRepresentativeList rows={detail.rankedComparisons} price={detail.price} active={focused?.area===detail.name ? focused.index : undefined}/>
           {detail.fallbackPriceWindow && <p className="mt-2 pe-2 ps-11 text-xs text-slate-600 lg:ps-2">{displayMonth(detail.fallbackPriceWindow.start)}{detail.fallbackPriceWindow.start!==detail.fallbackPriceWindow.end ? `~${displayMonth(detail.fallbackPriceWindow.end)}` : ''} 매매 실거래 기준</p>}
         </section>}
@@ -418,7 +420,7 @@ export default function AptLivingPriceMap() {
             const band=aptLivingPriceColor(row.score);
             return <li key={row.name}><button type="button" aria-pressed={selected===row.name} onClick={()=>select(row.name,true)} className="grid w-full grid-cols-[minmax(0,1fr)_auto_5.25rem] items-center gap-2 rounded-md py-1.5 ps-2 pe-[9px] text-left text-sm hover:bg-slate-50 aria-pressed:bg-blue-50">
               <span className="min-w-0">
-                <strong className="block truncate">{row.name}{row.reviewedTargets?.length ? " · 용산역" : ""}<small className="ml-1 font-normal text-slate-500">{row.district}</small></strong>
+                <strong className="block truncate">{row.name}{row.reviewedTargets?.length ? " · 용산역" : ""}<small className="ml-1 font-normal text-slate-500">{row.withinCity ? '시내 기준' : row.district}</small></strong>
               </span>
               <span className="shrink-0 self-center whitespace-nowrap rounded border px-1.5 py-1 text-xs font-semibold tabular-nums" style={{color:band.fg,backgroundColor:band.bg,borderColor:band.stroke}}>{aptLivingRankText(row.score)}</span>
               {typeof row.price === "number" ? <strong className={tierPriceClass} data-tier-price="zone"><span className="sr-only">59㎡ 환산 </span>{aptLivingPriceText(row.price)}</strong> : <span/>}

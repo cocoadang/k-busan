@@ -1,21 +1,28 @@
+import { centralMapDirectory } from '../housing/aptCentralCatalog';
 import { aptUnifiedCatalogDirectory } from '../housing/aptUnifiedCatalog';
 import { withAptMapCoverage } from '../housing/aptMapCoverage';
 import type { Express } from 'express';
 import { createAptWorkplaceHandler } from '../housing/aptWorkplaceLookup.ts';
 import { createAptKakaoCommuteHandler } from '../housing/aptKakaoCommute.ts';
 import { aptMapConfigHandler } from '../housing/aptMapConfig.ts';
-import { createAptDirectoryHandler, collectAptSalesForOperation, refreshAptSalesIfDue, createAptSearchHandler, createAptLivingPriceHandler, createAptTradeHistoryHandler, createAptTransitNetworkHandler, createAptMarketHistoryHandler, createAptRecentMarketPeaksHandler } from '../housing/aptIndependentSearch.ts';
+import { prepareCentralArchive, centralArchiveStatus, createAptDirectoryHandler, collectAptSalesForOperation, refreshAptSalesIfDue, createAptSearchHandler, createAptLivingPriceHandler, createAptTradeHistoryHandler, createAptTransitNetworkHandler, createAptMarketHistoryHandler, createAptRecentMarketPeaksHandler } from '../housing/aptIndependentSearch.ts';
 import { refreshApartmentFloorPlans, readApartmentFloorPlans } from '../housing/apartmentFloorPlanStore.ts';
 
 export function registerApartmentRoutes(app: Express) {
+  prepareCentralArchive();
   let aptCollection: ReturnType<typeof collectAptSalesForOperation> | undefined;
 
   app.get('/api/apt/search', createAptSearchHandler());
   app.get('/api/apt/living-prices', createAptLivingPriceHandler());
   app.get('/api/apt/directory', createAptDirectoryHandler());
-  app.get('/api/apt/catalog-market-directory', (_req,res) => {
+  app.get('/api/apt/catalog-market-directory', async (req,res) => {
+    if(req.query.view==='central-receipt'){
+      res.setHeader('Cache-Control','no-store');
+      try {res.json(await centralArchiveStatus());}catch{res.status(503).json({error:'APT_COVERAGE_UNAVAILABLE'});}
+      return;
+    }
     res.setHeader('Cache-Control','public, max-age=120, s-maxage=300');
-    res.json({directory:aptUnifiedCatalogDirectory().map(withAptMapCoverage)});
+    res.json({directory:[...aptUnifiedCatalogDirectory().map(withAptMapCoverage),...centralMapDirectory()]});
   });
   app.get('/api/apt/map-config', aptMapConfigHandler);
   app.post('/api/jobs/apt-trades', async (_req, res) => {

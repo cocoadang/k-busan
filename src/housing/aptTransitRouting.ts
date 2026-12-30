@@ -1,3 +1,4 @@
+import { aptCentralCommutePlanner, isCentralTransitPoint } from './aptCentralTransit';
 import { compareAptCommutes, straightLineKm, type AptCoordinates, type AptTransitBoardings, type AptCommuteModel } from './aptWorkplaceRanking';
 
 export type AptTransitNetwork = {
@@ -32,6 +33,10 @@ const walkMinutes = (km: number) => km * 60 / footSpeedKmh;
 
 export function aptCommutePlanner(network: AptTransitNetwork, offices: AptCoordinates[]) {
   const { stations, edges } = network;
+  // Do not stitch a long-distance transfer between these independent networks.
+  // A mixed-office query keeps the original order and one planner per network.
+  const central = offices.some(isCentralTransitPoint) ? aptCentralCommutePlanner(offices) : null;
+  if (central && offices.every(isCentralTransitPoint) && !stations.some(isCentralTransitPoint)) return central;
   const estimate = network.lines.length && /^\d{4}-\d{2}-\d{2}$/.test(network.updatedOn)
     ? { method: 'rail-graph-v1' as const, networkEdition: network.updatedOn } : undefined;
   const incoming: Connection[][] = stations.map(() => []);
@@ -89,8 +94,10 @@ export function aptCommutePlanner(network: AptTransitNetwork, offices: AptCoordi
   });
 
   return (origin: AptCoordinates): (AptCommute | null)[] => {
+    const local = central && isCentralTransitPoint(origin) ? central(origin) : null;
     const candidates = closeStations(origin);
     return offices.map((office, index) => {
+      if (local?.[index]) return local[index];
       const walkKm = straightLineKm(office, origin) * walkingPenalty;
       let best: AptCommute | null = walkKm <= 2 ? { km: walkKm, minutes: walkMinutes(walkKm), mode: 'walk', estimate,
         duration: { walking: walkMinutes(walkKm), rail: 0, transfer: 0, waiting: 0 } } : null;

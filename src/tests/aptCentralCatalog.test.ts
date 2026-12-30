@@ -164,3 +164,39 @@ test('private transactions and historic comparables cannot become brokered price
   assert.equal((await h('A30212012')).reference,undefined);
   assert.equal((await h('A10024397')).reference,undefined);
 });
+
+test('a supplier error preserves checked district-months but never fills a missing or corrupt month',async()=>{
+  const months=Array.from({length:36},(_,i)=>String(2024+Math.floor(i/12))+String(1+i%12).padStart(2,'0'));
+  const opts={version:'sejong-daejeon-20261230-v2',salesJson:'{}',directCountsJson:'{}',
+    audit:{active:0,fetched:1,direct:0,cancelled:0,unlinked:1}};
+  const saved=new Map<string,any>();
+  const snap=(id:string)=>({id,exists:saved.has(id),get:(k:string)=>saved.get(id)?.[k],data:()=>saved.get(id)});
+  const doc=(id:string)=>({id,get:async()=>snap(id)});
+  const db={doc,collection:()=>({doc}),getAll:async(...refs:any[])=>refs.filter(x=>x.id).map(x=>snap(x.id)),
+    runTransaction:async(fn:any)=>fn({get:(ref:any)=>ref.get(),set:(r:any,v:unknown)=>saved.set(r.id,v)})} as unknown as Firestore;
+  for(const lawd of ['30110','30140','30170','30200','30230','36110'])for(const month of months)
+    saved.set(lawd+'_'+month,{...opts,lawd,month});
+  const salesJson=JSON.stringify({A30212012:[['2026-01-01',59,30000,8]]});
+  saved.set('30170_202601',{...opts,lawd:'30170',month:'202601',salesJson, audit:{...opts.audit,unlinked:0,active:1}});
+  saved.set('36110_202605',{...opts,lawd:'36110',month:'202605',directCountsJson:'{"A10022653":1}', audit:{...opts.audit,unlinked:0,direct:1}});
+  const download=async()=>{throw Error('MOLIT_HTTP_429')};
+  const current=saved.get('36110_202601');
+  saved.delete('36110_202601');
+  await seedCentralArchive(db,download,'test',months);
+  assert.equal((await centralReceipt(db)).complete,false);
+  assert.equal((await centralReceipt(db)).written,215);
+  saved.set('36110_202601',{...current,salesJson});
+  await seedCentralArchive(db,download,'test',months);
+  assert.equal((await centralReceipt(db)).complete,false);
+  saved.set('36110_202601',current);
+  await seedCentralArchive(db,download,'test',months);
+  const r=await centralReceipt(db);
+  assert.equal(r.complete,true);
+  assert.equal(r.active,1);
+  assert.equal(r.reused,216);
+  assert.equal(r.refreshIssue,'MOLIT_HTTP_429');
+  assert.equal((await centralHistory(db,'A10022653',months)).reference?.examples[0][0],'2026-05-20');
+  assert.equal((await centralHistory(db,'A10022653',months)).rows.length,0);
+  saved.set('36110_202605',{...opts,lawd:'36110',month:'202605'});
+  assert.equal((await centralHistory(db,'A10022653',months)).reference,undefined);
+});

@@ -117,5 +117,122 @@
         "전세"
       ]
     ]
+  },
+  "A10022653": {
+    "label": "아파트 직거래",
+    "source": "https://apt.flmmcc.com/detail/apt_deal/11184165",
+    "crossCheck": "https://apt.infomoa.co.kr/apt/361107a68386/",
+    "asOf": "2026-12-30",
+    "examples": [
+      [
+        "2026-05-20",
+        43.0066,
+        34000,
+        5,
+        "직거래"
+      ]
+    ]
+  },
+  "A10020062": {
+    "label": "아파트 직거래",
+    "source": "https://apt.flmmcc.com/detail/apt_deal/11424297",
+    "crossCheck": "https://nsise.kr/detail/apt/30170-1520?trade=buy",
+    "asOf": "2026-12-30",
+    "examples": [
+      [
+        "2026-01-30",
+        84.972,
+        58580,
+        28,
+        "직거래"
+      ]
+    ]
+  },
+  "A10021028": {
+    "label": "아파트 직거래",
+    "source": "https://www.aptdamoa.com/real-price/23218/contents.html",
+    "crossCheck": "https://dapt.kr/%EC%95%84%ED%8C%8C%ED%8A%B8/%EB%8C%80%EC%A0%84%EA%B4%91%EC%97%AD%EC%8B%9C/%EC%A4%91%EA%B5%AC/%EC%9C%A0%EC%B2%9C%EB%8F%99/%EC%84%9C%EB%8C%80%EC%A0%84%ED%95%9C%EA%B5%AD%EC%95%84%EB%8D%B8%EB%A6%AC%EC%9B%80/DeA255",
+    "asOf": "2026-12-30",
+    "examples": [
+      [
+        "2026-01-06",
+        84.2473,
+        40940,
+        16,
+        "직거래"
+      ],
+      [
+        "2025-09-24",
+        84.1347,
+        41130,
+        7,
+        "직거래"
+      ],
+      [
+        "2025-09-16",
+        84.5745,
+        50200,
+        25,
+        "직거래"
+      ]
+    ]
+  },
+  "A10020932": {
+    "label": "아파트 직거래",
+    "source": "https://korea-rich.com/apt/30200-736/",
+    "crossCheck": "https://aptchu.com/apt/30200-736",
+    "asOf": "2026-12-30",
+    "examples": [
+      [
+        "2024-09-05",
+        22.0692,
+        12220,
+        6,
+        "직거래"
+      ],
+      [
+        "2024-09-05",
+        25.4972,
+        13990,
+        4,
+        "직거래"
+      ],
+      [
+        "2024-09-05",
+        25.4972,
+        13550,
+        2,
+        "직거래"
+      ]
+    ]
+  },
+  "A10021478": {
+    "label": "아파트 직거래",
+    "source": "https://www.aptdamoa.com/real-price/23768/contents.html",
+    "crossCheck": "https://aptchu.com/apt/30200-69",
+    "asOf": "2026-12-30",
+    "examples": [
+      [
+        "2026-01-08",
+        31.2,
+        25300,
+        10,
+        "직거래"
+      ],
+      [
+        "2025-08-27",
+        43.2,
+        29800,
+        7,
+        "직거래"
+      ],
+      [
+        "2024-11-30",
+        31.2,
+        20000,
+        6,
+        "직거래"
+      ]
+    ]
   }
 }

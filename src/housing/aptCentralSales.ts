@@ -1,3 +1,4 @@
+import { molitErrorCode } from './molitTransport';
 import additionalReferences from './central/marketReferences.json';
 import type { Firestore } from '@google-cloud/firestore';
 import { centralDistricts, centralStock, projectCentralSales } from './aptCentralCatalog';
@@ -5,9 +6,9 @@ import type { Sale } from './aptBudgetSales';
 
 type Download=(key:string,district:string,month:string)=>Promise<Record<string,string>[]>;
 const collection='apt_sales_district_month_v1';
-const version='sejong-daejeon-20261230-v3';
+const version='sejong-daejeon-20261230-v4';
 const path='apt_search_v1/'+version;
-type Receipt={written:number;expected:number;active:number;unlinked:number;cancelled:number;direct:number;through:string;complete:boolean};
+type Receipt={reused:number;refreshIssue?:string;written:number;expected:number;active:number;unlinked:number;cancelled:number;direct:number;through:string;complete:boolean};
 
 export async function saveCentralMonth(db:Firestore, download:Download,key:string,district:string,month:string) {
   if(!centralDistricts.includes(district))throw Error('APT_UNEXPECTED_DISTRICT');
@@ -28,6 +29,40 @@ export async function saveCentralMonth(db:Firestore, download:Download,key:strin
   return audit;
 }
 
+type StoredMonth={get:(field:string)=>any;id:string};
+const priorVersions=['sejong-daejeon-20261230-v2','sejong-daejeon-20261230-v3'];
+// Recount the saved contracts themselves. A receipt alone, missing month,
+// incorrect ID, rental sale or invalid aggregate cannot pass this check.
+function checkedArchive(row:StoredMonth) {
+  const audit=row.get('audit') as ReturnType<typeof projectCentralSales>['audit'];
+  const district=row.get('lawd'), month=row.get('month');
+  if(!audit || !centralDistricts.includes(district) || !/^20[0-9]{4}$/.test(month) || row.id!==district+'_'+month ||
+    ![audit.fetched,audit.active,audit.cancelled,audit.direct,audit.unlinked].every(n=>Number.isSafeInteger(n)&&n>=0) ||
+    audit.fetched<audit.active+audit.cancelled+audit.direct+audit.unlinked)return;
+  if(row.get('version')!==version && !priorVersions.includes(row.get('version')))return;
+  try {
+    const sales:Record<string,Sale[]>=JSON.parse(row.get('salesJson'));
+    let total=0;
+    for(const [id,list]of Object.entries(sales)){
+      if(!Object.hasOwn(centralStock,id)||centralStock[id].lawd!==district||centralStock[id].tenure==='임대'
+        ||!Array.isArray(list)||new Set(list.map(r=>r.join('|'))).size!==list.length)return;
+      for(const [date,area,amount,floor]of list){
+        if(date.slice(0,7).replace('-','')!==month||new Date(date).toISOString().slice(0,10)!==date||
+           !Number.isFinite(area)||area<=0||!Number.isSafeInteger(amount)||amount<=0||!Number.isSafeInteger(floor))return;
+        total++;
+      }
+    }
+    const counts:Record<string,number>=JSON.parse(row.get('directCountsJson'));
+    if(total!==audit.active||Object.values(counts).reduce((n,v)=>n+v,0)!==audit.direct)return;
+    // Only changed parcel aliases or months with private-only examples need
+    // another supplier read. A later scheduled refresh also writes these fields.
+    const refresh=row.get('version')===priorVersions[0] &&
+      (['30140','30170'].includes(district) || Object.keys(counts).some(id=>
+        Object.hasOwn(additionalReferences,id) && additionalReferences[id as keyof typeof additionalReferences].label==='아파트 직거래'));
+    return {audit,refresh};
+  }catch{return;}
+}
+
 // Single, opt-in data migration for the tagged candidate. No supplier call from a
 // public route, no interval on Cloud Run, and no passwords passed to the deployer.
 // The lease is shared between instances. A retry only fills uncommitted months.
@@ -44,12 +79,12 @@ export async function seedCentralArchive(db:Firestore,download:Download,key:stri
   if(!won)return;
   const jobs=months.slice().reverse().flatMap(month=>centralDistricts.map(district=>({month,district})));
   const refs=jobs.map(({month,district})=>db.collection(collection).doc(district+'_'+month));
-  const previous=new Map<string,ReturnType<typeof projectCentralSales>['audit']>();
+  const previous=new Map<string,ReturnType<typeof checkedArchive>>();
   for(let i=0;i<refs.length;i+=80) {
-    const records=await db.getAll(...refs.slice(i,i+80),{fieldMask:['audit','version']});
-    for(const row of records)if(row.exists&&row.get('version')===version && row.get('audit'))previous.set(row.id,row.get('audit'));
+    const records=await db.getAll(...refs.slice(i,i+80),{fieldMask:['audit','version','lawd','month','salesJson','directCountsJson']});
+    for(const row of records)if(row.exists)previous.set(row.id,checkedArchive(row));
   }
-  const receipt:Receipt={written:0,expected:jobs.length,active:0,unlinked:0,direct:0,cancelled:0,through:months.at(-1)!,complete:false};
+  const receipt:Receipt={reused:0,written:0,expected:jobs.length,active:0,unlinked:0,direct:0,cancelled:0,through:months.at(-1)!,complete:false};
   const failed:typeof jobs=[];
   async function pass(queue:typeof jobs){
     async function worker(){
@@ -57,7 +92,17 @@ export async function seedCentralArchive(db:Firestore,download:Download,key:stri
         const job=queue.shift();if(!job)return;
         const {district,month}=job;
         try {
-          const a=previous.get(district+'_'+month) ?? await saveCentralMonth(db,download,key,district,month);
+          const old=previous.get(district+'_'+month);
+          let a=old?.audit;
+          if(!old || (old.refresh && !receipt.refreshIssue)) {
+            try { a=await saveCentralMonth(db,download,key,district,month); }
+            catch(error) {
+              if(!old)throw error;
+              receipt.refreshIssue=molitErrorCode(error);
+            }
+          }
+          if(!a)throw Error('APT_MISSING_MONTH');
+          if(a===old?.audit)receipt.reused++;
           receipt.written++;receipt.active+=a.active;receipt.unlinked+=a.unlinked;
           receipt.direct+=a.direct;receipt.cancelled+=a.cancelled;
         } catch {failed.push(job);}
@@ -75,12 +120,13 @@ export async function seedCentralArchive(db:Firestore,download:Download,key:stri
 }
 export async function centralReceipt(db:Firestore) {
   const doc=await db.doc(path).get();
-  const {written=0,expected=216,active=0,direct=0,cancelled=0,unlinked=0,through,complete=false}=doc.data()??{};
-  return {written,expected,active,direct,cancelled,unlinked,through,complete};
+  const {reused=0,refreshIssue,written=0,expected=216,active=0,direct=0,cancelled=0,unlinked=0,through,complete=false}=doc.data()??{};
+  return {written,expected,active,direct,cancelled,unlinked,through,complete,reused,refreshIssue};
 }
 export async function centralHistory(db:Firestore,id:string,months:string[]) {
   const entry=centralStock[id];
   const rows:Sale[]=[],referenceDirect:Sale[]=[],completeMonths:string[]=[];
+  const countedMonths=new Map<string,number>();
   let excludedDirect=0,excludedCancelled=0;
   if(entry.tenure!=='임대'){
     const docs=await db.getAll(...months.map(month=>db.collection(collection).doc(entry.lawd+'_'+month)));
@@ -88,6 +134,7 @@ export async function centralHistory(db:Firestore,id:string,months:string[]) {
       if(!doc.exists)continue;
       const list:Sale[]=JSON.parse(doc.get('salesJson')??'{}')[id]??[];
       const count=Number(JSON.parse(doc.get('directCountsJson')??'{}')[id]??0);
+      if(count && doc.get('version')===priorVersions[0])countedMonths.set(doc.get('month'),count);
       if(count)referenceDirect.push(...(JSON.parse(doc.get('referenceDirectJson')??'{}')[id]??[]));
       excludedDirect+=count;
       excludedCancelled+=(JSON.parse(doc.get('cancelledJson')??'{}')[id]??[]).length;
@@ -101,11 +148,21 @@ export async function centralHistory(db:Firestore,id:string,months:string[]) {
   const canShowReference=entry.tenure!=='임대' && !rows.length && completeMonths.length===months.length;
   // Never pass other title types, leases, old sales or direct deals to the
   // maps, peak calculations, sales chart, asking-price gaps or ranking feed.
+  const example=Object.hasOwn(additionalReferences,id) ? additionalReferences[id as keyof typeof additionalReferences] : undefined;
+  // Display only dated independent examples with a matching MOLIT month,
+  // never a static private deal after a refresh has removed the report.
+  const dated=example?.label==='아파트 직거래' ? {...example,examples:example.examples.filter(([date])=>{
+    const month=String(date).slice(0,7).replace('-','');
+    const count=countedMonths.get(month)??0;
+    if(!count)return false;
+    countedMonths.set(month,count-1);
+    return true;
+  })} : example;
   const reference= !canShowReference ? undefined : referenceDirect.length ? {
     label:'아파트 직거래',source:historySource,
     examples:referenceDirect.sort((a,b)=>b[0].localeCompare(a[0])||b[1]-a[1]||b[3]-a[3]||b[2]-a[2])
       .slice(0,3).map(row=>[...row,'직거래'])
-  } : Object.hasOwn(additionalReferences,id) ? additionalReferences[id as keyof typeof additionalReferences] : undefined;
+  } : dated?.examples.length ? dated : undefined;
   return {rows,completeMonths,excludedDirect,excludedCancelled,asks:[],historySource,reference,
     centralStatus:entry.tenure==='임대'?'rental':!rows.length?'no-brokered-sale':undefined,
     officialSince:rows.at(-1)?.[0],officialThrough:rows[0]?.[0]??null,

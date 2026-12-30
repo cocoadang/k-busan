@@ -6,7 +6,7 @@ import type { Sale } from './aptBudgetSales';
 
 type Download=(key:string,district:string,month:string)=>Promise<Record<string,string>[]>;
 const collection='apt_sales_district_month_v1';
-const version='sejong-daejeon-20261230-v4';
+const version='regional-20261230-v5';
 const path='apt_search_v1/'+version;
 type Receipt={reused:number;refreshIssue?:string;written:number;expected:number;active:number;unlinked:number;cancelled:number;direct:number;through:string;complete:boolean};
 
@@ -30,7 +30,7 @@ export async function saveCentralMonth(db:Firestore, download:Download,key:strin
 }
 
 type StoredMonth={get:(field:string)=>any;id:string};
-const priorVersions=['sejong-daejeon-20261230-v2','sejong-daejeon-20261230-v3'];
+const priorVersions=['sejong-daejeon-20261230-v2','sejong-daejeon-20261230-v3','sejong-daejeon-20261230-v4'];
 // Recount the saved contracts themselves. A receipt alone, missing month,
 // incorrect ID, rental sale or invalid aggregate cannot pass this check.
 function checkedArchive(row:StoredMonth) {
@@ -73,7 +73,7 @@ export async function seedCentralArchive(db:Firestore,download:Download,key:stri
   const won=await db.runTransaction(async tx=>{
     const state=await tx.get(ref);
     if(state.exists&&(state.get('complete')||Number(state.get('leaseUntil'))>lease))return false;
-    tx.set(ref,{lease,leaseUntil:lease+360000,complete:false});
+    tx.set(ref,{lease,leaseUntil:lease+660000,complete:false,expected:months.length*centralDistricts.length});
     return true;
   });
   if(!won)return;
@@ -86,9 +86,17 @@ export async function seedCentralArchive(db:Firestore,download:Download,key:stri
   }
   const receipt:Receipt={reused:0,written:0,expected:jobs.length,active:0,unlinked:0,direct:0,cancelled:0,through:months.at(-1)!,complete:false};
   const failed:typeof jobs=[];
+  // Publish progress only for this lease. A failed migration never meets the
+  // complete-month check and can be resumed without re-fetching valid data.
+  async function persist(finished:boolean){
+    await db.runTransaction(async tx=>{
+      const state=await tx.get(ref);
+      if(state.get('lease')===lease)tx.set(ref,{...receipt,lease,leaseUntil:finished?0:lease+660000,finished});
+    });
+  }
   async function pass(queue:typeof jobs){
     async function worker(){
-      while(queue.length && Date.now()-lease<300000 && failed.length<8){
+      while(queue.length && Date.now()-lease<600000 && failed.length<8){
         const job=queue.shift();if(!job)return;
         const {district,month}=job;
         try {
@@ -105,7 +113,8 @@ export async function seedCentralArchive(db:Firestore,download:Download,key:stri
           if(a===old?.audit)receipt.reused++;
           receipt.written++;receipt.active+=a.active;receipt.unlinked+=a.unlinked;
           receipt.direct+=a.direct;receipt.cancelled+=a.cancelled;
-        } catch {failed.push(job);}
+          if(receipt.written%80===0)await persist(false).catch(()=>{});
+        } catch(error) {failed.push(job); receipt.refreshIssue??=molitErrorCode(error);}
       }
     }
     await Promise.all([worker(),worker(),worker()]);
@@ -113,15 +122,12 @@ export async function seedCentralArchive(db:Firestore,download:Download,key:stri
   await pass(jobs);
   if(!jobs.length&&failed.length&&failed.length<8)await pass(failed.splice(0));
   receipt.complete=receipt.written===receipt.expected && receipt.active>0;
-  await db.runTransaction(async tx=>{
-    const state=await tx.get(ref);
-    if(state.get('lease')===lease)tx.set(ref,{...receipt,leaseUntil:0});
-  });
+  await persist(true);
 }
 export async function centralReceipt(db:Firestore) {
   const doc=await db.doc(path).get();
-  const {reused=0,refreshIssue,written=0,expected=216,active=0,direct=0,cancelled=0,unlinked=0,through,complete=false}=doc.data()??{};
-  return {written,expected,active,direct,cancelled,unlinked,through,complete,reused,refreshIssue};
+  const {finished=false,reused=0,refreshIssue,written=0,expected=36*centralDistricts.length,active=0,direct=0,cancelled=0,unlinked=0,through,complete=false}=doc.data()??{};
+  return {finished,written,expected,active,direct,cancelled,unlinked,through,complete,reused,refreshIssue};
 }
 export async function centralHistory(db:Firestore,id:string,months:string[]) {
   const entry=centralStock[id];

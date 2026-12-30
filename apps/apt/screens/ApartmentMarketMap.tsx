@@ -1,7 +1,6 @@
-import { aptMapDisplaysSchoolNotice } from '../../../src/housing/aptSchoolEnrollmentNotice';
+import { createAptMapViewport } from './aptMapViewport';
 import { aptMascotBoundary, aptMascotZoomVisible, aptMascotPathContained, aptMascotPointContained, aptMascotSegmentLengths, aptPinWalk, type MascotGeoPoint, type MascotPoint, type MascotPolygons, type MascotProjection } from './aptPinWalk';
 import { aptLeafletMascotProjection } from './aptLeafletMascotProjection';
-import { AptMarketStationReference } from './AptMarketStationReference';
 import { AptPinPreview, type AptPinAnchor, aptPinAnchor } from './AptPinPreview';
 import { aptRecentMarketPin, aptRecentMarketPinText, aptMarketStart, aptMarketStartZoom } from './aptRecentMarketPin';
 import { recentMarketPeakBasis, type RecentMarketPeak, type RecentMarketPeaks } from '../../../src/housing/aptRecentMarketPeaks';
@@ -18,18 +17,17 @@ import { aptMapAttribution, aptMapLabelPoint, aptMapReference } from '../../../s
 import { isAptReferenceOutline, aptProjectAreaColor, loadAptComplexOutline, type AptOutline, type AptOutlineSource } from '../../../src/housing/aptComplexOutline';
 import { fetchAptCatalogFacts, type AptCatalogFacts } from '../../../src/housing/aptCatalogFacts';
 import { fetchCatalogAptHexAccess, type AptHexAccess } from '../../../src/housing/aptHexAccess';
-import { aptReviewedConstruction, hasAptReviewedConstruction } from '../../../src/housing/aptReviewedConstruction';
 import { aptMapRadar } from '../../../src/housing/aptMapRadar';
 import { hasVerifiedAptMarketBackfill } from '../../../src/housing/aptMarketBackfillAvailability';
 import { fetchAptCatalogMapExtras, type AptCatalogMapExtras } from '../../../src/housing/aptCatalogMapDetails';
 import { aptCatalogMapMarkers, catalogVerifiedPoint, catalogBoundaryRecordForSelection, canonicalAptMapId, canonicalAptMapPoints, verifiedAptParcelCorrections,type CorrectedAptParcel, type CatalogBoundary, type CatalogVerifiedPoint } from '../../../src/housing/aptCatalogBoundaryTiles';
-import { readAptLocationScore, type AptLocationGrade } from '../../../src/housing/aptLocationScores';
-import { aptComplexGroup, aptDisplayName } from '../../../src/housing/aptComplexNames';
-import { mixedTenureOwnershipId, mixedTenureHouseholds } from '../../../src/housing/aptMixedTenure';
+import { type AptLocationGrade } from '../../../src/housing/aptLocationScores';
+import { aptDisplayName } from '../../../src/housing/aptComplexNames';
+import { mixedTenureOwnershipId } from '../../../src/housing/aptMixedTenure';
 import 'leaflet/dist/leaflet.css';
 import './aptPinPreview.css';
 import './aptDistance.css';
-import { ApartmentFacts, aptCompletionYearLabel, LocationRadar, LocationScoreEvidence, CatalogJointSchoolNote, SchoolEnrollmentNote, RepresentativeSchoolDetail, type Complex } from './ApartmentBudgetSearch';
+import { ApartmentFacts, aptCompletionYearLabel, LocationRadar, RepresentativeSchoolDetail, type Complex } from './ApartmentBudgetSearch';
 import { aptRentalMapLabel, type RentalMapLabel } from '../../../src/housing/aptRentalMap';
 import AptMarketPrices from './AptMarketPrices';
 import { RaemianSurFloorPlans } from './RaemianSurFloorPlans';
@@ -97,16 +95,19 @@ function ComplexMap({ complexes, selected, userPoint, measurement, onSelect, pea
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
     }).addTo(instance);
     const items = new Map<string, L.Marker>();
-    const rentalMarkers = new Map(complexes.flatMap(complex=>{const kind=aptRentalMapLabel(complex);return kind ? [[complex.id,kind] as const] : [];}));
-    for (const complex of complexes) {
-      if (!usablePoint(complex)) continue;
+    const rentalMarkers = new Map<string, RentalMapLabel>();
+    const attach = (id: string, title: string, point: [number,number], rental?: RentalMapLabel, shape?: CatalogBoundary) => {
+      if (rental) rentalMarkers.set(id,rental);
       const name = document.createElement('span');
-      name.textContent = aptDisplayName(complex);
-      const point = aptMapLabelPoint(complex) ?? complex.coordinates;
-      const marker = L.marker(point,{icon:supplementalMarkerStyle(false,undefined,false),title:aptDisplayName(complex),keyboard:true,riseOnHover:true}).bindTooltip(name)
-        .on('click', () => onSelect(complex.id,undefined,marker.getElement()?.getBoundingClientRect(),aptDisplayName(complex))).addTo(instance);
-      items.set(complex.id, marker);
-    }
+      name.textContent = title;
+      const marker = L.marker(point,{icon:supplementalMarkerStyle(false,undefined,!!shape),title,keyboard:true,riseOnHover:!shape}).bindTooltip(name)
+        .on('click', () => onSelect(id,shape,marker.getElement()?.getBoundingClientRect(),title)).addTo(instance);
+      (shape ? supplementalPins.current : items).set(id,marker);
+      if (selectedPinFallback.current?.id === id) {
+        selectedPinFallback.current.pin.remove();
+        selectedPinFallback.current=undefined;
+      }
+    };
     for (const project of aptRedevelopmentPlaces) {
       const point: L.LatLngTuple = [project.latitude, project.longitude];
       const name = document.createElement('span');
@@ -117,13 +118,6 @@ function ComplexMap({ complexes, selected, userPoint, measurement, onSelect, pea
         }).addTo(instance);
       marker.getElement()?.setAttribute('aria-label', project.name + ' 진행이력 보기');
     }
-    const supplementalMarkers=L.layerGroup().addTo(instance);
-    const resetSupplemental = () => {
-      for (const id of supplementalPins.current.keys()) rentalMarkers.delete(id);
-      supplementalMarkers.clearLayers();
-      supplementalPins.current.clear();
-    };
-    let catalogSequence=0;
     const rendered=new Map<string,string>();
     const drawPrices=()=>{
       const close=instance.getZoom()>=15;
@@ -145,33 +139,26 @@ function ComplexMap({ complexes, selected, userPoint, measurement, onSelect, pea
       }
     };
     renderPrices.current=drawPrices;
+    const viewport = createAptMapViewport(complexes, {
+      point: row => usablePoint(row) ? aptMapLabelPoint(row) ?? row.coordinates : undefined,
+      mount: (row,point) => attach(row.id,aptDisplayName(row),point,aptRentalMapLabel(row)),
+      mountCatalog: shape => attach(shape[0],shape[1],shape[2],shape[6] ? '임대단지' : undefined,shape),
+      unmount(id) {
+        (items.get(id) ?? supplementalPins.current.get(id))?.remove();
+        items.delete(id);
+        supplementalPins.current.delete(id);
+        rentalMarkers.delete(id);
+        rendered.delete(id);
+      },
+      refresh: drawPrices,
+      load: aptCatalogMapMarkers,
+    });
     const updateCatalog=()=>{
-      drawPrices();
-      const sequence=++catalogSequence;
-      if (instance.getZoom()<13) { resetSupplemental(); return; }
       const bounds=instance.getBounds();
-      void aptCatalogMapMarkers([bounds.getSouth(),bounds.getWest(),bounds.getNorth(),bounds.getEast()]).then(rows=>{
-        if (sequence!==catalogSequence) return;
-        for(const id of supplementalPins.current.keys())rendered.delete(id);
-        resetSupplemental();
-        for (const shape of rows) {
-          const [id,name,coordinates]=shape;
-          if (items.has(id)) continue;
-          if (shape[6]) rentalMarkers.set(id,'임대단지');
-          const label=document.createElement('span');
-          label.textContent=name;
-          const marker=L.marker(coordinates, {icon:supplementalMarkerStyle(selection.current?.id===id),title:name,keyboard:true})
-            .bindTooltip(label).on('click',()=>onSelect(id,shape,marker.getElement()?.getBoundingClientRect(),name));
-          supplementalMarkers.addLayer(marker);
-          supplementalPins.current.set(id,marker);
-          if(selectedPinFallback.current?.id===id){
-            selectedPinFallback.current.pin.remove();
-            selectedPinFallback.current=undefined;
-          }
-          marker.getElement()?.setAttribute('aria-label',name);
-        }
-        drawPrices();
-      }).catch(()=>{if(sequence===catalogSequence)resetSupplemental();});
+      const zoom=instance.getZoom();
+      const { x:width, y:height } = instance.getSize();
+      viewport.update({bounds:[bounds.getSouth(),bounds.getWest(),bounds.getNorth(),bounds.getEast()],
+        width, height, zoom, selected:selection.current?.id, showCatalog:zoom>=13});
     };
     instance.on('moveend',updateCatalog);
     const reanchor = () => {
@@ -191,12 +178,11 @@ function ComplexMap({ complexes, selected, userPoint, measurement, onSelect, pea
     updateCatalog();
     return () => {
       resize.disconnect();
-      ++catalogSequence;
       renderPrices.current=()=>{};
       instance.off('moveend',updateCatalog);
       instance.off('movestart zoomstart',onMotionStart);
       instance.off('moveend',reanchor);
-      resetSupplemental();
+      viewport.dispose();
       instance.remove();
       map.current = null;
       markers.current = new Map();
@@ -301,52 +287,28 @@ function ComplexMap({ complexes, selected, userPoint, measurement, onSelect, pea
   </div>;
 }
 
-function MarketDetails({ complex, preferredArea, facts, catalogOnly, catalogMarketAvailable, catalogMarketState, terrain, school, assignedSchool, plannedMoveIn, access }: {
-  complex: Complex; preferredArea: number | null; facts?: AptCatalogFacts; catalogOnly?: boolean; catalogMarketAvailable?: boolean; catalogMarketState?: 'loading' | 'unavailable' | 'ready'; terrain?: AptLocationGrade; school?: AptCatalogMapExtras[1]; assignedSchool?: AptCatalogMapExtras[2]; plannedMoveIn?: AptCatalogMapExtras[3]; access?: AptHexAccess;
+function MarketDetails({ complex, preferredArea, facts, catalogOnly, catalogMarketAvailable, catalogMarketState, terrain, school, access }: {
+  complex: Complex; preferredArea: number | null; facts?: AptCatalogFacts; catalogOnly?: boolean; catalogMarketAvailable?: boolean; catalogMarketState?: 'loading' | 'unavailable' | 'ready'; terrain?: AptLocationGrade; school?: AptCatalogMapExtras[1]; access?: AptHexAccess;
 }) {
-  const groupName = aptComplexGroup(complex.id);
   const name = aptDisplayName(complex);
   const rental = aptRentalMapLabel(complex);
   const now = new Date();
   const approvalDate = complex.approvalDate || facts?.[6];
   const completion = aptCompletionYearLabel(approvalDate);
-  const construction = complex.marketOnly ? aptReviewedConstruction({...complex, approvalDate}, now) : undefined;
   const kstYear = Number(new Intl.DateTimeFormat('en', { year:'numeric',timeZone:'Asia/Seoul' }).format(now));
-  const mixed = mixedTenureHouseholds(complex.id);
   const displayGrades = aptMapRadar(complex, kstYear, { facts, terrain, school, access, asOf:now });
-  const showAssignedSchool = assignedSchool && readAptLocationScore(displayGrades[5]) === null &&
-    !complex.reviewedSchoolAssignment && !complex.schoolEnrollment2027 && !complex.catalogJointSchool2027;
   return <article className="rounded-xl border border-slate-200 bg-white p-4" aria-labelledby="market-complex">
     <h2 id="market-complex" className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 pr-10 text-lg font-bold">
       <span className="min-w-0 truncate" title={name}>{name}</span>
       <span className="shrink-0 whitespace-nowrap text-xs font-normal text-slate-600">{complex.homes > 0 ? '· ' + complex.homes.toLocaleString('ko-KR') + '세대' : '· 세대수 확인 전'}{completion && ' · ' + completion}</span>
     </h2>
     <p className="mt-1 text-sm text-slate-600">{aptDisplayRoadAddress(complex)}</p>
-    {rental && <span className="mt-2 inline-block rounded bg-teal-50 px-2 py-0.5 text-xs font-semibold text-teal-900">{rental}</span>}
-    {!complex.marketOnly && groupName && <p className="mt-1 text-xs text-slate-600">세대수는 {complex.name} 통합 관리 기준입니다.</p>}
-    {!catalogOnly && !usablePoint(complex) && <p className="mt-1 text-xs text-slate-600">지도 위치 확인 중</p>}
-    {complex.central && <p className="mt-1 text-xs text-slate-600">
-      {complex.central.type ?? '아파트'} · {complex.central.tenure} · {complex.central.blocks}개 동 · {complex.central.builder}
-    </p>}
-    {(!complex.marketOnly || mixed || complex.central) && <ApartmentFacts complex={complex} />}
-    {complex.central?.areas?.length && <details className="mt-2 text-xs text-slate-600">
-      <summary className="cursor-pointer">전용면적별 세대수</summary>
-      <ul className="mt-1 grid grid-cols-2 gap-1 tabular-nums">{complex.central.areas.map(([area,homes],i)=>
-        <li key={i}>{area}㎡ · {homes.toLocaleString('ko-KR')}세대</li>)}</ul>
-    </details>}
+    <ApartmentFacts complex={complex} />
     <LocationRadar grades={displayGrades} />
-    {complex.marketOnly && readAptLocationScore(displayGrades[1]) === null && <AptMarketStationReference complex={complex} />}
-    <CatalogJointSchoolNote notice={complex.catalogJointSchool2027} />
-    {aptMapDisplaysSchoolNotice(complex.schoolEnrollment2027,complex.marketOnly) &&
-      <SchoolEnrollmentNote notice={complex.schoolEnrollment2027} representative={displayGrades[5]} />}
     <RepresentativeSchoolDetail grade={displayGrades[5]} notice={complex.schoolEnrollment2027} reviewed={complex.reviewedSchoolAssignment} />
-    <LocationScoreEvidence grades={displayGrades} />
-    {showAssignedSchool && <p className="mt-1 text-xs text-slate-600">배정 초등학교 {assignedSchool}</p>}
-    {construction && <p className="mt-1 text-xs text-slate-600"><a className="underline" href={construction.reference}>{construction.label}</a> · 계획 기준</p>}
-    {!hasAptReviewedConstruction(complex.id) && plannedMoveIn && !approvalDate && <p className="mt-1 text-xs text-slate-600"><a className="underline" href={plannedMoveIn[1]}>{plannedMoveIn[0]} 입주 예정</a> · 사용승인 전</p>}
     {!complex.central && floorPlanNames.has(complex.name) && <RaemianSurFloorPlans name={complex.name}
       preferredArea={preferredArea === null ? undefined : String(Math.floor(preferredArea))} />}
-    {rental ? null : catalogOnly && !catalogMarketAvailable ? <p className="mt-3 border-t pt-2 text-sm text-slate-600">{catalogMarketState === 'loading' ? '실거래를 확인하는 중입니다.' : catalogMarketState === 'unavailable' ? '실거래 목록을 불러오지 못했습니다.' : '연결된 실거래가 없습니다.'}</p> : <AptMarketPrices central={!!complex.central} id={complex.id} preferredArea={preferredArea} marketOnly={complex.marketOnly} />}
+    {rental ? null : catalogOnly && !catalogMarketAvailable ? <p className="mt-3 border-t pt-2 text-sm text-slate-600">{catalogMarketState === 'loading' ? '실거래를 확인하는 중입니다.' : catalogMarketState === 'unavailable' ? '실거래 목록을 불러오지 못했습니다.' : '연결된 실거래가 없습니다.'}</p> : <AptMarketPrices id={complex.id} preferredArea={preferredArea} marketOnly={complex.marketOnly} />}
   </article>;
 }
 
@@ -692,7 +654,7 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
       {selected && detailOpen && <Fragment key={selected.id}>
         <MarketDetailSheet onClose={closeDetails}>
           <MarketDetails complex={selected} preferredArea={preferredArea ?? peaks[selected.id]?.area} facts={facts} catalogOnly={!liveSelection} catalogMarketAvailable={officialPoint?.[4] === true || (mapExtras?.id === selectedId && mapExtras?.verifiedMarket === true)} school={supplementalMapData?.[1]}
-            assignedSchool={supplementalMapData?.[2] ?? officialPoint?.[5]} plannedMoveIn={supplementalMapData?.[3]} access={selectedAccess}
+            access={selectedAccess}
             terrain={selectedTerrain} catalogMarketState={extraLoading ? 'loading' : extraFailed ? 'unavailable' : 'ready'} />
         </MarketDetailSheet>
       </Fragment>}

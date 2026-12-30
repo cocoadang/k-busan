@@ -18,7 +18,7 @@ import { aptOfficialComplexFacts } from '../../../src/housing/aptOfficialComplex
 import { mixedTenureHouseholds, usesMixedTenureResidentialRegister } from '../../../src/housing/aptMixedTenure';
 import { aptDisplayName } from '../../../src/housing/aptComplexNames';
 
-import { aptMetricCaption, aptMetricDescription, formatAptRatio, type AptRatioRow } from '../../../src/housing/aptMetricDisplay';
+import { aptMetricCaption, formatAptRatio, type AptRatioRow } from '../../../src/housing/aptMetricDisplay';
 type Grades = AptLocationGrade[];
 export type Complex = AptMapDisplay & { central?: {ratios?: AptRatioRow[];aliases?:string[];tenure:string;blocks:number;builder:string;type?:string;areas?:[string,number][]}; catalogTile?: boolean; unifiedGrades?: boolean; originalAddress?: string; catalogJointSchool2027?: AptCatalogJointSchool2027; schoolEnrollment2027?: AptSchoolEnrollmentNotice; reviewedSchoolAssignment?: AptReviewedSchoolAssignment; marketOnly?: boolean; id: string; name: string; dong: string; district: string; region: string; livingArea?: string; homes: number; address: string; roadAddress?: string; roadAddressSource?: string; roadAddressBasis?: 'verified-building'; approvalDate?: string | null; coordinates?: [number, number]; routeEntrances?: [number, number][]; unitTypes?: AptUnitType[]; details?: CardDetails; grades: Grades };
 export type SearchFeed = AptSearchFeed<Complex> & { revision?: string; mapSearch?: AptMapSearchFeed<Complex> };
@@ -54,7 +54,7 @@ export function ApartmentFacts({ complex }: { complex: Complex }) {
     ['주차', details.parkingPerHome == null ? '—' : details.parkingPerHome.toLocaleString('ko-KR', { maximumFractionDigits: 2 }) + '대/호'],
     ['임대 비율', formatAptRatio(official.rentalShare ?? complex.details?.rentalShare)],
   ];
-  return <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs sm:grid-cols-3">
+  return <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs sm:grid-cols-4">
     {facts.map(([name, value]) => <div key={name} className="min-w-0">
       <dt className="text-slate-600" title={name === '임대 비율' && !complex.central ? rentalHint : undefined}>{name}</dt>
       <dd className="whitespace-pre-line font-medium tabular-nums text-slate-900" aria-label={value === '—' ? '자료 없음' : undefined}>{value}</dd>
@@ -123,29 +123,11 @@ function hasRepresentativeSchoolDetail(grade?: AptLocationGrade, notice?: AptSch
   return !official?.length || official.some(school => normalize(school.name) === normalize(name));
 }
 
-function SchoolRouteReference({ route }: { route: NonNullable<AptLocationGrade['schoolRouteReview']> }) {
-  const points = route.possibleCrossings;
-  const osm = 'https://www.openstreetmap.org/';
-  return <details className="mt-1 text-xs leading-relaxed text-slate-600">
-    <summary className="cursor-pointer">통학로{points && ' · 횡단 가능 지점 ' + points.length + '곳'}</summary>
-    <p><a className="underline" href={osm+'node/'+route.startNode}>단지 {route.fromPoint ? '기준점' : '경계'} 부근</a>에서{' '}
-      <a className="underline" href={osm+'node/'+route.endNode}>{route.school} 경계 부근</a>까지의 공개 보행망</p>
-    {points && <ul className="flex flex-wrap gap-x-3">
-      {points.map(({node,road,lanes},index) => <li key={node}>
-        <a className="underline" href={osm+'node/'+node}>지점 {index+1}</a>{' · '}
-        <a className="underline" href={osm+'way/'+road}>{lanes ? lanes+'차로' : '도로 보기'}</a>
-      </li>)}
-    </ul>}
-    <p>{route.asOf} 기준 · <a className="underline" href={route.source}>© OpenStreetMap contributors</a></p>
-  </details>;
-}
-
 export function RepresentativeSchoolDetail({ grade, notice, reviewed }: {
   grade?: AptLocationGrade; notice?: AptSchoolEnrollmentNotice; reviewed?: AptReviewedSchoolAssignment;
 }) {
   if (!grade) return null;
-  const route = grade.schoolRouteReview && <SchoolRouteReference route={grade.schoolRouteReview} />;
-  if (!hasRepresentativeSchoolDetail(grade,notice,reviewed)) return route ?? null;
+  if (!hasRepresentativeSchoolDetail(grade,notice,reviewed)) return null;
   const [school] = (grade.label ?? '').split(' · ');
   const savedDistance = grade.label?.match(/([\d,.]+)\s*m\b/)?.[1];
   const distance = grade.schoolDistanceMetres;
@@ -156,15 +138,10 @@ export function RepresentativeSchoolDetail({ grade, notice, reviewed }: {
     ? '지도 경계 간 직선거리' : /추정/.test(grade.label ?? '') ? '보행망 기준' : undefined;
   const accessibleBasis = basis === '지도 경계 간 직선거리' ? '지도 경계 기준, 통학로와 별개' : basis;
   const nearby = grade.schoolDistanceReference === 'nearby-school';
-  const assignment = grade.schoolAssignment;
-  const visible = <>{nearby && '인근 '}{label}{metres && ` · ${metres}m`}
-    {grade.schoolDistanceReference === 'nearest-in-zone-options' && ' (통학구역 내 최단거리)'}</>;
-  return <><p className="mt-1 text-xs text-slate-600" aria-label={accessibleBasis ? `대표 초등학교: ${accessibleBasis}` : '대표 초등학교'} title={basis}>
+  const visible = <>{nearby && '인근 '}{label}{metres && ` · ${metres}m`}</>;
+  return <p className="mt-1 text-xs text-slate-600" aria-label={accessibleBasis ? `대표 초등학교: ${accessibleBasis}` : '대표 초등학교'} title={basis}>
     {grade.source ? <a href={grade.source} className="underline-offset-2 hover:underline">{visible}</a> : visible}
-    {assignment && !notice && <a href={assignment.source} className="mt-0.5 block underline underline-offset-2">
-      {assignment.title} · {assignment.asOf} 기준
-    </a>}
-  </p>{route}</>;
+  </p>;
 }
 
 export function LocationRadar({ grades, compact = false, rankingAxes }: { grades: Grades; compact?: boolean; rankingAxes?: readonly boolean[] }) {
@@ -179,9 +156,11 @@ export function LocationRadar({ grades, compact = false, rankingAxes }: { grades
   const stationReview = stationPending?.startsWith('경로 재확인 필요') ? stationPending : undefined;
   const measured = scores.map((score, index) => score === null || (index === 1 && stationReview) ? null : point(index, score));
   const brt = grades[1]?.label?.startsWith('BRT ·');
-  const axisName = (index: number) => index === 1 && brt ? 'BRT 접근성'
+  const bus = grades[1]?.label?.startsWith('버스 ·');
+  const axisName = (index: number) => index === 1 && bus ? '버스 접근성' : index === 1 && brt ? 'BRT 접근성'
     : locationGradeAxes[index][1];
   const axisValue = (index: number) => index === 1 && stationReview ? '—' : scores[index] ?? '—';
+  const credit = !compact && grades[4]?.summary?.match(/© OpenStreetMap contributors · Produced using Copernicus.*$/)?.[0];
   const scoreLabel = compact ? scores.flatMap((_, i) => {
     const value = axisValue(i);
     return value === '—' ? [] : [`${axisName(i)} ${value}/10`];
@@ -190,7 +169,7 @@ export function LocationRadar({ grades, compact = false, rankingAxes }: { grades
   return <div className={compact
       ? 'flex min-w-0 flex-col items-center justify-center'
       : 'mt-3 flex items-center gap-2 border-t border-slate-200 pt-2'} role="group"
-      aria-label={compact ? `브역대신평초 6각형: ${scoreLabel}` : '브역대신평초 6각형'}>
+      title={credit || undefined} aria-label={compact ? `브역대신평초 6각형: ${scoreLabel}` : '브역대신평초 6각형'}>
       <svg viewBox={compact ? '-4 0 148 140' : '0 0 140 140'}
         className={compact ? 'w-32 max-w-full shrink-0 text-blue-800' : 'w-28 shrink-0 text-blue-700'} aria-hidden="true">
         {[2, 4, 6, 8, 10].map(value => <polygon key={value} points={polygon(value)} fill="none" stroke="#cbd5e1" />)}
@@ -202,7 +181,7 @@ export function LocationRadar({ grades, compact = false, rankingAxes }: { grades
           return <g key={locationGradeAxes[index][0]}>
             <text x={x} y={y} dominantBaseline="middle" textAnchor="middle" fontSize={compact ? 12 : 10}
               fontWeight={compact ? 600 : undefined} fill="currentColor">
-              {index === 1 && brt ? 'BRT' : locationGradeAxes[index][0]}{compact ? ` ${axisValue(index)}` : ''}
+              {index === 1 && bus ? '버스' : index === 1 && brt ? 'BRT' : locationGradeAxes[index][0]}{compact ? ` ${axisValue(index)}` : ''}
             </text>
             {p && next && <line x1={p[0]} y1={p[1]} x2={next[0]} y2={next[1]} stroke="currentColor" strokeWidth="2" />}
             {p && <circle cx={p[0]} cy={p[1]} r="3" fill="currentColor" />}
@@ -226,28 +205,6 @@ export function LocationRadar({ grades, compact = false, rankingAxes }: { grades
   </div>;
 }
 
-export function LocationScoreEvidence({grades}:{grades:Grades}) {
-  return <details className="mt-2 text-xs text-slate-600">
-    <summary className="cursor-pointer font-semibold text-slate-700">점수 산정 근거</summary>
-    <dl className="mt-2 grid gap-2 rounded-lg bg-slate-50 p-3 leading-relaxed">
-      {grades.map(({label,summary,source},index)=>{
-        const caption = aptMetricCaption(label);
-        const description = aptMetricDescription(summary);
-        if (!caption && !description) return null;
-        const axis=index===1 && label?.startsWith('BRT ·') ? 'BRT 접근성' : locationGradeAxes[index][1];
-        return <div key={axis} className="grid grid-cols-[4rem_1fr] gap-1">
-          <dt className="font-semibold text-slate-800">{axis} 기준</dt>
-          <dd className="min-w-0 break-words">{caption}
-            {description && <p>{description}</p>}
-            {source && /^https:\/\//.test(source) &&
-              <a className="text-blue-800 underline" href={source} target="_blank" rel="noopener noreferrer" aria-label={axis+' 근거 자료'}>자료 보기</a>}
-          </dd>
-        </div>;
-      })}
-    </dl>
-  </details>;
-}
-
 function SearchResultPrice({ area, price }: {area: number; price: number}) {
   return <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 tabular-nums">
     <strong className="whitespace-nowrap text-base">{formatPrice(price)}</strong>
@@ -269,7 +226,7 @@ export function ApartmentSearchResultCard({ match, workplaces, rank }: {
   const showRoutes = commutes.some(Boolean);
   const showRadar = locationComparison.some(Boolean);
   const components = [
-    [complex.central ? '시내 급지' : '급지', points.tier, tier ? tier.name + ' · ' + tier.rank.toFixed(1) + '급지 · 59㎡ 환산가격으로 배점' : '확인된 생활권 급지 없음'],
+    ['급지', points.tier, tier ? tier.name + ' · ' + tier.rank.toFixed(1) + '급지 · 59㎡ 환산가격으로 배점' : '확인된 생활권 급지 없음'],
     ['가격', points.price, priceUsesResultMaximum ? '단지 매매가 ÷ 검색 결과의 최고 매매가 × 30점' : '단지 매매가 ÷ 입력한 최대 매매가 × 30점'],
     ...(workplaces.length ? [['통근', points.commute, '모든 후보에 통근 경로가 있는 직장만 반영합니다.'] as const] : []),
     ['육각형', points.location, '모든 검색 결과에 공통으로 확인된 항목만 비교합니다.'],
@@ -283,7 +240,6 @@ export function ApartmentSearchResultCard({ match, workplaces, rank }: {
           <a className="min-w-0 break-keep py-0.5 text-blue-800 [overflow-wrap:anywhere] hover:underline" href={`/?view=map&complex=${encodeURIComponent(complex.id)}&area=${area}`}>{name}</a>
         </h3>
         <p className="mt-0.5 text-xs tabular-nums text-slate-600">
-          {complex.central && <>{complex.region.slice(0,2)} {complex.dong} · </>}
           {complex.homes.toLocaleString('ko-KR')}세대{completion && ' · ' + completion}
         </p>
       </div>

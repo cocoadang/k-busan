@@ -1,5 +1,6 @@
+import { createAptMapViewport } from './aptMapViewport';
 import { aptMascotBoundary, aptMascotZoomVisible, type MascotPoint, type MascotPolygons, type MascotProjection } from './aptPinWalk';
-import { aptRentalMapLabel } from '../../../src/housing/aptRentalMap';
+import { aptRentalMapLabel, type RentalMapLabel } from '../../../src/housing/aptRentalMap';
 import { aptRecentMarketPin, aptRecentMarketPinText, aptMarketStart, aptMarketStartZoom } from './aptRecentMarketPin';
 import { type RecentMarketPeaks } from '../../../src/housing/aptRecentMarketPeaks';
 import { useEffect, useRef, useState } from 'react';
@@ -40,6 +41,8 @@ type KakaoMaps = {
   Polygon: new (options: { path: Position[][]; strokeColor: string; strokeWeight: number; strokeStyle?: 'shortdash'; fillColor: string; fillOpacity: number; zIndex?: number }) => Overlay;
   event: {
     preventMap(): void;
+    addListener(target: Overlay, event: 'mouseover' | 'mouseout' | 'click', fn: () => void): void;
+    removeListener(target: Overlay, event: 'mouseover' | 'mouseout' | 'click', fn: () => void): void;
     addListener(target: KakaoMap, event: 'click', fn: (event: { latLng: Position }) => void): void;
     removeListener(target: KakaoMap, event: 'click', fn: (event: { latLng: Position }) => void): void;
     addListener(target: KakaoMap | Overlay, event: 'idle' | 'zoom_changed' | 'zoom_start' | 'dragstart' | 'bounds_changed', fn: () => void): void;
@@ -123,7 +126,6 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, userPoint, measur
     const point = (coordinates: Point) => new sdk.LatLng(...coordinates);
     let observer: ResizeObserver | undefined;
     let releaseCatalog = () => {};
-    let positionSequence = 0;
     try {
       const initial = initialSelection.current;
       const map = new sdk.Map(element, { center: point(aptMapLabelPoint(initial) ?? initial?.coordinates ?? aptMarketStart), level: initial ? 3 : aptMarketStartZoom.kakao });
@@ -147,31 +149,25 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, userPoint, measur
         });
         const overlay = new sdk.CustomOverlay({ position, content: button, clickable: true, zIndex: 5 });
         overlay.setMap(map);
-        if (!supplemental) overlays.push(overlay);
+        if (project) overlays.push(overlay);
         return {button,overlay};
       }
-      const rentalMarkers = new Map(complexes.flatMap(complex=>{const kind=aptRentalMapLabel(complex);return kind ? [[complex.id,kind] as const] : [];}));
-      complexes.forEach(complex => {
-        const position = point(aptMapLabelPoint(complex) ?? complex.coordinates);
-        const marker = pin(position,aptDisplayName(complex),false,button=>onSelect(complex.id,undefined,button.getBoundingClientRect(),aptDisplayName(complex)));
-        markers.set(complex.id,marker.button);
-        pinOverlays.set(complex.id,marker.overlay);
-      });
+      const rentalMarkers = new Map<string, RentalMapLabel>();
+      const attach = (id: string, title: string, coords: Point, rental?: RentalMapLabel, shape?: CatalogBoundary) => {
+        if (rental) rentalMarkers.set(id,rental);
+        const item = pin(point(coords),title,false,button=>onSelect(id,shape,button.getBoundingClientRect(),title),!!shape);
+        item.button.setAttribute('aria-pressed',String(initialSelection.current?.id===id));
+        markers.set(id,item.button);
+        pinOverlays.set(id,item.overlay);
+        if (selectedPinFallback.current?.id === id) {
+          selectedPinFallback.current.pin.setMap(null);
+          selectedPinFallback.current=undefined;
+        }
+      };
       aptRedevelopmentPlaces.forEach(project => {
         const position = point([project.latitude, project.longitude]);
         pin(position, project.name + ' 진행이력 보기', true, () => window.location.assign(aptProjectTimelineUrl(project.id)));
       });
-      const supplementalIds = new Set<string>();
-      const permanentIds = new Set(markers.keys());
-      const clearCatalogPins = () => {
-        for (const id of supplementalIds) {
-          rentalMarkers.delete(id);
-          pinOverlays.get(id)?.setMap(null);
-          pinOverlays.delete(id);
-          markers.delete(id);
-        }
-        supplementalIds.clear();
-      };
       const drawPrices=()=>{
         const close=map.getLevel()<=4;
         for(const [id,button] of markers) {
@@ -193,31 +189,25 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, userPoint, measur
         }
       };
       renderPrices.current=drawPrices;
+      const viewport = createAptMapViewport(complexes, {
+        point: row => aptMapLabelPoint(row) ?? row.coordinates,
+        mount: (row,coords) => attach(row.id,aptDisplayName(row),coords,aptRentalMapLabel(row)),
+        mountCatalog: shape => attach(shape[0],shape[1],shape[2],shape[6] ? '임대단지' : undefined,shape),
+        unmount(id) {
+          rentalMarkers.delete(id);
+          pinOverlays.get(id)?.setMap(null);
+          pinOverlays.delete(id);
+          markers.delete(id);
+        },
+        refresh: drawPrices,
+        load: aptCatalogMapMarkers,
+      });
       const updateCatalog = () => {
-        drawPrices();
-        const sequence=++positionSequence;
-        if (map.getLevel()>5) { clearCatalogPins(); return; }
         const b=map.getBounds(), sw=b.getSouthWest(), ne=b.getNorthEast();
         const view: CatalogBounds=[sw.getLat(),sw.getLng(),ne.getLat(),ne.getLng()];
-        void aptCatalogMapMarkers(view).then(rows=>{
-          if (sequence!==positionSequence) return;
-          clearCatalogPins();
-          for (const shape of rows) {
-            const [id,name,coords]=shape;
-            if (permanentIds.has(id)) continue;
-            if (shape[6]) rentalMarkers.set(id,'임대단지');
-            const item=pin(point(coords),name,false,button=>onSelect(id,shape,button.getBoundingClientRect(),name),true);
-            item.button.setAttribute('aria-pressed',String(initialSelection.current?.id===id));
-            markers.set(id,item.button);
-            pinOverlays.set(id,item.overlay);
-            if (selectedPinFallback.current?.id === id) {
-              selectedPinFallback.current.pin.setMap(null);
-              selectedPinFallback.current=undefined;
-            }
-            supplementalIds.add(id);
-          }
-          drawPrices();
-        }).catch(()=>{if(sequence===positionSequence)clearCatalogPins();});
+        const zoom = map.getLevel();
+        viewport.update({bounds:view, width:element.clientWidth, height:element.clientHeight,
+          zoom, selected:initialSelection.current?.id, showCatalog:zoom<=5});
       };
       sdk.event.addListener(map,'idle',updateCatalog);
       const reanchor=()=>{
@@ -229,15 +219,14 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, userPoint, measur
       sdk.event.addListener(map,'idle',reanchor);
       releaseCatalog=()=>{
         renderPrices.current=()=>{};
-        ++positionSequence;
         sdk.event.removeListener(map,'idle',updateCatalog);
         sdk.event.removeListener(map,'zoom_start',onMotionStart);
         sdk.event.removeListener(map,'dragstart',onMotionStart);
         sdk.event.removeListener(map,'idle',reanchor);
-        clearCatalogPins();
+        viewport.dispose();
       };
       updateCatalog();
-      observer = new ResizeObserver(() => map.relayout());
+      observer = new ResizeObserver(() => { map.relayout(); updateCatalog(); });
       observer.observe(element);
     } catch {
       onFailure();

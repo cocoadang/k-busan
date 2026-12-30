@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import ApartmentBudgetSearch, { ApartmentFacts, LocationRadar, LocationScoreEvidence, aptCompletionYearLabel, ApartmentSearchResultCard, MapSearchCandidates, RepresentativeSchoolDetail, SchoolEnrollmentNote, type Complex } from '../../apps/apt/screens/ApartmentBudgetSearch';
+import ApartmentBudgetSearch, { ApartmentFacts, LocationRadar, aptCompletionYearLabel, ApartmentSearchResultCard, MapSearchCandidates, RepresentativeSchoolDetail, SchoolEnrollmentNote, type Complex } from '../../apps/apt/screens/ApartmentBudgetSearch';
 import { findAptMatches, type SearchQuery } from '../housing/aptSearchMatches';
 import type { AptCommute, AptTransitNetwork } from '../housing/aptTransitRouting';
 import { aptSchoolEnrollmentNotice } from '../housing/aptSchoolEnrollmentNotice';
@@ -279,10 +279,9 @@ test('the map and compact card present the same distances and omit operator note
     createElement(ApartmentFacts,{complex:example}),
     createElement(LocationRadar,{grades}),
     createElement(LocationRadar,{grades,compact:true}),
-    createElement(LocationScoreEvidence,{grades}),
     createElement(RepresentativeSchoolDetail,{grade:grades[5]}),
   ].map(x=>renderToStaticMarkup(x)).join('');
-  assert.doesNotMatch(html,/추정|참고값|최초 공급|미확인|미측정|배정 초등학교/);
-  for(const text of ['평지','BRT 접근성','인근 예시초등학교','직선거리 104m','주변 고도차 4.3m','19.25%','—'])
+  assert.doesNotMatch(html,/추정|참고값|최초 공급|미확인|미측정|배정 초등학교|점수 산정 근거|횡단 가능 지점|주변 고도차/);
+  for(const text of ['평지','BRT 접근성','인근 예시초등학교','104m','19.25%','—'])
     assert.ok(html.includes(text),text);
 });

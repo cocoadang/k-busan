@@ -1,11 +1,14 @@
+import { largestComparableGroup, withinRepresentativeRatio, aptLivingRepresentativeSeparation,
+  aptLivingRepresentativePriceRatio, aptLivingRepresentativeHouseholdRatio } from './aptTierScale';
 import { aptLivingDistance, aptLivingRadius } from './aptLivingRadius';
-import {centralStock} from './aptCentralCatalog';
+import {centralStock, regionalCity} from './aptCentralCatalog';
 import type {Sale} from './aptBudgetSales';
 import type {AptRecommendationTiers} from './aptWorkplaceRanking';
 
 type Parameters = {
   minimumArea:number; minimumHouseholds:number; limit:number;
-  ranks:(areas:{name:string;price:number}[])=>Map<string,{rank:number;priceBandRank:number}>;
+  baseline?:{name:string;price:number|null}[];
+  ranks:(areas:{name:string;price:number|null}[])=>Map<string,{rank:number;priceBandRank:number}>;
   median:(rows:{coordinates:[number,number]}[])=>[number,number]|undefined;
 };
 
@@ -20,8 +23,7 @@ const reviewedPeers: Readonly<Partial<Record<string,[string,Point,Point]>>> = {
   A30580102: ['A30531303', [36.350438, 127.329082], [36.344222, 127.333697]],
 };
 
-// Preserve Seoul/Gyeonggi's reference and bands. Each city uses its own
-// independent rank anchor and its legal neighborhoods, without cross-city peers.
+// Pool all prices before assigning occupied bands. Only peer selection is local.
 export function centralLivingPrices(reports:Iterable<{sales:Record<string,Sale[]>}>, rules:Parameters){
   const trades = new Map<string,Sale[]>();
   for (const {sales} of reports) for (const [id,rows] of Object.entries(sales)) {
@@ -39,37 +41,39 @@ export function centralLivingPrices(reports:Iterable<{sales:Record<string,Sale[]
     groups.set(key,ids);
   }
   const tiers:Record<string,AptRecommendationTiers[string]>={};
-  const rows=['세종','대전'].flatMap(region=>{
-    const areas=[...groups.values()].flatMap(ids=>{
-      const x=centralStock[ids[0]];
-      if ((region==='세종')!==(x.lawd==='36110'))return [];
-      const top=ids.flatMap(id=>{
-        const {name,homes,coordinates}=centralStock[id], observed=trades.get(id);
-        if(!observed?.length || homes<rules.minimumHouseholds)return [];
-        const unit=Math.max(...observed.map(([,area,amount])=>amount/area*59));
-        return [{id,name,homes,coordinates,unit,sales:observed.length}];
-      }).sort((a,b)=>b.unit-a.unit || b.homes-a.homes || a.id.localeCompare(b.id)).slice(0,rules.limit);
-      if (!top.length)return [];
-      const total=top.reduce((sum,t)=>sum+t.homes,0);
-      const price=Math.round(top.reduce((sum,t)=>sum+t.unit*t.homes/total,0));
-      const rankedComparisons=top.map(({unit,...t})=>({...t,weight:t.homes/total,price:Math.round(unit)}));
-      const name=[region,region==='대전'?x.district:'',x.dong].filter(Boolean).join(' ');
-      return [{name,region,withinCity:true,ids,district:x.district,dongs:[x.dong],includedDongs:[x.dong],
-        price,rankedComparisons,anchor:rules.median(rankedComparisons),deals:top.reduce((n,t)=>n+t.sales,0)}];
-    });
-    const ranked=rules.ranks(areas);
-    return areas.flatMap(({ids,...item})=>{
-      const band=ranked.get(item.name);
-      if(!band)return [];
-      for(const id of ids)tiers[id]={name:item.name,...band};
-      return [{...item,score:band.rank}];
-    }).sort((a,b)=>b.price-a.price);
+  const areas=[...groups.values()].flatMap(ids=>{
+    const x=centralStock[ids[0]];
+    const region=regionalCity(x.lawd);
+    const candidates=ids.flatMap(id=>{
+      const {name,homes,coordinates}=centralStock[id], observed=trades.get(id);
+      if(!observed?.length || homes<rules.minimumHouseholds)return [];
+      const unit=Math.max(...observed.map(([,area,amount])=>amount*59/area));
+      return [{id,name,homes,coordinates,unit,sales:observed.length}];
+    }).sort((a,b)=>b.unit-a.unit || b.homes-a.homes || b.sales-a.sales || a.id.localeCompare(b.id));
+    const top=largestComparableGroup(candidates,(a,b)=>
+      aptLivingDistance(a.coordinates,b.coordinates)<=aptLivingRepresentativeSeparation &&
+      withinRepresentativeRatio(a.unit,b.unit,aptLivingRepresentativePriceRatio) &&
+      withinRepresentativeRatio(a.homes,b.homes,aptLivingRepresentativeHouseholdRatio),rules.limit);
+    if (!top.length)return [];
+    const total=top.reduce((sum,t)=>sum+t.homes,0);
+    const price=Math.round(top.reduce((sum,t)=>sum+t.unit*t.homes/total,0));
+    const rankedComparisons=top.map(({unit,...t})=>({...t,weight:t.homes/total,price:Math.round(unit)}));
+    const name=[region,region==='세종'?'':x.district,x.dong].filter(Boolean).join(' ');
+    return [{name,region,regional:true,ids,district:x.district,dongs:[x.dong],includedDongs:[x.dong],
+      price,rankedComparisons,anchor:rules.median(rankedComparisons),deals:top.reduce((n,t)=>n+t.sales,0)}];
   });
+  const ranked=rules.ranks([...(rules.baseline??[]),...areas]);
+  const rows=areas.flatMap(({ids,...item})=>{
+    const band=ranked.get(item.name);
+    if(!band)return [];
+    for(const id of ids)tiers[id]={name:item.name,...band};
+    return [{...item,score:band.rank}];
+  }).sort((a,b)=>b.price-a.price);
   // This second pass never adds a representative, changes a band or
   // propagates a match via a previously assigned neighboring complex.
   for (const [id,x] of Object.entries(centralStock)) {
     if(x.tenure==='임대' || tiers[id])continue;
-    const region=x.lawd==='36110'?'세종':'대전';
+    const region=regionalCity(x.lawd);
     const radius=aptLivingRadius(x.homes);
     const nearest=rows.flatMap(row=>{
       if(row.region!==region || !row.anchor)return [];
@@ -94,5 +98,5 @@ export function centralLivingPrices(reports:Iterable<{sales:Record<string,Sale[]
     const basis=tiers[peer];
     if(basis && basis.nearbyMetres==null)tiers[id]={...basis,nearbyMetres:Math.round(distance),nearbyRepresentative:peer};
   }
-  return {centralRows:rows,centralTiers:tiers};
+  return {centralRows:rows,centralTiers:tiers,ranked};
 }

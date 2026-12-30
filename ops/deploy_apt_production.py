@@ -138,7 +138,7 @@ def read(origin, path):
 def wait_for_central_archive(origin):
     path = "/api/apt/catalog-market-directory?view=central-receipt"
     request = Request(origin + path, headers={"Cache-Control": "no-cache", "User-Agent": "Apt-Deploy/1.0"})
-    deadline = time.monotonic() + 8 * 60
+    deadline = time.monotonic() + 12 * 60
     last = None
     while (remaining := deadline - time.monotonic()) > 0:
         try:
@@ -150,10 +150,12 @@ def wait_for_central_archive(origin):
             active = receipt.get("active")
             status = f"{written}/{expected} district-months, {active} active sales"
             if receipt.get("complete") is True:
-                require(written == expected == 216 and type(active) is int and active > 0,
-                        f"Invalid Sejong/Daejeon archive receipt: {status}")
-                print(f"Verified Sejong/Daejeon archive: {status}", flush=True)
+                require(written == expected == 24 * 36 and type(active) is int and active > 0,
+                        f"Invalid regional archive receipt: {status}")
+                print(f"Verified regional archive: {status}", flush=True)
                 return
+            if receipt.get("finished"):
+                raise RuntimeError(f"Regional import stopped at {status} ({receipt.get('refreshIssue')})")
         except HTTPError as error:
             if error.code not in TRANSIENT_HTTP:
                 raise RuntimeError(f"{path}: HTTP {error.code}") from error
@@ -161,10 +163,10 @@ def wait_for_central_archive(origin):
         except (URLError, TimeoutError) as error:
             status = type(error).__name__
         if last != status:
-            print(f"Waiting for Sejong/Daejeon archive: {status}", flush=True)
+            print(f"Waiting for regional archive: {status}", flush=True)
             last = status
         time.sleep(max(0, min(2, deadline - time.monotonic())))
-    raise RuntimeError(f"Sejong/Daejeon archive incomplete after 8 minutes: {last}")
+    raise RuntimeError(f"regional archive incomplete after 12 minutes: {last}")
 
 
 def frontend_entry(origin, page="/"):
@@ -518,41 +520,47 @@ def verify_central_directory(search, map_directory, supplement):
     base = Path(__file__).resolve().parents[1] / "src/housing/central"
     counts = {"36110": 213, "30110": 89, "30140": 99, "30170": 168, "30200": 170, "30230": 60}
     require({path.stem for path in base.glob("[0-9]*.json")} == counts.keys(),
-            "Unexpected Sejong/Daejeon district inventory")
+            "Unexpected regional district inventory")
+    extra = base / "coastal"
+    coastal = json.loads((extra / "inventory.json").read_text(encoding="utf-8"))
+    require(coastal.keys() == set("26110 26140 26170 26200 26230 26260 26290 26320 26350 26380 26410 26440 26470 26500 26530 26710 47111 47113".split())
+            and all(n > 0 for n in coastal.values()), "Missing Busan/Pohang district")
+    counts.update(coastal)
     stock = {}
     for district, count in counts.items():
-        rows = json.loads((base / f"{district}.json").read_text(encoding="utf-8"))
+        rows = json.loads(((extra if district in coastal else base) / f"{district}.json").read_text(encoding="utf-8"))
         require(len(rows) == count and stock.keys().isdisjoint(rows)
                 and all(re.fullmatch(r"A[0-9]{8}", key) and x["lawd"] == district for key, x in rows.items()),
                 f"Invalid or duplicate K-apt records for {district}")
         stock.update(rows)
     sites = json.loads((base / "sites.odbl.json").read_text(encoding="utf-8"))
     sources = json.loads((base / "sources.json").read_text(encoding="utf-8"))
-    require(sites.keys() <= stock.keys() and len({tuple(x["coordinates"]) for x in stock.values()}) == 799,
-            "Unknown Sejong/Daejeon reference or duplicate map point")
+    sites.update(json.loads((extra / "sites.odbl.json").read_text(encoding="utf-8")))
+    require(sites.keys() <= stock.keys() and len({tuple(x["coordinates"]) for x in stock.values()}) == len(stock),
+            "Unknown regional reference or duplicate map point")
 
     sidecar = search["mapSearch"]
     require(stock.keys().isdisjoint(row["id"] for row in search["directory"] + map_directory["directory"])
             and stock.keys().isdisjoint(search["prices"]) and stock.keys().isdisjoint(search["fallbackPrices"]),
-            "Sejong/Daejeon leaked into the original Apt directory or prices")
+            "regional leaked into the original Apt directory or prices")
 
     def regional_rows(rows):
         selected = [row for row in rows if "central" in row or row["id"] in stock
-                    or row.get("region") in ("세종특별자치시", "대전광역시")]
+                    or row.get("region") in ("세종특별자치시", "대전광역시", "부산광역시", "경상북도 포항시")]
         index = {row["id"]: row for row in selected}
         require(len(selected) == len(stock) and index.keys() == stock.keys(),
-                "Missing, duplicate or unexpected Sejong/Daejeon map or search ID")
+                "Missing, duplicate or unexpected regional map or search ID")
         return index
 
     mapped = regional_rows(supplement["directory"])
     searchable = regional_rows(sidecar["directory"])
     coverage = search["regionalCoverage"]
     require(coverage["confirmed"] == coverage["expected"] == 3 * len(counts),
-            "Sejong/Daejeon search is missing a recent district-month")
+            "regional search is missing a recent district-month")
     recorded = set(sidecar["recordedSaleIds"]) & stock.keys()
     priced = (sidecar["prices"].keys() | sidecar["fallbackPrices"].keys()) & stock.keys()
     require(priced <= recorded and len(recorded) == sum(key in stock for key in sidecar["recordedSaleIds"]),
-            "Unrecorded prices or duplicate Sejong/Daejeon sales IDs")
+            "Unrecorded prices or duplicate regional sales IDs")
     for key in priced:
         # Older sales outside the search area range only appear in recordedSaleIds.
         sales = list(sidecar["prices"].get(key, []))
@@ -562,23 +570,29 @@ def verify_central_directory(search, map_directory, supplement):
                 and all(re.fullmatch(r"20\d\d-\d\d-\d\d", date) and type(area) in (int, float) and area > 0
                         and type(price) is int and price > 0 and type(floor) is int
                         for date, area, price, floor in sales),
-                f"Invalid or duplicated Sejong/Daejeon transaction for {key}")
+                f"Invalid or duplicated regional transaction for {key}")
     for key, x in stock.items():
         row = mapped[key]
         sejong = x["lawd"] == "36110"
         lat, lng = x["coordinates"]
-        require(36.15 < lat < 36.79 and 127.05 < lng < 127.66 and x["homes"] > 0
-                and all(row.get(field) == x[field] for field in (
+        busan = x["lawd"].startswith("26")
+        pohang = x["lawd"].startswith("47")
+        region = "부산광역시" if busan else "경상북도 포항시" if pohang else "세종특별자치시" if sejong else "대전광역시"
+        in_region = (34.95 < lat < 35.41 and 128.74 < lng < 129.32 if busan else
+                     35.82 < lat < 36.31 and 129.06 < lng < 129.64 if pohang else
+                     36.15 < lat < 36.79 and 127.05 < lng < 127.66)
+        require(in_region and x["homes"] > 0
+                and all(row.get(field) == (x[field] or None) for field in (
                     "name", "homes", "address", "roadAddress", "district", "dong", "coordinates", "approvalDate"))
-                and row.get("region") == ("세종특별자치시" if sejong else "대전광역시")
+                and row.get("region") == region
                 and row.get("marketOnly") is True and row.get("unifiedGrades") is True
                 and not ({"rows", "outline", "outlineSource", "outlineReference"} & row.keys())
                 and {k: v for k, v in row.items() if k != "mapReference"} == searchable[key],
-                f"Sejong/Daejeon identity or map/search mismatch for {key}")
+                f"regional identity or map/search mismatch for {key}")
         site = sites.get(key)
         require(row.get("mapReference") == ({"source": "osm_residential",
                 "reference": "https://www.openstreetmap.org/" + site[0], "polygons": [[site[2]]]} if site else None),
-                f"Unexpected Sejong/Daejeon map reference for {key}")
+                f"Unexpected regional map reference for {key}")
         central, details = row["central"], row["details"]
         homes, rented, tenure = x["homes"], x["rentalHomes"], x["tenure"]
         require((tenure == "분양" and rented == 0) or (tenure == "임대" and rented == homes and key not in recorded)
@@ -594,31 +608,33 @@ def verify_central_directory(search, map_directory, supplement):
                 and evidence.get("parkingDenominator", homes) == parking_basis and
                 (denominator == homes or (key == "A30217005" and denominator == 168 and rented == 41 and homes == 153))
                 and (not x.get("areas") or sum(n for _, n in x["areas"]) == homes),
-                f"Sejong/Daejeon source basis or residential unit total differs for {key}")
+                f"regional source basis or residential unit total differs for {key}")
         require(all(central.get(field) == x[field] for field in ("tenure", "blocks", "builder"))
                 and central.get("type") == x.get("housingType") and central.get("areas") == x.get("areas")
                 and details.get("rentalShare") == (100 * rented / denominator if rented is not None else None)
-                and details.get("parkingPerHome") == x["parking"] / parking_basis
+                and details.get("parkingPerHome") == (x["parking"] / parking_basis if x["parking"] > 0 else None)
                 and [details.get("floorAreaRatio"), details.get("coverageRatio")] == x["ratios"],
-                f"Missing or inconsistent Sejong/Daejeon housing details for {key}")
+                f"Missing or inconsistent regional housing details for {key}")
         grades = row["grades"]
         require(len(grades) == 6 and all(type(g.get("score")) is int and 0 <= g["score"] <= 10
                 and g.get("source") and not g.get("pending") for g in grades),
-                f"Incomplete Sejong/Daejeon hexagon evidence for {key}")
+                f"Incomplete regional hexagon evidence for {key}")
         _, station, distance, _, school, metres = x["access"]
         transit, terrain, education = grades[1], grades[4], grades[5]
         require(transit["distanceBasis"] == education["distanceBasis"] == "center"
                 and transit["stationDistanceMetres"] == distance and station in transit["label"]
                 and transit["label"].startswith("BRT · ") == sejong
-                and transit["stationOfficialReference"] == sources["brt" if sejong else "metro"]
+                and transit["label"].startswith("버스 · ") == pohang
+                and transit["stationOfficialReference"] == ("https://www.data.go.kr/data/15067528/fileData.do" if pohang else
+                    "https://www2.humetro.busan.kr/homepage/cyberstation/map.do" if busan else sources["brt" if sejong else "metro"])
                 and education["schoolDistanceMetres"] == metres and school in education["label"]
                 and education["schoolDistanceReference"] == "nearby-school"
                 and education["source"] == sources["school"]["source"] and not education.get("schoolAssignment")
                 and "추정" in terrain["label"] and "copernicus-dem" in terrain["source"],
                 f"Wrong transport, school or terrain evidence for {key}")
 
-    for is_sejong, city, minimum in ((True, "Sejong", 187), (False, "Daejeon", 505)):
-        ids = {key for key, x in stock.items() if (x["lawd"] == "36110") == is_sejong}
+    for prefix, city, minimum in (("36", "Sejong", 187), ("30", "Daejeon", 505), ("26", "Busan", 1000), ("47", "Pohang", 155)):
+        ids = {key for key, x in stock.items() if x["lawd"].startswith(prefix)}
         sold = len(ids & recorded)
         require(sold >= minimum, f"Only {sold} {city} complexes have confirmed sales, expected at least {minimum}")
         require(ids & priced, f"No {city} sale rows available to Apt search")
@@ -1321,6 +1337,31 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
             expected = [median(axis) for axis in zip(*points)]
             require(len(tier["anchor"]) == 2 and all(abs(a - b) < 1e-9 for a, b in zip(tier["anchor"], expected)),
                     f"Apt tier {name} does not use the verified representative coordinate median")
+    regional_rows = tier_map["centralRows"]
+    all_rows = list(tier_rows.values()) + regional_rows
+    require(len(set(r["name"] for r in all_rows)) == len(all_rows) and
+            all(row.get("regional") and not row.get("withinCity") and row["price"] > 0
+                and 1 <= len(row["rankedComparisons"]) <= 5 for row in regional_rows),
+            "Regional tiers missing or duplicated")
+    priced_tiers = [r["price"] for r in all_rows if r["price"] is not None]
+    city_tiers = {row["name"]: row for row in regional_rows}
+    members = tier_recommendations["centralTiers"]
+    stock = {row["id"]: row for row in search["mapSearch"]["directory"] if row.get("central")}
+    require({r["region"] for r in regional_rows} == {"대전", "세종", "부산", "포항"}
+            and all(key in stock and stock[key]["central"]["tenure"] != "임대"
+                    and tier["name"] in city_tiers and tier["rank"] == city_tiers[tier["name"]]["score"]
+                    and tier["priceBandRank"] == recommendation_price_band(city_tiers[tier["name"]]["price"])
+                    for key, tier in members.items()), "Regional finder tiers differ from the map")
+    for name, row in city_tiers.items():
+        group = row["rankedComparisons"]
+        require(len({r["id"] for r in group}) == len(group)
+                and all(r["homes"] >= 400 and members[r["id"]]["name"] == name and r["sales"] > 0
+                        and stock[r["id"]]["coordinates"] == r["coordinates"] for r in group)
+                and abs(sum(r["price"] * r["weight"] for r in group) - row["price"]) <= 1.0001
+                and all(metres_between(a["coordinates"], b["coordinates"]) <= 2000
+                        and max(a["price"], b["price"]) <= min(a["price"], b["price"]) * 1.75 + 1.4
+                        and max(a["homes"], b["homes"]) <= min(a["homes"], b["homes"]) * 6.5
+                        for a, b in combinations(group, 2)), f"Invalid representative group for {name}")
     occupied_lower_bands = sorted({recommendation_price_band(price) for price in priced_tiers if price < anchor_price})
     expected_by_band = {band: (11 + index) / 10 for index, band in enumerate(occupied_lower_bands)}
 
@@ -1330,8 +1371,8 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
             return None
         return 1 if price >= anchor_price else expected_by_band[recommendation_price_band(price)]
 
-    require(all(row["score"] == expected_tier_score(row) for row in tier_rows.values())
-            and tier_map["highestScore"] == max((row["score"] for row in tier_rows.values()
+    require(all(row["score"] == expected_tier_score(row) for row in all_rows)
+            and tier_map["highestScore"] == max((row["score"] for row in all_rows
                                                  if row["score"] is not None), default=1),
             "Apt living-area ranks must tie within each price band and advance by 0.1 between occupied bands")
     expected_seoul_refresh = {

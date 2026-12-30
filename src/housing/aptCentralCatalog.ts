@@ -1,3 +1,5 @@
+import coast from './central/coastal/sources.json';
+import { coastalStock, coastalSites, coastalDistricts } from './central/coastal';
 import east from './central/30110.json';
 import centre from './central/30140.json';
 import west from './central/30170.json';
@@ -32,9 +34,16 @@ type Entry = {
   housingType?: string; aliases?:string[]; searchAddresses?:string[]; areas?: [string,number][];
   relief: [number,number,number]; access: [string,string,number,string,string,number];
 };
-export const centralDistricts = ['36110','30110','30140','30170','30200','30230'];
-export const centralStock: Readonly<Record<string,Entry>> = Object.assign({},east,centre,west,yuseong,daedeok,sejong) as unknown as Record<string,Entry>;
-const sites = references as unknown as Record<string,[string,string,[number,number][]]>;
+export function regionalCity(lawd:string) {
+  if(lawd==='36110')return '세종';
+  if(lawd.startsWith('26'))return '부산';
+  if(lawd==='47111'||lawd==='47113')return '포항';
+  if(lawd.startsWith('30'))return '대전';
+  throw Error('APT_UNSUPPORTED_REGION');
+}
+export const centralDistricts = ['36110','30110','30140','30170','30200','30230',...coastalDistricts];
+export const centralStock: Readonly<Record<string,Entry>> = Object.assign({},east,centre,west,yuseong,daedeok,sejong,coastalStock) as unknown as Record<string,Entry>;
+const sites = Object.assign({},references,coastalSites) as unknown as Record<string,[string,string,[number,number][]]>;
 const reliefSource = 'https://registry.opendata.aws/copernicus-dem/';
 const credits = '© OpenStreetMap contributors · Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA. All rights reserved.';
 
@@ -42,17 +51,26 @@ function grades(id:string, entry:Entry, year:number):AptLocationGrade[] {
   const {name,approvalDate,homes,builder,access:[stop,station,distance,,school,metres],relief:[delta,count,buffer]}=entry;
   const source=sources.kapt.url;
   const age=year-Number(approvalDate.slice(0,4));
-  const brt=entry.lawd==='36110';
+  const city=regionalCity(entry.lawd);
+  const brt=city==='세종', bus=city==='포항';
+  const busNodes:Record<string,string>=coast.pohang.extraOSMNodes;
+  const origin='https://www.openstreetmap.org/node/'+(busNodes[stop]??stop);
+  const busSource=coast.pohang.source;
+  const stopReference=Object.hasOwn(coast.pohang.singleStops,stop)
+    ? coast.pohang.stopSource.replace('{name}',encodeURIComponent(station)) : undefined;
+  const service=brt?sources.brt:bus?busSource:city==='부산'?coast.metro:sources.metro;
   const terrain=aptCatalogTerrainGrade([delta,count],reliefSource);
   if(!terrain || count<30)throw Error('APT_INVALID_CENTRAL_RELIEF');
   const brand=aptBrandNameGrade(name,builder,id,approvalDate);
   return scoreAptLocation([
     {...brand,label:brand.label ?? '시공사 '+builder,source:brand.source || source},
     {grade:1,distanceBasis:'center',stationDistanceMetres:distance,
-      label:(brt?'BRT · ':'')+station+' · 직선거리 '+Math.round(distance)+'m',
-      source:brt?sources.brt:'https://www.openstreetmap.org/node/'+stop,
-      stationOfficialReference:brt?sources.brt:sources.metro,
+      label:(brt?'BRT · ':bus?'버스 · ':'')+station+' · 직선거리 '+Math.round(distance)+'m',
+      source:stopReference??(brt||(bus&&!busNodes[stop])?service:origin),
+      stationOfficialReference:service,
       summary:brt?'단지 대표점에서 세종 BRT 운행 노선의 가까운 정차지까지 측정했습니다. 일반차로 정류장도 포함합니다.'
+        :bus?'단지 대표점과 포항 시내버스 정류장 간 직선거리입니다. 국토교통부 · © OpenStreetMap contributors'
+        :city==='부산'?'단지 대표점에서 인근 도시철도·광역전철·경전철 출입구까지의 직선거리입니다. © OpenStreetMap contributors'
         :'단지 대표점에서 대전 1호선 출입구까지 직선거리 추정입니다. 연결 통로를 포함할 수 있습니다. © OpenStreetMap contributors'},
     {grade:1+[500,1000,1500,2000].filter(n=>homes>=n).length,label:homes.toLocaleString('ko-KR')+'세대',source},
     {grade:5-[5,10,15,25].filter(n=>age>n).length,label:approvalDate+' 사용승인 · '+age+'년 경과',source},
@@ -66,7 +84,7 @@ function grades(id:string, entry:Entry, year:number):AptLocationGrade[] {
 
 function centralRow(id:string,x:Entry,year:number) {
   const [floorAreaRatio,coverageRatio]=x.ratios;
-  const region=x.lawd==='36110'?'세종특별자치시':'대전광역시';
+  const region=({세종:'세종특별자치시',대전:'대전광역시',부산:'부산광역시',포항:'경상북도 포항시'} as const)[regionalCity(x.lawd)];
   const refs = x.evidence?.ratioReference;
   const ratios: AptRatioRow[] | undefined = refs?.map(({label, ratios: values}) => ({
     block: refs.length > 1 ? label.match(/\d+단지/)?.[0] : undefined, values,
@@ -141,6 +159,14 @@ export function matchCentralTrade(lawd:string,r:Trade) {
     if(atRoad.length&&!atRoad.includes(c))return false;
     if(candidates.length>1)return named;
     if(named)return true;
+    // A different registered name can be accepted for coastal records only
+    // with a unique, concordant full street address, parcel AND build year.
+    if((lawd.startsWith('26')||lawd.startsWith('47')) && !shared && sameYear &&
+        matches.length===1 && atRoad.length===1 && atRoad[0]===c) {
+      const phase=(s:string)=>s.match(/(\d+)(?:단지|차|블록|BL)/i)?.[1];
+      const a=phase(name), b=phase(clean(c.x.name));
+      return !(a&&b&&a!==b) && !rows.some(other=>other!==c && other.names.includes(name));
+    }
     if(!matches.length)return sameYear && (c.names.some(n=>n.length>=4 && (n.includes(name)||name.includes(n))) && name.length>=4);
     return sameYear && atRoad.length===1 && atRoad[0]===c &&
       c.names.some(n=>n.length>=4 && name.length>=4 && (n.includes(name)||name.includes(n)) &&

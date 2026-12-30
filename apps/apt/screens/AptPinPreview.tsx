@@ -37,7 +37,7 @@ function distanceDialogue(metric: AptLocationGrade | undefined, axis: 'station'|
   const segments=metric.label.split(' · ');
   const schoolSegment=axis==='school' ? segments.find(part=>/^[^\n·]+?초(?:등학교)?(?: (?:정문|교문|배정구역 기준))?$/.test(part)) : undefined;
   let name=axis==='station'
-    ? (segments[0]==='BRT' && segments[1] ? 'BRT '+segments[1] : segments[0]).replace(/^(.+?)(?<!역) (\d+번 출구)$/, '$1역 $2')
+    ? (segments[0]==='버스' && segments[1] ? segments[1] : segments[0]==='BRT' && segments[1] ? 'BRT '+segments[1] : segments[0]).replace(/^(.+?)(?<!역) (\d+번 출구)$/, '$1역 $2')
     : schoolSegment;
   if (!name) return;
   if (axis==='school') {

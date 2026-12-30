@@ -1076,16 +1076,19 @@ export function createAptLivingPriceHandler(makeDb = firestore): RequestHandler 
           });
           return {...row, rankedComparisons, ...(unpricedRepresentatives ? {unpricedRepresentatives} : {}), anchor: aptRepresentativeMedian(rankedComparisons) ?? row.anchor};
         });
-        const {centralRows,centralTiers}=centralLivingPrices(live.values(),{minimumArea:aptLivingMinimumArea,
+        const {centralRows,centralTiers,ranked}=centralLivingPrices(live.values(),{baseline:rows,minimumArea:aptLivingMinimumArea,
           minimumHouseholds:aptLivingMinimumHouseholds,limit:aptLivingRepresentativeLimit,ranks:aptLivingPriceRanks,median:aptRepresentativeMedian});
+        const combinedRows = rows.map(row=>({...row,score:ranked.get(row.name)?.rank??row.score}));
+        const tiers = Object.fromEntries(Object.entries(recommendationTiers).map(([id,tier])=>
+          [id,{...tier,...ranked.get(tier.name)}]));
         const full = {...info,centralRows,
           smallReferenceAsOf:smallReference.asOf,
           seoulRightsSnapshot:verifiedTierSupplement.seoulRightsSnapshot,
           gyeonggiRightsSnapshot:verifiedTierSupplement.gyeonggiRightsSnapshot,
           metropolitanArchiveSources:metropolitanArchive.sources,
           officialSeoulDealingThrough:verifiedTierSales.end,
-          ...livingPrices, rows};
-        return { full, recommendation: {...info, centralTiers, tiers: recommendationTiers} };
+          ...livingPrices, rows:combinedRows, highestScore:Math.max(1,...Array.from(ranked.values(),x=>x.rank))};
+        return { full, recommendation: {...info, centralTiers, tiers} };
       })();
       cache = {key,expiresAt:now+30*60_000,value};
       void value.catch(()=>{if(cache?.value===value)cache=undefined;});

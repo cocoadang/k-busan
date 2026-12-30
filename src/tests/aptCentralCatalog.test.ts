@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {centralDirectory,centralMapDirectory,centralStock,matchCentralTrade,projectCentralSales} from '../housing/aptCentralCatalog';
+import {centralDistricts,centralDirectory,centralMapDirectory,centralStock,matchCentralTrade,projectCentralSales} from '../housing/aptCentralCatalog';
 import {aptLayerCaption, aptMetricCaption, aptMetricDescription, formatAptRatio} from '../housing/aptMetricDisplay';
 import {centralLivingPrices} from '../housing/aptCentralTiers';
 import {appendAptMapSearchCandidates,findAptMatches} from '../housing/aptSearchMatches';
@@ -8,7 +8,8 @@ import {seedCentralArchive,centralHistory,centralReceipt} from '../housing/aptCe
 import type {Firestore} from '@google-cloud/firestore';
 
 test('one K-apt identity per map and search result, six sourced grades and no duplicate points',()=>{
-  const rows=centralDirectory(),map=centralMapDirectory();
+  const original=(row:{region:string})=>['세종특별자치시','대전광역시'].includes(row.region);
+  const rows=centralDirectory().filter(original),map=centralMapDirectory().filter(original);
   assert.equal(rows.length,799);
   const points=new Set<string>();
   assert.equal(new Set(rows.map(r=>r.id)).size,799);
@@ -54,15 +55,22 @@ test('direct sales, cancellations, invalid dates, duplicate contracts and search
   const {feed,unranked}=appendAptMapSearchCandidates(query,{directory:[],prices:{}},{
     directory:centralDirectory(),prices:projection.sales,fallbackPrices:{},recordedSaleIds:['A30212012']});
   assert.deepEqual(findAptMatches(query,feed).map(x=>x.complex.id),['A30212012']);
-  assert.equal(unranked.filter(x=>x.reason==='rental').length,67);
+  assert.equal(unranked.filter(x=>x.reason==='rental').length,Object.values(centralStock).filter(x=>x.tenure==='임대').length);
 });
-test('local tiers split by city, never count rental-only sites or sub-59 sales',()=>{
+test('all regions share one price scale, never count rental-only sites or sub-59 sales',()=>{
   const ids=['36110','30170'].map(d=>Object.keys(centralStock).find(id=>centralStock[id].lawd===d&&centralStock[id].homes>400&&centralStock[id].tenure==='분양')!);
   const out=centralLivingPrices([{sales:{[ids[0]]:[['2026-01-01',59,28000,2],['2026-01-01',50,88000,2]],
     [ids[1]]:[['2026-01-01',59,30000,5]],A30077402:[['2026-01-01',59,50000,4]]}}],
     {minimumArea:59,minimumHouseholds:400,limit:5,median:rows=>rows[0].coordinates,
-      ranks:rows=>new Map(rows.map((row,index)=>[row.name,{rank:1+index,priceBandRank:1+index}]))});
-  assert.deepEqual(out.centralRows.map(r=>[r.price,r.score]),[[28000,1],[30000,1]]);
+      baseline:[{name:'압구정',price:375900}],
+      ranks:rows=>{
+        assert.equal(rows.length,3);
+        assert.equal(rows[0].name,'압구정');
+        return new Map(rows.sort((a,b)=>b.price!-a.price!).map((row,index)=>[row.name,{rank:1+index,priceBandRank:1+index}]));
+      }});
+  assert.deepEqual(out.centralRows.map(r=>[r.price,r.score]),[[30000,2],[28000,3]]);
+  assert.equal(out.centralTiers[ids[0]].rank,3);
+  assert.equal(out.centralTiers[ids[1]].rank,2);
   assert.equal(out.centralTiers.A30077402,undefined);
 });
 test('36 months seeded once, failures retried, history consistent and no rental history',async()=>{
@@ -79,7 +87,7 @@ test('36 months seeded once, failures retried, history consistent and no rental 
   const months=Array.from({length:36},(_,i)=>String(2024+Math.floor(i/12))+String(1+i%12).padStart(2,'0'));
   await seedCentralArchive(db,download,'test',months);
   await seedCentralArchive(db,download,'test',months);
-  assert.equal(calls,217);
+  assert.equal(calls,36*centralDistricts.length+1);
   assert.equal((await centralReceipt(db)).complete,true);
   assert.equal((await centralHistory(db,'A30212012',months)).rows.length,1);
   assert.equal((await centralHistory(db,'A30274509',months)).rows.length,0);
@@ -232,7 +240,7 @@ test('a supplier error preserves checked district-months but never fills a missi
   const doc=(id:string)=>({id,get:async()=>snap(id)});
   const db={doc,collection:()=>({doc}),getAll:async(...refs:any[])=>refs.filter(x=>x.id).map(x=>snap(x.id)),
     runTransaction:async(fn:any)=>fn({get:(ref:any)=>ref.get(),set:(r:any,v:unknown)=>saved.set(r.id,v)})} as unknown as Firestore;
-  for(const lawd of ['30110','30140','30170','30200','30230','36110'])for(const month of months)
+  for(const lawd of centralDistricts)for(const month of months)
     saved.set(lawd+'_'+month,{...opts,lawd,month});
   const salesJson=JSON.stringify({A30212012:[['2026-01-01',59,30000,8]]});
   saved.set('30170_202601',{...opts,lawd:'30170',month:'202601',salesJson, audit:{...opts.audit,unlinked:0,active:1}});
@@ -242,7 +250,7 @@ test('a supplier error preserves checked district-months but never fills a missi
   saved.delete('36110_202601');
   await seedCentralArchive(db,download,'test',months);
   assert.equal((await centralReceipt(db)).complete,false);
-  assert.equal((await centralReceipt(db)).written,215);
+  assert.equal((await centralReceipt(db)).written,36*centralDistricts.length-1);
   saved.set('36110_202601',{...current,salesJson});
   await seedCentralArchive(db,download,'test',months);
   assert.equal((await centralReceipt(db)).complete,false);
@@ -251,7 +259,7 @@ test('a supplier error preserves checked district-months but never fills a missi
   const r=await centralReceipt(db);
   assert.equal(r.complete,true);
   assert.equal(r.active,1);
-  assert.equal(r.reused,216);
+  assert.equal(r.reused,36*centralDistricts.length);
   assert.equal(r.refreshIssue,'MOLIT_HTTP_429');
   assert.equal((await centralHistory(db,'A10022653',months)).reference?.examples[0][0],'2026-05-20');
   assert.equal((await centralHistory(db,'A10022653',months)).rows.length,0);

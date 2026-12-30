@@ -1,3 +1,4 @@
+import { aptLivingLabelGrid } from './aptMapViewport';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Search, X } from 'lucide-react';
 import { loadAptKakaoMaps } from './AptKakaoMap';
@@ -10,7 +11,7 @@ import {
 type PriceFeed = Omit<AptLivingPriceResult, 'rows'> & { rows: Row[]; centralRows?: Row[] };
 type BaseRow = AptLivingPriceResult['rows'][number];
 type Row = Omit<BaseRow, 'rankedComparisons'> & {
-  withinCity?: boolean;
+  regional?: boolean;
   rankedComparisons: Array<BaseRow['rankedComparisons'][number] & {
     mapPointUrl?:string;
     outline?: AptOutline;
@@ -75,14 +76,16 @@ function PriceMap({ rows, selection, onSelect, onFocus, onMapClick }: { rows: Ro
       map.setMaxLevel(farthest);
       map.setDraggable(true);
       map.setZoomable(true);
-      const markers = rows.flatMap(row => {
-        if (!row.anchor) return [];
-        const position = new sdk.LatLng(...row.anchor);
-        const button = markerText(row);
-        button.addEventListener('click', () => onSelect(row.name));
-        const overlay = new sdk.CustomOverlay({position, content:button, clickable:true, zIndex:30});
-        return [{row,position,button,overlay,shown:false}];
-      });
+      type AreaMarker = {
+        row: Row;
+        position: InstanceType<Maps['LatLng']>;
+        pin?: {button: HTMLButtonElement; overlay: InstanceType<Maps['CustomOverlay']>; chosen: boolean};
+      };
+      const markers = rows.flatMap<AreaMarker>(row => row.anchor
+        ? [{ row, position: new sdk.LatLng(...row.anchor) }] : [])
+        .sort((a,b)=>Number(b.row.price!==null)-Number(a.row.price!==null) || b.row.deals-a.row.deals);
+      const byName = new Map(markers.map(item => [item.row.name,item]));
+      let visible = new Set<AreaMarker>();
       const leftPadding = (outer: number) => element.clientWidth >= 1024
         ? outer + Math.min(384, Math.ceil(element.clientWidth * 0.36)) + 12 : outer;
 
@@ -183,7 +186,7 @@ function PriceMap({ rows, selection, onSelect, onFocus, onMapClick }: { rows: Ro
           button.addEventListener('blur',()=>{pin.keyboard=false; emphasize(pin);});
           button.addEventListener('click',()=>press(pin));
           if (item.outline?.length) drawOutline(item.outline,item,pin,true);
-          else if (!row.withinCity) void loadAptComplexOutline(item.name,item.coordinates,signal)
+          else if (!row.regional) void loadAptComplexOutline(item.name,item.coordinates,signal)
             .then(polygons=>{
               if (signal.aborted) return;
               drawOutline(polygons,item,pin,false);
@@ -219,34 +222,54 @@ function PriceMap({ rows, selection, onSelect, onFocus, onMapClick }: { rows: Ro
           if (!map.getBounds().contain(point)) map.setCenter(point);
         }
       };
+      let frame: number | undefined;
+      let lastPaint = '';
       function paint() {
-        const occupied: Array<{x:number;y:number}> = [];
-        const projection = map.getProjection();
-        const ordered = [...markers].sort((a,b)=>
-          Number(b.row.name===selectedName.current)-Number(a.row.name===selectedName.current) ||
-          Number(b.row.price!==null)-Number(a.row.price!==null) || b.row.deals-a.row.deals);
-        const repPoints = (map.getLevel() < 6 ? representatives : []).map(pin=>projection.containerPointFromCoords(pin.position));
+        if (frame !== undefined) return;
+        frame = requestAnimationFrame(() => {
+          frame = undefined;
+          paintVisible();
+        });
+      }
+      function paintVisible() {
+        const bounds = map.getBounds();
+        const sw = bounds.getSouthWest(), ne = bounds.getNorthEast();
         const width = element!.clientWidth;
         const height = element!.clientHeight;
+        const key = [sw.getLat(),sw.getLng(),ne.getLat(),ne.getLng(),width,height,map.getLevel(),selectedName.current,
+          ...representatives.flatMap(({position})=>[position.getLat(),position.getLng()])].join('|');
+        if (key === lastPaint) return;
+        lastPaint = key;
+        const occupied = aptLivingLabelGrid();
+        const projection = map.getProjection();
+        const repPoints = (map.getLevel() < 6 ? representatives : []).map(pin=>projection.containerPointFromCoords(pin.position));
         const minX = width >= 1024 ? leftPadding(8) : 8;
-        for (const item of ordered) {
+        const next = new Set<AreaMarker>();
+        const show = (item: AreaMarker, chosen: boolean) => {
+          if (!bounds.contain(item.position)) return;
           const xy = projection.containerPointFromCoords(item.position);
-          const chosen = item.row.name===selectedName.current;
-          const inView = xy.x >= 0 && xy.y >= 0 && xy.x <= width && xy.y <= height;
-          const show = inView && (chosen || (
-            xy.x >= 8 && xy.y >= 8 && xy.x <= width-8 && xy.y <= height-8 &&
-            !occupied.some(p=>Math.abs(p.x-xy.x)<62 && Math.abs(p.y-xy.y)<36)
-          ));
-          item.button.setAttribute('aria-pressed',String(chosen));
-          item.overlay.setZIndex(chosen ? 40 : 30);
-          if (show !== item.shown) {
-            item.overlay.setMap(show ? map : null);
-            item.shown = show;
+          if (xy.x < 0 || xy.y < 0 || xy.x > width || xy.y > height) return;
+          if (!chosen && (xy.x < 8 || xy.y < 8 || xy.x > width-8 || xy.y > height-8 || !occupied.place(xy))) return;
+          if (!item.pin) {
+            const button = markerText(item.row);
+            button.addEventListener('click', () => onSelect(item.row.name));
+            button.setAttribute('aria-pressed',String(chosen));
+            const overlay = new sdk.CustomOverlay({position:item.position, content:button, clickable:true, zIndex:chosen ? 40 : 30});
+            item.pin = { button, overlay, chosen };
           }
-          if (show && chosen) {
+          const { button, overlay } = item.pin;
+          if (item.pin.chosen !== chosen) {
+            item.pin.chosen = chosen;
+            button.setAttribute('aria-pressed',String(chosen));
+            overlay.setZIndex(chosen ? 40 : 30);
+            if (!chosen) button.style.translate = '';
+          }
+          next.add(item);
+          if (!visible.has(item)) overlay.setMap(map);
+          if (chosen) {
             // Keep the median coordinates; move only the label away from the numbered pins.
-            const halfW = item.button.offsetWidth / 2;
-            const halfH = item.button.offsetHeight / 2;
+            const halfW = button.offsetWidth / 2;
+            const halfH = button.offsetHeight / 2;
             const stepX = halfW + 22;
             const stepY = halfH + 22;
             const left = Math.min(minX + halfW, width / 2 + (minX-8)/2);
@@ -266,13 +289,15 @@ function PriceMap({ rows, selection, onSelect, onFocus, onMapClick }: { rows: Ro
               ?? candidates.find(clearSearch) ?? candidates[0];
             const dx = Math.round(point.x-xy.x);
             const dy = Math.round(point.y-xy.y);
-            item.button.style.translate = `${dx}px ${dy}px`;
-            occupied.push(point);
-          } else {
-            item.button.style.translate = '';
-            if (show) occupied.push(xy);
+            button.style.translate = `${dx}px ${dy}px`;
+            occupied.place(point,true);
           }
-        }
+        };
+        const selected = selectedName.current ? byName.get(selectedName.current) : undefined;
+        if (selected) show(selected,true);
+        for (const item of markers) if (item !== selected) show(item,false);
+        for (const item of visible) if (!next.has(item)) item.pin?.overlay.setMap(null);
+        visible = next;
       }
       update.current = paint;
       const size = () => `${element.clientWidth}x${element.clientHeight}`;
@@ -298,7 +323,8 @@ function PriceMap({ rows, selection, onSelect, onFocus, onMapClick }: { rows: Ro
         sdk.event.removeListener(map,'idle',paint);
         sdk.event.removeListener(map,'zoom_changed',paint);
         sdk.event.removeListener(map,'bounds_changed',rememberCenter);
-        markers.forEach(item=>{if (item.shown) item.overlay.setMap(null);});
+        if (frame !== undefined) cancelAnimationFrame(frame);
+        visible.forEach(item=>item.pin?.overlay.setMap(null));
       };
       sdk.event.addListener(map,'click',onMapClick);
       sdk.event.addListener(map,'idle',paint);
@@ -374,7 +400,8 @@ export default function AptLivingPriceMap() {
       if (!response.ok) throw Error('LIVING_PRICE_UNAVAILABLE');
       const data: PriceFeed = await response.json();
       if (!Array.isArray(data.rows) || !Array.isArray(data.months) || !data.rows.length) throw Error('INVALID_LIVING_PRICES');
-      if (!stop.signal.aborted) setFeed({...data,rows:[...data.rows,...data.centralRows ?? []].filter(row=>row.rankedComparisons.length > 0)});
+      if (!stop.signal.aborted) setFeed({...data,rows:[...data.rows,...data.centralRows ?? []].filter(row=>row.rankedComparisons.length > 0)
+        .sort((a,b)=>(b.price??-1)-(a.price??-1) || a.name.localeCompare(b.name,'ko'))});
     }).catch(()=>{if (!stop.signal.aborted) setError(true);});
     return ()=>stop.abort();
   },[attempt]);
@@ -409,7 +436,6 @@ export default function AptLivingPriceMap() {
       <aside id="apt-tier-sidebar" ref={sidebar} aria-label="생활권 패널" tabIndex={0} className={`row-start-2 z-20 max-h-[min(76svh,calc(100dvh-var(--main-nav-space)-4rem))] min-h-0 min-w-0 touch-pan-y flex-col overflow-y-auto overscroll-contain rounded-t-2xl border border-slate-200 bg-white p-2.5 pb-3 shadow-md lg:absolute lg:inset-y-3 lg:left-3 lg:right-auto lg:flex lg:max-h-none lg:w-[min(24rem,36vw)] lg:space-y-2 lg:overflow-hidden lg:rounded-xl lg:p-3 ${mobileSearch || detail ? 'flex' : 'hidden'}`}>
         {detail && <section ref={detailPanel} aria-label={detail.name + " 생활권 상세"} className={`relative shrink-0 rounded-lg bg-slate-50 pb-2 pt-2 lg:block lg:max-h-[52dvh] lg:overflow-y-auto lg:overscroll-contain lg:[scrollbar-gutter:stable] ${mobileSearch ? 'hidden' : 'block'}`}>
           <button type="button" onClick={dismissDetail} aria-label="급지 상세 닫기" className="absolute left-1 top-1.5 grid size-10 place-items-center rounded-full text-slate-700 lg:hidden"><X aria-hidden="true" className="size-5"/></button>
-          {detail.withinCity && <p className="mb-1 ps-11 text-xs text-slate-600 lg:ps-2">{detail.name} · 시내 상대 급지 · 최근 12개월 매매 · 400세대 이상 최대 5단지</p>}
           <AptTierRepresentativeList rows={detail.rankedComparisons} price={detail.price} active={focused?.area===detail.name ? focused.index : undefined}/>
           {detail.fallbackPriceWindow && <p className="mt-2 pe-2 ps-11 text-xs text-slate-600 lg:ps-2">{displayMonth(detail.fallbackPriceWindow.start)}{detail.fallbackPriceWindow.start!==detail.fallbackPriceWindow.end ? `~${displayMonth(detail.fallbackPriceWindow.end)}` : ''} 매매 실거래 기준</p>}
         </section>}
@@ -420,7 +446,7 @@ export default function AptLivingPriceMap() {
             const band=aptLivingPriceColor(row.score);
             return <li key={row.name}><button type="button" aria-pressed={selected===row.name} onClick={()=>select(row.name,true)} className="grid w-full grid-cols-[minmax(0,1fr)_auto_5.25rem] items-center gap-2 rounded-md py-1.5 ps-2 pe-[9px] text-left text-sm hover:bg-slate-50 aria-pressed:bg-blue-50">
               <span className="min-w-0">
-                <strong className="block truncate">{row.name}{row.reviewedTargets?.length ? " · 용산역" : ""}<small className="ml-1 font-normal text-slate-500">{row.withinCity ? '시내 기준' : row.district}</small></strong>
+                <strong className="block truncate">{row.name}{row.reviewedTargets?.length ? " · 용산역" : ""}<small className="ml-1 font-normal text-slate-500">{row.regional ? '' : row.district}</small></strong>
               </span>
               <span className="shrink-0 self-center whitespace-nowrap rounded border px-1.5 py-1 text-xs font-semibold tabular-nums" style={{color:band.fg,backgroundColor:band.bg,borderColor:band.stroke}}>{aptLivingRankText(row.score)}</span>
               {typeof row.price === "number" ? <strong className={tierPriceClass} data-tier-price="zone"><span className="sr-only">59㎡ 환산 </span>{aptLivingPriceText(row.price)}</strong> : <span/>}

@@ -5,7 +5,7 @@ import reviewedSingilMarket from '../housing/apt-map-outlines/market-reviewed-de
 import bundangHaanReview from '../housing/aptTierBundangHaanReview.json';
 import stationReviewsDec21 from '../housing/aptTierRepresentativeReviewDec21.json';
 import { aptMapRadar } from '../housing/aptMapRadar';
-import { aptCatalogMarketDirectory, aptCatalogMarketHistory, aptCatalogMarketTierLink, aptVerifiedRightsProjectLink, cleanKnownAptOutlineOverlap, officialAptTierBoundary } from '../housing/aptOfficialTierMarket';
+import { aptCatalogSavedMarketRows, aptCatalogMarketDirectory, aptCatalogMarketHistory, aptCatalogMarketTierLink, aptVerifiedRightsProjectLink, cleanKnownAptOutlineOverlap, officialAptTierBoundary } from '../housing/aptOfficialTierMarket';
 test('verified Jamwon boundaries preserve the existing two tier reference identities', () => {
   for(const [name,coords] of [
     ['아크로리버뷰신반포',[37.513555,127.006052] as [number,number]],
@@ -449,5 +449,27 @@ test('West Pangyo market links use the exact Sanun cadastral outlines and saved 
     const history=aptCatalogMarketHistory(id);
     assert.equal(history?.rows.length,count);
     assert.ok(history?.rows.some(sale=>JSON.stringify(sale)===JSON.stringify(peak)));
+  }
+});
+
+test('monthly statistics in Ichon stay out of contract histories and price pins across New Year',()=>{
+  const id='catalog-ef44ab861270dc4b20824888';
+  const saved=reviewedTierLinks[id];
+  assert.deepEqual(saved.monthlyTierRows,[
+    ['202603',101,1,292251.10348],['202604',101,1,274889.65179],['202605',87,1,278305.57459],
+    ['202606',87,1,286440.48435],['202606',101,1,251127.61157],
+  ]);
+  const history=aptCatalogMarketHistory(id)!;
+  assert.deepEqual(history.rows,[]);
+  assert.equal(history.officialSince,null);
+  assert.equal(history.officialThrough,null);
+  assert.equal('monthlyTierRows' in history,false);
+  assert.deepEqual(aptCatalogSavedMarketRows[id],[]);
+  for(const [key,rows] of Object.entries(aptCatalogSavedMarketRows)){
+    for(const [date,area,price,floor] of rows){
+      assert.match(date,/^\d{4}-\d{2}-\d{2}$/,key);
+      assert.equal(new Date(date).toISOString().slice(0,10),date,key);
+      assert.ok(Number.isFinite(area)&&area>0&&Number.isSafeInteger(price)&&price>0&&Number.isSafeInteger(floor),key);
+    }
   }
 });

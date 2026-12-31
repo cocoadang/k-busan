@@ -2303,7 +2303,22 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
         require({tuple(row) for row in rows} <= {tuple(row) for row in market_history.get("rows", [])},
                 f"Published tier representative is missing verified sales: {ref_id}")
         pin_source_data[ref_id] = {**record, "rows": rows}
+    # Monthly tier statistics are not contracts. YYYYMM sorts inside the
+    # rolling ISO date window after New Year, with count in the price slot.
+    ichon_id = "catalog-ef44ab861270dc4b20824888"
+    ichon = pin_source_data[ichon_id]
+    ichon_detail = json.loads(read(origin, f"/api/apt/market-history?complex={ichon_id}"))
+    require(ichon["name"] == "한강맨션" and len(ichon["monthlyTierRows"]) == 5
+            and all(re.fullmatch(r"20260[3-6]", r[0]) for r in ichon["monthlyTierRows"])
+            and ichon_detail["rows"] == ichon["rows"] and "monthlyTierRows" not in ichon_detail,
+            "Monthly Ichon statistics must not be published as contracts")
     for ref_id, saved_market in pin_source_data.items():
+        for trade in saved_market["rows"]:
+            require(len(trade) == 4 and isinstance(trade[0], str) and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", trade[0])
+                    and datetime.fromisoformat(trade[0]).date().isoformat() == trade[0]
+                    and type(trade[1]) in (float, int) and math.isfinite(trade[1]) and trade[1] > 0
+                    and type(trade[2]) is int and trade[2] > 0 and type(trade[3]) is int,
+                    f"Non-contract row in verified catalog history: {ref_id}")
         rows = [row for row in saved_market["rows"] if summary["fallbackSince"] <= row[0] <= summary["through"]]
         actual_peak = summary["peaks"].get(ref_id)
         if rows:

@@ -248,7 +248,9 @@
     ],
     "outlineSource": "osm",
     "outlineReference": "https://www.openstreetmap.org/way/305066916",
-    "rows": [
+    "officialSince": null,
+    "officialThrough": null,
+    "monthlyTierRows": [
       [
         "202603",
         101,
@@ -280,8 +282,9 @@
         251127.61157
       ]
     ],
-    "officialSince": "202603",
-    "officialThrough": "202606"
+    "rows": [],
+    "hideMarketCoverage": true,
+    "historyNote": "월별 통계는 개별 계약 내역에서 제외했습니다."
   },
   "catalog-b7582e2648ba108dd54355b5": {
     "tierArea": "여의도",

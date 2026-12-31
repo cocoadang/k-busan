@@ -622,8 +622,15 @@ def verify_central_directory(search, map_directory, supplement):
                  and conflict["source"] == "https://www.df-ga.co.kr/data/gongo02.pdf#page=1")),
                 f"Unreviewed rental conflict for {key}")
         denominator = evidence.get("rentalDenominator", homes)
-        parking_basis = {"A30530111": 412, "A30217005": 168, "A60711001": 397, "A10021079": 193}.get(key, homes)
+        parking_basis = {"A30530111": 412, "A30217005": 168, "A60711001": 397, "A10021079": 193, "A10022350": 141}.get(key, homes)
+        if key == "A10022350":
+            require(homes == 140 and x["parking"] == 99 and evidence["priorManagement"]["homes"] == 141
+                    and len(x["areas"]) == 9 and ["19.83", 1] in x["areas"],
+                    "Jeil Jangmi residential units must exclude the shop and retain the management parking basis")
         refs = evidence.get("ratioReference", [])
+        for ref in refs:
+            require(all(raw is None or value is None for raw, value in zip(x["ratios"], ref["ratios"])),
+                    f"External reference overlaps recorded ratio for {key}")
         published = [{"values": r["ratios"], **({"block": re.search(r"\d+단지", r["label"])[0]}
                       if len(refs) > 1 else {})} for r in refs]
         require("evidence" not in central and central.get("ratios", []) == published

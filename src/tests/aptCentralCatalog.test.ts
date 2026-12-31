@@ -148,13 +148,15 @@ test('housing counts, original supply and parcel-only references remain distinct
   assert.equal(at('A30676604').details.coverageRatio,17.93);
   assert.equal(at('A30181901').details.coverageRatio,undefined);
   const estimates=rows.filter(x=>x.central.ratios);
-  assert.equal(estimates.length,70);
-  assert.equal(estimates.filter(x=>x.central.ratios!.every(r=>r.values.every(n=>n!=null))).length,65);
+  assert.equal(estimates.length,85);
+  assert.equal(estimates.filter(x=>x.central.ratios!.every(r=>r.values.every(n=>n!=null))).length,78);
   assert.equal(at('A30175105').details.coverageRatio,24.12);
   assert.equal(at('A30175105').details.floorAreaRatio,undefined);
   for(const x of estimates){
-    assert.equal(x.details.floorAreaRatio,undefined);
-    assert.equal(x.details.coverageRatio,undefined);
+    const raw=centralStock[x.id].ratios;
+    assert.equal(x.details.floorAreaRatio,raw[0]??undefined);
+    assert.equal(x.details.coverageRatio,raw[1]??undefined);
+    if(x.id!=='A30275701' && x.id!=='A61777010')assert.deepEqual(raw,[null,null]);
     const refs=centralStock[x.id].evidence!.ratioReference!;
     assert.deepEqual(x.central.ratios!.map(row=>row.values),refs.map(r=>r.ratios));
     for(const r of refs){
@@ -163,6 +165,52 @@ test('housing counts, original supply and parcel-only references remain distinct
       assert.ok((coverage==null || (coverage>0 && coverage<=100)) && r.source.startsWith('https://'));
     }
   }
+});
+
+test('regional references supply only missing columns and leave management and scoring inputs separate',()=>{
+  const rows=new Map(centralDirectory().map(x=>[x.id,x]));
+  const map=new Map(centralMapDirectory().map(x=>[x.id,x]));
+  const cases=[
+    ['A10021079',198.7,34.9],
+    ['A30275701',282.5,21],
+    ['A60476206',262.35,19.28],
+    ['A60608002',154.06,38.41],
+    ['A60711001',161.52,34.18],
+    ['A61175110',125.76,12.98],
+    ['A61203013',253.368,18.266],
+    ['A61203018',290,11],
+    ['A61203019',255,16],
+    ['A61203028',266,15],
+    ['A61777010',383,30],
+    ['A79075204',125.82,12.14],
+    ['A79117004',258,20],
+    ['A79176204',190,17],
+    ['A79177604',249,22],
+  ] as const;
+  for(const [id,floor,coverage] of cases){
+    const x=centralStock[id],row=rows.get(id)!;
+    const [ref]=x.evidence!.ratioReference!;
+    assert.ok('reviewedAt' in ref && ref.reviewedAt==='2027-01-01');
+    assert.ok('crossChecks' in ref && Array.isArray(ref.crossChecks) && ref.crossChecks.some(url=>url!==ref.source));
+    assert.deepEqual(row.central.ratios,map.get(id)!.central.ratios);
+    const expected=[floor,coverage];
+    for(const j of [0,1] as const){
+      assert.equal(ref.ratios[j],x.ratios[j]==null?expected[j]:null,id);
+      assert.equal(formatAptRatio(x.ratios[j]??undefined,row.central.ratios,j),formatAptRatio(expected[j]),id);
+    }
+  }
+  assert.deepEqual(centralStock.A30275701.ratios,[282.5,null]);
+  assert.deepEqual(centralStock.A61777010.ratios,[null,30]);
+  assert.deepEqual(centralStock.A61180706.ratios,[401,null]);
+  assert.equal(rows.get('A61180706')!.central.ratios,undefined);
+  assert.equal(rows.get('A60706001')!.details.parkingPerHome,undefined);
+  const rose=rows.get('A10022350')!;
+  assert.equal(rose.homes,140);
+  assert.deepEqual(rose.central.areas,[['19.83',1],['66.85',30],['67.97',35],['73.36',20],
+    ['81.25',3],['81.26',37],['81.68',1],['81.69',3],['83.48',10]]);
+  assert.equal(rose.central.areas!.reduce((total,[,n])=>total+n,0),rose.homes);
+  assert.equal(rose.details.parkingPerHome,99/141);
+  assert.deepEqual(map.get(rose.id)!.central.areas,rose.central.areas);
 });
 
 test('Busan ratio cross-checks supplement missing records without combining sites or changing raw ratios',()=>{

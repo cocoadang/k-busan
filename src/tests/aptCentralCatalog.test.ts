@@ -24,8 +24,13 @@ test('one K-apt identity per map and search result, six sourced grades and no du
     assert.equal(x.grades.length,6);
     for(const g of x.grades)assert.ok(g.source&&g.label&&Number.isInteger(g.score)&&g.score>=0&&g.score<=10);
     assert.equal(x.grades[1].label.startsWith('BRT ·'),x.region.startsWith('세종'));
-    assert.ok(x.grades[5].schoolAssignment?.schools.includes(x.grades[5].label!.split(' · ')[0]));
-    assert.equal(x.grades[5].schoolAssignment?.asOf,'2026-09-20');
+    const notice=x.central.schoolByBuilding;
+    if(notice && notice.schoolYear!==new Date(Date.now()+32400000).getUTCFullYear()) {
+      assert.equal(x.grades[5].schoolAssignment,undefined);
+    } else {
+      assert.ok(x.grades[5].schoolAssignment?.schools.includes(x.grades[5].label!.split(' · ')[0]));
+      assert.equal(x.grades[5].schoolAssignment?.asOf,'2026-09-20');
+    }
     assert.match(x.grades[4].label,/추정/);
     assert.equal(x.details.rentalShare===100,x.central.tenure==='임대');
     points.add(x.coordinates.join(','));

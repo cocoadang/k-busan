@@ -1,5 +1,5 @@
 import { indexMapRows } from '../housing/aptMapDelivery';
-import { centralMapDirectory } from '../housing/aptCentralCatalog';
+import { centralMapDirectory, centralMapDetail } from '../housing/aptCentralCatalog';
 import { aptUnifiedCatalogDirectory } from '../housing/aptUnifiedCatalog';
 import { withAptMapCoverage } from '../housing/aptMapCoverage';
 import type { Express } from 'express';
@@ -15,8 +15,6 @@ export function registerApartmentRoutes(app: Express, marketPins?: ReadonlySet<s
   app.get('/api/apt/search', createAptSearchHandler());
   app.get('/api/apt/living-prices', createAptLivingPriceHandler());
   const directory = createAptDirectoryHandler();
-  let regional: { year: number; index: ReturnType<typeof regionalIndex> } | undefined;
-  const regionalIndex = () => new Map(centralMapDirectory().map(row => [row.id,row]));
   app.get('/api/apt/directory', directory);
   // The unified catalog replaces its rows on the Korean calendar day boundary.
   const catalogIndex = (rows: ReturnType<typeof aptUnifiedCatalogDirectory>) =>
@@ -34,9 +32,7 @@ export function registerApartmentRoutes(app: Express, marketPins?: ReadonlySet<s
     const id = req.query.id;
     if (req.query.view === 'detail' && typeof id === 'string' && !id.startsWith('catalog-')) {
       if (marketPins && !marketPins.has(id)) return directory(req, res, next);
-      const year = new Date(Date.now()+9*3_600_000).getUTCFullYear();
-      if (regional?.year !== year) regional = {year, index:regionalIndex()};
-      const complex = regional.index.get(id);
+      const complex = centralMapDetail(id);
       if (complex) { res.json({complex}); return; }
     }
     const rows = aptUnifiedCatalogDirectory();

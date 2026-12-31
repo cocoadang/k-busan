@@ -2,6 +2,7 @@ import { aptExclusiveAreaOptions, formatAptExclusiveArea } from '../../../src/ho
 import { useEffect, useState } from 'react';
 import { formatPrice } from './ApartmentBudgetSearch';
 import { excludeUnusuallyLowSales, type Sale } from '../../../src/housing/aptBudgetSales';
+import { aptMarketWindow } from '../../../src/housing/aptTradeRules';
 
 import type { AptMarketRight, AptNoticeSupply } from '../../../src/housing/aptOfficialTierMarket';
 
@@ -76,20 +77,18 @@ function MarketHistory({ id, preferredArea, marketOnly }: MarketProps & {key?: s
     return () => request.abort();
   }, [id]);
 
-  const now = new Date(Date.now() + 9 * 3600000);
-  const archiveEnd=marketOnly && history?.officialThrough ? new Date(history.officialThrough+'T00:00:00Z') : now;
-  const start = new Date(Date.UTC(archiveEnd.getUTCFullYear(), archiveEnd.getUTCMonth() - period + 1, 1)).toISOString().slice(0, 10);
-  const since = history?.officialSince && new Date(history.officialSince+'T00:00:00Z');
-  const months = since ? (archiveEnd.getUTCFullYear() - since.getUTCFullYear()) * 12 +
-    archiveEnd.getUTCMonth() - since.getUTCMonth() + 1 : 0;
-  const periods = marketOnly ? [12,24,36].filter(value => value === 12 || months > value-12) : [12,36];
+  const now = Date.now();
+  const {start, through} = aptMarketWindow(period, now);
+  const oldest = [history?.officialSince?.slice(0,7).replace('-', ''), ...(history?.completeMonths ?? [])].filter(Boolean).sort()[0];
+  const periods = marketOnly ? [12,24,36].filter(value => value === 12 ||
+    (oldest && oldest < aptMarketWindow(value - 12, now).start.slice(0,7).replace('-', ''))) : [12,36];
   const sourceLabel = history?.historySource?.startsWith('https://land.seoul.go.kr/') ? '서울시' : '국토부';
-  const rows = excludeUnusuallyLowSales(id, history?.rows ?? []).sort((a, b) => b[0].localeCompare(a[0]));
+  const rows = excludeUnusuallyLowSales(id, (history?.rows ?? []).filter(row => row[0] <= through)).sort((a, b) => b[0].localeCompare(a[0]));
   const asks = [...(history?.asks ?? [])].sort((a, b) => a.price - b.price);
   const areas = [...new Set([...rows.map(row => row[1]), ...asks.map(row => row.area)])].sort((a,b) => a-b);
   const area = selected ?? (preferredArea != null && areas.includes(preferredArea) ? preferredArea : rows[0]?.[1] ?? asks[0]?.area);
   const filtered = rows.filter(row => row[1] === area && row[0] >= start);
-  const cutoff = new Date(now.getTime() - 14 * 86_400_000).toISOString().slice(0, 10);
+  const cutoff = new Date(Date.parse(through) - 14 * 86_400_000).toISOString().slice(0, 10);
   const matchingAsks = asks.filter(row => row.area === area);
   const listings = matchingAsks.filter(row => row.checkedOn >= cutoff);
   const olderAsks = matchingAsks.filter(row => row.checkedOn < cutoff);
@@ -177,7 +176,7 @@ function MarketHistory({ id, preferredArea, marketOnly }: MarketProps & {key?: s
           className="rounded border border-slate-200 px-2 py-1 text-xs aria-pressed:bg-blue-50 aria-pressed:text-blue-800">{value/12}년</button>)}
       </div>
     </div>
-    {history?.officialSince && history.officialThrough && !history.hideMarketCoverage && <p className="mt-2 text-xs text-slate-600">
+    {history?.officialSince && history.officialThrough && history.officialThrough >= start && !history.hideMarketCoverage && <p className="mt-2 text-xs text-slate-600">
       {sourceLabel} 일반 매매 · {marketOnly && history.officialSince < start ? start : history.officialSince}
       {history.officialSince !== history.officialThrough && <>~{history.officialThrough}</>}
     </p>}

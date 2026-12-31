@@ -19,7 +19,7 @@ export function createAptMapViewport<T extends { id: string }>(items: T[], hooks
   mountCatalog(shape: CatalogBoundary): void;
   unmount(id: string): void;
   refresh(): void;
-  load(bounds: CatalogBounds): Promise<CatalogBoundary[]>;
+  load(bounds: CatalogBounds, onIncomplete: () => void): Promise<CatalogBoundary[]>;
 }) {
   // Keep the full ID index even when the corresponding primary marker is off screen.
   let primary = new Map<string, Entry<T>>();
@@ -27,6 +27,12 @@ export function createAptMapViewport<T extends { id: string }>(items: T[], hooks
   const mounted = new Set<string>();
   const catalog = new Map<string, CatalogBoundary>();
   let revision = 0;
+  let retryTimer: ReturnType<typeof setTimeout> | undefined;
+  function invalidate() {
+    if (retryTimer !== undefined) clearTimeout(retryTimer);
+    retryTimer = undefined;
+    return ++revision;
+  }
   let previousView = '';
   let directory: T[] | undefined;
 
@@ -44,7 +50,7 @@ export function createAptMapViewport<T extends { id: string }>(items: T[], hooks
       const point = hooks.point(row);
       if (point?.every(Number.isFinite)) next.set(row.id, { row, point });
     }
-    ++revision;
+    invalidate();
     previousView = '';
     for (const id of mounted) {
       const before = primary.get(id)!;
@@ -70,7 +76,7 @@ export function createAptMapViewport<T extends { id: string }>(items: T[], hooks
     const key = [width, height, zoom, selected, showCatalog, ...bounds].join('|');
     if (key === previousView) return;
     previousView = key;
-    const current = ++revision;
+    const current = invalidate();
     const [south, west, north, east] = bounds;
     // A small fringe avoids flashes and marker churn on short pans.
     const dy = (north - south) * 0.08;
@@ -125,8 +131,23 @@ export function createAptMapViewport<T extends { id: string }>(items: T[], hooks
 
     // Catalog tile data is shared with outline lookups. Ignore late responses
     // locally instead of aborting requests that the detail view may still need.
-    void hooks.load(bounds).then(rows => {
+    async function loadVisible(attempt: number) {
+      let incomplete = false;
+      let rows: CatalogBoundary[];
+      try {
+        rows = await hooks.load(bounds, () => { incomplete = true; });
+      } catch {
+        incomplete = true;
+        rows = [];
+      }
       if (current !== revision) return;
+      if (incomplete) {
+        const delay = [500, 1500, 4000][attempt];
+        if (delay === undefined) previousView = '';
+        else retryTimer = setTimeout(() => {
+          if (current === revision) void loadVisible(attempt + 1);
+        }, delay);
+      }
       const wanted = new Set<string>();
       let added = false;
       for (const shape of rows) {
@@ -135,6 +156,8 @@ export function createAptMapViewport<T extends { id: string }>(items: T[], hooks
         wanted.add(id);
         const existing = catalog.get(id);
         if (existing) {
+          // A missing outline layer must not replace a polygon with a bare point.
+          if (incomplete && existing[4].length && !shape[4].length) continue;
           // A verified point may be upgraded to a boundary on a later tile.
           if (existing[1] === shape[1] && existing[2][0] === shape[2][0] && existing[2][1] === shape[2][1]
             && (existing[4] === shape[4] || (!existing[4].length && !shape[4].length))
@@ -145,19 +168,18 @@ export function createAptMapViewport<T extends { id: string }>(items: T[], hooks
         catalog.set(id, shape);
         added = true;
       }
-      for (const id of catalog.keys()) {
+      if (!incomplete) for (const id of catalog.keys()) {
         if (selected === id || wanted.has(id)) continue;
         hooks.unmount(id);
         catalog.delete(id);
       }
       if (added) hooks.refresh();
-    }).catch(() => {
-      if (current === revision) previousView = '';
-    });
+    }
+    void loadVisible(0);
   }
 
   function dispose() {
-    ++revision;
+    invalidate();
     for (const id of mounted) hooks.unmount(id);
     for (const id of catalog.keys()) hooks.unmount(id);
     mounted.clear();

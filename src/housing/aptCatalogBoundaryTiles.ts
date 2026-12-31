@@ -15,6 +15,11 @@ function readVerifiedCatalogPoints(): Promise<PointInventory> {
   pointInventory ??= fetch(aptVerifiedPointPath,{signal:AbortSignal.timeout(7000)}).then(r=>{
     if(!r.ok) throw Error('APT_VERIFIED_POINTS_UNAVAILABLE');
     return r.json() as Promise<PointInventory>;
+  }).then(inventory=>{
+    if (!inventory?.points || typeof inventory.points !== 'object' || Array.isArray(inventory.points)) {
+      throw Error('APT_VERIFIED_POINTS_INVALID');
+    }
+    return inventory;
   }).catch(err=>{pointInventory=undefined;throw err;});
   return pointInventory;
 }
@@ -48,6 +53,7 @@ function catalogBoundaryIndex() {
     if(!r.ok) throw Error('APT_CATALOG_OUTLINES_UNAVAILABLE');
     return r.json() as Promise<CatalogBoundaryIndex>;
   }).then(index=>{
+    if (!index?.tiles || typeof index.tiles !== 'object' || Array.isArray(index.tiles)) throw Error('APT_CATALOG_INDEX_INVALID');
     const packSizes=new Map<number,number>();
     for (const layer of [index.tiles,index.extra,index.precision,index.renumbered,index.officialCoordinates]) {
       for (const [pack,start,length] of Object.values(layer ?? {})) {
@@ -188,15 +194,17 @@ export async function catalogBoundaryRecordForSelection(id: string, [lat,lng]: [
 
 
 /** Marker inventory is broader than the boundary inventory; never invent outlines for points. */
-export async function aptCatalogMapMarkers(bounds:CatalogBounds): Promise<CatalogBoundary[]> {
+export async function aptCatalogMapMarkers(bounds:CatalogBounds, onIncomplete?: () => void): Promise<CatalogBoundary[]> {
   if (!catalogBoundaryTileIds(bounds).length) return [];
-  const [boundaries,inventory]=await Promise.all([
-    catalogBoundaries(bounds).catch(()=>[]),readVerifiedCatalogPoints().catch(()=>undefined),
-  ]);
+  // Keep usable layers. Repeating this lookup only fetches failed resources:
+  // successful points, the index and decoded tile ranges are cached separately.
+  const [outlines,inventory]=await Promise.allSettled([catalogBoundaries(bounds),readVerifiedCatalogPoints()]);
+  if (outlines.status==='rejected' || inventory.status==='rejected') onIncomplete?.();
+  const boundaries=outlines.status==='fulfilled' ? outlines.value : [];
   const ids=new Set(boundaries.map(row=>row[0]));
   const [south,west,north,east]=bounds;
   const points:CatalogBoundary[]=[];
-  const verified:Record<string,CatalogVerifiedPoint> = inventory?.points ?? {};
+  const verified:Record<string,CatalogVerifiedPoint> = inventory.status==='fulfilled' ? inventory.value.points : {};
   for(const [id,[name,lat,lng,rental,,,outline,outlineSource]] of Object.entries(verified)) {
     if(ids.has(id) || lat<south || lat>north || lng<west || lng>east) continue;
     points.push([id,name,[lat,lng],[lat,lng,lat,lng],outline ?? [],outline?.length ? outlineSource ?? 'vworld' : undefined,rental]);

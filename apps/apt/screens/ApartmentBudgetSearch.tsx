@@ -7,9 +7,10 @@ import { locationGradeAxes } from '../../../src/components/ApartmentRadar';
 import { maxAptLocationScore, readAptLocationScore, type AptLocationGrade } from '../../../src/housing/aptLocationScores';
 import type { AptCatalogJointSchool2027 } from '../../../src/housing/aptCatalog2027SchoolNotice';
 import type { AptSchoolEnrollmentNotice } from '../../../src/housing/aptSchoolEnrollmentNotice';
+import type { AptBuildingSchoolNotice } from '../../../src/housing/aptRegionalAccess';
 import type { AptReviewedSchoolAssignment } from '../../../src/housing/aptReviewedSchoolRoutes';
 import { WorkplaceField, type WorkplaceInput } from './AptWorkplaceField';
-import { appendAptMapSearchCandidates, aptMeasuredOriginGroups, findAptMatches, parseAptPurchaseCap, type AptSearchFeed, type AptMapSearchFeed, type AptMapSearchCandidate, type AptUnitType, type SearchQuery } from '../../../src/housing/aptSearchMatches';
+import { aptListingMapUrl, createAptListingSelector, appendAptMapSearchCandidates, aptMeasuredOriginGroups, findAptMatches, parseAptPurchaseCap, type AptSearchFeed, type AptMapSearchFeed, type AptMapSearchCandidate, type AptUnitType, type SearchQuery } from '../../../src/housing/aptSearchMatches';
 import type { AptCommute, AptTransitNetwork } from '../../../src/housing/aptTransitRouting';
 import { aptWorkplaceHubForText, kakaoOfficeSelection, restoreAptOfficeOrder } from '../../../src/housing/aptWorkplaceHubs';
 import { createAptSearchLoader, type TierFeed } from './aptSearchLoader';
@@ -20,7 +21,7 @@ import { aptDisplayName } from '../../../src/housing/aptComplexNames';
 
 import { aptMetricCaption, formatAptRatio, type AptRatioRow } from '../../../src/housing/aptMetricDisplay';
 type Grades = AptLocationGrade[];
-export type Complex = AptMapDisplay & { central?: {ratios?: AptRatioRow[];aliases?:string[];tenure:string;blocks:number;builder:string;type?:string;areas?:[string,number][]}; catalogTile?: boolean; unifiedGrades?: boolean; originalAddress?: string; catalogJointSchool2027?: AptCatalogJointSchool2027; schoolEnrollment2027?: AptSchoolEnrollmentNotice; reviewedSchoolAssignment?: AptReviewedSchoolAssignment; marketOnly?: boolean; id: string; name: string; dong: string; district: string; region: string; livingArea?: string; homes: number; address: string; roadAddress?: string; roadAddressSource?: string; roadAddressBasis?: 'verified-building'; approvalDate?: string | null; coordinates?: [number, number]; routeEntrances?: [number, number][]; unitTypes?: AptUnitType[]; details?: CardDetails; grades: Grades };
+export type Complex = AptMapDisplay & { central?: {schoolByBuilding?: AptBuildingSchoolNotice;ratios?: AptRatioRow[];aliases?:string[];tenure:string;blocks:number;builder:string;type?:string;areas?:[string,number][]}; catalogTile?: boolean; unifiedGrades?: boolean; originalAddress?: string; catalogJointSchool2027?: AptCatalogJointSchool2027; schoolEnrollment2027?: AptSchoolEnrollmentNotice; reviewedSchoolAssignment?: AptReviewedSchoolAssignment; marketOnly?: boolean; id: string; name: string; dong: string; district: string; region: string; livingArea?: string; homes: number; address: string; roadAddress?: string; roadAddressSource?: string; roadAddressBasis?: 'verified-building'; approvalDate?: string | null; coordinates?: [number, number]; routeEntrances?: [number, number][]; unitTypes?: AptUnitType[]; details?: CardDetails; grades: Grades };
 export type SearchFeed = AptSearchFeed<Complex> & { revision?: string; mapSearch?: AptMapSearchFeed<Complex> };
 const pageSize = 24;
 const commuteMode = { rail: '지하철', walk: '도보', bus: '버스', mixed: '지하철·버스' };
@@ -122,7 +123,14 @@ function hasRepresentativeSchoolDetail(grade?: AptLocationGrade, notice?: AptSch
   return !official?.length || official.some(school => normalize(school.name) === normalize(name));
 }
 
-export function RepresentativeSchoolDetail({ grade, notice, reviewed }: {
+function schoolBuildings(numbers: number[]) {
+  const sorted = [...numbers].sort((a,b)=>a-b);
+  return sorted.length>1 && sorted.every((n,i)=>n===sorted[0]+i)
+    ? sorted[0]+'~'+sorted.at(-1)+'동' : sorted.map(n=>n+'동').join('·');
+}
+
+export function RepresentativeSchoolDetail({ grade, notice, reviewed, byBuilding, year }: {
+  byBuilding?: AptBuildingSchoolNotice; year?: number;
   grade?: AptLocationGrade; notice?: AptSchoolEnrollmentNotice; reviewed?: AptReviewedSchoolAssignment;
 }) {
   if (!grade) return null;
@@ -141,9 +149,20 @@ export function RepresentativeSchoolDetail({ grade, notice, reviewed }: {
   const accessibleBasis = basis === '지도 경계 간 직선거리' ? '지도 경계 기준, 통학로와 별개' : basis;
   const nearby = grade.schoolDistanceReference === 'nearby-school';
   const visible = <>{nearby && '인근 '}{label}{metres && ` · ${metres}m`}</>;
-  return <p className="mt-1 text-xs text-slate-600" aria-label={accessibleBasis ? `대표 초등학교: ${accessibleBasis}` : '대표 초등학교'} title={basis}>
+  const distanceLine = <p className="mt-1 text-xs text-slate-600" aria-label={accessibleBasis ? `대표 초등학교: ${accessibleBasis}` : '대표 초등학교'} title={basis}>
+    {byBuilding && '거리 비교용 · '}
     {grade.source ? <a href={grade.source} className="underline-offset-2 hover:underline">{visible}</a> : visible}
   </p>;
+  if (!byBuilding) return distanceLine;
+  return <div className="mt-1 space-y-0.5 text-xs text-slate-600">
+    <p><a href={byBuilding.source} className="underline">{byBuilding.schoolYear}학년도 동별 배정</a>
+      {year && year !== byBuilding.schoolYear ? ' · ' + year + '학년도 미확인' : null}</p>
+    {byBuilding.byBuilding.map(row => <p key={row.zoneId}>
+      {schoolBuildings(row.buildingNumbers)} · {row.schoolName}
+    </p>)}
+    {byBuilding.oneWayChoice && <p>{byBuilding.oneWayChoice.schoolName}는 전·입학 선택만 가능 (기본 배정 제외)</p>}
+    {distanceLine}
+  </div>;
 }
 
 export function LocationRadar({ grades, compact = false, rankingAxes }: { grades: Grades; compact?: boolean; rankingAxes?: readonly boolean[] }) {
@@ -239,7 +258,7 @@ export function ApartmentSearchResultCard({ match, workplaces, rank }: {
       <div className="min-w-0">
         <h3 className="flex items-start gap-1.5 text-sm font-semibold leading-tight">
           {showScore && <span className={`shrink-0 rounded px-1.5 py-0.5 text-xs font-bold tabular-nums ${top ? 'bg-blue-700 text-white' : 'bg-slate-100 text-slate-700'}`}>{rank}위</span>}
-          <a className="min-w-0 break-keep py-0.5 text-blue-800 [overflow-wrap:anywhere] hover:underline" href={`/?view=map&complex=${encodeURIComponent(complex.id)}&area=${area}`}>{name}</a>
+          <a className="min-w-0 break-keep py-0.5 text-blue-800 [overflow-wrap:anywhere] hover:underline" href={aptListingMapUrl(complex.id, area)}>{name}</a>
         </h3>
         <p className="mt-0.5 text-xs tabular-nums text-slate-600">
           {complex.homes.toLocaleString('ko-KR')}세대{completion && ' · ' + completion}
@@ -332,7 +351,7 @@ export function MapSearchCandidates({rows,directory}:{rows:AptMapSearchCandidate
         <summary className="cursor-pointer text-sm font-semibold text-slate-900">{title} {items.length}곳</summary>
         <ul className="mt-2 grid gap-1 sm:grid-cols-2">
           {items.slice(0,limit(reason)).map(({complex,listing,missingAxes,identityHold})=><li key={complex.id} className="min-w-0 border-t border-slate-100 px-1 py-2 text-xs">
-            <a href={'/?view=map&complex='+encodeURIComponent(complex.id)} className="break-keep font-semibold text-blue-800 underline-offset-2 hover:underline">
+            <a href={aptListingMapUrl(complex.id, listing?.[1])} className="break-keep font-semibold text-blue-800 underline-offset-2 hover:underline">
               {complex.name} <span className="font-normal">지도 보기</span>
             </a>
             <p className="break-words text-slate-600">{aptDisplayRoadAddress(complex)}</p>
@@ -363,8 +382,9 @@ export default function ApartmentBudgetSearch() {
   const [loading, setLoading] = useState(false);
   const [priceError, setPriceError] = useState(false);
   const tiers = tierFeed && feed?.revision === tierFeed.revision ? tierFeed.tiers : undefined;
-  const candidateCoverage = useMemo(() => query ? appendAptMapSearchCandidates<Complex>(query,feed,feed?.mapSearch) : null, [query,feed]);
-  const matches = useMemo(() => query ? findAptMatches<Complex>(query, candidateCoverage?.feed??null, network, measured, tiers) : [], [query, candidateCoverage, network, measured, tiers]);
+  const choose = useMemo(() => createAptListingSelector(), []);
+  const candidateCoverage = useMemo(() => query && !loading ? appendAptMapSearchCandidates<Complex>(query,feed,feed?.mapSearch,choose) : null, [query,feed,loading,choose]);
+  const matches = useMemo(() => query ? findAptMatches<Complex>(query, candidateCoverage?.feed??null, network, measured, tiers, choose) : [], [query, candidateCoverage, network, measured, tiers, choose]);
   const pageCount = Math.ceil(matches.length / pageSize);
   const firstRank = (page - 1) * pageSize + 1;
   const shown = matches.slice(firstRank - 1, page * pageSize);
@@ -425,7 +445,7 @@ export default function ApartmentBudgetSearch() {
     await Promise.all(requests);
     if (sales && ranked && ranked.revision !== sales.revision) loader.tiers.clear();
     if (sales && kakaoOffices.coordinates.length) {
-      const candidates = findAptMatches<Complex>(nextQuery, appendAptMapSearchCandidates<Complex>(nextQuery,sales,sales.mapSearch).feed, transit, undefined, ranked && ranked.revision === sales.revision ? ranked.tiers : undefined)
+      const candidates = findAptMatches<Complex>(nextQuery, appendAptMapSearchCandidates<Complex>(nextQuery,sales,sales.mapSearch,choose).feed, transit, undefined, ranked && ranked.revision === sales.revision ? ranked.tiers : undefined, choose)
         .filter(({ complex }) => Array.isArray(complex.coordinates)).slice(0, 8);
       if (candidates.length) {
         try {
@@ -494,7 +514,7 @@ export default function ApartmentBudgetSearch() {
             {!feed && <p role="alert" className="mt-2 text-sm text-red-700">내집 찾기 데이터를 불러오지 못했습니다. 잠시 후 다시 검색해 주세요.</p>}
             {matches.length ? shownGroups.map(group => <section key={group.key || 'all'} className="first:mt-0 [&:not(:first-child)]:mt-4">
               {groupKeys.length > 1 && group.rows[0].points.verifiedWeight !== 100 && <h3 className="mb-2 text-sm font-semibold text-slate-900">
-                {`${group.rows[0].points.commute === null ? '통근 제외' : '통근 포함'} 순위 (확인 배점 ${formatScore(group.rows[0].points.verifiedWeight)}점)`}
+                {`${[group.rows[0].points.tier === null ? '급지 미확인' : '급지 포함', ...(query.workplaces.length ? [group.rows[0].points.commute === null ? '통근 제외' : '통근 포함'] : [])].join(' · ')} 순위 (확인 배점 ${formatScore(group.rows[0].points.verifiedWeight)}점)`}
               </h3>}
               <ol start={group.rank} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 {group.rows.map((match, index) => <Fragment key={match.complex.id}>

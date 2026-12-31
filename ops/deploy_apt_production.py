@@ -661,6 +661,30 @@ def verify_central_directory(search, map_directory, supplement):
         school_score = min(8, sum(metres <= t for t in (100,150,200,275,350,425,500,625,750,1000)))
         basis = "walk" if method == "walk" else "center" if method in ("center-point", "school-point") else "boundary"
         assignment = education.get("schoolAssignment", {})
+        # A measured approach is not proof of enrolment. The official block
+        # notice lists the default schools and a separate one-way transfer.
+        notice = x.get("schoolByBuilding")
+        if notice:
+            groups = notice["byBuilding"]
+            choice = notice["oneWayChoice"]
+            require(key == "A30076903" and notice["schoolYear"] == 2026
+                    and [(g["schoolName"], g["buildingNumbers"]) for g in groups] == [
+                        ("대전신흥초등학교", [101, 102, 103, 104]),
+                        ("대전천동초등학교", [105, 106, 107, 108, 109, 110])]
+                    and choice["schoolName"] == "세천초등학교" and choice["defaultAssignment"] is False
+                    and choice["eligibleFrom"] == [g["schoolId"] for g in groups],
+                    f"Invalid residential block assignment for {key}")
+            if datetime.now(timezone(timedelta(hours=9))).year == notice["schoolYear"]:
+                valid_assignment = (assignment.get("schools") == [g["schoolName"] for g in groups]
+                                    and assignment.get("kind") == "confirmed"
+                                    and assignment.get("source") == notice["source"]
+                                    and assignment.get("asOf") == source["asOf"])
+            else:
+                valid_assignment = "schoolAssignment" not in education
+        else:
+            valid_assignment = (assignment.get("schools") == [schools[k][0] for k in ids]
+                                and assignment.get("kind") == ("joint" if len(ids)>1 and key not in source["split"] else "current_zone")
+                                and assignment.get("source") == source["source"] and assignment.get("asOf") == source["asOf"])
         require(transit["distanceBasis"] == mode and transit["score"] == station_score
                 and transit["stationDistanceMetres"] == distance and station in transit["label"]
                 and transit["label"].startswith("BRT · ") == sejong
@@ -671,12 +695,10 @@ def verify_central_directory(search, map_directory, supplement):
                 and education["schoolDistanceMetres"] == metres and school == education["label"].split(" · ")[0]
                 and education["score"] == school_score and education["distanceBasis"] == basis
                 and education["schoolMeasurement"] == method and ("보행망" in education["label"]) == (method == "walk")
-                and education.get("schoolDistanceReference") == ("nearest-in-zone-options" if len(ids)>1 else None)
+                and education.get("schoolDistanceReference") == ("nearest-in-zone-options" if len(ids)>1 and not notice else None)
                 and not education.get("schoolProximity") and "crossings" not in education
                 and education["source"] == ("https://www.openstreetmap.org/" + campus if campus else source["source"])
-                and assignment.get("schools") == [schools[k][0] for k in ids]
-                and assignment.get("kind") == ("joint" if len(ids)>1 and key not in source["split"] else "current_zone")
-                and assignment.get("source") == source["source"] and assignment.get("asOf") == source["asOf"]
+                and valid_assignment
                 and "추정" in terrain["label"] and "copernicus-dem" in terrain["source"],
                 f"Wrong transport, school or terrain evidence for {key}")
 

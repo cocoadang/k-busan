@@ -111,6 +111,12 @@ async function startServer() {
         }
       },
     }));
+    // A tab from an earlier deployment may still request its old JS/CSS.
+    // Never send the SPA document in place of a missing fingerprinted file.
+    app.use('/assets', (_req, res) => {
+      res.setHeader('Cache-Control', 'no-store');
+      res.status(404).end();
+    });
     app.get('*', (req, res) => {
       res.setHeader('Cache-Control', 'no-cache');
       res.sendFile(path.join(distPath, 'index.html'));

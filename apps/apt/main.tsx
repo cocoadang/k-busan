@@ -1,6 +1,7 @@
 import { loadAptKakaoMaps } from './screens/aptKakaoLoader';
 import { startMapRequests } from './screens/aptMapRequests';
 import { lazy, Suspense } from 'react';
+import { AptChunkBoundary } from './screens/AptChunkBoundary';
 import { SiteLayout } from '../../packages/web/SiteLayout';
 import { mount } from '../../packages/web/mount';
 import ApartmentBudgetSearch from './screens/ApartmentBudgetSearch';
@@ -30,14 +31,16 @@ if (view === 'redevelopment' || (!isAptView && legacyDashboard)) {
   if (page === 'map' || page === 'tiers') void loadAptKakaoMaps();
   if (page === 'map') startMapRequests(complex);
   mount(<SiteLayout page={page}>
-    <Suspense fallback={<p role="status" className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">
-      {page === 'map' || page === 'tiers' ? '지도를 불러오는 중입니다.' : '화면을 불러오는 중입니다.'}
-    </p>}>
-      {page === 'catalog' ? <FloorPlanCatalog /> :
-       page === 'history' ? <ApartmentTradeHistory initialComplex={complex} /> :
-       page === 'tiers' ? <AptLivingPriceMap /> :
-       page === 'flow' ? <AptTierFlow /> :
-       page === 'map' ? <ApartmentMarketMap initialComplex={complex} /> : <ApartmentBudgetSearch />}
-    </Suspense>
+    <AptChunkBoundary>
+      <Suspense fallback={<p role="status" className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">
+        {page === 'map' || page === 'tiers' ? '지도를 불러오는 중입니다.' : '화면을 불러오는 중입니다.'}
+      </p>}>
+        {page === 'catalog' ? <FloorPlanCatalog /> :
+         page === 'history' ? <ApartmentTradeHistory initialComplex={complex} /> :
+         page === 'tiers' ? <AptLivingPriceMap /> :
+         page === 'flow' ? <AptTierFlow /> :
+         page === 'map' ? <ApartmentMarketMap initialComplex={complex} /> : <ApartmentBudgetSearch />}
+      </Suspense>
+    </AptChunkBoundary>
   </SiteLayout>);
 }

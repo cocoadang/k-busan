@@ -31,7 +31,12 @@ test('2026 zone IDs, open school identities and like-for-like distances cover al
     if(options[0][0]!==centralStock[id].access[3])changed++;
     if(!expected.has(centralStock[id].access[3]))outside++;
     const g=grades[5];
-    assert.deepEqual(g.schoolAssignment?.schools,options.map(([sid])=>schools[sid][0]));
+    const notice=centralStock[id].schoolByBuilding;
+    const defaultSchools=notice
+      ? (notice.schoolYear===new Date(Date.now()+32400000).getUTCFullYear()
+        ? notice.byBuilding.map(block=>block.schoolName) : undefined)
+      : options.map(([sid])=>schools[sid][0]);
+    assert.deepEqual(g.schoolAssignment?.schools,defaultSchools,id);
     assert.equal(g.schoolDistanceMetres,Math.min(...options.map(o=>o[1])));
     for(const [sid,m,method,a,b,q] of options) {
       assert.ok(m>0 && Number.isFinite(m));

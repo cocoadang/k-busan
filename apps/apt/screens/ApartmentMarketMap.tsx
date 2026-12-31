@@ -8,12 +8,13 @@ import { fetchAptMapTerrain } from '../../../src/housing/aptCatalogTerrain';
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode, lazy, Suspense } from 'react';
 import { X } from 'lucide-react';
 import { AptKakaoMap, loadAptKakaoMaps } from './AptKakaoMap';
+import { AptChunkBoundary } from './AptChunkBoundary';
 import { MapTools, useMapLocation } from './AptMapLocation';
 import { DistancePanel, useDistanceMeasure } from './AptDistanceMeasure';
 import { fetchAptCatalogFacts, type AptCatalogFacts } from '../../../src/housing/aptCatalogFacts';
 import { fetchCatalogAptHexAccess, type AptHexAccess } from '../../../src/housing/aptHexAccess';
 import { aptMapRadar } from '../../../src/housing/aptMapRadar';
-import { hasVerifiedAptMarketBackfill } from '../../../src/housing/aptMarketBackfillAvailability';
+import { catalogMarketStatus, hasVerifiedAptMarketBackfill } from '../../../src/housing/aptMarketBackfillAvailability';
 import { fetchAptCatalogMapExtras, type AptCatalogMapExtras } from '../../../src/housing/aptCatalogMapDetails';
 import { catalogVerifiedPoint, catalogBoundaryRecordForSelection, canonicalAptMapId, canonicalAptMapPoints, verifiedAptParcelCorrections, type CorrectedAptParcel, type CatalogBoundary, type CatalogVerifiedPoint } from '../../../src/housing/aptCatalogBoundaryTiles';
 import { type AptLocationGrade } from '../../../src/housing/aptLocationScores';
@@ -55,7 +56,7 @@ function MarketDetails({ complex, preferredArea, facts, catalogOnly, catalogMark
     <p className="mt-1 text-sm text-slate-600">{aptDisplayRoadAddress(complex)}</p>
     <ApartmentFacts complex={complex} />
     <LocationRadar grades={displayGrades} />
-    <RepresentativeSchoolDetail grade={displayGrades[5]} notice={complex.schoolEnrollment2027} reviewed={complex.reviewedSchoolAssignment} />
+    <RepresentativeSchoolDetail grade={displayGrades[5]} notice={complex.schoolEnrollment2027} reviewed={complex.reviewedSchoolAssignment} byBuilding={complex.central?.schoolByBuilding} year={kstYear} />
     {!complex.central && floorPlanNames.has(complex.name) && <RaemianSurFloorPlans name={complex.name}
       preferredArea={preferredArea === null ? undefined : String(Math.floor(preferredArea))} />}
     {rental ? null : catalogOnly && !catalogMarketAvailable ? <p className="mt-3 border-t pt-2 text-sm text-slate-600">{catalogMarketState === 'loading' ? '실거래를 확인하는 중입니다.' : catalogMarketState === 'unavailable' ? '실거래 목록을 불러오지 못했습니다.' : '연결된 실거래가 없습니다.'}</p> : <AptMarketPrices id={complex.id} preferredArea={preferredArea} marketOnly={complex.marketOnly} />}
@@ -339,15 +340,29 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
     }).catch(() => { if (current) setCatalogResult({ id: selectedId, error: true }); });
     return () => { current = false; };
   }, [selectedId]);
-  const [mapExtras,setMapExtras] = useState<{id:string;extras?:AptCatalogMapExtras;access?:AptHexAccess;point?:CatalogVerifiedPoint;verifiedMarket?:boolean}>();
+  const [mapExtras,setMapExtras] = useState<{id:string;extras?:AptCatalogMapExtras;access?:AptHexAccess}>();
+  const [marketLookup, setMarketLookup] = useState<{id:string; point?:CatalogVerifiedPoint; status:ReturnType<typeof catalogMarketStatus>}>();
+  const [marketAttempt, setMarketAttempt] = useState(0);
   useEffect(() => {
     if (!selectedId?.startsWith('catalog-')) return;
     let active=true;
-    void Promise.all([fetchAptCatalogMapExtras(selectedId).catch(()=>undefined), fetchCatalogAptHexAccess(selectedId).catch(()=>undefined), catalogVerifiedPoint(selectedId).catch(()=>undefined), hasVerifiedAptMarketBackfill(selectedId).catch(()=>false)])
-      .then(([extras,access,point,verifiedMarket])=>{if(active)setMapExtras({id:selectedId,extras,access,point,verifiedMarket});});
+    void Promise.all([fetchAptCatalogMapExtras(selectedId).catch(()=>undefined), fetchCatalogAptHexAccess(selectedId).catch(()=>undefined)])
+      .then(([extras,access])=>{if(active)setMapExtras({id:selectedId,extras,access});});
     return ()=>{active=false;};
   },[selectedId]);
-  const officialPoint = mapExtras?.id===selectedId ? mapExtras?.point : undefined;
+  useEffect(() => {
+    if (!selectedId?.startsWith('catalog-')) return;
+    let active = true;
+    setMarketLookup(undefined);
+    void Promise.allSettled([catalogVerifiedPoint(selectedId), hasVerifiedAptMarketBackfill(selectedId)])
+      .then(([point, backfill]) => {
+        if (active) setMarketLookup({ id: selectedId, point: point.status === 'fulfilled' ? point.value : undefined,
+          status: catalogMarketStatus(point, backfill) });
+      });
+    return () => { active = false; };
+  }, [selectedId, marketAttempt]);
+  const lookup = marketLookup?.id === selectedId ? marketLookup : undefined;
+  const officialPoint = lookup?.point;
   const supplementalMapData = mapExtras?.id===selectedId ? mapExtras?.extras : undefined;
   const match = catalogResult?.id === selectedId ? catalogResult : undefined;
   const facts = match?.facts;
@@ -404,13 +419,15 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
     <div className="apt-market-map-results h-full">
       {sdk !== undefined && (sdk ? <AptKakaoMap sdk={sdk} userPoint={location.point} measurement={measurement} complexes={mapPoints} peaks={peaks} selected={selected && usablePoint(selected) ? selected : undefined}
         onSelect={select} onFailure={fallBackToLeaflet} preserveViewport={preserveViewport} onMapMotion={reanchorPreview} onMotionStart={onMotionStart} onWalkOutline={onWalkOutline} previewSequence={previewKey.current} /> :
-        <Suspense fallback={<p role="status" className="absolute p-4 text-sm">지도를 불러오는 중입니다.</p>}>
-          <ComplexMap userPoint={location.point} measurement={measurement} complexes={visibleDirectory} peaks={peaks} selected={selected} onSelect={select} preserveViewport={preserveViewport} onMapMotion={reanchorPreview} onMotionStart={onMotionStart} onWalkOutline={onWalkOutline} previewSequence={previewKey.current} />
-        </Suspense>)}
+        <AptChunkBoundary>
+          <Suspense fallback={<p role="status" className="absolute p-4 text-sm">지도를 불러오는 중입니다.</p>}>
+            <ComplexMap userPoint={location.point} measurement={measurement} complexes={visibleDirectory} peaks={peaks} selected={selected} onSelect={select} preserveViewport={preserveViewport} onMapMotion={reanchorPreview} onMotionStart={onMotionStart} onWalkOutline={onWalkOutline} previewSequence={previewKey.current} />
+          </Suspense>
+        </AptChunkBoundary>)}
       <MapTools location={location} besideDetails={Boolean(selected && detailOpen)} measuring={Boolean(measurement)} onMeasure={toggleMeasurement} />
       {measurement && <DistancePanel layer={measurement} dispatch={measure} userPoint={location.point} />}
       {preview && <Fragment key={preview.key}><AptPinPreview name={preview.name} anchor={preview} stops={preview.stops} segmentLengths={preview.segmentLengths} stationary={preview.stationary} hidden={preview.hidden} screenBoundary={preview.screenBoundary}
-        school={previewMatchesSelection ? selectedGrades?.[5] : undefined}
+        school={previewMatchesSelection && !selected?.central?.schoolByBuilding ? selectedGrades?.[5] : undefined}
         station={previewMatchesSelection ? selectedGrades?.[1] : undefined}
         terrain={previewMatchesSelection ? selectedGrades?.[4] : undefined}
         terrainSample={previewMatchesSelection ? selectedTerrain : undefined}
@@ -418,9 +435,12 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
         schoolName={previewMatchesSelection ? confirmedPreviewSchool : undefined} /></Fragment>}
       {selected && detailOpen && <Fragment key={selected.id}>
         <MarketDetailSheet onClose={closeDetails}>
-          <MarketDetails complex={selected} preferredArea={preferredArea ?? peaks[selected.id]?.area} facts={facts} catalogOnly={!liveSelection} catalogMarketAvailable={officialPoint?.[4] === true || (mapExtras?.id === selectedId && mapExtras?.verifiedMarket === true)} school={supplementalMapData?.[1]}
+          <MarketDetails complex={selected} preferredArea={preferredArea ?? peaks[selected.id]?.area} facts={facts} catalogOnly={!liveSelection} catalogMarketAvailable={lookup?.status === 'available'} school={supplementalMapData?.[1]}
             access={selectedAccess}
-            terrain={selectedTerrain} catalogMarketState={response?.failed ? 'unavailable' : 'ready'} />
+            terrain={selectedTerrain} catalogMarketState={!lookup ? 'loading' : lookup.status === 'unavailable' ? 'unavailable' : 'ready'} />
+          {!liveSelection && lookup?.status === 'unavailable' && !aptRentalMapLabel(selected) &&
+            <button type="button" className="mx-4 mb-3 text-sm font-semibold text-blue-800 underline"
+              onClick={() => setMarketAttempt(n => n + 1)}>실거래 다시 확인</button>}
         </MarketDetailSheet>
       </Fragment>}
     </div>

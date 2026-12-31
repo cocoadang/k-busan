@@ -38,17 +38,38 @@ export type AptSearchFeed<T> = { directory: T[]; prices: Record<string, Sale[]>;
 
 // The search and supplemental candidates share the same prices, area and
 // latest-per-precise-size criteria. An older price is never a second try at the cap.
-function selectListing(id:string, sales:Sale[], older:Sale|undefined, query:SearchQuery) {
+function selectListing(id:string, sales:Sale[]|undefined, older:Sale|undefined, query:SearchQuery) {
   const byArea=new Map<number,Sale>();
-  for(const sale of aptSearchSales(id,sales)) {
+  for(const sale of sales?.length ? aptSearchSales(id,sales) : []) {
     const prior=byArea.get(sale[1]);
     if(!prior || isNewerAptSale(sale,prior))byArea.set(sale[1],sale);
   }
-  const fallback=byArea.size===0 ? older : undefined;
+  const fallback=byArea.size===0 && older ? aptSearchSales(id,[older])[0] : undefined;
   const comparable=fallback?[fallback]:[...byArea.values()];
   const [listing]=comparable.filter(sale=>sale[2]>=query.minimum && sale[2]<=query.maximum)
     .sort((a,b)=>b[2]-a[2] || a[1]-b[1]);
   return {listing,fallback,hasComparable:comparable.length>0};
+}
+
+// Share one selection between the supplemental list, the route shortlist and
+// the final ranking. Each response replaces its sale arrays, including corrections.
+export function createAptListingSelector(): typeof selectListing {
+  const cache = new Map<string, {
+    sales?: Sale[]; older?: Sale; minimum: number; maximum: number; selection: ReturnType<typeof selectListing>;
+  }>();
+  return (id, sales, older, query) => {
+    const { minimum, maximum } = query;
+    const hit = cache.get(id);
+    if (hit && hit.sales === sales && hit.older === older && hit.minimum === minimum && hit.maximum === maximum)
+      return hit.selection;
+    const selection = selectListing(id, sales, older, query);
+    cache.set(id, { sales, older, minimum, maximum, selection });
+    return selection;
+  };
+}
+
+export function aptListingMapUrl(id: string, area?: number) {
+  return '/?view=map&complex=' + encodeURIComponent(id) + (area === undefined ? '' : '&area=' + area);
 }
 
 export type AptMapSearchFeed<T> = {
@@ -66,6 +87,7 @@ export type AptMapSearchCandidate<T> = {
 
 export function appendAptMapSearchCandidates<T extends SearchableComplex>(
   query:SearchQuery, operating:AptSearchFeed<T>|null, mapFeed:AptMapSearchFeed<T>|undefined,
+  choose = selectListing,
 ) {
   if(!operating || !mapFeed)return {feed:operating,unranked:[] as AptMapSearchCandidate<T>[],matched:0};
   const seen=new Set(operating.directory.map(row=>row.id));
@@ -80,7 +102,7 @@ export function appendAptMapSearchCandidates<T extends SearchableComplex>(
     if(identityHold){unranked.push({complex,reason:'identity-hold',identityHold});continue;}
     if(complex.details?.rentalShare===100) { unranked.push({complex,reason:'rental'}); continue; }
     const older=mapFeed.fallbackPrices[id];
-    const {listing,fallback,hasComparable}=selectListing(id,mapFeed.prices[id]??[],older&&aptSearchSales(id,[older])[0],query);
+    const {listing,fallback,hasComparable}=choose(id,mapFeed.prices[id],older,query);
     if(!listing) {
       unranked.push({complex,reason:hasComparable?'outside-budget':recorded.has(id)?'no-comparable-area':'no-sale'});
       continue;
@@ -126,12 +148,13 @@ export function findAptMatches<T extends SearchableComplex>(
   network?: AptTransitNetwork | null,
   measured?: ReadonlyMap<string, (AptCommute | null)[]>,
   tiers?: AptRecommendationTiers,
+  choose = selectListing,
 ) {
   if (!feed) return [];
   const offices = query.workplaces.map(({ place }) => place.coordinates);
   const plan = offices.length && network ? aptCommutePlanner(network, offices) : null;
   const candidates = feed.directory.flatMap(complex => {
-    const {listing,fallback}=selectListing(complex.id,feed.prices[complex.id]??[],feed.fallbackPrices?.[complex.id],query);
+    const {listing,fallback}=choose(complex.id,feed.prices[complex.id],feed.fallbackPrices?.[complex.id],query);
     if (!listing) return [];
     const point = complex.coordinates;
     const estimates = plan && isKoreanPoint(point) ? plan(point) : offices.map(() => null);
@@ -175,8 +198,8 @@ export function findAptMatches<T extends SearchableComplex>(
     const points = aptPriorityBreakdown(rankingCommutes, candidate.price, [query.minimum, priceMaximum],
       locationScores.map((score, axis) => locationComparison[axis] ? score : null), tier?.priceBandRank ?? tier?.rank);
     const priority = (points.price ?? 0) + (points.tier ?? 0) + (points.location ?? 0) + (points.commute ?? 0);
-    const coverageMask = offices.length ? [points.price !== null, points.tier !== null,
-      ...locationComparison, ...rankingComparison].map(Number).join('') : '';
+    const coverageMask = [points.price !== null, points.tier !== null,
+      ...locationComparison, ...(points.commute === null ? [] : rankingComparison)].map(Number).join('');
     return { ...candidate, tier, points, priceUsesResultMaximum, priority, commuteComparison: rankingComparison, locationComparison, commuteCohort, coverageMask };
   }).sort((a, b) => Number(b.commuteCohort === 'complete') - Number(a.commuteCohort === 'complete')
     || (a.coverageMask !== b.coverageMask ? b.points.verifiedWeight - a.points.verifiedWeight || a.coverageMask.localeCompare(b.coverageMask) : 0)

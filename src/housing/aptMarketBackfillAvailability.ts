@@ -9,3 +9,13 @@ export async function hasVerifiedAptMarketBackfill(id: string): Promise<boolean>
   }).catch(error => { index = undefined; throw error; });
   return (await index).has(id);
 }
+
+// Either source can establish availability. Absence requires two successful reads.
+export function catalogMarketStatus(
+  point: PromiseSettledResult<import('./aptCatalogBoundaryTiles').CatalogVerifiedPoint | undefined>,
+  backfill: PromiseSettledResult<boolean>,
+) {
+  if ((point.status === 'fulfilled' && point.value?.[4]) ||
+      (backfill.status === 'fulfilled' && backfill.value)) return 'available';
+  return point.status === 'rejected' || backfill.status === 'rejected' ? 'unavailable' : 'empty';
+}

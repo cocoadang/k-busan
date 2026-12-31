@@ -8,7 +8,7 @@ import daedeok from './central/30230.json';
 import sejong from './central/36110.json';
 import references from './central/sites.odbl.json';
 import additions from './central/access/additional.odbl.json';
-import {regionalAccess,regionalAccessRows} from './aptRegionalAccess';
+import {regionalAccess,regionalAccessRows,type AptBuildingSchoolNotice} from './aptRegionalAccess';
 import sources from './central/sources.json';
 import { aptBrandNameGrade } from './aptBrandNameGrade';
 import { scoreAptLocation, type AptLocationGrade } from './aptLocationScores';
@@ -16,6 +16,7 @@ import { aptCatalogTerrainGrade } from './aptCatalogTerrain';
 import type { AptRatioRow } from './aptMetricDisplay';
 import type { AptMapReference } from './aptMapDisplay';
 import type { Sale } from './aptBudgetSales';
+import { molitSale } from './aptTradeRules';
 
 export type CentralEvidence = {
   note?: string;
@@ -29,11 +30,7 @@ export type CentralEvidence = {
 
 type Entry = {
   evidence?: CentralEvidence;
-  schoolByBuilding?: {
-    schoolYear: number; source: string;
-    byBuilding: { schoolId: string; schoolName: string; buildingNumbers: number[]; zoneId: string; scope: string }[];
-    oneWayChoice?: { schoolId: string; schoolName: string; eligibleFrom: string[]; condition: string; defaultAssignment: false };
-  };
+  schoolByBuilding?: AptBuildingSchoolNotice;
   name: string; homes: number; lawd: string; district: string; dong: string; lots: string[];
   address: string; roadAddress: string; approvalDate: string; builder: string;
   tenure: '분양'|'임대'|'혼합'; rentalHomes: number|null; blocks: number; parking: number;
@@ -61,7 +58,7 @@ function grades(id:string, entry:Entry, year:number):AptLocationGrade[] {
   const source=sources.kapt.url;
   const age=year-Number(approvalDate.slice(0,4));
   const city=regionalCity(entry.lawd);
-  const {schoolGrade,transit,stop,station}=regionalAccess(id,city);
+  const {schoolGrade,transit,stop,station}=regionalAccess(id,city,year,entry.schoolByBuilding);
   const brt=city==='세종', bus=city==='포항';
   const busNodes:Record<string,string>=coast.pohang.extraOSMNodes;
   const origin='https://www.openstreetmap.org/node/'+(busNodes[stop]??stop);
@@ -107,13 +104,18 @@ export function centralDirectory(now=new Date()) {
   if (cached?.year!==year) cached={year,rows:Object.entries(centralStock).map(([id,x])=>centralRow(id,x,year))};
   return cached.rows;
 }
+function withRegionalGeometry(row: ReturnType<typeof centralRow>) {
+  const site=sites[row.id];
+  if(!site || regionalAccessRows[row.id][3]!==site[0])return row;
+  const mapReference:AptMapReference={source:'osm_residential',reference:'https://www.openstreetmap.org/'+site[0],polygons:[[site[2]]]};
+  return {...row,mapReference};
+}
+export function centralMapDetail(id: string, now = Date.now()) {
+  if (!Object.hasOwn(centralStock, id)) return;
+  return withRegionalGeometry(centralRow(id, centralStock[id], new Date(now + 32400000).getUTCFullYear()));
+}
 export function centralMapDirectory() {
-  return centralDirectory().map(row=>{
-    const site=sites[row.id];
-    if(!site || regionalAccessRows[row.id][3]!==site[0])return row;
-    const mapReference:AptMapReference={source:'osm_residential',reference:'https://www.openstreetmap.org/'+site[0],polygons:[[site[2]]]};
-    return {...row,mapReference};
-  });
+  return centralDirectory().map(withRegionalGeometry);
 }
 
 const clean=(s:string)=>String(s??'').normalize('NFKC').toLowerCase().replace(/[^a-z0-9가-힣]/g,'').replace(/아파트$/,'');
@@ -227,12 +229,7 @@ export function projectCentralSales(lawd:string,month:string,rows:Trade[]) {
     const id=matchCentralTrade(lawd,r);
     if(!id){unlinked++;continue;}
     const isDirect=r.dealingGbn?.trim()==='직거래';
-    const date=String(r.dealYear)+'-'+String(r.dealMonth).padStart(2,'0')+'-'+String(r.dealDay).padStart(2,'0');
-    const value:Sale=[date,Number(r.excluUseAr),Number(String(r.dealAmount).replace(/,/g,'')),Number(r.floor)];
-    if(!/^20\d\d-\d\d-\d\d$/.test(date)||date.slice(0,7).replace('-','')!==month ||
-      !Number.isFinite(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date||
-      !Number.isFinite(value[1])||value[1]<=0||!Number.isSafeInteger(value[2])||value[2]<=0||
-      !String(r.floor??'').trim()||!Number.isSafeInteger(value[3]))throw Error('MOLIT_INVALID_TRADE');
+    const value=molitSale(r,month);
     const key=value.join('|');
     if(r.cdealDay?.replace(/[-\s]/g,'')||r.cdealType?.trim()==='O'){
       // A cancelled private deal must never suppress a brokered sale with the same fields.

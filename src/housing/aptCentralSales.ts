@@ -3,6 +3,7 @@ import additionalReferences from './central/marketReferences.json';
 import type { Firestore } from '@google-cloud/firestore';
 import { centralDistricts, centralStock, projectCentralSales } from './aptCentralCatalog';
 import type { Sale } from './aptBudgetSales';
+import { guardAptMonth } from './aptTradeRules';
 
 type Snapshot=typeof import('./aptRegionalSnapshot').regionalSnapshot;
 type Download=(key:string,district:string,month:string)=>Promise<Record<string,string>[]>;
@@ -123,7 +124,7 @@ export async function saveCentralMonth(db:Firestore, download:Download,key:strin
       verifyPriorSales(old.get('salesJson'),sales,directReferences,cancelled,raw,district,month);
     }
     // No partial page or transient empty response can erase a valid archive.
-    if(!audit.fetched&&old.exists&&old.get('audit')?.fetched>0)throw Error('MOLIT_EMPTY_REPLACEMENT');
+    guardAptMonth(old, audit.fetched);
     tx.set(ref,payload);
     return audit;
   });
@@ -375,7 +376,9 @@ export async function centralHistory(db:Firestore,id:string,months:string[]) {
     examples:referenceDirect.sort((a,b)=>b[0].localeCompare(a[0])||b[1]-a[1]||b[3]-a[3]||b[2]-a[2])
       .slice(0,3).map(row=>[...row,'직거래'])
   } : dated?.examples.length ? dated : undefined;
+  completeMonths.sort();
   return {rows,completeMonths,excludedDirect,excludedCancelled,asks:[],historySource,reference,
+    coverageSinceMonth:completeMonths[0],coverageThroughMonth:completeMonths.at(-1),lastContractDate:rows[0]?.[0]??null,
     centralStatus:entry.tenure==='임대'?'rental':!rows.length?'no-brokered-sale':undefined,
     officialSince:rows.at(-1)?.[0],officialThrough:rows[0]?.[0]??null,
     historyNote:entry.tenure==='임대'?'임대 전용 단지입니다.':(rows.length?'국토부 중개 매매 기준 · 해제·직거래 제외':'조회 기간에 확인된 아파트 중개 매매가 없습니다.'+(reason?' '+reason+' 제외':''))+basis+

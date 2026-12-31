@@ -48,3 +48,39 @@ test('map bootstrap shares pending downloads, isolates mismatched responses and 
   await assert.rejects(loadMapDetail('error'),/APT_MAP_UNAVAILABLE/);
   assert.equal(calls.length,6);
 });
+
+test('a completed preload survives the lazy map mount, but a rejected preload is evicted', async t => {
+  const real = globalThis.fetch;
+  t.after(() => { globalThis.fetch = real; });
+  const calls: string[] = [];
+  globalThis.fetch = async path => {
+    const url = String(path);
+    calls.push(url);
+    if (url.includes('view=pins')) return Response.json({directory:[]});
+    if (url.endsWith('retry')) return new Response(null, {status:503});
+    return Response.json({complex: {id:'completed'}});
+  };
+  // Use a fresh module here to keep warm entries isolated from the preceding test.
+  const fresh: typeof import('../../apps/apt/screens/aptMapRequests') =
+    await import('../../apps/apt/screens/aptMapRequests.ts?case=completed' as string);
+  fresh.startMapRequests('completed');
+  await new Promise<void>(resolve => setImmediate(resolve));
+  await Promise.all([fresh.loadMapPins(true),fresh.loadMapPins(false),fresh.loadMapDetail('completed')]);
+  assert.equal(calls.length, 3);
+  fresh.startMapRequests('retry');
+  await new Promise<void>(resolve => setImmediate(resolve));
+  await assert.rejects(fresh.loadMapDetail('retry'), /APT_MAP_UNAVAILABLE/);
+  assert.equal(calls.length, 5);
+});
+
+import { catalogMarketStatus } from '../housing/aptMarketBackfillAvailability';
+test('unavailable price data is not an empty trade history', () => {
+  const missing = {status:'fulfilled', value:undefined} as const;
+  const failed = {status:'rejected', reason:'503'} as const;
+  const none = {status:'fulfilled', value:false} as const;
+  assert.equal(catalogMarketStatus(missing, none), 'empty');
+  assert.equal(catalogMarketStatus(failed, none), 'unavailable');
+  assert.equal(catalogMarketStatus(missing, failed), 'unavailable');
+  assert.equal(catalogMarketStatus(failed, {status:'fulfilled',value:true}), 'available');
+  assert.equal(catalogMarketStatus({status:'fulfilled',value:['단지',37,127,false,true]}, failed), 'available');
+});

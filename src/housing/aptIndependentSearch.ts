@@ -54,6 +54,7 @@ import { getApartmentLocationGrades } from '../components/ApartmentRadar';
 import reviewedUnitTypes from './aptReviewedUnitTypes.json';
 import type { AptUnitType } from './aptSearchMatches';
 import { aptSearchSales, isNewerAptSale, type Sale } from './aptBudgetSales';
+import { brokeredAptRows, directOnlyKeys, guardAptMonth, molitSale, retryEmptyAptMonth } from './aptTradeRules';
 import { selectVerifiedAptSearchGap, type AptSearchGapEvidence } from './aptVerifiedSearchGaps';
 import { scoreAptLocation, type AptLocationGrade } from './aptLocationScores';
 import { applyAptHexAccess, type AptHexAccess } from "./aptHexAccess";
@@ -136,7 +137,7 @@ const kstYear = (now = Date.now()) => new Date(now + 9 * 3_600_000).getUTCFullYe
 const details: Record<string, (string | null)[]> = kaptDetails;
 
 function gradesAsOf(grades: Grades, approvalDate: string | null, source = directory.source) {
-  if (!approvalDate) return grades;
+  if (!approvalDate) return [...grades];
   const age = kstYear() - Number(approvalDate.slice(0, 4));
   const copy = [...grades];
   copy[3] = { label: approvalDate + ' 사용승인 · ' + age + '년 경과',
@@ -253,7 +254,9 @@ async function loadMonth(key: string, lawd: string, month: string) {
     const body = parser.parse(xml);
     const code = String(body.response?.header?.resultCode ?? body.OpenAPI_ServiceResponse?.cmmMsgHeader?.returnReasonCode ?? '');
     if (!/^0{1,3}$/.test(code)) throw Error('MOLIT_RESPONSE_' + (/^\d{1,3}$/.test(code) ? code : 'INVALID'));
-    const total = Number(body.response.body?.totalCount);
+    const count = String(body.response.body?.totalCount ?? '').trim();
+    if (!/^\d+$/.test(count)) throw Error('MOLIT_INCONSISTENT_TOTAL');
+    const total = Number(count);
     const item = body.response.body?.items?.item;
     if (!Number.isSafeInteger(total) || total < 0 || (expected !== undefined && total !== expected)) throw Error('MOLIT_INCONSISTENT_TOTAL');
     expected = total;
@@ -388,14 +391,8 @@ export function projectSales(rows: Record<string, string>[], complexes: TradeCom
       }
       continue;
     }
-    const date = String(row.dealYear) + '-' + String(row.dealMonth).padStart(2, '0') + '-' + String(row.dealDay).padStart(2, '0');
-    const area = Number(row.excluUseAr), price = Number(String(row.dealAmount).replace(/,/g, '')), floor = Number(row.floor);
-    if (!/^20\d\d-\d\d-\d\d$/.test(date) || date.slice(0, 7).replace('-', '') !== month ||
-        !Number.isFinite(area) || area <= 0 || !Number.isSafeInteger(price) || price <= 0 || !Number.isSafeInteger(floor)) {
-      throw Error('MOLIT_INVALID_TRADE');
-    }
     const id = matches[0].id;
-    const sale: Sale = [date, area, price, floor];
+    const sale = molitSale(row, month);
     if (String(row.cdealDay ?? '').replace(/[-\s]/g, '') || String(row.cdealType ?? '').trim() === 'O') {
       (cancelled[id] ??= []).push(sale.join('|'));
     } else {
@@ -449,14 +446,18 @@ export async function refreshAptSales(db = firestore(), now = Date.now()) {
       try {
         const probe = month === currentMonth ? probes.get(lawd) : undefined;
         if (probe?.status === 'failed') { failures.push(lawd + '/' + month + '/' + probe.code); return; }
-        const rows = probe?.status === 'available' ? probe.rows : await loadMonth(key, lawd, month);
-        const latest = projectSales(rows, district, month);
         const ref = collectionRef.doc(lawd + '_' + month);
-        const didWrite = await db.runTransaction(async transaction => {
-          const existing = await transaction.get(ref);
-          if (existing.exists && String(existing.get('fetchedAt') ?? '') >= fetchedAt) return false;
-          transaction.set(ref, { lawd, month, fetchedAt, unresolved: latest.unresolved, salesJson: JSON.stringify(latest.sales), cancelledJson: JSON.stringify(latest.cancelled), directJson: JSON.stringify(latest.direct) });
-          return true;
+        const didWrite = await retryEmptyAptMonth(async retry => {
+          const rows = !retry && probe?.status === 'available' ? probe.rows : await loadMonth(key, lawd, month);
+          const latest = projectSales(rows, district, month);
+          return db.runTransaction(async transaction => {
+            const existing = await transaction.get(ref);
+            if (existing.exists && String(existing.get('fetchedAt') ?? '') >= fetchedAt) return false;
+            guardAptMonth(existing, rows.length);
+            transaction.set(ref, { lawd, month, fetchedAt, rawCount: rows.length, unresolved: latest.unresolved,
+              salesJson: JSON.stringify(latest.sales), cancelledJson: JSON.stringify(latest.cancelled), directJson: JSON.stringify(latest.direct) });
+            return true;
+          });
         });
         if (didWrite) written++;
       } catch (error) {
@@ -468,7 +469,7 @@ export async function refreshAptSales(db = firestore(), now = Date.now()) {
   // Continue to refresh all newly covered districts via the authenticated job.
   for(const district of centralDistricts){
     await Promise.all(months.map(async month=>{
-      try{await saveCentralMonth(db,loadMonth,key,district,month);written++;}
+      try{await retryEmptyAptMonth(()=>saveCentralMonth(db,loadMonth,key,district,month));written++;}
       catch(error){failures.push(district+'/'+month+'/'+molitErrorCode(error));}
     }));
   }
@@ -535,9 +536,11 @@ function savedSalesByMonth(documents: DocumentSnapshot[]) {
 function collectedSalesByDistrictMonth(documents: DocumentSnapshot[]) {
   return new Map(documents.map(doc => {
     const report = doc.data() as Month;
-    return [doc.id, { ...report, sales: JSON.parse(report.salesJson) as Record<string, Sale[]>,
-      cancelled: JSON.parse(report.cancelledJson ?? '{}') as Record<string, string[]>,
-      direct: JSON.parse(report.directJson ?? '{}') as Record<string,string[]> }] as const;
+    const sales = JSON.parse(report.salesJson) as Record<string, Sale[]>;
+    const direct = JSON.parse(report.directJson ?? '{}') as Record<string,string[]>;
+    for (const id of Object.keys(direct)) direct[id] = directOnlyKeys(sales[id] ?? [], direct[id]);
+    return [doc.id, { ...report, sales, direct,
+      cancelled: JSON.parse(report.cancelledJson ?? '{}') as Record<string, string[]> }] as const;
   }));
 }
 
@@ -641,29 +644,76 @@ function reviewedDisplayOutline(display: Parameters<typeof reviewedAnsanMapRefer
   return reviewedAnsanMapReference(display) ?? reviewedPajuGoyangMapReference(display) ?? reviewedAnsanHwaseongMapReference(display) ?? reviewedGyeonggiReviewedMapReference(display) ?? reviewedSuwonGwangjuMapReference(display) ?? reviewedAdditionalPajuMapReference(display) ?? reviewedAdditionalGoyangMapReference(display);
 }
 
-export function createAptDirectoryHandler(makeDb = firestore): RequestHandler {
+// Use a long-lived read client only for handlers which never terminate it.
+// Collectors and one-shot history clients have independent lifetimes.
+let readClient: Firestore | undefined;
+const directoryStore = () => readClient ??= firestore();
+const directoryReads = new WeakMap<Firestore, { until: number; value: ReturnType<typeof readDirectory> }>();
+function sharedDirectory(db: Firestore) {
+  const now = Date.now();
+  const hit = directoryReads.get(db);
+  if (hit && hit.until > now) return hit.value;
+  const value = readDirectory(db);
+  directoryReads.set(db, { until: now + 60_000, value });
+  void value.catch(() => { if (directoryReads.get(db)?.value === value) directoryReads.delete(db); });
+  return value;
+}
+
+function mapRow({ seedSalesJson: _seed, buildingWalks: _walks, ...complex }: Complex) {
+  const { outlineJson, ...display } = aptPublicComplex(complex);
+  const geometry = publicMapOutline({ id: complex.id, outlineJson });
+  return withAptMapCoverage({ ...display, ...(geometry ?? reviewedDisplayOutline(display)) });
+}
+
+export function createAptDirectoryHandler(makeDb = directoryStore): RequestHandler {
   let db: Firestore | undefined;
-  const read = () => readDirectory(db ??= makeDb()).then(({ manifest, complexes }) => ({
-    ...manifest, directory: complexes.map(({ seedSalesJson: _seed, buildingWalks: _walks, ...complex }) => {
-      const { outlineJson, ...display } = aptPublicComplex(complex);
-      const geometry = publicMapOutline({ id: complex.id, outlineJson });
-      return withAptMapCoverage({ ...display, ...(geometry ?? reviewedDisplayOutline(display)) });
-    }),
-  })).then(result => ({ result, index: indexMapRows(result.directory) }));
-  let cached: { expiresAt: number; data: ReturnType<typeof read> } | undefined;
+  const read = () => sharedDirectory(db ??= makeDb()).then(({ manifest, complexes }) => {
+    const byId = new Map(complexes.map(row => [row.id, row]));
+    const resolved = new Map<string, ReturnType<typeof mapRow>>();
+    function project(row: Complex) {
+      const hit = resolved.get(row.id);
+      if (hit) return hit;
+      const result = mapRow(row);
+      resolved.set(row.id, result);
+      return result;
+    }
+    // Yield before large projections so a concurrent detail request is not
+    // blocked by scoring and geometry work for all the other complexes.
+    async function build() {
+      const directory: ReturnType<typeof mapRow>[] = [];
+      for (let i = 0; i < complexes.length; i++) {
+        if (i % 128 === 0) await new Promise<void>(resolve => setImmediate(resolve));
+        directory.push(project(complexes[i]));
+      }
+      return { result: { ...manifest, directory }, index: indexMapRows(directory) };
+    }
+    let all: ReturnType<typeof build> | undefined;
+    return {
+      detail(id: unknown) {
+        const row = typeof id === 'string' && byId.get(id);
+        return row ? project(row) : null;
+      },
+      list: () => all ??= build().catch(error => { all = undefined; throw error; }),
+    };
+  });
+  let cached: { expiresAt: number; day: string; data: ReturnType<typeof read> } | undefined;
   return async (req, res) => {
-    if (!cached || cached.expiresAt <= Date.now()) {
+    const now = Date.now();
+    const day = new Date(now + 9 * 3_600_000).toISOString().slice(0, 10);
+    if (!cached || cached.expiresAt <= now || cached.day !== day) {
       const data = read();
-      cached = { expiresAt: Date.now() + 300_000, data };
+      cached = { expiresAt: now + 300_000, day, data };
       void data.catch(() => { if (cached?.data === data) cached = undefined; });
     }
     try {
-      const { result, index } = await cached.data;
+      const directory = await cached.data;
       res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300');
+      if (req.query?.view === 'detail') { res.json({ complex: directory.detail(req.query.id) }); return; }
+      const { result, index } = await directory.list();
       if (req.query?.view === 'pins') res.json({ directory: index.pins() });
-      else if (req.query?.view === 'detail') res.json({ complex: index.detail(req.query.id) });
       else res.json(result);
     } catch {
+      res.setHeader('Cache-Control', 'no-store');
       res.status(503).json({ error: 'APT_DIRECTORY_UNAVAILABLE' });
     }
   };
@@ -802,7 +852,7 @@ export function createAptSearchHandler(): RequestHandler {
     const recent = monthsInKorea(now);
     const currentMonth = recent[recent.length - 1];
     const key = recent.join(',');
-    const store = db ??= firestore();
+    const store = db ??= directoryStore();
     if (!cache || cache.key !== key || cache.until <= Date.now()) {
       const value = (async () => {
         const scan = monthsInKorea(now, 6);
@@ -813,7 +863,7 @@ export function createAptSearchHandler(): RequestHandler {
           void older.catch(() => { if (olderCache?.value === older) olderCache = undefined; });
         }
         const [{ manifest, complexes }, snapshots, csv, older] = await Promise.all([
-          readDirectory(store), store.collection(batches).where('month', 'in', scan).get(),
+          sharedDirectory(store), store.collection(batches).where('month', 'in', scan).get(),
           store.getAll(...scan.map(month => store.collection(marketMonths).doc(month))), olderCache.value,
         ]);
         const official = new Map([...older.official, ...savedSalesByMonth(csv)]);
@@ -844,8 +894,9 @@ export function createAptSearchHandler(): RequestHandler {
               const cancelled = new Set(archive?.cancelled[complex.id]);
               const saved = [...(seed.get(month) ?? []), ...(archive?.sales[complex.id] ?? []), ...verifiedGapRows]
                 .filter(sale => !cancelled.has(sale.join('|')));
-              return reconcileAptMonth(complex.id, complex.parcel, saved, report?.sales[complex.id] ?? [],
-                report?.cancelled[complex.id] ?? [], report?.unresolved).rows;
+              const {rows} = reconcileAptMonth(complex.id, complex.parcel, saved, report?.sales[complex.id] ?? [],
+                report?.cancelled[complex.id] ?? [], report?.unresolved);
+              return brokeredAptRows(rows, report?.direct[complex.id]);
             };
             const sales = months.flatMap(month => monthSales(month));
             if (sales.length) prices[complex.id] = sales;
@@ -912,7 +963,7 @@ export function reconcileTierSales(id:string, district:string, dong:string, mont
   return [...new Map([...saved,...supplement].map(row=>[row.join('|'),row])).entries()].filter(([key])=>!removed.has(key)).map(([,row])=>row);
 }
 
-export function createAptLivingPriceHandler(makeDb = firestore): RequestHandler {
+export function createAptLivingPriceHandler(makeDb = directoryStore): RequestHandler {
   let db: Firestore | undefined;
   let cache: {key:string; expiresAt:number; value:Promise<{full: object; recommendation: object}>} | undefined;
   return async (req,res) => {
@@ -922,7 +973,7 @@ export function createAptLivingPriceHandler(makeDb = firestore): RequestHandler 
     if (!cache || cache.key !== key || cache.expiresAt <= now) {
       const store = db ??= makeDb();
       const value = (async () => {
-        const {manifest,complexes} = await readDirectory(store);
+        const {manifest,complexes} = await sharedDirectory(store);
         const excludedRentalIds = new Set(complexes.filter(entirelyRental).map(complex=>complex.id));
         const located = complexes.filter(complex=>!excludedRentalIds.has(complex.id)).map(complex=>{
           const reviewed = aptVerifiedComplexIdentity(complex.id);
@@ -1156,10 +1207,14 @@ function reconcileAptMonth(id: string, parcel: string, saved: Sale[], fresh: Sal
   return { rows: [...rows.values()], complete: false };
 }
 
-export function projectAptHistoryMonth(id: string, parcel: string, month: string, seed: Sale[], report?: Month) {
+export function projectAptHistoryMonth(id: string, parcel: string, month: string, seed: Sale[], report?: Month, privateKeys?: Set<string>) {
   const saved = seed.filter(row => row[0].slice(0, 7).replace('-', '') === month);
   const fresh = report ? (JSON.parse(report.salesJson) as Record<string, Sale[]>)[id] ?? [] : [];
   const cancelled = report ? (JSON.parse(report.cancelledJson ?? '{}') as Record<string, string[]>)[id] ?? [] : [];
+  if (privateKeys && report?.directJson) {
+    const direct = (JSON.parse(report.directJson) as Record<string, string[]>)[id] ?? [];
+    for (const key of directOnlyKeys(fresh, direct)) privateKeys.add(key);
+  }
   return reconcileAptMonth(id, parcel, saved, fresh, cancelled, report?.unresolved);
 }
 
@@ -1196,21 +1251,21 @@ export function createAptRecentMarketPeaksHandler(makeDb = firestore, clock = Da
         // A latest district report can explicitly contain both an active row and a
         // cancellation with identical projected fields. Only that report can prove
         // the surviving occurrence; an archived match alone may be the cancelled one.
-        for(const {sales,cancelled,unresolved} of districtReports) {
+        for(const {sales,cancelled,unresolved,direct} of districtReports) {
           const unresolvedIds=new Set(unresolved ?? []);
           for(const [id,keys] of Object.entries(cancelled)) {
             if(unresolvedIds.has(id) || !sales[id]?.length)continue;
             const rejected=new Set(keys);
             for(const row of sales[id]) {
               const key=row.join('|');
-              if(!rejected.has(key))continue;
+              if(!rejected.has(key) || direct[id]?.includes(key))continue;
               const surviving=survivingCancelledKeys.get(id) ?? new Set<string>();
               surviving.add(key);
               survivingCancelledKeys.set(id,surviving);
             }
           }
         }
-        const cancellations=copies.map(copy=>copy.cancelled);
+        const cancellations=[...copies.map(copy=>copy.cancelled),...districtReports.map(report=>report.direct)];
         const live=calculateRecentMarketPeaks([
           ...copies.map(copy=>copy.sales), aptCatalogSavedMarketRows, publishedBrokerSales,
         ],cancellations,window,survivingCancelledKeys);
@@ -1282,9 +1337,10 @@ export function createAptMarketHistoryHandler(makeDb = firestore): RequestHandle
       const fallback = [...saved, ...archivedRows, ...(backfill?.rows ?? [])]
         .filter(row => !cancelled.has(row.join('|'))).concat(additional);
       const rows = new Map<string, Sale>();
+      const privateKeys = new Set<string>();
       const completeMonths: string[] = [];
       for (const [index, month] of months.entries()) {
-        const result = projectAptHistoryMonth(id, complex.parcel, month, fallback, reports[index].data() as Month | undefined);
+        const result = projectAptHistoryMonth(id, complex.parcel, month, fallback, reports[index].data() as Month | undefined, privateKeys);
         if (result.complete) completeMonths.push(month);
         for (const deal of result.rows) rows.set(deal.join('|'), deal);
       }
@@ -1308,6 +1364,8 @@ export function createAptMarketHistoryHandler(makeDb = firestore): RequestHandle
         const key=deal.join('|');
         if (!reviewedCancelled.has(key) && !rows.has(key)) rows.set(key,deal);
       }
+      // Apply private-deal exclusions after merging all snapshots and supplements.
+      for (const key of privateKeys) rows.delete(key);
       const asks = JSON.parse(supplement.get('asksJson') ?? '[]');
       res.setHeader('Cache-Control', 'public, max-age=120, s-maxage=300');
       const verifiedThrough = supplement.get('officialTo') ?? archive?.officialThrough ?? null;

@@ -1,3 +1,4 @@
+import { startMapRequests } from './screens/aptMapRequests';
 import { lazy, Suspense } from 'react';
 import { SiteLayout } from '../../packages/web/SiteLayout';
 import { mount } from '../../packages/web/mount';
@@ -25,6 +26,7 @@ if (view === 'redevelopment' || (!isAptView && legacyDashboard)) {
   const complex = url.searchParams.get('complex');
   const page = view === 'map' ? 'map' : view === 'tiers' ? 'tiers' : view === 'flow' ? 'flow' : view === 'floor-plans' ? 'catalog' : view === 'trade-history' ? 'history' : 'search';
 
+  if (page === 'map') startMapRequests(complex);
   mount(<SiteLayout page={page}>
     <Suspense fallback={<p role="status" className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">
       {page === 'map' || page === 'tiers' ? '지도를 불러오는 중입니다.' : '화면을 불러오는 중입니다.'}

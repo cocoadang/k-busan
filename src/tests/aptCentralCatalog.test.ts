@@ -35,6 +35,26 @@ test('one K-apt identity per map and search result, six sourced grades and no du
   assert.equal(centralStock.A10024070.rentalHomes,null);
   assert.equal(centralStock.A10027726.roadAddress,'세종특별자치시 가름로 170-14');
 });
+test('reviewed unit schedules preserve exact residential totals across map and search',()=>{
+  const search=new Map(centralDirectory().map(row=>[row.id,row]));
+  const map=new Map(centralMapDirectory().map(row=>[row.id,row]));
+  for(const [id,homes,total] of [
+    ['A10020008',376,25951.62],['A10020289',3048,224548.3109],['A79083401',611,47190.48],
+  ] as const){
+    const row=search.get(id)!;
+    const areas=row.central.areas!;
+    assert.equal(row.homes,homes);
+    assert.deepEqual(map.get(id)!.central.areas,areas);
+    assert.equal(areas.reduce((n,[,count])=>n+count,0),homes);
+    assert.equal(areas.reduce((s,[a,count])=>s+Math.round(Number(a)*10000)*count,0),Math.round(total*10000));
+  }
+  const haemoros=centralStock.A10020008.areas!;
+  assert.equal(haemoros.length,7);
+  assert.deepEqual([haemoros[0],haemoros[6]],[['39.89',31],['84.90',22]]);
+  const oceanCity=centralStock.A10020289.areas!;
+  assert.deepEqual([oceanCity[4],oceanCity[7]],[['75.4599',401],['84.9746',813]]);
+  assert.deepEqual(centralStock.A79083401.areas!.at(-1),['84.69',126]);
+});
 const bora={sggCd:'30170',umdNm:'둔산동',jibun:'1812',aptNm:'보라2차',dealYear:'2026',dealMonth:'1',dealDay:'5',floor:'8',excluUseAr:'59.91',dealAmount:'34,500'};
 test('shared parcels require an unambiguous name, never attach a sale to the rental complex',()=>{
   assert.equal(matchCentralTrade('30170',bora),'A30212012');
@@ -123,8 +143,8 @@ test('housing counts, original supply and parcel-only references remain distinct
   assert.equal(at('A30676604').details.coverageRatio,17.93);
   assert.equal(at('A30181901').details.coverageRatio,undefined);
   const estimates=rows.filter(x=>x.central.ratios);
-  assert.equal(estimates.length,65);
-  assert.equal(estimates.filter(x=>x.central.ratios!.every(r=>r.values.every(n=>n!=null))).length,60);
+  assert.equal(estimates.length,69);
+  assert.equal(estimates.filter(x=>x.central.ratios!.every(r=>r.values.every(n=>n!=null))).length,64);
   assert.equal(at('A30175105').details.coverageRatio,24.12);
   assert.equal(at('A30175105').details.floorAreaRatio,undefined);
   for(const x of estimates){
@@ -138,6 +158,33 @@ test('housing counts, original supply and parcel-only references remain distinct
       assert.ok((coverage==null || (coverage>0 && coverage<=100)) && r.source.startsWith('https://'));
     }
   }
+});
+
+test('Busan ratio cross-checks supplement missing records without combining sites or changing raw ratios',()=>{
+  const rows=new Map(centralDirectory().map(x=>[x.id,x]));
+  const map=new Map(centralMapDirectory().map(x=>[x.id,x]));
+  const cases=[
+    ['A10023040',['양정동 531','양정동 537'],[[274.27,17.14],[139.06,22.26]]],
+    ['A10026157',['명지동 3399'],[[219.82,18.14]]],
+    ['A10027986',['구서동 162-4'],[[925,67]]],
+    ['A61772810',['모라동 991'],[[575.62,58.2]]],
+  ] as const;
+  for(const [id,parcels,values] of cases){
+    const raw=centralStock[id], refs=raw.evidence!.ratioReference!;
+    assert.deepEqual(raw.ratios,[null,null]);
+    assert.deepEqual(refs.map(r=>'parcel' in r && r.parcel),parcels);
+    for(const r of refs){
+      assert.ok('reviewedAt' in r && r.reviewedAt==='2026-12-31');
+      assert.ok('verification' in r && r.verification && 'conflict' in r && r.conflict);
+      assert.ok('crossChecks' in r && Array.isArray(r.crossChecks) && r.crossChecks.length>=2);
+    }
+    const display=rows.get(id)!.central.ratios!;
+    assert.deepEqual(display.map(r=>r.values),values);
+    assert.deepEqual(map.get(id)!.central.ratios,display);
+  }
+  const blocks=rows.get('A10023040')!.central.ratios;
+  assert.equal(formatAptRatio(undefined,blocks),'1단지 274.27%\n2단지 139.06%');
+  assert.equal(formatAptRatio(undefined,blocks,1),'1단지 17.14%\n2단지 22.26%');
 });
 
 test('display keeps the figures, sources and missing values distinct from review notes',()=>{

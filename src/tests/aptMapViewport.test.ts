@@ -89,6 +89,54 @@ test('late catalog responses cannot overwrite a pan, a zoom-out or a released ma
   assert.equal(pins.active.size,0);
 });
 
+test('late primary data reuses the current camera, supersedes tile pins and rejects stale responses', async () => {
+  const fixed: Row = {id:'fixed',coords:[37.04,127.04]};
+  const extra: Row = {id:'extra',coords:[37.05,127.05]};
+  const pins = fixture([fixed]);
+  pins.update(view);
+  pins.loads[0]([tile('extra'),tile('nearby')]);
+  await Promise.resolve();
+  const moved = {...view,zoom:4,selected:'fixed',bounds:[37.01,127.01,37.07,127.07] as CatalogBounds};
+  pins.update(moved);
+  pins.calls.length=0;
+  pins.replaceItems([fixed,extra,{id:'outside',coords:[37.099,127.099]}]);
+  pins.update(moved);
+  pins.loads[1]([tile('stale')]);
+  pins.loads[2]([tile('nearby'),tile('extra'),tile('outside')]);
+  await Promise.resolve();
+  assert.deepEqual(pins.active,new Set(['fixed','nearby','extra']));
+  assert.deepEqual(pins.calls.filter(c=>c!=='paint'),['remove extra','add extra']);
+  pins.dispose();
+  assert.equal(pins.active.size,0);
+});
+
+test('only moved, relabeled or removed primary pins are detached across directory updates',()=>{
+  type Pin = Row & {title:string};
+  const make=(id:string):Pin=>({id,coords:[37.05,127.05],title:id});
+  const rows=['unchanged','clone','moved','rental','removed'].map(make);
+  let points=0;
+  const mounts:string[]=[];
+  const removals:string[]=[];
+  const pins=createAptMapViewport(rows,{
+    point(row){points++;return row.coords;},
+    samePin:(a,b)=>a.title===b.title,
+    mount:row=>mounts.push(row.title),unmount:id=>removals.push(id),
+    mountCatalog(){},refresh(){},load:async()=>[],
+  });
+  const regional={...view,showCatalog:false,width:0};
+  pins.update(regional);
+  mounts.length=0;
+  const revised:Pin[]=[rows[0],{...rows[1]},{...rows[2],coords:[37.06,127.05]},{...rows[3],title:'public'},make('new')];
+  for(let i=0;i<2;i++){
+    pins.replaceItems(revised);
+    pins.update(regional);
+  }
+  assert.equal(points,9);
+  assert.deepEqual(mounts.sort(),['moved','new','public']);
+  assert.deepEqual(removals.sort(),['moved','removed','rental']);
+  pins.dispose();
+});
+
 test('tier collision grid exactly matches the previous 62px by 36px overlap rule', () => {
   const grid = aptLivingLabelGrid();
   const earlier = [{x:62,y:36}];

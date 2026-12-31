@@ -1,3 +1,4 @@
+import { indexMapRows } from '../housing/aptMapDelivery';
 import { centralMapDirectory } from '../housing/aptCentralCatalog';
 import { aptUnifiedCatalogDirectory } from '../housing/aptUnifiedCatalog';
 import { withAptMapCoverage } from '../housing/aptMapCoverage';
@@ -14,15 +15,28 @@ export function registerApartmentRoutes(app: Express) {
 
   app.get('/api/apt/search', createAptSearchHandler());
   app.get('/api/apt/living-prices', createAptLivingPriceHandler());
-  app.get('/api/apt/directory', createAptDirectoryHandler());
-  app.get('/api/apt/catalog-market-directory', async (req,res) => {
+  const directory = createAptDirectoryHandler();
+  app.get('/api/apt/directory', directory);
+  // The unified catalog replaces its rows on the Korean calendar day boundary.
+  const catalogIndex = (rows: ReturnType<typeof aptUnifiedCatalogDirectory>) =>
+    indexMapRows([...rows.map(withAptMapCoverage), ...centralMapDirectory()]);
+  let snapshot: { rows: ReturnType<typeof aptUnifiedCatalogDirectory>; index: ReturnType<typeof catalogIndex> } | undefined;
+  app.get('/api/apt/catalog-market-directory', async (req,res,next) => {
     if(req.query.view==='central-receipt'){
       res.setHeader('Cache-Control','no-store');
       try {res.json(await centralArchiveStatus());}catch{res.status(503).json({error:'APT_COVERAGE_UNAVAILABLE'});}
       return;
     }
     res.setHeader('Cache-Control','public, max-age=120, s-maxage=300');
-    res.json({directory:[...aptUnifiedCatalogDirectory().map(withAptMapCoverage),...centralMapDirectory()]});
+    const rows = aptUnifiedCatalogDirectory();
+    if (snapshot?.rows !== rows) snapshot = { rows, index: catalogIndex(rows) };
+    const { index } = snapshot;
+    if (req.query.view === 'pins') res.json({ directory: index.pins() });
+    else if (req.query.view === 'detail') {
+      const complex = index.detail(req.query.id);
+      if (!complex) return directory(req, res, next);
+      res.json({ complex });
+    } else res.json({ directory: index.directory });
   });
   app.get('/api/apt/map-config', aptMapConfigHandler);
   app.post('/api/jobs/apt-trades', async (_req, res) => {

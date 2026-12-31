@@ -26,8 +26,9 @@ export async function catalogVerifiedPoint(id:string): Promise<CatalogVerifiedPo
 export type CorrectedAptParcel = [legalAddress:string, verifiedPoint:[number,number] | null];
 type Tile = [pack: number,start: number,length: number];
 export type CatalogBoundaryIndex = { count: number; tiles: Record<string,Tile>; extra?: Record<string,Tile>; precision?: Record<string,Tile>; renumbered?: Record<string,Tile>; officialCoordinates?: Record<string,Tile>; correctedParcels?: Record<string,CorrectedAptParcel>; withdrawn?: string[]; aliases?: Record<string,string>; aliasPoints?: Record<string,[number,number]> };
-type Index = CatalogBoundaryIndex;
+type Index = CatalogBoundaryIndex & {packSizes:Map<number,number>};
 const paths = new Map<string, Promise<CatalogBoundary[]>>();
+const decodedKeys = new Set<string>();
 const fullPacks = new Map<number, ArrayBuffer>();
 const references = { current: undefined as Promise<Index> | undefined };
 export const boundaryInView = (a: CatalogBounds, b: CatalogBounds) =>
@@ -45,7 +46,15 @@ export function catalogBoundaryTileIds(bounds: CatalogBounds): string[] {
 function catalogBoundaryIndex() {
   references.current ??= fetch(catalogBoundaryCoverage,{signal:AbortSignal.timeout(8_000)}).then(r=>{
     if(!r.ok) throw Error('APT_CATALOG_OUTLINES_UNAVAILABLE');
-    return r.json() as Promise<Index>;
+    return r.json() as Promise<CatalogBoundaryIndex>;
+  }).then(index=>{
+    const packSizes=new Map<number,number>();
+    for (const layer of [index.tiles,index.extra,index.precision,index.renumbered,index.officialCoordinates]) {
+      for (const [pack,start,length] of Object.values(layer ?? {})) {
+        packSizes.set(pack,Math.max(packSizes.get(pack) ?? 0,start+length));
+      }
+    }
+    return {...index,packSizes};
   }).catch(err=>{references.current=undefined;throw err;});
   return references.current;
 }
@@ -67,36 +76,93 @@ export async function verifiedAptParcelCorrections(): Promise<Record<string,Corr
   return (await catalogBoundaryIndex()).correctedParcels ?? {};
 }
 
+type PackRange = {pack:number; start:number; end:number; skipped:number; tiles:Tile[]};
+const tileKey = ([pack,start,length]:Tile) => `${pack}_${start}_${length}`;
+
+/** End offsets are exclusive. Only small supplemental packs may bridge short gaps. */
+function missingRanges(tiles:Tile[], packSizes:Map<number,number>):PackRange[] {
+  const missing=new Map<string,Tile>();
+  for(const tile of tiles) {
+    const key=tileKey(tile);
+    if(!paths.has(key)) missing.set(key,tile);
+  }
+  const ranges:PackRange[]=[];
+  for(const tile of [...missing.values()].sort((a,b)=>a[0]-b[0] || a[1]-b[1])) {
+    const [pack,start,length]=tile;
+    const end=start+length;
+    const last=ranges.at(-1);
+    const budget=(packSizes.get(pack) ?? Infinity)<=48*1024 ? 5*1024 : 0;
+    if(last && last.pack===pack && start>=last.end && end-last.start<=128*1024 &&
+        last.skipped+start-last.end<=budget) {
+      last.skipped+=start-last.end;
+      last.end=end;
+      last.tiles.push(tile);
+    } else ranges.push({pack,start,end,skipped:0,tiles:[tile]});
+  }
+  return ranges;
+}
+
+async function readRange({pack,start,end}:PackRange, packSize:number):Promise<Uint8Array> {
+  const cached=fullPacks.get(pack);
+  if(cached) return new Uint8Array(cached,start,end-start);
+  const response=await fetch('/apt-catalog-outlines/20261208/'+pack+'.pack',{
+    headers:{Range:`bytes=${start}-${end-1}`},signal:AbortSignal.timeout(10_000),
+  });
+  if(!response.body || (response.status!==206 && response.status!==200)) throw Error('APT_CATALOG_OUTLINE_TILE_UNAVAILABLE');
+  const file=await response.arrayBuffer();
+  if(response.status===206) {
+    const header=response.headers.get('Content-Range');
+    const match=header?.match(/^bytes (\d+)-(\d+)\/(\d+|\*)$/i);
+    if(file.byteLength!==end-start || (header!==null && (!match || Number(match[1])!==start ||
+        Number(match[2])!==end-1 || (match[3]!=='*' && Number(match[3])<packSize)))) throw Error('APT_OUTLINE_TILE_PARTIAL');
+    return new Uint8Array(file);
+  }
+  // Some dev servers and intermediate caches ignore Range and send the entire pack.
+  if(file.byteLength<packSize) throw Error('APT_OUTLINE_TILE_PARTIAL');
+  fullPacks.set(pack,file);
+  return new Uint8Array(file,start,end-start);
+}
+
+function loadTiles(tiles:Tile[], packSizes:Map<number,number>) {
+  for(const range of missingRanges(tiles,packSizes)) {
+    const load=readRange(range,packSizes.get(range.pack)!);
+    for(const tile of range.tiles) {
+      const [pack,start,length]=tile;
+      const key=tileKey(tile);
+      const result=load.then(async bytes=>{
+        const offset=start-range.start;
+        const portion=bytes.slice(offset,offset+length);
+        if(portion.length!==length) throw Error('APT_OUTLINE_TILE_PARTIAL');
+        try {
+          const stream=new Blob([portion]).stream().pipeThrough(new DecompressionStream('gzip'));
+          return await new Response(stream).json() as CatalogBoundary[];
+        } catch (error) {
+          if(fullPacks.get(pack)===bytes.buffer) fullPacks.delete(pack);
+          throw error;
+        }
+      }).then(rows=>{
+        // Keep pending requests shared even when rapid pans exceed the decoded cache limit.
+        decodedKeys.add(key);
+        if(decodedKeys.size>28) {
+          const oldest=decodedKeys.values().next().value!;
+          decodedKeys.delete(oldest);
+          paths.delete(oldest);
+        }
+        return rows;
+      }).catch(error=>{paths.delete(key);throw error;});
+      paths.set(key,result);
+    }
+  }
+  // Preserve layer precedence regardless of download order.
+  return Promise.all(tiles.map(tile=>paths.get(tileKey(tile))!));
+}
+
 export async function catalogBoundaries(bounds: CatalogBounds, exactId?: string): Promise<CatalogBoundary[]> {
   const keys = catalogBoundaryTileIds(bounds);
   if (!keys.length) return [];
   const index = await catalogBoundaryIndex();
   const descriptors=keys.flatMap(key=>[index.tiles[key],index.extra?.[key],index.precision?.[key],index.renumbered?.[key],index.officialCoordinates?.[key]].filter((t): t is Tile=>!!t));
-  const parts = await Promise.all(descriptors.map(([pack,start,length])=>{
-    const key=pack+'_'+start;
-    let p=paths.get(key);
-    if (!p) {
-      const cachedPack=fullPacks.get(pack);
-      const load=cachedPack ? Promise.resolve(cachedPack.slice(start,start+length)) :
-        fetch('/apt-catalog-outlines/20261208/'+pack+'.pack',{
-        headers:{Range:'bytes='+start+'-'+(start+length-1)},signal:AbortSignal.timeout(10_000),
-      }).then(async r=>{
-        if(!r.ok || !r.body) throw Error('APT_CATALOG_OUTLINE_TILE_UNAVAILABLE');
-        const file=await r.arrayBuffer();
-        // A local dev server or intermediate cache may return the full pack.
-        if(r.status===206)return file;
-        if(file.byteLength>=start+length)fullPacks.set(pack,file);
-        return file.slice(start,start+length);
-      });
-      p=load.then(portion=>{
-        if(portion.byteLength!==length)throw Error('APT_OUTLINE_TILE_PARTIAL');
-        return new Response(new Blob([portion]).stream().pipeThrough(new DecompressionStream('gzip'))).json() as Promise<CatalogBoundary[]>;
-      }).catch(err=>{paths.delete(key);throw err;});
-      paths.set(key,p);
-      if(paths.size>28) paths.delete(paths.keys().next().value!);
-    }
-    return p;
-  }));
+  const parts=await loadTiles(descriptors,index.packSizes);
   const matching = parts.flat().filter(item => !index.withdrawn?.includes(item[0]) && boundaryInView(item[3],bounds)
     && (!exactId || (index.aliases?.[item[0]] ?? item[0]) === exactId));
   return [...new Map(matching.map(item => {

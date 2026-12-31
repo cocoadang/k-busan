@@ -1,3 +1,5 @@
+import { loadMapDetail, loadMapPins } from './aptMapRequests';
+import type { AptMapPin } from '../../../src/housing/aptMapDelivery';
 import { createAptMapViewport } from './aptMapViewport';
 import { aptMascotBoundary, aptMascotZoomVisible, aptMascotPathContained, aptMascotPointContained, aptMascotSegmentLengths, aptPinWalk, type MascotGeoPoint, type MascotPoint, type MascotPolygons, type MascotProjection } from './aptPinWalk';
 import { aptLeafletMascotProjection } from './aptLeafletMascotProjection';
@@ -38,7 +40,7 @@ import { aptProjectTimelineUrl, aptRedevelopmentPlaces } from '../../../src/hous
 // No new geometry or name-based joins.
 const auditedTileBoundaryIds = new Set(`A44176609 A44376001 A43106004 A42122002 A10019972 A10020401 A10023729 A10028126 A45015006 A48301003 A10027395 A10027927 A41204002 A41207003 A41222305 A41031505 A41036017 A41078301 A10027438 A10023863 A10024093 A10024195 A10025331 A10027148 A47206005 A47274216 A47274217 A47294817 A47294820 A44722001 A44772903 A43574905 A43575904 A44671901 A10023985 A10026308 A10026683 A41311001 A41382602 A41383123 A41383125 A41383126 A41383127 A41383133 A41383137 A41383141 A41390109 A45682101 A10025919 A10026155 A10027488 A41506017 A41574406 A41576912 A47172601 A10026793 A44592104 A44592105 A10020247 A44516022 A10020154 A10022654 A10026963 A10026991 A48208003 A48782312`.split(' '));
 
-function usablePoint(complex: Complex): complex is Complex & { coordinates: [number, number] } {
+function usablePoint<T extends { coordinates?: [number, number] }>(complex: T): complex is T & { coordinates: [number, number] } {
   const point = complex.coordinates;
   return Array.isArray(point) && point.length === 2 && point.every(Number.isFinite)
     && point[0] >= 33 && point[0] <= 39 && point[1] >= 124 && point[1] <= 132;
@@ -67,7 +69,7 @@ const projectStyle = L.divIcon({
 function ComplexMap({ complexes, selected, userPoint, measurement, onSelect, peaks, preserveViewport, onMapMotion, onMotionStart, onWalkOutline, previewSequence }: {
   userPoint?: LocationPoint;
   measurement?: DistanceLayer;
-  complexes: Complex[]; peaks:RecentMarketPeaks; selected: Complex | undefined; onSelect: (id: string, shape?: CatalogBoundary, anchor?: DOMRect, name?: string) => void;
+  complexes: AptMapPin[]; peaks:RecentMarketPeaks; selected: Complex | undefined; onSelect: (id: string, shape?: CatalogBoundary, anchor?: DOMRect, name?: string) => void;
   preserveViewport?: boolean; onMapMotion: (id:string,point:MascotPoint,name?:string,projection?:MascotProjection,farZoom?:boolean) => void;
   onMotionStart: () => void;
   previewSequence?:number;
@@ -83,6 +85,7 @@ function ComplexMap({ complexes, selected, userPoint, measurement, onSelect, pea
   const cadastral = useRef(new Map<string,AptOutlineSource>());
   const [showVerifiedCadastre,setShowVerifiedCadastre] = useState<AptOutlineSource>();
   const renderPrices=useRef<() => void>(()=>{});
+  const syncDirectory=useRef<(rows:AptMapPin[]) => void>(()=>{});
   const priceRows=useRef(peaks); priceRows.current=peaks;
   const selection = useRef(selected);
   selection.current = selected;
@@ -139,8 +142,9 @@ function ComplexMap({ complexes, selected, userPoint, measurement, onSelect, pea
       }
     };
     renderPrices.current=drawPrices;
-    const viewport = createAptMapViewport(complexes, {
-      point: row => usablePoint(row) ? aptMapLabelPoint(row) ?? row.coordinates : undefined,
+    const viewport = createAptMapViewport<AptMapPin>([], {
+      point: row => usablePoint(row) ? row.coordinates : undefined,
+      samePin: (a,b) => aptDisplayName(a) === aptDisplayName(b) && aptRentalMapLabel(a) === aptRentalMapLabel(b),
       mount: (row,point) => attach(row.id,aptDisplayName(row),point,aptRentalMapLabel(row)),
       mountCatalog: shape => attach(shape[0],shape[1],shape[2],shape[6] ? '임대단지' : undefined,shape),
       unmount(id) {
@@ -175,9 +179,13 @@ function ComplexMap({ complexes, selected, userPoint, measurement, onSelect, pea
       if (map.current === instance) instance.invalidateSize({ animate: false });
     });
     resize.observe(host.current);
-    updateCatalog();
+    syncDirectory.current = rows => {
+      viewport.replaceItems(rows);
+      updateCatalog();
+    };
     return () => {
       resize.disconnect();
+      syncDirectory.current=()=>{};
       renderPrices.current=()=>{};
       instance.off('moveend',updateCatalog);
       instance.off('movestart zoomstart',onMotionStart);
@@ -187,6 +195,10 @@ function ComplexMap({ complexes, selected, userPoint, measurement, onSelect, pea
       map.current = null;
       markers.current = new Map();
     };
+  }, [onSelect, onMapMotion, onMotionStart]);
+
+  useEffect(() => {
+    syncDirectory.current(complexes);
   }, [complexes, onSelect, onMapMotion, onMotionStart]);
 
   useEffect(()=>{renderPrices.current();},[peaks]);
@@ -252,7 +264,7 @@ function ComplexMap({ complexes, selected, userPoint, measurement, onSelect, pea
         selectedPinFallback.current=undefined;
       }
     };
-  }, [complexes, selected, preserveViewport, onWalkOutline, previewSequence, onMapMotion]);
+  }, [selected, preserveViewport, onWalkOutline, previewSequence, onMapMotion]);
 
   useEffect(() => {
     const instance = map.current;
@@ -263,7 +275,7 @@ function ComplexMap({ complexes, selected, userPoint, measurement, onSelect, pea
     }).addTo(instance);
     instance.setView(userPoint, Math.max(instance.getZoom(), aptMarketStartZoom.leaflet), { animate: false });
     return () => { marker.remove(); };
-  }, [userPoint, complexes]);
+  }, [userPoint]);
 
   useEffect(() => {
     const instance = map.current;
@@ -277,7 +289,7 @@ function ComplexMap({ complexes, selected, userPoint, measurement, onSelect, pea
       instance.off('move zoom resize', project);
       instance.off('click', add);
     };
-  }, [measurement, complexes]);
+  }, [measurement]);
 
   const attribution = aptMapAttribution(selected, showVerifiedCadastre);
   return <div className="relative h-full min-w-0">
@@ -362,17 +374,18 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
       .then(data=>{if(!stop.signal.aborted)setPeaks(data.peaks);}).catch(()=>{});
     return()=>stop.abort();
   },[]);
-  const [feed, setFeed] = useState<{ directory: Complex[] } | null>(null);
-  const [sdk, setSdk] = useState<Awaited<ReturnType<typeof loadAptKakaoMaps>>>(null);
+  const [feed, setFeed] = useState<{ directory: AptMapPin[] } | null>(null);
+  const [sdk, setSdk] = useState<Awaited<ReturnType<typeof loadAptKakaoMaps>>>();
   const fallBackToLeaflet = useRef(() => setSdk(null)).current;
   useEffect(() => {
     let active = true;
+    // A quick SDK response should not create and immediately discard a Leaflet map.
+    const timer = window.setTimeout(() => setSdk(current => current ?? null), 1200);
     void loadAptKakaoMaps().then(maps => { if (active) setSdk(maps); });
-    return () => { active = false; };
+    return () => { active = false; window.clearTimeout(timer); };
   }, []);
 
-  const [extraDirectory,setExtraDirectory] = useState<Complex[]>([]);
-  const [extraLoading,setExtraLoading] = useState(true);
+  const [extraDirectory,setExtraDirectory] = useState<AptMapPin[]>([]);
   const [extraFailed,setExtraFailed] = useState(false);
   const [canonicalPoints,setCanonicalPoints] = useState<Record<string,[number,number]>>({});
   const [parcelCorrections,setParcelCorrections] = useState<Record<string,CorrectedAptParcel>>({});
@@ -383,16 +396,14 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
     }).catch(()=>{});
     return ()=>{current=false;};
   }, []);
-  // The complete search directory also contains viewport-loaded tiles.
-  // Keep their grades by ID, but let the viewport manage their pins.
-  const tiledDirectory = useMemo(() => new Map(extraDirectory.filter(row=>row.catalogTile)
-    .map(row=>[row.id,row] as const)),[extraDirectory]);
-  const visibleDirectory = useMemo(() => [...(feed?.directory ?? []),...extraDirectory.filter(row=>!row.catalogTile)].map(complex => {
-    const correction=parcelCorrections[complex.id];
-    if (correction) return {...complex,...aptParcelCorrectionAddress(complex,correction[0]),
-      ...(correction[1] ? {coordinates:correction[1],outline:undefined,outlineSource:undefined} : {outline:[],outlineSource:undefined})};
-    return canonicalPoints[complex.id] ? {...complex,coordinates:canonicalPoints[complex.id]} : complex;
-  }), [feed,extraDirectory,canonicalPoints,parcelCorrections]);
+  const visibleDirectory = useMemo(() => [...(feed?.directory ?? []), ...extraDirectory].map(pin => {
+    const correction = parcelCorrections[pin.id];
+    // An explicit parcel correction clears the old outline, even when it
+    // deliberately leaves the original coordinate in place.
+    const coordinates = correction ? correction[1] ?? pin.coordinates
+      : pin.labelPoint ?? canonicalPoints[pin.id] ?? pin.coordinates;
+    return coordinates === pin.coordinates ? pin : { ...pin, coordinates };
+  }), [feed, extraDirectory, canonicalPoints, parcelCorrections]);
   const mapPoints = useMemo(() => visibleDirectory.filter(usablePoint),[visibleDirectory]);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -516,21 +527,16 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
   }).current;
 
   useEffect(() => {
-    const stop = new AbortController();
-    const load=(path:string) => fetch(path,{signal:AbortSignal.any([stop.signal,AbortSignal.timeout(20_000)])})
-      .then(response=>{if(!response.ok)throw Error('APT_MAP_UNAVAILABLE');return response.json() as Promise<{directory:Complex[]}>;});
-    setExtraLoading(true);
+    let active = true;
     setExtraFailed(false);
-    void load('/api/apt/catalog-market-directory')
-      .then(data=>{if(!stop.signal.aborted)setExtraDirectory(data.directory);})
-      .catch(()=>{if(!stop.signal.aborted)setExtraFailed(true);}).finally(()=>{if(!stop.signal.aborted)setExtraLoading(false);});
-    void load('/api/apt/directory')
-      .then(data=>{
-        if(stop.signal.aborted)return;
-        setFeed({directory:data.directory});
-      })
-      .catch(()=>{if(!stop.signal.aborted)setFailed(true);});
-    return () => stop.abort();
+    setFailed(false);
+    void loadMapPins(true)
+      .then(data => { if (active) setExtraDirectory(data.directory); })
+      .catch(() => { if (active) setExtraFailed(true); });
+    void loadMapPins(false)
+      .then(data => { if (active) setFeed(data); })
+      .catch(() => { if (active) setFailed(true); });
+    return () => { active = false; };
   }, [attempt]);
 
   useEffect(() => {
@@ -546,8 +552,26 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
     }).catch(()=>{});
     return ()=>{current=false;};
   },[selectedId]);
-  const liveSelection = visibleDirectory.find(complex => complex.id === selectedId);
-  const tileSelection = selectedId ? tiledDirectory.get(selectedId) : undefined;
+  const [detail, setDetail] = useState<{id: string; complex?: Complex | null; failed?: boolean}>();
+  const [detailAttempt, setDetailAttempt] = useState(0);
+  useEffect(() => {
+    if (!selectedId) return;
+    let active = true;
+    void loadMapDetail(selectedId)
+      .then(({complex}) => { if (active) setDetail({id: selectedId, complex}); })
+      .catch(() => { if (active) setDetail({id: selectedId, failed: true}); });
+    return () => { active = false; };
+  }, [selectedId, detailAttempt]);
+  const response = detail?.id === selectedId ? detail : undefined;
+  const row = response?.complex;
+  const liveSelection = useMemo(() => {
+    if (!row || row.catalogTile) return;
+    const correction = parcelCorrections[row.id];
+    if (correction) return {...row, ...aptParcelCorrectionAddress(row, correction[0]),
+      ...(correction[1] ? {coordinates:correction[1],outline:undefined,outlineSource:undefined} : {outline:[],outlineSource:undefined})};
+    return canonicalPoints[row.id] ? {...row,coordinates:canonicalPoints[row.id]} : row;
+  }, [row, parcelCorrections, canonicalPoints]);
+  const tileSelection = row?.catalogTile ? row : undefined;
   const selectionForBoundary = liveSelection ?? tileSelection;
   const [boundTile, setBoundTile] = useState<{ row: CatalogBoundary; coordinates: [number, number] }>();
   useEffect(() => {
@@ -598,7 +622,7 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
       const outline = feature?.[4] ?? officialPoint?.[6] ?? [];
       return {...tileSelection,outline,...(outline.length ? {outlineSource:feature?.[5] ?? officialPoint?.[7] ?? 'vworld' as const} : {})};
     }
-    return !extraLoading && selectedId && facts ? {
+    return response && !response.failed && selectedId && facts ? {
     id:selectedId, name:facts[0], address:selectedParcel?.[0] ?? facts[1], region:facts[2], district:facts[3],
     dong:facts[4], homes:facts[5] ?? 0, approvalDate:facts[6], marketOnly:true, grades:[],
     ...(shape?.[0] === selectedId
@@ -608,7 +632,7 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
         ? {coordinates:[officialPoint[1],officialPoint[2]],outline:officialPoint[6] ?? [],...(officialPoint[6]?.length ? {outlineSource:officialPoint[7] ?? 'vworld' as const} : {}),...(officialPoint[3] ? {details:{rentalShare:100}} : {})}
         : selectedParcel?.[1] ? {coordinates:selectedParcel[1]} : supplementalMapData ? {coordinates:supplementalMapData[0]} : {}),
     } : undefined;
-  }, [selectedId, facts, shape, supplementalMapData, selectedParcel, officialPoint, tileSelection, boundTile, extraLoading]);
+  }, [selectedId, facts, shape, supplementalMapData, selectedParcel, officialPoint, tileSelection, boundTile, response]);
   const selected = useMemo(() => {
     if (!liveSelection || liveSelection.outline?.length || liveSelection.mapReference) return liveSelection ?? catalogSelection;
     const audited = auditedTileBoundaryIds.has(liveSelection.id);
@@ -635,13 +659,14 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
   const previewMatchesSelection=selected?.id===preview?.id;
   const closeDetails = () => setDetailOpen(false);
   return <div ref={mapHost} data-apt-measuring={measurement ? 'true' : undefined} className="relative h-full min-w-0">
-    {failed && <div role="alert" className="p-4 text-sm">지도 데이터를 불러오지 못했습니다. <button type="button" className="font-semibold text-blue-800 underline" onClick={() => { setFailed(false); setAttempt(attempt + 1); }}>다시 시도</button></div>}
-    {!feed && !failed && <p role="status" className="p-4 text-sm">저장된 단지를 불러오는 중입니다.</p>}
-    {feed && selectedId && !selected && !extraLoading && (!selectedId.startsWith('catalog-') || match) && <p role="status" className="absolute left-3 right-16 top-3 z-10 rounded-lg bg-white px-3 py-2 text-sm text-slate-700 shadow">{match?.error ? '단지 정보를 불러오지 못했습니다. 다시 선택해 주세요.' : '요청한 단지를 찾을 수 없습니다. 지도에서 단지를 선택해 주세요.'}</p>}
-    {feed && <div className="apt-market-map-results h-full">
-      {sdk ? <AptKakaoMap sdk={sdk} userPoint={location.point} measurement={measurement} complexes={mapPoints} peaks={peaks} selected={selected && usablePoint(selected) ? selected : undefined}
+    {(failed || extraFailed) && <div role="alert" className="absolute bottom-3 left-3 z-10 rounded-lg bg-white p-3 text-sm shadow">일부 단지를 불러오지 못했습니다. <button type="button" className="font-semibold text-blue-800 underline" onClick={() => setAttempt(value => value + 1)}>다시 시도</button></div>}
+    {sdk === undefined && <p role="status" className="absolute p-4 text-sm">지도를 불러오는 중입니다.</p>}
+    {response?.failed && <div role="alert" className="absolute left-3 top-3 z-10 rounded-lg bg-white px-3 py-2 text-sm shadow">단지 정보를 불러오지 못했습니다. <button type="button" className="font-semibold text-blue-800 underline" onClick={() => { setDetail(undefined); setDetailAttempt(value => value + 1); }}>다시 시도</button></div>}
+    {response && !response.failed && selectedId && !selected && (!selectedId.startsWith('catalog-') || match) && <p role="status" className="absolute left-3 right-16 top-3 z-10 rounded-lg bg-white px-3 py-2 text-sm text-slate-700 shadow">{match?.error ? '단지 정보를 불러오지 못했습니다. 다시 선택해 주세요.' : '요청한 단지를 찾을 수 없습니다. 지도에서 단지를 선택해 주세요.'}</p>}
+    <div className="apt-market-map-results h-full">
+      {sdk !== undefined && (sdk ? <AptKakaoMap sdk={sdk} userPoint={location.point} measurement={measurement} complexes={mapPoints} peaks={peaks} selected={selected && usablePoint(selected) ? selected : undefined}
         onSelect={select} onFailure={fallBackToLeaflet} preserveViewport={preserveViewport} onMapMotion={reanchorPreview} onMotionStart={onMotionStart} onWalkOutline={onWalkOutline} previewSequence={previewKey.current} /> :
-        <ComplexMap userPoint={location.point} measurement={measurement} complexes={visibleDirectory} peaks={peaks} selected={selected} onSelect={select} preserveViewport={preserveViewport} onMapMotion={reanchorPreview} onMotionStart={onMotionStart} onWalkOutline={onWalkOutline} previewSequence={previewKey.current} />}
+        <ComplexMap userPoint={location.point} measurement={measurement} complexes={visibleDirectory} peaks={peaks} selected={selected} onSelect={select} preserveViewport={preserveViewport} onMapMotion={reanchorPreview} onMotionStart={onMotionStart} onWalkOutline={onWalkOutline} previewSequence={previewKey.current} />)}
       <MapTools location={location} besideDetails={Boolean(selected && detailOpen)} measuring={Boolean(measurement)} onMeasure={toggleMeasurement} />
       {measurement && <DistancePanel layer={measurement} dispatch={measure} userPoint={location.point} />}
       {preview && <Fragment key={preview.key}><AptPinPreview name={preview.name} anchor={preview} stops={preview.stops} segmentLengths={preview.segmentLengths} stationary={preview.stationary} hidden={preview.hidden} screenBoundary={preview.screenBoundary}
@@ -655,9 +680,9 @@ export default function ApartmentMarketMap({ initialComplex }: { initialComplex:
         <MarketDetailSheet onClose={closeDetails}>
           <MarketDetails complex={selected} preferredArea={preferredArea ?? peaks[selected.id]?.area} facts={facts} catalogOnly={!liveSelection} catalogMarketAvailable={officialPoint?.[4] === true || (mapExtras?.id === selectedId && mapExtras?.verifiedMarket === true)} school={supplementalMapData?.[1]}
             access={selectedAccess}
-            terrain={selectedTerrain} catalogMarketState={extraLoading ? 'loading' : extraFailed ? 'unavailable' : 'ready'} />
+            terrain={selectedTerrain} catalogMarketState={response?.failed ? 'unavailable' : 'ready'} />
         </MarketDetailSheet>
       </Fragment>}
-    </div>}
+    </div>
   </div>;
 }

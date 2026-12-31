@@ -1516,6 +1516,19 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
             require(bool(map_by_id[apt_id].get("outline")), f"Apt map boundary missing for {apt_id}")
         print(f"Verified {len(supplemental_ids & map_by_id.keys())} supplemental map boundaries", flush=True)
     catalog_ref = json.loads(read(origin, "/api/apt/catalog-market-directory"))
+    # Validate the actual map bootstrap and ID lookup on both candidate and production.
+    for route, full in (("directory", map_directory), ("catalog-market-directory", catalog_ref)):
+        pins = json.loads(read(origin, f"/api/apt/{route}?view=pins"))["directory"]
+        primary = [row for row in full["directory"] if not row.get("catalogTile")]
+        require(len(pins) == len(primary) and all(
+            (pin["id"], pin["name"], pin.get("coordinates")) == (row["id"], row["name"], row.get("coordinates"))
+            and (pin.get("details", {}).get("rentalShare") == 100) == ((row.get("details") or {}).get("rentalShare") == 100)
+            and not set(pin).difference({"id", "name", "coordinates", "labelPoint", "details"})
+            for pin, row in zip(pins, primary)), f"Map pin inventory differs: {route}")
+    for selected_row in (map_directory["directory"][0], next(r for r in catalog_ref["directory"] if r.get("catalogTile")),
+                         next(r for r in catalog_ref["directory"] if r["id"] == "A10020289")):
+        detail = json.loads(read(origin, "/api/apt/catalog-market-directory?view=detail&id=" + selected_row["id"]))
+        require(detail.get("complex") == selected_row, "Map detail mismatch for " + selected_row["id"])
     verify_apt_hexagon_directory(search, map_directory, catalog_ref)
     central_ids = verify_central_directory(search, map_directory, catalog_ref)
     # The existing pin audit below checks the exact Seoul/Gyeonggi inventory.

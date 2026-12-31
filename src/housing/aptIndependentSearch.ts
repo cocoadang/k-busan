@@ -1,3 +1,4 @@
+import { indexMapRows } from './aptMapDelivery';
 import {regionalSnapshot, clearRegionalSnapshot} from './aptRegionalSnapshot';
 import { centralLivingPrices } from "./aptCentralTiers";
 import { centralDirectory, centralDistricts, centralStock } from './aptCentralCatalog';
@@ -641,24 +642,27 @@ function reviewedDisplayOutline(display: Parameters<typeof reviewedAnsanMapRefer
 }
 
 export function createAptDirectoryHandler(makeDb = firestore): RequestHandler {
-  let cached: { expiresAt: number; data: Promise<unknown> } | undefined;
   let db: Firestore | undefined;
-  return async (_req, res) => {
+  const read = () => readDirectory(db ??= makeDb()).then(({ manifest, complexes }) => ({
+    ...manifest, directory: complexes.map(({ seedSalesJson: _seed, buildingWalks: _walks, ...complex }) => {
+      const { outlineJson, ...display } = aptPublicComplex(complex);
+      const geometry = publicMapOutline({ id: complex.id, outlineJson });
+      return withAptMapCoverage({ ...display, ...(geometry ?? reviewedDisplayOutline(display)) });
+    }),
+  })).then(result => ({ result, index: indexMapRows(result.directory) }));
+  let cached: { expiresAt: number; data: ReturnType<typeof read> } | undefined;
+  return async (req, res) => {
     if (!cached || cached.expiresAt <= Date.now()) {
-      const data = readDirectory(db ??= makeDb()).then(({ manifest, complexes }) => ({
-        ...manifest, directory: complexes.map(({ seedSalesJson: _seed, buildingWalks: _walks, ...complex }) => {
-          const { outlineJson, ...display } = aptPublicComplex(complex);
-          const geometry = publicMapOutline({ id: complex.id, outlineJson });
-          return withAptMapCoverage({ ...display, ...(geometry ?? reviewedDisplayOutline(display)) });
-        }),
-      }));
+      const data = read();
       cached = { expiresAt: Date.now() + 300_000, data };
       void data.catch(() => { if (cached?.data === data) cached = undefined; });
     }
     try {
-      const result = await cached.data;
+      const { result, index } = await cached.data;
       res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300');
-      res.json(result);
+      if (req.query?.view === 'pins') res.json({ directory: index.pins() });
+      else if (req.query?.view === 'detail') res.json({ complex: index.detail(req.query.id) });
+      else res.json(result);
     } catch {
       res.status(503).json({ error: 'APT_DIRECTORY_UNAVAILABLE' });
     }

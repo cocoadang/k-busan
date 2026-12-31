@@ -12,7 +12,7 @@ import { WorkplaceField, type WorkplaceInput } from './AptWorkplaceField';
 import { appendAptMapSearchCandidates, aptMeasuredOriginGroups, findAptMatches, parseAptPurchaseCap, type AptSearchFeed, type AptMapSearchFeed, type AptMapSearchCandidate, type AptUnitType, type SearchQuery } from '../../../src/housing/aptSearchMatches';
 import type { AptCommute, AptTransitNetwork } from '../../../src/housing/aptTransitRouting';
 import { aptWorkplaceHubForText, kakaoOfficeSelection, restoreAptOfficeOrder } from '../../../src/housing/aptWorkplaceHubs';
-import type { AptRecommendationTiers } from '../../../src/housing/aptWorkplaceRanking';
+import { createAptSearchLoader, type TierFeed } from './aptSearchLoader';
 import apartmentDetails from '../../../src/housing/aptCardDetails.json';
 import { aptOfficialComplexFacts } from '../../../src/housing/aptOfficialComplexFacts';
 import { mixedTenureHouseholds, usesMixedTenureResidentialRegister } from '../../../src/housing/aptMixedTenure';
@@ -22,7 +22,6 @@ import { aptMetricCaption, formatAptRatio, type AptRatioRow } from '../../../src
 type Grades = AptLocationGrade[];
 export type Complex = AptMapDisplay & { central?: {ratios?: AptRatioRow[];aliases?:string[];tenure:string;blocks:number;builder:string;type?:string;areas?:[string,number][]}; catalogTile?: boolean; unifiedGrades?: boolean; originalAddress?: string; catalogJointSchool2027?: AptCatalogJointSchool2027; schoolEnrollment2027?: AptSchoolEnrollmentNotice; reviewedSchoolAssignment?: AptReviewedSchoolAssignment; marketOnly?: boolean; id: string; name: string; dong: string; district: string; region: string; livingArea?: string; homes: number; address: string; roadAddress?: string; roadAddressSource?: string; roadAddressBasis?: 'verified-building'; approvalDate?: string | null; coordinates?: [number, number]; routeEntrances?: [number, number][]; unitTypes?: AptUnitType[]; details?: CardDetails; grades: Grades };
 export type SearchFeed = AptSearchFeed<Complex> & { revision?: string; mapSearch?: AptMapSearchFeed<Complex> };
-type TierFeed = { revision: string; centralTiers?: AptRecommendationTiers; tiers: AptRecommendationTiers };
 const pageSize = 24;
 const commuteMode = { rail: '지하철', walk: '도보', bus: '버스', mixed: '지하철·버스' };
 const formatScore = (points: number) => points.toLocaleString('ko-KR', { maximumFractionDigits: 1 });
@@ -357,11 +356,10 @@ export default function ApartmentBudgetSearch() {
   const [salesError, setSalesError] = useState(false);
   const [feed, setFeed] = useState<SearchFeed | null>(null);
   const [tierFeed, setTierFeed] = useState<TierFeed | null>(null);
-  const [tierCheckedAt, setTierCheckedAt] = useState(0);
+  const [loader] = useState(() => createAptSearchLoader<SearchFeed>());
   const [network, setNetwork] = useState<AptTransitNetwork | null>(null);
   const [measured, setMeasured] = useState<Map<string, (AptCommute | null)[]> | undefined>();
   const [networkError, setNetworkError] = useState(false);
-  const [checkedAt, setCheckedAt] = useState(0);
   const [loading, setLoading] = useState(false);
   const [priceError, setPriceError] = useState(false);
   const tiers = tierFeed && feed?.revision === tierFeed.revision ? tierFeed.tiers : undefined;
@@ -398,29 +396,22 @@ export default function ApartmentBudgetSearch() {
     let sales = feed;
     let transit = network;
     let ranked = tierFeed;
-    const needTiers = !tierFeed || Date.now() - tierCheckedAt >= 60_000 || tierFeed.revision !== feed?.revision;
-    const needSales = !feed || Date.now() - checkedAt >= 60_000;
+    const needTiers = !tierFeed || !loader.tiers.fresh() || tierFeed.revision !== feed?.revision;
+    const needSales = !feed || !loader.sales.fresh();
     const needNetwork = selectedWorkplaces.length > 0 && !network;
     if (!needSales && !needNetwork && !needTiers && !selectedWorkplaces.length) return;
     setLoading(true);
     const requests: Promise<void>[] = [];
-    if (needSales) requests.push(fetch('/api/apt/search', { signal: AbortSignal.timeout(20_000) })
-      .then(async response => {
-        if (!response.ok) throw Error('APT_SEARCH_UNAVAILABLE');
-        sales = await response.json() as SearchFeed;
-        setFeed(sales);
+    if (needSales) requests.push(loader.sales.read()
+      .then(data => {
+        sales = data;
+        setFeed(data);
         setSalesError(false);
-        setCheckedAt(Date.now());
       }).catch(() => setSalesError(true)));
-    if (needTiers) requests.push(fetch('/api/apt/living-prices?view=recommendation', { signal: AbortSignal.timeout(20_000) })
-      .then(async response => {
-        if (!response.ok) throw Error('APT_TIER_UNAVAILABLE');
-        const payload = await response.json() as TierFeed;
-        if (typeof payload.revision !== 'string' || !payload.tiers || typeof payload.tiers !== 'object' || Array.isArray(payload.tiers)) throw Error('APT_TIER_INVALID');
-        if (payload.centralTiers) payload.tiers = {...payload.tiers, ...payload.centralTiers};
+    if (needTiers) requests.push(loader.tiers.read()
+      .then(payload => {
         ranked = payload;
         setTierFeed(payload);
-        setTierCheckedAt(Date.now());
       }).catch(() => { /* Rank only verified coverage if the living-price feed is unavailable. */ }));
     if (needNetwork) {
       setNetworkError(false);
@@ -432,6 +423,7 @@ export default function ApartmentBudgetSearch() {
         }).catch(() => setNetworkError(true)));
     }
     await Promise.all(requests);
+    if (sales && ranked && ranked.revision !== sales.revision) loader.tiers.clear();
     if (sales && kakaoOffices.coordinates.length) {
       const candidates = findAptMatches<Complex>(nextQuery, appendAptMapSearchCandidates<Complex>(nextQuery,sales,sales.mapSearch).feed, transit, undefined, ranked && ranked.revision === sales.revision ? ranked.tiers : undefined)
         .filter(({ complex }) => Array.isArray(complex.coordinates)).slice(0, 8);
@@ -472,10 +464,15 @@ export default function ApartmentBudgetSearch() {
       <form onSubmit={search} className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-2 sm:items-start sm:p-5">
         <label className="grid min-w-0 gap-1 text-sm font-semibold sm:col-span-full sm:max-w-md">최대 매매가 (억 원)
           <input className="min-w-0 rounded-lg border border-slate-300 p-2.5 text-base" inputMode="decimal"
-            placeholder="비워 두면 상한 없음" value={budget} aria-invalid={priceError} onChange={event => { setBudget(event.target.value); setPriceError(false); }} />
+            placeholder="비워 두면 상한 없음" value={budget} aria-invalid={priceError} onChange={event => {
+              if (!query) loader.prepare(event.target.value);
+              setBudget(event.target.value);
+              setPriceError(false);
+            }} />
         </label>
         {priceError && <p role="alert" className="text-sm text-red-700 sm:col-span-full">최대 매매가는 0보다 큰 금액으로, 소수점 넷째 자리까지 입력해 주세요.</p>}
         {workplaces.map((value, index) => <div key={index} className="min-w-0 self-start"><WorkplaceField number={index + 1} value={value} autoFocus={index === 1} onChange={next => {
+          if (!query) loader.prepare(next.text);
           setWorkplaces(values => values.map((current, i) => i === index ? next : current));
           setWorkplaceError(false);
         }} /></div>)}

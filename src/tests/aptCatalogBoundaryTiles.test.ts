@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { boundaryInView, catalogBoundaryTileIds } from '../housing/aptCatalogBoundaryTiles';
+import { boundaryInView, catalogBoundaryTileIds, catalogBoundaries, type CatalogBoundary, type CatalogBoundaryIndex, type CatalogBounds } from '../housing/aptCatalogBoundaryTiles';
+import { mixedTenureOwnershipId } from '../housing/aptMixedTenure';
 import naesonOutlines from '../housing/apt-map-outlines/canonical-naeson-dec10.json';
 test('catalog outline tiles bound requests and cover a viewport crossing spatial cells', ()=>{
   assert.deepEqual(catalogBoundaryTileIds([37.5,127.02,37.51,127.03]),['375_1270']);
@@ -50,6 +51,51 @@ test('released packed tiles decode by exact ranges and count each complex only o
   }
   assert.equal(manifest.aliases?.['catalog-5882951c5c38ad8227a8333e'],'A43770703');
   assert.ok([...sizes.values()].some(name=>/미성.*2차/.test(name)));
+});
+
+test('Banpo viewport batches released ranges and returns the same canonical records as individual tiles', async t => {
+  const {readFileSync}=await import('node:fs');
+  const {gunzipSync}=await import('node:zlib');
+  const root='public/apt-catalog-outlines/20261208/';
+  const index=JSON.parse(readFileSync(root+'index.json','utf8')) as CatalogBoundaryIndex;
+  const bounds:CatalogBounds=[37.46,126.96,37.54,127.05];
+  const baseline=new Map<string,CatalogBoundary>();
+  const requests:number[]=[];
+  let individual=0,bytes=0;
+  for(const key of catalogBoundaryTileIds(bounds)) {
+    for(const layer of [index.tiles,index.extra,index.precision,index.renumbered,index.officialCoordinates]) {
+      const tile=layer?.[key];
+      if(!tile) continue;
+      const [pack,start,length]=tile;
+      const data=readFileSync(root+pack+'.pack').subarray(start,start+length);
+      individual++;
+      bytes+=data.length;
+      for(const row of JSON.parse(gunzipSync(data).toString()) as CatalogBoundary[]) {
+        const id=index.aliases?.[row[0]] ?? row[0];
+        if(!index.withdrawn?.includes(row[0]) && !mixedTenureOwnershipId(id) && boundaryInView(row[3],bounds)) {
+          row[0]=id;
+          baseline.set(id,row);
+        }
+      }
+    }
+  }
+  t.mock.method(globalThis,'fetch',async (url:string,opts:RequestInit)=>{
+    if(url.endsWith('index.json')) return Response.json(index);
+    const file=readFileSync(root+url.split('/').at(-1));
+    const [start,end]=new Headers(opts.headers).get('Range')!.slice(6).split('-').map(Number);
+    const body=new Uint8Array(file.subarray(start,end+1));
+    requests.push(body.length);
+    return new Response(body,{status:206,headers:{'Content-Range':`bytes ${start}-${end}/${file.length}`}});
+  });
+  const expected=[...baseline.values()].sort((a,b)=>a[0].localeCompare(b[0])).slice(0,240);
+  assert.ok(expected.length);
+  const [first,concurrent]=await Promise.all([catalogBoundaries(bounds),catalogBoundaries(bounds)]);
+  assert.deepEqual(first,expected);
+  assert.deepEqual(concurrent,expected);
+  assert.deepEqual(await catalogBoundaries(bounds),expected);
+  assert.deepEqual([individual,bytes],[18,270224]);
+  assert.deepEqual([requests.length,requests.reduce((a,b)=>a+b,0)],[8,279289]);
+  t.diagnostic(`Banpo 206 response bodies: ${individual} requests / ${bytes} B -> ${requests.length} requests / ${requests.reduce((a,b)=>a+b,0)} B`);
 });
 
 test('three government coordinate polygons resolve by canonical map ID with exact source', async () => {

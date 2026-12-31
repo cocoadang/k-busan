@@ -14,6 +14,7 @@ type View = {
 /** Keep marker instances and selection independent of the provider's pan / zoom events. */
 export function createAptMapViewport<T extends { id: string }>(items: T[], hooks: {
   point(row: T): Point | undefined;
+  samePin?(previous: T, current: T): boolean;
   mount(row: T, point: Point): void;
   mountCatalog(shape: CatalogBoundary): void;
   unmount(id: string): void;
@@ -21,16 +22,49 @@ export function createAptMapViewport<T extends { id: string }>(items: T[], hooks
   load(bounds: CatalogBounds): Promise<CatalogBoundary[]>;
 }) {
   // Keep the full ID index even when the corresponding primary marker is off screen.
-  const primary = new Map<string, Entry<T>>();
-  for (const row of items) {
-    const point = hooks.point(row);
-    if (point?.every(Number.isFinite)) primary.set(row.id, { row, point });
-  }
-  const byLatitude = Array.from(primary.values()).sort((a,b) => a.point[0] - b.point[0]);
+  let primary = new Map<string, Entry<T>>();
+  let byLatitude: Entry<T>[] = [];
   const mounted = new Set<string>();
   const catalog = new Map<string, CatalogBoundary>();
   let revision = 0;
   let previousView = '';
+  let directory: T[] | undefined;
+
+  // Directory snapshots arrive independently of camera movement. Reuse immutable
+  // rows and their computed interior points, even when a second feed arrives late.
+  function replaceItems(rows: T[]) {
+    if (directory === rows) return;
+    const next = new Map<string, Entry<T>>();
+    for (const row of rows) {
+      const entry = primary.get(row.id);
+      if (entry?.row === row) {
+        next.set(row.id, entry);
+        continue;
+      }
+      const point = hooks.point(row);
+      if (point?.every(Number.isFinite)) next.set(row.id, { row, point });
+    }
+    ++revision;
+    previousView = '';
+    for (const id of mounted) {
+      const before = primary.get(id)!;
+      const after = next.get(id);
+      if (after === before || (after && after.point[0] === before.point[0] && after.point[1] === before.point[1]
+          && hooks.samePin?.(before.row, after.row))) continue;
+      hooks.unmount(id);
+      mounted.delete(id);
+    }
+    // A tile may have drawn this ID before its primary record became available.
+    for (const id of catalog.keys()) {
+      if (!next.has(id)) continue;
+      hooks.unmount(id);
+      catalog.delete(id);
+    }
+    primary = next;
+    byLatitude = Array.from(primary.values()).sort((a,b) => a.point[0] - b.point[0]);
+    directory = rows;
+  }
+  replaceItems(items);
 
   function update({ bounds, width, height, zoom, selected, showCatalog }: View) {
     const key = [width, height, zoom, selected, showCatalog, ...bounds].join('|');
@@ -129,7 +163,7 @@ export function createAptMapViewport<T extends { id: string }>(items: T[], hooks
     mounted.clear();
     catalog.clear();
   }
-  return { update, dispose };
+  return { replaceItems, update, dispose };
 }
 
 /** Exact label overlap test with a bounded neighborhood instead of all earlier labels. */

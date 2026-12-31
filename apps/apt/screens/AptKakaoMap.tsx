@@ -111,6 +111,7 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, userPoint, measur
   const buttons = useRef(new Map<string, HTMLButtonElement>());
   const catalogPins = useRef(new Map<string, InstanceType<KakaoMaps['CustomOverlay']>>());
   const renderPrices=useRef<() => void>(()=>{});
+  const syncDirectory=useRef<(rows:typeof complexes) => void>(()=>{});
   const priceRows=useRef(peaks); priceRows.current=peaks;
   const initialSelection = useRef(selected);
   initialSelection.current = selected;
@@ -189,8 +190,9 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, userPoint, measur
         }
       };
       renderPrices.current=drawPrices;
-      const viewport = createAptMapViewport(complexes, {
-        point: row => aptMapLabelPoint(row) ?? row.coordinates,
+      const viewport = createAptMapViewport<(typeof complexes)[number]>([], {
+        point: row => row.coordinates,
+        samePin: (a,b) => aptDisplayName(a) === aptDisplayName(b) && aptRentalMapLabel(a) === aptRentalMapLabel(b),
         mount: (row,coords) => attach(row.id,aptDisplayName(row),coords,aptRentalMapLabel(row)),
         mountCatalog: shape => attach(shape[0],shape[1],shape[2],shape[6] ? '임대단지' : undefined,shape),
         unmount(id) {
@@ -218,6 +220,7 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, userPoint, measur
       sdk.event.addListener(map,'dragstart',onMotionStart);
       sdk.event.addListener(map,'idle',reanchor);
       releaseCatalog=()=>{
+        syncDirectory.current=()=>{};
         renderPrices.current=()=>{};
         sdk.event.removeListener(map,'idle',updateCatalog);
         sdk.event.removeListener(map,'zoom_start',onMotionStart);
@@ -225,7 +228,10 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, userPoint, measur
         sdk.event.removeListener(map,'idle',reanchor);
         viewport.dispose();
       };
-      updateCatalog();
+      syncDirectory.current = rows => {
+        viewport.replaceItems(rows);
+        updateCatalog();
+      };
       observer = new ResizeObserver(() => { map.relayout(); updateCatalog(); });
       observer.observe(element);
     } catch {
@@ -238,7 +244,11 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, userPoint, measur
       activeMap.current = null;
       element.replaceChildren();
     };
-  }, [sdk, complexes, onSelect, onFailure, onMapMotion, onMotionStart]);
+  }, [sdk, onSelect, onFailure, onMapMotion, onMotionStart]);
+
+  useEffect(() => {
+    syncDirectory.current(complexes);
+  }, [complexes, sdk, onSelect, onFailure, onMapMotion, onMotionStart]);
 
   useEffect(()=>{renderPrices.current();},[peaks]);
   useEffect(() => {
@@ -319,7 +329,7 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, userPoint, measur
         selectedPinFallback.current=undefined;
       }
     };
-  }, [sdk, selected, complexes, preserveViewport, onWalkOutline, previewSequence, onMapMotion]);
+  }, [sdk, selected, preserveViewport, onWalkOutline, previewSequence, onMapMotion]);
 
   useEffect(() => {
     const map = activeMap.current;
@@ -332,7 +342,7 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, userPoint, measur
     if (map.getLevel() > aptMarketStartZoom.kakao) map.setLevel(aptMarketStartZoom.kakao);
     map.setCenter(position);
     return () => marker.setMap(null);
-  }, [sdk, userPoint, complexes]);
+  }, [sdk, userPoint]);
 
   useEffect(() => {
     const map = activeMap.current;
@@ -354,7 +364,7 @@ export function AptKakaoMap({ sdk, complexes, peaks, selected, userPoint, measur
       sdk.event.removeListener(map, 'idle', project);
       sdk.event.removeListener(map, 'click', add);
     };
-  }, [measurement, sdk, complexes]);
+  }, [measurement, sdk]);
 
   const attribution = aptMapAttribution(selected, showVerifiedCadastre);
   return <div className="relative h-full min-w-0">

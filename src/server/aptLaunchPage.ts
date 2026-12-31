@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-type Manifest = Record<string, {file:string; imports?:string[]; css?:string[]}>;
+type Manifest = Record<string, {file:string; name?:string; isDynamicEntry?:boolean; imports?:string[]; css?:string[]}>;
 
 export function aptLaunchPage(html:string, manifest:Manifest) {
   const entry = (name:string) => {
@@ -19,7 +19,11 @@ export function aptLaunchPage(html:string, manifest:Manifest) {
       }
       for (const child of chunk.imports ?? []) visit(child);
     }
-    visit('apps/apt/screens/' + name + '.tsx');
+    // Rollup can use an internal key for a lazy entry shared by another chunk.
+    const source = 'apps/apt/screens/' + name + '.tsx';
+    const key = manifest[source] ? source : Object.keys(manifest).find(k =>
+      manifest[k].isDynamicEntry && manifest[k].name === name);
+    if (key) visit(key);
     return [...assets].join('\n');
   };
   const maps = entry('ApartmentMarketMap');

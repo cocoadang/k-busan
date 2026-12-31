@@ -7,6 +7,7 @@ import path from 'node:path';
 import { costHttpTelemetry } from './src/utils/costTelemetry';
 import { createApiSecurity } from './src/security/apiSecurity.ts';
 import { registerPlanAssetRoutes } from './src/server/planAssetRoutes.ts';
+import { precompressedAssets } from './src/server/precompressedAssets.ts';
 import { createAptLaunchPage } from './src/server/aptLaunchPage.ts';
 import { aptMapConfigHandler } from './src/housing/aptMapConfig.ts';
 
@@ -97,6 +98,7 @@ async function startServer() {
       res.setHeader('Cache-Control', 'no-cache');
       return res.sendFile(path.join(distPath, 'apps/redevelopment/index.html'));
     });
+    app.use('/assets', precompressedAssets(distPath));
     app.use(express.static(distPath, {
       // Vite fingerprints everything under /assets (name-hash.js), so those files never change
       // and can be cached by the browser and the Firebase CDN for a year. index.html must

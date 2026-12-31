@@ -56,7 +56,7 @@ test('only evidence of verified adjacent walk without crossings permits 초품�
 
 test('both map engines project only checked outlines and retain viewport in preview',()=>{
   const file=(name:string)=>readFileSync('apps/apt/screens/'+name,'utf8');
-  const leaf=file('ApartmentMarketMap.tsx'),kakao=file('AptKakaoMap.tsx');
+  const leaf=file('AptLeafletMap.tsx'),market=file('ApartmentMarketMap.tsx'),kakao=file('AptKakaoMap.tsx');
   assert.match(leaf,/if \(!preserveViewport\) \{\s*instance\.fitBounds/);
   assert.match(kakao,/if \(!preserveViewport\) \{\s*map\.setBounds/);
   assert.match(leaf,/latLngToContainerPoint/);
@@ -66,12 +66,12 @@ test('both map engines project only checked outlines and retain viewport in prev
   assert.match(kakao,/addListener\(map,'zoom_start',onMotionStart\)/);
   assert.match(kakao,/addListener\(map,'dragstart',onMotionStart\)/);
   assert.doesNotMatch(kakao,/addListener\(map,'bounds_changed',onMotionStart\)/);
-  assert.match(leaf,/touches\.length<2\)return/);
-  assert.match(leaf,/capture:true,passive:true/);
-  assert.match(leaf,/addEventListener\('touchcancel',end,options\)/);
+  assert.match(market,/touches\.length<2\)return/);
+  assert.match(market,/capture:true,passive:true/);
+  assert.match(market,/addEventListener\('touchcancel',end,options\)/);
   assert.match(kakao,/addListener\(map,'idle',reanchor\)/);
-  assert.match(leaf,/const closeDetails = \(\) => setDetailOpen\(false\)/);
-  assert.doesNotMatch(leaf,/onDetails|hidePreview/);
+  assert.match(market,/const closeDetails = \(\) => setDetailOpen\(false\)/);
+  assert.doesNotMatch(leaf+market,/onDetails|hidePreview/);
   assert.match(file('aptPinPreview.css'),/\.apt-pin-mascot\{[^}]*width:42px;height:40px;max-width:none/);
   assert.match(file('aptPinPreview.css'),/data-apt-sheet-expanded="true".*visibility:hidden/);
   assert.match(file('aptPinPreview.css'),/data-offscreen="true".*pointer-events:none/);
@@ -187,7 +187,7 @@ test('pinch hides the complete preview when zoomed out and leaves the close-up s
   const file=(name:string)=>readFileSync('apps/apt/screens/'+name,'utf8');
   assert.doesNotMatch(file('AptPinPreview.tsx')+file('aptPinPreview.css'),/apt-pin-portrait|apt-mascot-scale/);
   assert.match(file('AptKakaoMap.tsx'),/aptMascotZoomVisible\('kakao',map\.getLevel\(\)\)/);
-  assert.match(file('ApartmentMarketMap.tsx'),/aptMascotZoomVisible\('leaflet',instance\.getZoom\(\)\)/);
+  assert.match(file('AptLeafletMap.tsx'),/aptMascotZoomVisible\('leaflet',instance\.getZoom\(\)\)/);
 });
 
 test('short safe walk replaces a near-edge route and the normal phase survives reprojection',()=>{

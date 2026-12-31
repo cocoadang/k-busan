@@ -29,7 +29,7 @@ test('one K-apt identity per map and search result, six sourced grades and no du
       assert.equal(x.grades[5].schoolAssignment,undefined);
     } else {
       assert.ok(x.grades[5].schoolAssignment?.schools.includes(x.grades[5].label!.split(' · ')[0]));
-      assert.equal(x.grades[5].schoolAssignment?.asOf,'2026-09-20');
+      assert.equal(x.grades[5].schoolAssignment?.asOf,x.id==='A10023365'?'2026-10-26':'2026-09-20');
     }
     assert.match(x.grades[4].label,/추정/);
     assert.equal(x.details.rentalShare===100,x.central.tenure==='임대');

@@ -673,19 +673,27 @@ def verify_central_directory(search, map_directory, supplement):
         notice = x.get("schoolByBuilding")
         if notice:
             groups = notice["byBuilding"]
-            choice = notice["oneWayChoice"]
-            require(key == "A30076903" and notice["schoolYear"] == 2026
-                    and [(g["schoolName"], g["buildingNumbers"]) for g in groups] == [
-                        ("대전신흥초등학교", [101, 102, 103, 104]),
-                        ("대전천동초등학교", [105, 106, 107, 108, 109, 110])]
-                    and choice["schoolName"] == "세천초등학교" and choice["defaultAssignment"] is False
-                    and choice["eligibleFrom"] == [g["schoolId"] for g in groups],
-                    f"Invalid residential block assignment for {key}")
+            if key == "A10023365":
+                require(notice["schoolYear"] == 2027 and notice["publishedOn"] == "2026-10-26"
+                        and notice["source"].startswith("https://doc.sje.go.kr:8443/") and x["blocks"] == 16
+                        and len(groups) == 1 and groups[0]["buildingNumbers"] == list(range(901, 917))
+                        and groups[0]["zoneId"] == "Z000106233" and groups[0]["schoolId"] == "B000026572"
+                        and groups[0]["schoolName"] == school == "솔빛초등학교" and "oneWayChoice" not in notice,
+                        "Invalid Surubae 9 confirmed attendance zone")
+            else:
+                choice = notice["oneWayChoice"]
+                require(key == "A30076903" and notice["schoolYear"] == 2026
+                        and [(g["schoolName"], g["buildingNumbers"]) for g in groups] == [
+                            ("대전신흥초등학교", [101, 102, 103, 104]),
+                            ("대전천동초등학교", [105, 106, 107, 108, 109, 110])]
+                        and choice["schoolName"] == "세천초등학교" and choice["defaultAssignment"] is False
+                        and choice["eligibleFrom"] == [g["schoolId"] for g in groups],
+                        f"Invalid residential block assignment for {key}")
             if datetime.now(timezone(timedelta(hours=9))).year == notice["schoolYear"]:
                 valid_assignment = (assignment.get("schools") == [g["schoolName"] for g in groups]
                                     and assignment.get("kind") == "confirmed"
                                     and assignment.get("source") == notice["source"]
-                                    and assignment.get("asOf") == source["asOf"])
+                                    and assignment.get("asOf") == notice.get("publishedOn", source["asOf"]))
             else:
                 valid_assignment = "schoolAssignment" not in education
         else:

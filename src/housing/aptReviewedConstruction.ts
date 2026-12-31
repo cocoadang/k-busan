@@ -28,7 +28,7 @@ const records: Readonly<Record<string,ReviewedConstruction>> = {
   },
   'catalog-ac34d79510a8d843bcd11809': {
     names:['푸르지오 라디우스 파크','장위 푸르지오 라디우스 파크'],
-    homes:1637,catalog:['서울특별시 성북구 장위동 25-55 일원',37.615806,127.058852,'sales_plan'],label:'2027년 1분기 입주 예정',reference:'https://www.opm.go.kr/opm/news/press-release.do?articleNo=164145&attachNo=157752&mode=download#page=7',recheckFromKst:'2027-01-01',
+    homes:1637,catalog:['서울특별시 성북구 장위동 25-55 일원',37.615806,127.058852,'sales_plan'],label:'2027년 3월 입주 예정',reference:'https://www.prugio.com/hc/2024/radieuse/pdf/recruitment_notice.pdf?v=3#page=6',recheckFromKst:'2027-03-01',
   },
   'catalog-cf9c5d99f0e9099a8923b3d9': {
     names:['더샵 퍼스트월드'],

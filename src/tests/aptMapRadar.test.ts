@@ -55,7 +55,7 @@ test('the four exact under-construction catalog entries receive a sourced map-on
     ['2cd284bfdb2e5ddac15ab4d4','의왕시청역 SK VIEW IPARK',1912,'2030년 1월 입주 예정','2030-01-01'],
     ['598ce860ac986c697efa8996','서울원아이파크',2264,'2028년 7월 입주 예정','2028-07-01'],
     ['1dc98fa28ce385c20c430641','평촌자이퍼스니티',2737,'2027년 12월 입주 예정','2027-12-01'],
-    ['ac34d79510a8d843bcd11809','장위 푸르지오 라디우스 파크',1637,'2027년 1분기 입주 예정','2027-01-01'],
+    ['ac34d79510a8d843bcd11809','장위 푸르지오 라디우스 파크',1637,'2027년 3월 입주 예정','2027-03-01'],
   ] as const) {
     const complex={id:'catalog-'+token,name,homes,approvalDate:null,marketOnly:true,grades:[]};
     assert.equal(aptReviewedConstruction(complex,asOf)?.label,label);
@@ -70,4 +70,15 @@ test('the four exact under-construction catalog entries receive a sourced map-on
     const actualFacts=[name,'테스트','서울','테스트','테스트',homes,'2024-01-01'] as const;
     assert.equal(aptMapRadar(complex,2026,{asOf,facts:[...actualFacts]})[3].label,'2024-01-01');
   }
+});
+
+test('Jangwi uses the published month and expires exactly at March midnight KST',()=>{
+  const complex={id:'catalog-ac34d79510a8d843bcd11809',name:'푸르지오 라디우스 파크',homes:1637,approvalDate:null,marketOnly:true,grades:[]};
+  for(const time of ['2026-12-31T15:00:00Z','2027-02-28T14:59:59.999Z']){
+    const grade=aptMapRadar(complex,2027,{asOf:new Date(time)})[3];
+    assert.equal(grade.score,10);
+    assert.equal(grade.label,'입주 전 신축 · 2027년 3월 입주 예정');
+  }
+  const after=aptMapRadar(complex,2027,{asOf:new Date('2027-02-28T15:00:00Z')})[3];
+  assert.equal(readAptLocationScore(after),null);
 });

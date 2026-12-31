@@ -71,3 +71,24 @@ test('Indong Hyundai separates ten default assignments, one-way choice and dista
   assert.match(html,/세천초등학교는 전·입학 선택만 가능/);
   assert.match(html,/거리 비교용 · /);
 });
+
+test('Surubae 9 confirms all 16 blocks including 914 without changing the measured school distance',()=>{
+  const id='A10023365';
+  const row=centralDirectory(new Date('2027-03-01T00:00:00+09:00')).find(r=>r.id===id)!;
+  const notice=row.central.schoolByBuilding!;
+  const direct=regionalAccess(id,'세종',2027).schoolGrade;
+  assert.equal(notice.schoolYear,2027);
+  assert.equal(notice.byBuilding.length,1);
+  assert.deepEqual(notice.byBuilding[0].buildingNumbers,Array.from({length:16},(_,i)=>901+i));
+  assert.equal(notice.byBuilding[0].zoneId,'Z000106233');
+  assert.equal(notice.byBuilding[0].schoolId,'B000026572');
+  assert.equal(direct.schoolAssignment?.kind,'confirmed');
+  assert.equal(direct.schoolAssignment?.asOf,'2026-10-26');
+  assert.deepEqual(direct.schoolAssignment?.schools,['솔빛초등학교']);
+  assert.deepEqual(row.grades[5].schoolAssignment,direct.schoolAssignment);
+  assert.equal(row.grades[5].schoolDistanceMetres,505.191);
+  assert.equal(regionalAccess(id,'세종',2028).schoolGrade.schoolAssignment,undefined);
+  const html=renderToStaticMarkup(createElement(RepresentativeSchoolDetail,{grade:row.grades[5],byBuilding:notice,year:2027}));
+  assert.match(html,/901~916동 · 솔빛초등학교/);
+  assert.doesNotMatch(html,/나루초|미확인/);
+});

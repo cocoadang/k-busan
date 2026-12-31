@@ -3,17 +3,17 @@ import schoolData from './central/access/schools.json';
 import stopData from './central/access/stops.odbl.json';
 import sources from './central/access/sources.json';
 import east from './central/30110.json';
+import sejong from './central/36110.json';
 import type { AptLocationGrade } from './aptLocationScores';
 
 export type AptBuildingSchoolNotice = {
-  schoolYear: number; source: string;
+  schoolYear: number; source: string; publishedOn?: string;
   byBuilding: { schoolId: string; schoolName: string; buildingNumbers: number[]; zoneId: string; scope: string }[];
   oneWayChoice?: { schoolId: string; schoolName: string; eligibleFrom: string[]; condition: string; defaultAssignment: false };
 };
 
-// The standalone access lookup also uses the reviewed east-district notice.
-// The directory passes each entry's own notice as other districts are reviewed.
-const eastRows = east as unknown as Record<string, {schoolByBuilding?: AptBuildingSchoolNotice}>;
+// Use the same official notices for direct lookups and directory projections.
+const noticeRows = {...east,...sejong} as unknown as Record<string, {schoolByBuilding?: AptBuildingSchoolNotice}>;
 
 const schoolMethods = {
   'center-point':'단지와 학교 대표점 간',
@@ -38,7 +38,7 @@ const format = (m:number) => m.toLocaleString('ko-KR',{maximumFractionDigits:m<1
 // These are measured approaches only. Neither a residential reference nor a projected
 // point is sufficient evidence of a shared school boundary or of zero road crossings.
 export function regionalAccess(id:string, city:string, year=new Date(Date.now()+32400000).getUTCFullYear(),
-  notice=eastRows[id]?.schoolByBuilding) {
+  notice=noticeRows[id]?.schoolByBuilding) {
   const [zones, options, [stop,distance,basis], site] = regionalAccessRows[id];
   const [station,,owner] = stops[stop];
   const [schoolId,metres,method] = options[0];
@@ -58,7 +58,7 @@ export function regionalAccess(id:string, city:string, year=new Date(Date.now()+
     // never a default assignment, even after the reviewed school year expires.
     schoolAssignment:notice ? (year===notice.schoolYear ? {
       kind:'confirmed', schools:notice.byBuilding.map(row=>row.schoolName),
-      title:notice.schoolYear+'학년도 주거동별 통학구역', asOf:sources.asOf, source:notice.source,
+      title:notice.schoolYear+'학년도 주거동별 통학구역', asOf:notice.publishedOn??sources.asOf, source:notice.source,
     } : undefined) : {
       kind:split.has(id)||options.length===1?'current_zone':'joint',
       schools:options.map(([key])=>schools[key][0]),

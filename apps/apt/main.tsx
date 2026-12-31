@@ -1,3 +1,4 @@
+import { loadAptKakaoMaps } from './screens/aptKakaoLoader';
 import { startMapRequests } from './screens/aptMapRequests';
 import { lazy, Suspense } from 'react';
 import { SiteLayout } from '../../packages/web/SiteLayout';
@@ -26,6 +27,7 @@ if (view === 'redevelopment' || (!isAptView && legacyDashboard)) {
   const complex = url.searchParams.get('complex');
   const page = view === 'map' ? 'map' : view === 'tiers' ? 'tiers' : view === 'flow' ? 'flow' : view === 'floor-plans' ? 'catalog' : view === 'trade-history' ? 'history' : 'search';
 
+  if (page === 'map' || page === 'tiers') void loadAptKakaoMaps();
   if (page === 'map') startMapRequests(complex);
   mount(<SiteLayout page={page}>
     <Suspense fallback={<p role="status" className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">

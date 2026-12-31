@@ -1,10 +1,8 @@
 import { createBusanPriceHandler } from './src/housing/busanPriceApi.ts';
-import { refreshApartmentFloorPlans } from './src/housing/apartmentFloorPlanStore.ts';
-import {costHttpTelemetry} from './src/utils/costTelemetry';
 import {NewsBodyReader,firestoreNewsBodyCache} from './src/news/newsBodyReader';
 import {FirestoreAnalysisQueue} from './src/queue/analysisQueue';
 import {AttachmentReader,firestoreAttachmentCache} from './src/attachments/attachmentReader';
-import { createApiSecurity, SECURITY_VERSION } from './src/security/apiSecurity.ts';
+import { SECURITY_VERSION } from './src/security/apiSecurity.ts';
 import { GwacheonCityNoticeCollector } from './src/collector/officialCollector';
 import { existsSync } from 'node:fs';
 import { AssociationNoticeCollector } from './src/collector/associationCollector';
@@ -12,9 +10,7 @@ import { ANALYSIS_VERSION, GEMINI_ANALYSIS_SETTINGS, resolveGeminiModel } from '
 import { TtlCache, toPublicOverview, publicErrorBody } from './src/utils/publicApi.ts';
 import { capCollectionCycleDoc } from './src/storage/cycleDocLimits.ts';
 import { recordPollOutcome } from './src/notifier/pollHealthMonitor.ts';
-import { registerApartmentRoutes, refreshHousingData } from './src/server/apartmentRoutes.ts';
-import { registerPlanAssetRoutes } from './src/server/planAssetRoutes.ts';
-import compression from 'compression';
+import { refreshHousingData } from './src/server/apartmentRoutes.ts';
 /**
  * Busan Redevelopment News Monitor - Server Entrypoint
  * Express + Vite Full-stack architecture
@@ -27,9 +23,7 @@ import compression from 'compression';
  * - Phase 1: 실제 Cloud Run 배포, Cloud Scheduler 생성, Firestore 운영 데이터 쓰기, Telegram 실제 발송은 하지 않음
  */
 
-import dotenv from 'dotenv';
 import express from 'express';
-import path from 'path';
 import { OfficialNoticeCollector, BusanCityNoticeCollector, getKstDateString } from './src/collector/officialCollector.ts';
 import { CollectionPipeline } from './src/pipeline/collectionPipeline.ts';
 import { REDEVELOPMENT_SEED_PROJECTS, defaultRegistry } from './src/registry/redevelopmentRegistry.ts';
@@ -40,21 +34,13 @@ import { FirestoreCollectionCycleDoc } from './src/schema/firestoreSchema.ts';
 import { evaluateProductionReadiness, createPreviewReadOnlyMiddleware, resolvePreviewConfig } from './src/storage/readinessService.ts';
 import { FIRESTORE_COLLECTIONS } from './src/schema/firestoreSchema.ts';
 
-dotenv.config();
-
-const app = express();
+// General API router only. The public listener, common guards and static site live in start.ts.
+export const app = express();
 // Prioritize Cloud Run injected PORT environment variable with fallback to 3000
 const PORT = Number(process.env.PORT) || 3000;
 
-const apiSecurity = createApiSecurity({ production: process.env.NODE_ENV === 'production', secret: () => process.env.POLL_JOB_SECRET || process.env.CRON_SECRET });
 app.disable('x-powered-by');
-app.use(costHttpTelemetry());
-// JSON and HTML compress 5-10x; images are already compressed and skipped by the filter.
-app.use(compression());
-// This guard must precede EVERY API route, including live upstream diagnostics.
-app.use((req, res, next) => req.path.toLowerCase().startsWith('/api/') ? apiSecurity(req, res, next) : next());
 
-app.use(express.json({ limit: '100kb' }));
 // Read-only upstream diagnostics. No Firestore, Gemini or Telegram calls.
 app.get('/api/official/diagnostics', async (req, res) => {
   const date = String(req.query.date || getKstDateString(-1));
@@ -103,7 +89,6 @@ app.get('/api/official/diagnostics', async (req, res) => {
 });
 
 app.get('/api/housing/busan-prices', createBusanPriceHandler());
-registerApartmentRoutes(app);
 
 // Optional development preview: proxies public reads to PREVIEW_UPSTREAM_ORIGIN, blocks writes.
 // Opt-in via PREVIEW_MODE=true (never active when NODE_ENV=production).
@@ -111,7 +96,6 @@ const previewConfig = resolvePreviewConfig();
 app.use('/api', createPreviewReadOnlyMiddleware(previewConfig.enabled, previewConfig.upstreamOrigin));
 console.log('[PREVIEW] Read-only production proxy:', previewConfig.enabled ? previewConfig.upstreamOrigin || 'NOT CONFIGURED' : 'off');
 
-registerPlanAssetRoutes(app);
 
 // Startup Diagnostic Logging (Safe: Zero Secret Leakage)
 console.log('====================================================');
@@ -903,70 +887,3 @@ app.all('/api/*', (req, res) => {
     message: `API endpoint not found: ${req.method} ${req.originalUrl || req.url}`,
   });
 });
-
-app.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {
-  if (req.path.toLowerCase().startsWith('/api/')) {
-    console.error(`[API Uncaught Error] ${req.method} ${req.path}:`, err);
-    res.setHeader('Cache-Control', 'no-store');
-    return res.status(500).json({
-      success: false,
-      statusCode: 500,
-      error: 'INTERNAL_SERVER_ERROR',
-      message: 'An unexpected server error occurred',
-    });
-  }
-  next(err);
-});
-
-// -------------------------------------------------------------
-// Vite Middleware & Static Serving Setup
-// -------------------------------------------------------------
-
-async function startServer() {
-  if (process.env.NODE_ENV !== 'production') {
-    // Vite is a build/dev tool only; loading it lazily keeps it out of the production
-    // image's runtime dependencies and off the cold-start path.
-    const { createServer: createViteServer } = await import('vite');
-    const vite = await createViteServer({
-      server: { middlewareMode: true },
-      appType: 'spa',
-    });
-    app.get('/', (req, _res, next) => {
-      if (req.query.view === 'redevelopment') req.url = '/apps/redevelopment/index.html';
-      next();
-    });
-    app.use(vite.middlewares);
-  } else {
-    const distPath = path.join(process.cwd(), 'dist');
-    app.get('/', (req, res, next) => {
-      if (req.query.view !== 'redevelopment') return next();
-      res.setHeader('Cache-Control', 'no-cache');
-      return res.sendFile(path.join(distPath, 'apps/redevelopment/index.html'));
-    });
-    app.use(express.static(distPath, {
-      // Vite fingerprints everything under /assets (name-hash.js), so those files never change
-      // and can be cached by the browser and the Firebase CDN for a year. index.html must
-      // always be revalidated so a new deploy is picked up immediately.
-      setHeaders: (res, filePath) => {
-        if (filePath.includes(`${path.sep}assets${path.sep}`) && /-[A-Za-z0-9_-]{8,}\.(js|css|woff2?)$/.test(filePath)) {
-          res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
-        } else if (filePath.endsWith('.html')) {
-          res.setHeader('Cache-Control', 'no-cache');
-        }
-      },
-    }));
-    app.get('*', (req, res) => {
-      res.setHeader('Cache-Control', 'no-cache');
-      res.sendFile(path.join(distPath, 'index.html'));
-    });
-  }
-
-  app.listen(PORT, '0.0.0.0', () => {
-    if (process.env.IMPORT_FLOOR_PLANS_ON_START === 'true') {
-      void refreshApartmentFloorPlans().then(result => console.info('[housing] startup floor plan import', result), error => console.warn('[housing] startup floor plan import failed', error instanceof Error ? error.message : 'unknown'));
-    }
-    console.log(`[Busan Redevelopment News Monitor] Server running on http://0.0.0.0:${PORT}`);
-  });
-}
-
-startServer();

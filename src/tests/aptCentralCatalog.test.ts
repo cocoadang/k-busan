@@ -143,8 +143,8 @@ test('housing counts, original supply and parcel-only references remain distinct
   assert.equal(at('A30676604').details.coverageRatio,17.93);
   assert.equal(at('A30181901').details.coverageRatio,undefined);
   const estimates=rows.filter(x=>x.central.ratios);
-  assert.equal(estimates.length,69);
-  assert.equal(estimates.filter(x=>x.central.ratios!.every(r=>r.values.every(n=>n!=null))).length,64);
+  assert.equal(estimates.length,70);
+  assert.equal(estimates.filter(x=>x.central.ratios!.every(r=>r.values.every(n=>n!=null))).length,65);
   assert.equal(at('A30175105').details.coverageRatio,24.12);
   assert.equal(at('A30175105').details.floorAreaRatio,undefined);
   for(const x of estimates){

@@ -5,17 +5,18 @@ import { withAptMapCoverage } from '../housing/aptMapCoverage';
 import type { Express } from 'express';
 import { createAptWorkplaceHandler } from '../housing/aptWorkplaceLookup.ts';
 import { createAptKakaoCommuteHandler } from '../housing/aptKakaoCommute.ts';
-import { aptMapConfigHandler } from '../housing/aptMapConfig.ts';
 import { prepareCentralArchive, centralArchiveStatus, createAptDirectoryHandler, collectAptSalesForOperation, refreshAptSalesIfDue, createAptSearchHandler, createAptLivingPriceHandler, createAptTradeHistoryHandler, createAptTransitNetworkHandler, createAptMarketHistoryHandler, createAptRecentMarketPeaksHandler } from '../housing/aptIndependentSearch.ts';
 import { refreshApartmentFloorPlans, readApartmentFloorPlans } from '../housing/apartmentFloorPlanStore.ts';
 
-export function registerApartmentRoutes(app: Express) {
+export function registerApartmentRoutes(app: Express, marketPins?: ReadonlySet<string>) {
   prepareCentralArchive();
   let aptCollection: ReturnType<typeof collectAptSalesForOperation> | undefined;
 
   app.get('/api/apt/search', createAptSearchHandler());
   app.get('/api/apt/living-prices', createAptLivingPriceHandler());
   const directory = createAptDirectoryHandler();
+  let regional: { year: number; index: ReturnType<typeof regionalIndex> } | undefined;
+  const regionalIndex = () => new Map(centralMapDirectory().map(row => [row.id,row]));
   app.get('/api/apt/directory', directory);
   // The unified catalog replaces its rows on the Korean calendar day boundary.
   const catalogIndex = (rows: ReturnType<typeof aptUnifiedCatalogDirectory>) =>
@@ -28,6 +29,16 @@ export function registerApartmentRoutes(app: Express) {
       return;
     }
     res.setHeader('Cache-Control','public, max-age=120, s-maxage=300');
+    // A direct link to the main or regional directory can skip building all
+    // catalog tiles. Non-catalog IDs in the supplemental inventory still work.
+    const id = req.query.id;
+    if (req.query.view === 'detail' && typeof id === 'string' && !id.startsWith('catalog-')) {
+      if (marketPins && !marketPins.has(id)) return directory(req, res, next);
+      const year = new Date(Date.now()+9*3_600_000).getUTCFullYear();
+      if (regional?.year !== year) regional = {year, index:regionalIndex()};
+      const complex = regional.index.get(id);
+      if (complex) { res.json({complex}); return; }
+    }
     const rows = aptUnifiedCatalogDirectory();
     if (snapshot?.rows !== rows) snapshot = { rows, index: catalogIndex(rows) };
     const { index } = snapshot;
@@ -38,7 +49,6 @@ export function registerApartmentRoutes(app: Express) {
       res.json({ complex });
     } else res.json({ directory: index.directory });
   });
-  app.get('/api/apt/map-config', aptMapConfigHandler);
   app.post('/api/jobs/apt-trades', async (_req, res) => {
     try {
       aptCollection ??= collectAptSalesForOperation().finally(() => { aptCollection = undefined; });

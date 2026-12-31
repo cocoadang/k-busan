@@ -15,6 +15,7 @@ export default defineConfig(({ mode }) => {
       },
     },
     build: {
+      manifest: true,
       outDir: mode === 'apt' || mode === 'redevelopment' ? `dist/${mode}` : 'dist',
       rollupOptions: {
         input: mode === 'apt' ? apt : mode === 'redevelopment' ? redevelopment : { apt, redevelopment },

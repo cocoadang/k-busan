@@ -29,6 +29,11 @@ export type CentralEvidence = {
 
 type Entry = {
   evidence?: CentralEvidence;
+  schoolByBuilding?: {
+    schoolYear: number; source: string;
+    byBuilding: { schoolId: string; schoolName: string; buildingNumbers: number[]; zoneId: string; scope: string }[];
+    oneWayChoice?: { schoolId: string; schoolName: string; eligibleFrom: string[]; condition: string; defaultAssignment: false };
+  };
   name: string; homes: number; lawd: string; district: string; dong: string; lots: string[];
   address: string; roadAddress: string; approvalDate: string; builder: string;
   tenure: '분양'|'임대'|'혼합'; rentalHomes: number|null; blocks: number; parking: number;
@@ -92,7 +97,7 @@ function centralRow(id:string,x:Entry,year:number) {
   return {id,name:x.name,homes:x.homes,address:x.address,roadAddress:x.roadAddress||undefined,
     region,district:x.district,dong:x.dong,coordinates:x.coordinates,approvalDate:x.approvalDate,
     marketOnly:true,unifiedGrades:true,grades:grades(id,x,year),
-    central:{tenure:x.tenure,blocks:x.blocks,builder:x.builder,type:x.housingType,areas:x.areas,aliases,ratios},
+    central:{tenure:x.tenure,blocks:x.blocks,builder:x.builder,type:x.housingType,areas:x.areas,aliases,ratios,schoolByBuilding:x.schoolByBuilding},
     details:{rentalShare,parkingPerHome:x.parking>0?x.parking/(x.evidence?.parkingDenominator??x.homes):undefined,
       floorAreaRatio:floorAreaRatio??undefined,coverageRatio:coverageRatio??undefined}};
 }

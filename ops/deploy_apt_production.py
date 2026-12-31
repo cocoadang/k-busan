@@ -622,7 +622,7 @@ def verify_central_directory(search, map_directory, supplement):
                  and conflict["source"] == "https://www.df-ga.co.kr/data/gongo02.pdf#page=1")),
                 f"Unreviewed rental conflict for {key}")
         denominator = evidence.get("rentalDenominator", homes)
-        parking_basis = {"A30530111": 412, "A30217005": 168}.get(key, homes)
+        parking_basis = {"A30530111": 412, "A30217005": 168, "A60711001": 397, "A10021079": 193}.get(key, homes)
         refs = evidence.get("ratioReference", [])
         published = [{"values": r["ratios"], **({"block": re.search(r"\d+단지", r["label"])[0]}
                       if len(refs) > 1 else {})} for r in refs]
@@ -633,6 +633,7 @@ def verify_central_directory(search, map_directory, supplement):
                 f"regional source basis or residential unit total differs for {key}")
         require(all(central.get(field) == x[field] for field in ("tenure", "blocks", "builder"))
                 and central.get("type") == x.get("housingType") and central.get("areas") == x.get("areas")
+                and central.get("schoolByBuilding") == x.get("schoolByBuilding")
                 and details.get("rentalShare") == (100 * rented / denominator if rented is not None and not conflict else None)
                 and details.get("parkingPerHome") == (x["parking"] / parking_basis if x["parking"] > 0 else None)
                 and [details.get("floorAreaRatio"), details.get("coverageRatio")] == x["ratios"],
@@ -896,6 +897,11 @@ def verify(origin, expected_entries=None, *, verify_cdn=False):
             "The redevelopment entry is missing or includes the Apt search UI")
     bundle = read(origin, apt_entry).decode()
     verify_apt_finder_ui(origin, apt_entry, bundle)
+    map_launch = read(origin, "/?view=map&complex=A10023043").decode()
+    require(map_launch.count("view=pins") == 2 and "ApartmentMarketMap-" in map_launch
+            and map_launch.count("view=detail&amp;id=A10023043") == 1
+            and "AptLivingPriceMap-" not in map_launch, "APT launch page is missing scoped preloads")
+    require("view=pins" not in read(origin, "/").decode(), "Search must not fetch map data on launch")
     require(all(label not in bundle for label in ("최소 매매가", "매매가 범위")),
             "Removed Apt minimum price or sale-price range filter is still present")
     require(all(text not in bundle for text in (

@@ -4,8 +4,8 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "tsx server.ts",
-    "build": "vite build && node scripts/build-plan-assets.mjs dist && esbuild server.ts --bundle --platform=node --format=cjs --packages=external --sourcemap --outfile=dist/server.cjs && esbuild scripts/benchmark_documents.ts --bundle --platform=node --format=cjs --packages=external --outfile=dist/benchmark-documents.cjs",
+    "dev": "tsx start.ts",
+    "build": "vite build && node scripts/build-plan-assets.mjs dist && node --import tsx scripts/build-apt-pins.ts && esbuild start.ts --bundle --platform=node --format=cjs --packages=external --sourcemap --outfile=dist/server.cjs && esbuild scripts/benchmark_documents.ts --bundle --platform=node --format=cjs --packages=external --outfile=dist/benchmark-documents.cjs",
     "build:apt": "vite build --mode apt",
     "build:redevelopment": "vite build --mode redevelopment && node scripts/build-plan-assets.mjs dist/redevelopment",
     "build:plans": "node scripts/build-plan-assets.mjs dist/plan-cdn --cdn",

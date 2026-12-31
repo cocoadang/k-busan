@@ -8,7 +8,7 @@ test('reviewed construction evidence is applied to the exact market/search ident
     ['2cd284bfdb2e5ddac15ab4d4','2030-01-01'],
     ['598ce860ac986c697efa8996','2028-07-01'],
     ['1dc98fa28ce385c20c430641','2027-12-01'],
-    ['ac34d79510a8d843bcd11809','2027-01-01'],
+    ['ac34d79510a8d843bcd11809','2027-03-01'],
     ['cf9c5d99f0e9099a8923b3d9','2029-08-01'],
   ] as const;
   const asOf = new Date('2026-12-21T09:00:00+09:00');
@@ -24,7 +24,9 @@ test('reviewed construction evidence is applied to the exact market/search ident
     for (const drift of [{address:row.address+'-1'}, {coordinates:[1,2]}, {outlineSource:'osm'}, {homes:800}, {approvalDate:'2026-12-21'}]) {
       assert.equal(aptRankedConstructionGrade(empty, {...row,...drift}, asOf), empty);
     }
-    assert.equal(aptRankedConstructionGrade(empty,row,new Date(expiry+'T00:00:00+09:00')),empty);
+    const cutoff = new Date(expiry+'T00:00:00+09:00');
+    assert.equal(aptRankedConstructionGrade(empty,row,new Date(cutoff.getTime()-1)).score,10);
+    assert.equal(aptRankedConstructionGrade(empty,row,cutoff),empty);
     const approved = {grade:1,score:0,source:'https://example.com/approved'};
     assert.equal(aptRankedConstructionGrade(approved,row,asOf),approved);
   }
